@@ -90,6 +90,22 @@ class PreflightTests(unittest.TestCase):
         self.assertEqual(self.lint(line)[0].level, "AVERTISSEMENT")
         self.assertEqual(self.lint(line, strict=True)[0].level, "ERREUR")
 
+    def test_for_next_mismatch(self):
+        self.assertIn("NEXT_MISMATCH", self.codes("For _ORDER=1 To 3\nNext _L\n"))
+
+    def test_for_next_nested_and_case(self):
+        self.assertEqual(self.lint("For _I=1 To 3 : For _J=1 To 2\nNext _j : Next _i\n"), [])
+
+    def test_for_next_unclosed_or_orphan(self):
+        self.assertIn("FOR_UNCLOSED", self.codes("For _I=1 To 3\n"))
+        self.assertIn("NEXT_ORPHAN", self.codes("Next _I\n"))
+
+    def test_for_next_strings_comments(self):
+        self.assertEqual(self.lint("Print \"For X=1 To 3\"\n' Next X\n"), [])
+
+    def test_for_next_wrong_nesting(self):
+        self.assertIn("NEXT_MISMATCH", self.codes("For _I=1 To 3\nFor _J=1 To 2\nNext _I\nNext _J\n"))
+
     def test_zero_count_loop_review(self):
         self.assertIn("ZERO_COUNT_LOOP", self.codes("For _I=0 To _COUNT-1\nNext _I\n"))
 

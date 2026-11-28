@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P2 — [campagne visuelle consolidée](../tests/proto/sprite_s2g_playfield/README.md), même alpha.4.** Ne plus relancer V3 isolée ; quatre modes PF2, trois sprites, bande opaque, reconstruction avant Show. V40.24 V2 SET/GET accepté et MUST_REMAKE=1 ; P2 natif après preuve effective, Gate A avant alpha.5. P0 intégrité PASS. Objectif 0.15.0 puis 1.0.0.
+**Priorité : S2g-P2 — [campagne visuelle V2 (For/Next et Dir$ corrigés)](../tests/proto/sprite_s2g_playfield/README.md), même alpha.4.** Ne plus relancer V3 isolée ; quatre modes PF2, trois sprites, bande opaque, reconstruction avant Show. V40.24 V2 SET/GET accepté et MUST_REMAKE=1 ; P2 natif après preuve effective, Gate A avant alpha.5. P0 intégrité PASS. Objectif 0.15.0 puis 1.0.0.
 
 ## 1. État actuel et objectif
 

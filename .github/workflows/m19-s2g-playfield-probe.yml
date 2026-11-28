@@ -18,6 +18,7 @@ jobs:
           persist-credentials: false
       - name: Strict AMOS source preflight and immutable alpha.4 inputs
         run: |
+          python3 -B tools/test_amos_preflight.py
           python3 -B tools/amos_preflight.py --strict-target tests/proto/sprite_s2g_playfield/PLAYFIELD_PROBE.asc
           python3 -B - <<'PY'
           from pathlib import Path
@@ -41,6 +42,9 @@ jobs:
           labels=re.findall(r'^(_[A-Z0-9_]+):$',s,re.M)
           assert len(labels)==len(set(labels)), 'duplicate AMOS labels'
           assert set(re.findall(r'\b(?:Gosub|Goto) (_[A-Z0-9_]+)',s))<=set(labels)
+          assert '_DIR$=Dir$' in s and 'Trap Load _ABK$,29' in s
+          assert s.index('_DIR$=Dir$')<s.index('Trap Open Out 1,_LOG$')
+          assert 'LOAD_ERRTRAP' in s and 'BANK_LENGTH' in s
           assert s.count('Aga Double Buffer')==1 and s.count('Aga Swap')==1
           assert '$DFF' not in s.upper() and 'Aga Iff Load' not in s and 'Aga Copper On' not in s
           for label in ('_SET_PRI:','_REBUILD:'):

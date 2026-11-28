@@ -37,6 +37,8 @@ RE_GLOBAL = re.compile(r"^Global\s+", re.I)
 RE_ARRAY = re.compile(r"([_A-Za-z][_A-Za-z0-9]*)\s*\(")
 RE_RESTORE = re.compile(r"^Restore\s+([_A-Za-z][_A-Za-z0-9]*)\b", re.I)
 RE_LABEL = re.compile(r"^\s*([_A-Za-z][_A-Za-z0-9]*)\s*:")
+RE_FOR = re.compile(r"^For\s+([_A-Za-z][_A-Za-z0-9]*#?)\s*=", re.I)
+RE_NEXT = re.compile(r"^Next(?:\s+([_A-Za-z][_A-Za-z0-9]*#?))?\s*$", re.I)
 RE_FOR_COUNT = re.compile(
     r"^For\s+[_A-Za-z][_A-Za-z0-9]*\s*=\s*0\s+To\s+"
     r"[_A-Za-z][_A-Za-z0-9]*\s*-\s*1\b", re.I
@@ -99,6 +101,7 @@ def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
         findings.append(Finding(level, code, filename, line, message))
 
     structured_if: list[int] = []
+    for_stack: list[tuple[str, int]] = []
     declared_arrays: set[str] = set()
     procedures: set[str] = set()
     current_proc: dict | None = None
@@ -207,6 +210,17 @@ def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
                 else:
                     structured_if.append(line_num)
 
+            if match := RE_FOR.match(statement):
+                for_stack.append((match.group(1).upper(), line_num))
+            elif match := RE_NEXT.match(statement):
+                if not for_stack:
+                    emit("ERREUR", "NEXT_ORPHAN", line_num, "Next sans For")
+                else:
+                    expected, start = for_stack.pop()
+                    actual = match.group(1)
+                    if actual is not None and actual.upper() != expected:
+                        emit("ERREUR", "NEXT_MISMATCH", line_num,
+                             f"Next {actual} ne correspond pas au For {expected} ligne {start}")
             if RE_FOR_COUNT.match(statement):
                 emit("AVERTISSEMENT", "ZERO_COUNT_LOOP", line_num,
                      "For 0 To COUNT-1 : confirmer qu'une garde COUNT>0 empeche COUNT=0")
@@ -217,6 +231,8 @@ def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
     if current_proc is not None:
         emit("ERREUR", "PROC_UNCLOSED", current_proc["start"],
              "Procedure sans End Proc")
+    for variable, start in for_stack:
+        emit("ERREUR", "FOR_UNCLOSED", start, f"For {variable} sans Next")
     for open_line in structured_if:
         emit("ERREUR", "IF_UNCLOSED", open_line,
              "If structure sans End If")
