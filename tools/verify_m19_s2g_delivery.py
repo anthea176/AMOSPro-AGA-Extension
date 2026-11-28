@@ -92,11 +92,15 @@ def is_s2g(candidate):
     return b'$VER: AGSP 0.15.0-alpha.4 L2b non-distributed' in title
 
 def pre_s2g_library(candidate,good):
+    from verify_m19_s2g_playfield_delivery import pre_playfield_library
+    candidate=pre_playfield_library(candidate,good)
     if sha256(candidate).hexdigest()!=S2G_SHA:return candidate
     verify_library(candidate,good)
     return historical('dist/AMOSPro_AGA.Lib')
 
 def pre_s2g_pair(original):
+    from verify_m19_s2g_playfield_delivery import pre_playfield_pair
+    original=pre_playfield_pair(original)
     candidate,good,asc,legacy_bank=original
     if sha256(candidate).hexdigest()!=S2G_SHA:return original
     parent=pre_s2g_library(candidate,good)
@@ -108,6 +112,8 @@ if __name__=='__main__':
     current=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
     good=(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes()
     asc=(ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes()
+    from verify_m19_s2g_playfield_delivery import pre_playfield_pair
+    current,good,asc,_=pre_playfield_pair((current,good,asc,b''))
     verify_library(current,good)
     verify_asc(asc)
     print('S2G EXACT ACTIVE PAIR IDENTITY PASS',len(current),sha256(current).hexdigest(),blob(current),

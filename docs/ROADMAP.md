@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P2 P2/P3 — préparation de l'API native MC68020 après [P1 V40.24 PASS](evidence/M19_PLAYFIELD_RUNTIME.TXT).** Quatre seuils BPLCON2 exacts après reconstruction Intuition, stabilité après DB/Swap/Show, mode 2 photographié, validation auteur. Ne plus relancer les sondes historiques. V39 réelle reste à qualifier dans la prochaine campagne fonctionnelle ; Gate A obligatoire avant alpha.5, alpha.4 inchangée. P0 PASS. Objectif 0.15.0 puis 1.0.0.
+**Priorité : S2g-P2 alpha.5 — Gate A ciblée PASS, candidate de TEST native active.** [Campagne unique](../tests/current/README.md) : Runtime/visuel V40 puis V39, Compiler réel séparé. P1 OS et visuel sur alpha.4 validés ; aucune relance des sondes historiques. Objectif 0.15.0 puis 1.0.0.
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.4 S2g-P1b](../dist/AMOSPro_AGA.Lib), 162432 octets, SHA256 `7c68fb4ba1f903fe11a0c079b37d4f8d54a5a8dcc8bce96b6de4c791b5be9e1d`, 105 noms / 106 signatures / 221 AP20, MC68020+. Gate A intégrale PASS, B Runtime fonctionnelle PASS (visuel à confirmer), C/D réelles non testées. |
+| Lib de travail | [0.15.0-alpha.5 S2g-P2](../dist/AMOSPro_AGA.Lib), 164252 octets, SHA256 `8b80ee88ec0221097972191571fab73cc80e6f2429c707cfd6c9d69e0e2544e1`, 106 noms / 107 signatures / 224 AP20, MC68020+. [Gate A ciblée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46203326440), socle alpha.4 vérifié, rerun intégral en cours ; B/C/D réelles non testées. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S2g ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK). 9 écrans, 27 Show et 27 Move explicites, 18 rangs invalides, 9 palettes refusées, 27 migrations et 27 occupations refusées, clipping S2f conservé. [Campagne](../tests/current/README.md). |
+| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Quatre modes natifs, 12 Show/Off, 624 Move, refus et contrôle visuel. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 ## 2. Clôture du socle 2D
