@@ -2,15 +2,12 @@
 
 **Une seule démonstration à exécuter pour la prochaine preuve OS + rendu.** Les sondes intermédiaires V1/V2/V3 sont historiques ; ne pas demander de relance V3 isolée. Pas de nouveau token ni de nouvelle Lib à ce stade : le chemin de reconstruction doit être observé avant intégration native. L'auteur a confirmé que l'écart Fast V2 correspond au journal RAM:.
 
-**Correction V2 :** `Next _ORDER` et chargement ABK par `Dir# S2g-P2 — campagne visuelle consolidée (alpha.4)
-
-**Une seule démonstration à exécuter pour la prochaine preuve OS + rendu.** Les sondes intermédiaires V1/V2/V3 sont historiques ; ne pas demander de relance V3 isolée. Pas de nouveau token ni de nouvelle Lib à ce stade : le chemin de reconstruction doit être observé avant intégration native. L'auteur a confirmé que l'écart Fast V2 correspond au journal RAM:.
- mémorisé au démarrage, avant ouverture du journal RAM:. Journalise chemin, Errtrap et taille de la banque. Conserver l'ABK existante à côté du programme ; aucune génération de banque, aucune nouvelle Lib. V1 rejetée (erreur For/Next puis ERR22 après correction manuelle).
+**Correction V2 :** `Next _ORDER`, chargement de l'ABK par `Dir$` mémorisé au démarrage. La banque originale est désormais présente dans ce même dossier, copie binaire strictement identique à `tests/current/AGSP_HOTSPOT_TEST.ABK`. Aucun déplacement ni changement de la banque active. V1 rejetée ; V2 non validée Runtime.
 
 ## Exécuter
 
 - Même `dist/AMOSPro_AGA.Lib` alpha.4, 162432o SHA256 `7c68fb4ba1f903fe11a0c079b37d4f8d54a5a8dcc8bce96b6de4c791b5be9e1d`. WinUAE AGA PAL, 68030/JIT ON, snapshot avant le premier essai. V40.24 actuelle.
-- Programme vierge : Project > Merge ASCII de [PLAYFIELD_PROBE.asc](PLAYFIELD_PROBE.asc). Utiliser la **banque existante** [AGSP_HOTSPOT_TEST.ABK](../../current/AGSP_HOTSPOT_TEST.ABK) (6836o, SHA256 `df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a`) dans le dossier courant avec l'ASC. Banque 29 libre, pas d'IFF, aucune autre ressource AGA active.
+- Programme vierge : Project > Merge ASCII de [PLAYFIELD_PROBE.asc](PLAYFIELD_PROBE.asc). Utiliser la **banque fournie dans ce dossier** [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) (6836o, SHA256 `df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a`) déjà à côté de l'ASC. Banque 29 libre, pas d'IFF, aucune autre ressource AGA active.
 - Runtime, une exécution automatique. Quatre écrans, titre MODE 0/1/2/3. Trois glyphes 64x16 de la fixture connue, créés 3 puis 2 puis 1. Les trois colonnes du titre indiquent en vert les couches attendues devant le décor.
 - Observer les glyphes traverser la bande opaque (pause 150 VBL à mi-bande), puis se recouvrir en dehors de la bande (125 VBL). Mode 0: aucun glyph visible dans la bande ; 1: couche 1 seule ; 2: couches 1 et 2 ; 3: les trois. Tous visibles hors bande. À la superposition, couche 1 devant 2 devant 3. Retour AMOS et curseur normal.
 - Envoyer **RAM:M19_PLAYFIELD_RUNTIME.TXT**, SOURCE_TAG M19_PLAYFIELD_VISUAL_V2, et confirmer simplement si les 4 affichages correspondent. En cas de blocage, conserver le dernier journal et restaurer snapshot.

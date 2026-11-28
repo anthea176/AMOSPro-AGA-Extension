@@ -38,6 +38,7 @@ jobs:
               ('tests/current/SPRITE_PUBLIC.asc','2a79bf1a996eafd25b3a3b027c2eb1aac7830a339681b8597fdfa687ce8be5aa'),
               ('tests/current/AGSP_HOTSPOT_TEST.ABK','df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a')):
               assert sha256(Path(name).read_bytes()).hexdigest()==expected,name
+          assert Path('tests/proto/sprite_s2g_playfield/AGSP_HOTSPOT_TEST.ABK').read_bytes() == Path('tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes(), 'missing or different local ABK'
           import re
           labels=re.findall(r'^(_[A-Z0-9_]+):$',s,re.M)
           assert len(labels)==len(set(labels)), 'duplicate AMOS labels'
