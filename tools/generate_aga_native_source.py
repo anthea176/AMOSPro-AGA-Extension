@@ -58,24 +58,29 @@ def U16(b,p):return struct.unpack_from('>H',b,p)[0]
 def U32(b,p):return struct.unpack_from('>I',b,p)[0]
 
 def tokens_parse(raw):
-    rows=[];p=0
-    while True:
-        need(p+6<=len(raw),'Unterminated AP20 token table')
-        a,b=struct.unpack_from('>HH',raw,p)
-        if a==0:
-            need(not any(raw[p:]),'Bad token terminator')
-            return rows
-        start=p;end=p+4
-        while end<len(raw) and raw[end]<128:end+=1
-        need(end<len(raw),'Bad token name')
-        s=end+1
-        while s<len(raw) and raw[s]<128:s+=1
-        need(s<len(raw) and raw[s]==255,'Bad token signature')
-        name=bytes(c&127 for c in raw[p+4:end+1]).decode('ascii')
-        signature=raw[end+1:s].decode('ascii')
-        p=(s+2)&~1
-        rows.append({'instruction':a,'function':b,'name':name,'signature':signature,
-                     'start':start,'end':p})
+    """Use the canonical AP20 walker, retaining exact record byte ranges."""
+    from audit_ap20 import FormatError, walk_tokens
+    rows=[]
+    try:
+        for item in walk_tokens(raw):
+            start=item['offset']
+            name=item['name']
+            signature=item['signature']
+            continuation=item.get('continuation',False)
+            more=item.get('more',False)
+            # The on-disk head has a leading !; a continuation is $80,
+            # not a second copy of the logical command name.
+            name_size=1 if continuation else len(name)+int(more)
+            end=(start+4+name_size+len(signature)+2)&~1
+            row=dict(instruction=item['instruction'],function=item['function'],
+                     name=name,signature=signature,start=start,end=end)
+            if continuation or more:
+                row.update(continuation=continuation,more=more)
+            rows.append(row)
+    except FormatError as exc:
+        raise ExportError(str(exc)) from exc
+    return rows
+
 
 def parse_lib(data):
     need(len(data)>64 and len(data)%4==0,'Too short or unaligned HUNK')
@@ -337,6 +342,12 @@ def token_lines(tok_data,tokens):
         comment=(t['name'].replace('\0','<dummy>') or '<dummy>')
         o.append('Tk_%02d:  ; %s : %s'% (len([x for x in o if x.startswith('Tk_')]),comment,t['signature']))
         o.append('    dc.w %s,%s'%(t['instruction'],t['function']))
+        # Preserve the actual !name/$FE and $80/$FF bytes, including padding.
+        # Logical names are for audit labels, never for re-encoding overloads.
+        if t.get('more') or t.get('continuation'):
+            o+=list(col(tok_data[t['start']+4:t['end']]))
+            p=t['end']
+            continue
         name=t['name']
         sig=t['signature']
         if (name and len(name)>=2 and all(32<=ord(c)<127 and c not in '"\\' for c in name)
