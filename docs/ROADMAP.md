@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P1b alpha.4 active, [Gate A intégrale PASS](M19_S2G_P1B_GATE_A_2026-11-28.md), [Gate B Runtime fonctionnelle PASS](M19_S2G_RUNTIME_2026-11-28.md), confirmation visuelle à obtenir.** [S2f historique B PASS](M19_S2F_RUNTIME_2026-11-28.md). Compiler réel C distinct, D séparée. Après B : étude S2g-P2 priorité playfield (verrou OS), ergonomie et benchmarks. Objectif public 0.15.0 puis 1.0.0.
+**Priorité : S2g-P2 P1 — [sonde VideoControl V39/V40 préparée](../tests/proto/sprite_s2g_playfield/README.md), [préflight PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46200159548) ; résultats OS réels à obtenir avant implémentation.** Alpha.4 S2g-P1b active, [Gate A intégrale PASS](M19_S2G_P1B_GATE_A_2026-11-28.md), [B Runtime fonctionnelle PASS](M19_S2G_RUNTIME_2026-11-28.md), visuel et C réelle distincts. P0 export AP20 corrigé, étape CI PASS. P2→P6 autorisés, verrou OS puis Gate A avant alpha.5. Objectif 0.15.0 puis 1.0.0.
 
 ## 1. État actuel et objectif
 
