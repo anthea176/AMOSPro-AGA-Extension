@@ -1,0 +1,45 @@
+name: M19 S2g playfield OS probe preflight
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/sprite_s2g_playfield/**'
+      - 'tools/amos_preflight.py'
+      - 'tools/test_current_ram_log.py'
+      - '.github/workflows/m19-s2g-playfield-probe.yml'
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Strict AMOS source preflight and immutable alpha.4 inputs
+        run: |
+          python3 -B tools/amos_preflight.py --strict-target tests/proto/sprite_s2g_playfield/PLAYFIELD_PROBE.asc
+          python3 -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          import sys
+          sys.path.insert(0,'tools')
+          from test_current_ram_log import verify
+          p=Path('tests/proto/sprite_s2g_playfield/PLAYFIELD_PROBE.asc')
+          b=p.read_bytes()
+          assert b.isascii() and b'\r' not in b
+          assert max(map(len,b.splitlines())) <= 220
+          s=b.decode('ascii')
+          verify(s)
+          for name,expected in (
+              ('dist/AMOSPro_AGA.Lib','7c68fb4ba1f903fe11a0c079b37d4f8d54a5a8dcc8bce96b6de4c791b5be9e1d'),
+              ('dist/AMOSPro_AGA_LAST_GOOD.Lib','a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc'),
+              ('tests/current/SPRITE_PUBLIC.asc','2a79bf1a996eafd25b3a3b027c2eb1aac7830a339681b8597fdfa687ce8be5aa'),
+              ('tests/current/AGSP_HOTSPOT_TEST.ABK','df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a')):
+              assert sha256(Path(name).read_bytes()).hexdigest()==expected,name
+          assert 'Aga Swap' not in s and 'Aga Double Buffer' not in s and '$DFF' not in s.upper()
+          assert all('Loke _TAG' in line or 'Loke _INFO' in line or 'Loke _FLAG' in line for line in s.splitlines() if 'Loke ' in line)
+          assert 'Gosub _RESTORE' in s and 'Aga Screen Close' in s
+          print('S2GPF PROBE STATIC PASS', len(b), sha256(b).hexdigest())
+          print('OS V39/V40, visual, Runtime and Compiler remain untested')
+          PY
