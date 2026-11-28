@@ -18,7 +18,41 @@ import generate_aga_native_source as exp
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_overloaded_tokens():
+    """Audit both signature records and retain their original encoding."""
+    from audit_ap20 import token
+    from struct import pack
+    dummy=b'\x00\x01\x00\x00\x80\xff'
+    head=token('!aga sprite',1,208,'00,0,0,0').replace(b'\xff',b'\xfe')
+    tail=pack('>HH',1,216)+b'\x80'+b'00,0,0,0,0\xff'
+    tail+=bytes(len(tail)%2)
+    following=token('aga sprite off',1,210,'00')
+    raw=dummy+head+tail+following+bytes(6)
+    rows=exp.tokens_parse(raw)
+    assert [r['name'] for r in rows]==['\0','aga sprite','aga sprite','aga sprite off']
+    assert [r['signature'] for r in rows[1:3]]==['00,0,0,0','00,0,0,0,0']
+    assert [r['function'] for r in rows[1:3]]==[208,216]
+    assert rows[1]['more'] and not rows[1]['continuation']
+    assert rows[2]['continuation'] and not rows[2]['more']
+    assert [raw[r['start']:r['end']] for r in rows]==[dummy,head,tail,following]
+    # Overload export uses the raw record bytes after the two AP20 words.
+    lines=exp.token_lines(raw,rows)
+    for row in rows[1:3]:
+        assert all(line in lines for line in exp.col(raw[row['start']+4:row['end']]))
+    for bad in (dummy+head+bytes(6), dummy+tail+bytes(6),
+                dummy+head+following+bytes(6),
+                dummy+head+pack('>HH',1,216)+b'\x80'+b'00,0,0,0\xff'+bytes(7)):
+        try:
+            exp.tokens_parse(bad)
+        except exp.ExportError:
+            pass
+        else:
+            raise AssertionError('Invalid overload accepted by legacy exporter')
+    print('STRICT AP20 OVERLOAD EXPORT PARSER PASS')
+
+
 def main() -> None:
+    test_overloaded_tokens()
     current, last_good, label = verify_active(ROOT)
     paths = (ROOT / "dist/AMOSPro_AGA.Lib",
              ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib",
