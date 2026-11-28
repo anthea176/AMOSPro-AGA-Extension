@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P2 P1 — [V3 reconstruction Intuition](../tests/proto/sprite_s2g_playfield/README.md).** V2 V40.24 : 8 SET/GET acceptés, MUST_REMAKE=1 sur les huit, COP non concluant, 8 Close OK ; chemin immédiat insuffisant. V3 même alpha.4, [préflight statique PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46200919901), 12210o SHA256 `1ace69c7b47807872eecd811ee3ebe112a318a13c4a8db1f34ff15399c27521d`, blob `2dc544fc51397ea71ab433845cbb447efb3f4408`. V40 puis V39, validation effective et visuelle avant implémentation P2. P0 corrigé. P2→P6 autorisés mais verrou OS, Gate A avant alpha.5. Objectif 0.15.0 puis 1.0.0.
+**Priorité : S2g-P2 — [campagne visuelle consolidée](../tests/proto/sprite_s2g_playfield/README.md), même alpha.4.** Ne plus relancer V3 isolée ; quatre modes PF2, trois sprites, bande opaque, reconstruction avant Show. V40.24 V2 SET/GET accepté et MUST_REMAKE=1 ; P2 natif après preuve effective, Gate A avant alpha.5. P0 intégrité PASS. Objectif 0.15.0 puis 1.0.0.
 
 ## 1. État actuel et objectif
 
