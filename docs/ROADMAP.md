@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P2 — [campagne visuelle V2 (For/Next et Dir$ corrigés)](../tests/proto/sprite_s2g_playfield/README.md), même alpha.4.** Ne plus relancer V3 isolée ; quatre modes PF2, trois sprites, bande opaque, reconstruction avant Show. V40.24 V2 SET/GET accepté et MUST_REMAKE=1 ; P2 natif après preuve effective, Gate A avant alpha.5. P0 intégrité PASS. Objectif 0.15.0 puis 1.0.0.
+**Priorité : S2g-P2 P2/P3 — préparation de l'API native MC68020 après [P1 V40.24 PASS](evidence/M19_PLAYFIELD_RUNTIME.TXT).** Quatre seuils BPLCON2 exacts après reconstruction Intuition, stabilité après DB/Swap/Show, mode 2 photographié, validation auteur. Ne plus relancer les sondes historiques. V39 réelle reste à qualifier dans la prochaine campagne fonctionnelle ; Gate A obligatoire avant alpha.5, alpha.4 inchangée. P0 PASS. Objectif 0.15.0 puis 1.0.0.
 
 ## 1. État actuel et objectif
 

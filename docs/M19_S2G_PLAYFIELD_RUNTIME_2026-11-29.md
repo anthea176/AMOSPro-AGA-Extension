@@ -1,0 +1,14 @@
+# P1 S2g-P2 — preuve Runtime et visuelle, 29/11/2026
+
+**29/11/2026 — S2g-P2 P1 V40.24 : preuve OS et rendu PASS sur alpha.4.** Auteur « enfin ca marche, c est pas trop tot... » ; capture Mode 2 : sprites 1 et 2 visibles devant bande opaque, 3 masqué. [Journal original](evidence/M19_PLAYFIELD_RUNTIME.TXT), 8986o CRLF SHA256 `2bf2f805b83df5290877d3f20d39e184124299893ed5535efdd00acbec839803` blob `9d8713af56012819dee56ea6d85249981b0d590d`, SOURCE_TAG M19_PLAYFIELD_VISUAL_V2, PRG_STATE=1. LOAD_ERRTRAP=0, Length(29)=6816. 4 SET RC=0 MUST_REMAKE=1 : GET change VP_PRI, LOF BPLCON2 reste $0224 jusqu'à MakeScreen/RethinkDisplay (RC 0/0), puis $020C/$0214/$021C/$0224, stables après DB+Swap et Show. COP_OK=1, 1 VP masquée ($E000), aucune autre VP visible, fin Copper confirmée ; 4 Open/Close, 12 Show/Off, 624 Move, 4 Swap, BANK_OWN=0, RESULT=1 ERR=0 CLEAN_ERR=0. Chip stable ; Fast -8320o avec journal 8986o ouvert : aucune fuite démontrée, pas de mesure après suppression. Capture fournie dans le chat (84295o, SHA256 `83450116bee9f969e30176a2c61b78f8c390b164f25c0921dd66ff08bdac3959`), seul mode 2 photographié, confirmation auteur globale ; ne pas inventer preuve pixel des autres modes. Source ASC exact 18393o blob `635b43e55054f09c3b5828afc35f2ec7f43fac94`, ABK locale byte-exact blob `fcc7f978aa73ae755d8028905f8e4a84c001214e`, [préflight final PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46202284430), [CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46202284683). **P1 V40 validé dans ce périmètre** ; V39 réelle, rollback sur erreurs, changements avec DB/sprites actifs, swaps répétés et Compiler non validés. Suite : préparer P2/P3 native MC68020 source-only, avec garde stricte avant DB/Show, vérifier V39 dans la qualification suivante sans relancer les anciennes sondes. Pas de déclaration de compatibilité V39 réelle avant preuve. Gate A obligatoire avant activation alpha.5 ; aucune modification Lib/ASC actif/ABK actif/LAST_GOOD, aucune promotion.
+
+## Résultat par mode
+
+| Mode | GET PF1/PF2 | VP.SpritePriorities | BPLCON2 après SET seul | Après MakeScreen/RethinkDisplay | Après DB/Swap/Show |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 4/1 | $0C | $0224 | $020C | $020C |
+| 1 | 4/2 | $14 | $0224 | $0214 | $0214 |
+| 2 | 4/3 | $1C | $0224 | $021C | $021C |
+| 3 | 4/4 | $24 | $0224 | $0224 | $0224 |
+
+Le chemin SET immédiat ne suffit pas sous V40.24. La reconstruction doit être faite avant toute acquisition DB ou sprite. Le prochain développement doit traiter les refus, le rollback vérifié ou le résultat incertain, la conservation des droits de la paire OS et les contrôles de l'ABI. Aucun appel MakeScreen/RethinkDisplay dans IFF, aucune écriture directe dans les registres ni Copper vivant. La commande native reste à implémenter et qualifier.
