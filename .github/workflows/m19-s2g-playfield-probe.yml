@@ -37,9 +37,18 @@ jobs:
               ('tests/current/SPRITE_PUBLIC.asc','2a79bf1a996eafd25b3a3b027c2eb1aac7830a339681b8597fdfa687ce8be5aa'),
               ('tests/current/AGSP_HOTSPOT_TEST.ABK','df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a')):
               assert sha256(Path(name).read_bytes()).hexdigest()==expected,name
-          assert 'Aga Swap' not in s and 'Aga Double Buffer' not in s and '$DFF' not in s.upper()
+          import re
+          labels=re.findall(r'^(_[A-Z0-9_]+):$',s,re.M)
+          assert len(labels)==len(set(labels)), 'duplicate AMOS labels'
+          assert set(re.findall(r'\b(?:Gosub|Goto) (_[A-Z0-9_]+)',s))<=set(labels)
+          assert s.count('Aga Double Buffer')==1 and s.count('Aga Swap')==1
+          assert '$DFF' not in s.upper() and 'Aga Iff Load' not in s and 'Aga Copper On' not in s
+          for label in ('_SET_PRI:','_REBUILD:'):
+              assert 'If _SELECTED<>0 or _HIDDEN<>0 or _DB_READY<>0' in s.split('\n'+label+'\n',1)[1].split('Gosub _CONTEXT',1)[0]
+          assert s.index('Gosub _APPLY')<s.index('Gosub _DRAW')<s.index('Gosub _SHOW')
+          assert s.index('_DB=Aga Double Buffer')<s.index('_SW=Aga Swap')<s.index('Aga Sprite Bank 29')
           assert all('Loke _TAG' in line or 'Loke _INFO' in line or 'Loke _FLAG' in line for line in s.splitlines() if 'Loke ' in line)
-          assert 'Gosub _RESTORE' in s and 'Aga Screen Close' in s
+          assert 'Gosub _CLOSE_SCREEN' in s and 'Aga Screen Close' in s and 'Aga Sprite Off(' in s
           print('S2GPF PROBE STATIC PASS', len(b), sha256(b).hexdigest())
           print('OS V39/V40, visual, Runtime and Compiler remain untested')
           PY
