@@ -1,0 +1,30 @@
+name: M19 S2i AGSP bank edit host contract
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_s2i_agsp_edit.py'
+      - 'tools/test_m19_s2i_agsp_edit.py'
+      - 'tools/m19_s1_agsp_bank.py'
+      - 'tools/test_m19_s1_agsp_bank.py'
+      - '.github/workflows/m19-s2i-agsp-edit-host.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check AGSP v1 and S2i host oracle
+        run: |
+          python -B -m unittest discover -s tools -p 'test_m19_s1_agsp_bank.py' -v
+          python -B -m unittest discover -s tools -p 'test_m19_s2i_agsp_edit.py' -v
+      - name: No installation or historical mutation
+        run: git diff --exit-code -- dist/ tests/current/ tests/passed/

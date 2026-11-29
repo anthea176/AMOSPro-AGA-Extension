@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**S2h alpha.6 : Gate A intégrale PASS, candidate active pour B/C.** [Contrat](M19_S2H_ERGONOMICS_0_15_0.md) · [qualification](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46244806974). Alpha.5 A/B/C V40.24 et visuel PASS historique. Aucun transfert des Gates B/C, aucune promotion LAST_GOOD.
+**S2h alpha.6 : A/B/C PASS V40.24 et visuel confirmé.** [Rapport](M19_S2H_NATIVE_BC_2026-11-29.md). S2i engagé : [contrat et oracle hôte](M19_S2I_AGSP_EDIT_0_15_0.md). CI historiques après activation en correction ; aucune promotion LAST_GOOD.
 
 ## 1. État actuel et objectif
 
@@ -8,7 +8,7 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.6 S2h](../dist/AMOSPro_AGA.Lib), 164988 octets, SHA256 `c7004a2f9b59b8c6ee4fab612ca900857447f564b0d33f9b1c4eba17e9a83c87`, 111 noms / 112 signatures / 234 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46244806974), B/C/D non testées. |
+| Lib de travail | [0.15.0-alpha.6 S2h](../dist/AMOSPro_AGA.Lib), 164988 octets, SHA256 `c7004a2f9b59b8c6ee4fab612ca900857447f564b0d33f9b1c4eba17e9a83c87`, 111 noms / 112 signatures / 234 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46244806974), B/C V40.24 et visuel PASS ; D non testée. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S2g ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Priorités, getters, édition hotspot, refus, clipping et contrôle visuel. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
@@ -27,11 +27,11 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 
 - **S2a-P1 validée A/B/C :** [résultats](M19_S2A_RUNTIME_COMPILER_2026-11-27.md). UNIT142 inchangée (110 octets libres), UNIT207 12142 octets, marge PC16 20592.
 - **S2b-P1 Gates A/B/C PASS (D non testée) :** [trois Sprites indépendants](M19_S2B_RUNTIME_COMPILER_2026-11-27.md), UNIT142 65524 (10 libres), UNIT207 13756 (18978 libres PC16). [S2r-P1](M19_S2R_REPARTITION_2026-11-27.md) : UNIT142 2184 libres (+2174), UNIT207 18978 libres PC16 ; B/C fonctionnelles PASS. **S2c-P1c :** Gate B FAIL -153. P1d B FAIL check 5 ; [P1e correctif actif](M19_S2C_P1E_VIEWPORT_CHAIN_2026-11-28.md) ; capture 2/4 plans et affichage mixte 15 couleurs, îlot 213 de 20298 octets, réserve AP20 16384 ; [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md) ; S2d : largeur 32/64 via mode global et motifs contrastés, 0.15.0-alpha.1 ; ensuite coordonnées/hotspots, priorité/clipping, ergonomie et benchmarks.
-**Priorité : qualifier S2h / 0.15.0-alpha.6 en B/C, puis S2i (roadmap approuvée le 29/11/2026).** Terminer S2h–S2k, puis S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
+**Priorité : S2i, édition transactionnelle des banques AGSP (roadmap approuvée le 29/11/2026).** Terminer S2h–S2k, puis S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
 
 | Jalon | Objectif approuvé |
 | --- | --- |
-| S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel ; Gate A PASS, B/C à établir. |
+| S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel ; A/B/C PASS V40.24, visuel PASS. |
 | S2i | Édition transactionnelle AGSP : Del/Ins Sprite, lecture palette, sécurité des objets actifs. |
 | S2j | Flip H/V/HV, hotspot cohérent, limites de clipping globales et individuelles. |
 | S2k | Collisions Sprite/Sprite et Sprite/Bob, rectangle puis pixel. |
