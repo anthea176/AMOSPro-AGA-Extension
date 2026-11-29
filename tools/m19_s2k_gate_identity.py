@@ -34,6 +34,12 @@ def protected_identity():
            'active_lib':('dist/AMOSPro_AGA.Lib',ACTIVE_LIB),
            'last_good':('dist/AMOSPro_AGA_LAST_GOOD.Lib',LAST_GOOD)}
     result={key:identity((ROOT/path).read_bytes()) for key,(path,_) in names.items()}
+    if result['active_lib']['sha256']==CANDIDATE[1]:
+        from verify_m19_s2k_delivery import verify_library,verify_asc,S2K_ASC_SHA
+        verify_library((ROOT/names['active_lib'][0]).read_bytes(),(ROOT/names['last_good'][0]).read_bytes())
+        verify_asc((ROOT/names['asc'][0]).read_bytes())
+        names['active_lib']=(names['active_lib'][0],CANDIDATE[1])
+        names['asc']=(names['asc'][0],S2K_ASC_SHA)
     assert all(result[key]['sha256']==digest for key,(_,digest) in names.items())
     return result
 

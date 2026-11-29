@@ -30,7 +30,8 @@ def shifted(i):
 def build_sprite_collision(vasm):
     before=protected()
     parent,info=build_s2j(vasm)
-    assert parent==before[0] and sha256(parent).hexdigest()==S2J_SHA
+    from verify_m19_s2k_delivery import pre_s2k_library
+    assert parent==pre_s2k_library(before[0],before[1]) and sha256(parent).hexdigest()==S2J_SHA
     verify_library(parent,before[1])
     tok,old,title=unpack_ap20(parent)
     assert len(old)==244 and len(old[OLD_GROUP])==26234

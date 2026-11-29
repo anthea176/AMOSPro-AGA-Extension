@@ -185,6 +185,10 @@ def build_mixed_collision(vasm):
         git_blob=sha1(f'blob {len(image)}'.encode()+b'\0'+image).hexdigest(),
         installable=False,runtime_tested=False,compiler_tested=False)
     assert protected()==before
+    from verify_m19_s2k_delivery import S2K_SHA,verify_library
+    if sha256(before[0]).hexdigest()==S2K_SHA:
+        assert image==before[0]
+        verify_library(image,before[1])
     return image,result
 
 
