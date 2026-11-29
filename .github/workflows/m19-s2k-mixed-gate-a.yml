@@ -147,10 +147,15 @@ jobs:
           assert len(rows)==len(expected)==18 and {r['suite'] for r in rows}==expected
           identities={(r['bytes'],r['sha256'],r['git_blob']) for r in rows}
           assert identities=={(175200,'4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b','3cad03fe397d4ee3be7cdd6c386d847a03dee18c')}
+          pairs={(r['protected']['active_lib']['sha256'],r['protected']['asc']['sha256']) for r in rows}
+          assert len(pairs)==1 and next(iter(pairs)) in {
+              ('6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760','fee3d370473258caebeab10101cec650904664971f0acd0530f565d92a8a1d8a'),
+              ('4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b','1ac15a0104891f0ab94ad03ff15c37a2f7204cc10a1b9091782c2ba6cd9ebb48')}
+          active_digest,active_asc=next(iter(pairs))
           for tag,digest in (
-              ('asc','fee3d370473258caebeab10101cec650904664971f0acd0530f565d92a8a1d8a'),
+              ('asc',active_asc),
               ('abk','df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a'),
-              ('active_lib','6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760'),
+              ('active_lib',active_digest),
               ('last_good','a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc')):
               values={(r['protected'][tag]['bytes'],r['protected'][tag]['sha256'],r['protected'][tag]['git_blob']) for r in rows}
               assert len(values)==1 and next(iter(values))[1]==digest
