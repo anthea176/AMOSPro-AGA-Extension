@@ -25,7 +25,7 @@ def check():
         'Aga Limit Sprite(0,0,0,320,256)',
         'Aga Ins Sprite(4096,16,1,2)', 'Aga Del Sprite(4096,4096)',
         'Aga Sprite Flip(17,_M)', 'Aga Sprite Flip(42,_M)',
-        'Aga Limit Sprite(0,61,68,200,25)',
+        'Aga Limit Sprite(0,77,68,161,25)',
         'Aga Limit Sprite(17,81,73,31,10)',
         'Aga Sprite(17,96,80,18,1)', 'Aga Sprite(17,_X,_Y,17,1)',
         'Aga Sprite Flip(17,1)', 'Aga Sprite Bank Free(29)',
