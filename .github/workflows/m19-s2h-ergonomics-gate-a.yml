@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/native/m19_s2/M19_S2H_ERGONOMICS_MC68020.s'
       - 'tools/*m19_s2h*.py'
+      - 'tests/proto/sprite_s2h_ergonomics/**'
       - 'tools/build_m19_s2d_in_memory.py'
       - 'tools/test_m19_s2f_public_gate_a.py'
       - '.github/workflows/m19-s2h-ergonomics-gate-a.yml'
@@ -50,6 +51,7 @@ jobs:
           LAYOUT: ${{ matrix.layout }}
         run: |
           python -B tools/native_cpu_policy.py --self-test
+          PYTHONPATH=tools python -B tools/test_m19_s2h_visual_asc_static.py
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B -m py_compile tools/m19_s2h_ergonomics_source.py tools/build_m19_s2h_in_memory.py tools/test_m19_s2h_gate_a.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
