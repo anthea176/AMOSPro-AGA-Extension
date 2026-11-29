@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j alpha.8 A/B/C et visuel PASS ([preuves](M19_S2J_NATIVE_BC_2026-11-29.md)). S2k P1 [CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46297813561) ; P2a Sprite/Sprite Gate A intégrale PASS ; P2b liaison AP20 PASS (16 tests, 8 relais), résolveur Bob FAIL sur garde scratch du banc, correction du banc en qualification ; raccord public mixte à faire. Les preuves et checkpoints datés restent dans les rapports et NEXT_SESSION.md.
+S2j alpha.8 A/B/C et visuel PASS ([preuves](M19_S2J_NATIVE_BC_2026-11-29.md)). S2k P1 [CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46297813561) ; P2a Sprite/Sprite Gate A intégrale PASS ; P2b liaison AP20 PASS (16 tests, 8 relais), résolveur Bob corrigé PASS (240 + 1440 + 108) ; P2c source-only engagé, CI ciblée à relever. Les preuves et checkpoints datés restent dans les rapports et NEXT_SESSION.md.
 
 ## 1. État actuel et objectif
 
@@ -34,7 +34,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel ; A/B/C PASS V40.24, visuel PASS. |
 | S2i / alpha.7 | Édition transactionnelle AGSP, lecture palette ; A/B/C et rendu PASS. |
 | S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : Gate A intégrale, B/C et visuel PASS ; alpha.8 active 170824o, D non testée. |
-| S2k / alpha.9 visée | [Contrat approuvé](M19_S2K_COLLISIONS_0_15_0.md) : P1 CPU PASS ; P2a Sprite/Sprite Gate A PASS ; liaison AP20 PASS ; résolveur Bob privé à requalifier avant P2c. |
+| S2k / alpha.9 visée | [Contrat approuvé](M19_S2K_COLLISIONS_0_15_0.md) : P1 CPU PASS ; P2a et P2b PASS ; P2c intégration source-only, qualification ciblée puis intégrale à faire. |
 | S3a.1 | Canaux 2–7 indépendants : jusqu'à 6 simples ou 3 attachés, sous réserve de qualification. |
 | S3a.2 | Canal 1 avec pointeur OS protégé : objectif jusqu'à 7 simples. |
 | S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
