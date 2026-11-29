@@ -145,11 +145,16 @@ jobs:
               test "$(git rev-parse "$GITHUB_SHA:tests/current/SPRITE_PUBLIC.asc")" = "57c3dd562bdd18b76949fe9dde4af367c8651ef1"
               python -B tools/verify_m19_s2i_delivery.py
               git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!dist/AMOSPro_AGA.Lib' ':!tests/current/SPRITE_PUBLIC.asc' ':!tests/current/README.md'
+            elif [[ "$(git rev-parse "$EVENT_BEFORE:dist/AMOSPro_AGA.Lib")" == "968d219b2e8ca732780d6cebaa33b2533e8b00f8" && "$(git rev-parse "$GITHUB_SHA:dist/AMOSPro_AGA.Lib")" == "8f13225decc9db06d4788453b5f6c9799549a12a" ]]; then
+              test "$(git rev-parse "$EVENT_BEFORE:tests/current/SPRITE_PUBLIC.asc")" = "57c3dd562bdd18b76949fe9dde4af367c8651ef1"
+              test "$(git rev-parse "$GITHUB_SHA:tests/current/SPRITE_PUBLIC.asc")" = "d7cbbb6e76bb02f3da92ae676b659740e87febf9"
+              python -B tools/verify_m19_s2j_delivery.py
+              git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!dist/AMOSPro_AGA.Lib' ':!tests/current/SPRITE_PUBLIC.asc' ':!tests/current/README.md'
             elif [[ "$(git rev-parse "$EVENT_BEFORE:dist/AMOSPro_AGA.Lib")" == "8f13225decc9db06d4788453b5f6c9799549a12a" && "$(git rev-parse "$GITHUB_SHA:dist/AMOSPro_AGA.Lib")" == "8f13225decc9db06d4788453b5f6c9799549a12a" ]]; then
               test "$(git rev-parse "$EVENT_BEFORE:tests/current/SPRITE_PUBLIC.asc")" = "d7cbbb6e76bb02f3da92ae676b659740e87febf9"
               test "$(git rev-parse "$GITHUB_SHA:tests/current/SPRITE_PUBLIC.asc")" = "d7cbbb6e76bb02f3da92ae676b659740e87febf9"
               python -B tools/verify_m19_s2j_delivery.py
-              git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!dist/AMOSPro_AGA.Lib' ':!tests/current/SPRITE_PUBLIC.asc' ':!tests/current/README.md'
+              git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!tests/current/README.md'
             else
               git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/
             fi
