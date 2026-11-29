@@ -59,6 +59,10 @@ def cases(image,info,layout):
             m.layer_frame(k,n,ident,50,60);count+=1
         before=m.bank_bytes()
         assert m.hot(1,5,6)==0 and m.bank_bytes()==before;count+=1
+        # The legacy four-argument entry commits the same logical anchors.
+        assert m.sprite(n=17,x=0,y=0,image=1)==1
+        assert m.coords(17)==(0,0,1,1)
+        m.layer_frame(1,17,1,0,0);count+=1
         for x,y,i in ((-32769,-500,1),(-1,-1,1),(100,80,2),(320,256,2),(2147483647,2147483647,1),(70,90,1)):
             assert m.sprite5(n=17,x=x,y=y,image=i,layer=1)==1
             before=tuple(m.peer(ch) for ch in (2,4,6))
@@ -95,6 +99,14 @@ def cases(image,info,layout):
         assert m.sprite5(n=64,image=7,layer=3)==1
         assert m.bankfree(29)==1 and m.coords(64)==(ABSENT,)*4
         m.empty_wide();count+=1
+        # Generation exhaustion refuses changed values, accepts a no-op.
+        m=Ergonomic(image,info,layout,width,version)
+        m.put32(m.node+48,0xffffffff)
+        from m19_s1_agsp_bank import parse_payload
+        raw=m.bank_bytes();im=parse_payload(raw).image(1)
+        assert m.hot(1,im.hotspot_x,im.hotspot_y)==1 and m.bank_bytes()==raw
+        assert m.hot(1,im.hotspot_x+1,im.hotspot_y)==0 and m.bank_bytes()==raw
+        m.empty_wide();count+=2
     print('S2H_NATIVE_GATE_A_PASS',layout,count,flush=True)
 def main():
     p=argparse.ArgumentParser(description=__doc__)

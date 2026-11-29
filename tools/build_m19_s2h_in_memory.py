@@ -70,12 +70,26 @@ def build_s2h(vasm):
     reserved=pc16_displacements(trial)
     image=repack_ap20(parent,nt,parts,nz)
     assert unpack_ap20(image)==(nt,parts,nz)
+    # Preserve every inherited unit except the two source-built v9 units.
+    for i,p in enumerate(old):
+        q=parts[shifted(i)]
+        if i in (142,OLD_GROUP):
+            continue
+        if p.startswith(RBSR):
+            group,off=unpack_from('>HH',p,2)
+            assert q==RBSR+pack('>HH',shifted(group),off)+p[6:]
+        else:
+            assert q==p
     audit=inspect(parse(image))
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     rows=[r for r in walk_tokens(nt) if r['signature']]
     assert len(rows)==112 and len({r['name'] for r in rows})==111
     assert [(r['name'],r['signature']) for r in rows[:-5]]==[(r['name'],r['signature']) for r in prior if r['signature']]
     assert [(r['name'],r['signature']) for r in rows[-5:]]==list(APIS)
+    for r,oldrow in zip(rows[:-5],(r for r in prior if r['signature'])):
+        assert (r['instruction'],r['function'])==(shifted(oldrow['instruction']),shifted(oldrow['function']))
+    for r in rows[-5:]:
+        assert r['instruction']==1 and r['function']==entries[r['name']]
     assert protected()==before
     return image,dict(old_info,sha256=sha256(image).hexdigest(),bytes=len(image),
         git_blob=sha1(f'blob {len(image)}'.encode()+b'\0'+image).hexdigest(),
@@ -85,6 +99,9 @@ def build_s2h(vasm):
         playfield_group=shifted(old_info['playfield_group']),
         record_bytes=196,registry_bytes=696,registry_version=9,
         sprite_unit_bytes=len(parts[GROUP]),unit142=len(parts[142]),
+        sprite_group_free=MAX_UNIT_BYTES-len(parts[GROUP]),
+        unit142_free=MAX_UNIT_BYTES-len(parts[142]),
+        remapped={k:shifted(v) for k,v in old_info['remapped'].items()},
         pc16_max=max(map(abs,links.values())),reserve_pc16=max(map(abs,reserved.values())),
         ergonomics_entries=entries,installable=False,runtime_tested=False,compiler_tested=False)
 

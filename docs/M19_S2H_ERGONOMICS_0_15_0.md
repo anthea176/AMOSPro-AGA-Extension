@@ -25,3 +25,7 @@ Anciennes CI : corriger les deux allowlists de builders P2i/P2k, l'export strict
 ## Future campagne visuelle B/C (non active)
 
 [ASC et banque](../tests/proto/sprite_s2h_ergonomics/) : reprendre les quatre modes de priorité de l'alpha.5, setter avant acquisition, refus d'édition active et hors limites, lectures sur ancre normale puis entièrement hors écran et après changement d'image, retour à l'image initiale et lecture après Off. Attendus : 624 déplacements hérités, 8 supplémentaires, GET_OK=48, HOT_OK=8, HOT_BAD=12, OFF_GET=12, RESULT=1, ERR=0, CLEAN_ERR=0 et confirmation visuelle. Journal RAM:M19_S2H_RUNTIME.TXT / RAM:M19_S2H_COMPILED.TXT. La banque livrée est l'originale alpha.5 octet pour octet ; modification RAM uniquement. [Contrôles statiques](../tools/test_m19_s2h_visual_asc_static.py) dans CI S2h. Ne lancer qu'après livraison de la Lib qualifiée.
+
+## Gate A intégrale
+
+Réutilisation des 11 suites de qualification alpha.5 sur **la candidate S2h exacte**, en ajoutant les nouvelles commandes et leurs refus aux suites Runtime/Compiler modélisées. [Runner](../tools/test_m19_s2h_full_gate_a.py) ; double reconstruction et reçu Lib/ASC/ABK dans le job link ; chacun des 11 jobs enregistre une identité uniquement après succès et le job final exige leur concordance. Aucun passage en `dist/` automatique. Vérification supplémentaire : invariance des unités et des stubs hérités (remappage AP20 explicite), cohérence du nouvel ABI Close/End/Sprite, génération AGSP saturée, ancre (0,0) avec ancienne signature. Les résultats CI restent à relever.

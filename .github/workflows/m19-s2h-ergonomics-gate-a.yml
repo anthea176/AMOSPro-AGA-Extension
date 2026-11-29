@@ -1,4 +1,4 @@
-name: M19 S2h v9 ergonomic source Gate A
+name: M19 S2h v9 ergonomic full Gate A
 on:
   push:
     branches: [main]
@@ -12,6 +12,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: m19-s2h-ergonomic-gate-a-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   qualify:
     runs-on: ubuntu-24.04
@@ -19,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layout: [runtime, compiled]
+        suite: [link, runtime, compiled, legacy-runtime, legacy-compiled, agapic, pattern, safeport, bob, capture, chain]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,21 +51,45 @@ jobs:
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
       - name: Check source and qualify exact ergonomic candidate
         env:
-          LAYOUT: ${{ matrix.layout }}
+          SUITE: ${{ matrix.suite }}
         run: |
           python -B tools/native_cpu_policy.py --self-test
           PYTHONPATH=tools python -B tools/test_m19_s2h_visual_asc_static.py
           python -B tools/check_aga_delivery_paths.py --self-test
-          python -B -m py_compile tools/m19_s2h_ergonomics_source.py tools/build_m19_s2h_in_memory.py tools/test_m19_s2h_gate_a.py
+          python -B -m py_compile tools/m19_s2h_ergonomics_source.py tools/build_m19_s2h_in_memory.py tools/test_m19_s2h_gate_a.py tools/test_m19_s2h_full_gate_a.py
+          python -B tools/test_amos_preflight.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
-          PYTHONPATH=tools python -B tools/test_m19_s2h_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --layout "$LAYOUT"
+          PYTHONPATH=tools python -B tools/test_m19_s2h_full_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --suite "$SUITE" --receipt "$RUNNER_TEMP/s2h-receipts/$SUITE.json"
       - name: Verify protected installed pair and unchanged test
         run: |
           python -B tools/verify_m19_s1p2l_b_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2h-receipt-${{ matrix.suite }}
+          path: ${{ runner.temp }}/s2h-receipts/${{ matrix.suite }}.json
+          if-no-files-found: error
   complete:
     runs-on: ubuntu-24.04
     needs: qualify
     steps:
-      - run: echo S2H_ERGONOMICS_SOURCE_GATE_A_PASS
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s2h-receipt-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/s2h-receipts
+      - name: Verify all eleven suites used identical candidate bytes
+        run: |
+          python -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'s2h-receipts'
+          expected={'link','runtime','compiled','legacy-runtime','legacy-compiled','agapic','pattern','safeport','bob','capture','chain'}
+          rows=[json.loads(f.read_text()) for f in root.glob('*.json')]
+          assert len(rows)==len(expected) and {r['suite'] for r in rows}==expected
+          identities={(r['bytes'],r['sha256'],r['git_blob']) for r in rows}
+          assert len(identities)==1
+          size,digest,blob=identities.pop()
+          print('S2H_ERGONOMICS_FULL_GATE_A_PASS',size,digest,blob)
+          PY
