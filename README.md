@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.8 (M19 S2j) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 170,824 bytes, SHA256 `6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760`, 116 commands / 117 signatures / 244 AP20 entries. Sprite H/V/HV flips and clipping limits. [Contract](docs/M19_S2J_GEOMETRY_0_15_0.md) · [Full Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46291086505) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
+**0.15.0-alpha.9 (M19 S2k) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 175,200 bytes, SHA256 `4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b`, 118 commands / 119 signatures / 248 AP20 entries. Sprite/Sprite and Sprite/Bob collisions. [Contract](docs/M19_S2K_COLLISIONS_0_15_0.md) · [Full Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46308002437) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
 
 **Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder. [Protocol](tests/current/README.md). [Runtime B, real Compiler C and visual PASS](docs/M19_S2J_NATIVE_BC_2026-11-29.md); physical D untested.
 
@@ -28,7 +28,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.8** — **116 commands / 117 signatures / 244 AP20 entries**, MC68020 minimum. Sixteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.9** — **118 commands / 119 signatures / 248 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -125,6 +125,8 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 | **`Aga Sprite Palette`** | `_RGB=Aga Sprite Palette(_I,_PEN)` | Read exact RGB24 from the AGSP image's local palette (PEN=0..15). -1 on missing/refused access, 0 for transparent and unused entries (opaque black is possible). Read on a valid snapshot even with an active Sprite; no bank or DMA mutation. A/B/C PASS; D untested. |
 | **`Aga Sprite Flip`** | `_OK=Aga Sprite Flip(_N,_MODE)` | Active Sprite N=1..64; mode 0 normal, 1 H, 2 V, 3 HV. Immediate transactional publication, fixed logical anchor, transformed hotspot, mode persists until Off/Close. Returns 1/0; applies desired limits. A/B/C and visual PASS; D untested. |
 | **`Aga Limit Sprite`** | `_OK=Aga Limit Sprite(_N,_X,_Y,_W,_H)` | N=0 global or active Sprite 1..64. Signed LONG X/Y, positive W/H, endpoints without overflow; four zeros clear. Applied at next successful Move/Show/Flip; DMA width unchanged; global persists until Close/End. Returns 1/0. A/B/C and visual PASS; D untested. |
+| **`Aga Sprite Col`** | `_C=Aga Sprite Col(_S1,_S2,_MODE)` | Two distinct active Sprites (1..64); mode 0: intersection of published visible rectangles, mode 1: opaque pixels using published image, flip and clipping. Returns 1 collision, 0 none, -1 invalid. Published cache remains usable after bank Erase. No drawing or swapping. Gate A PASS; B/C/D untested. |
+| **`Aga Sprite Bob Col`** | `_C=Aga Sprite Bob Col(_S,_B,_MODE)` | Active Sprite and logical Bob (1..64; equal IDs allowed). Mode 0 rectangle, mode 1 opaque pixel: published Sprite cache and original AGBO mask (all Bob pixels opaque if unmasked, including pen 0). Returns 1/0/-1. No drawing or swapping. Gate A PASS; B/C/D untested. |
 | **`Aga Sprite Off`** | `_OK=Aga Sprite Off(_N)` | Retire only the specified logical object, release confirmed private allocations; redisplay from the selected bank. Returns 1/0. |
 | **`Aga Sprite Bank Free`** | `_OK=Aga Sprite Bank Free(_N)` | Release matching Sprite resources after confirmed retirement, without erasing the AMOS data bank. Returns 1/0. |
 | **`Aga X Bob`** | `_X=Aga X Bob(_N)` | Numeric getter of persistent active Bob `N` (1..64); returns signed X in -32768..32767 or **-32769** for missing/OFF/invalid-owner Bob. No redraw or Swap. P1a Gate A only; WinUAE Runtime/Compiler pending. |
