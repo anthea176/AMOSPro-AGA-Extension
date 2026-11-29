@@ -23,12 +23,12 @@ def region(n,h=16,x=13,y=5,transparent=0):
         for col in range(16):pixels[(row+y)*W+x+col]=pal[(row*16+col)%len(pal)]
     return bytes(pixels)
 
-def capture_cases(image,layout):
+def capture_cases(image,layout,*,entry_indices=(204,206)):
     _,parts,_=unpack_ap20(image)
-    native=parts[unpack_from('>H',parts[204],2)[0]][len(DISPATCH_V2):]
+    native=parts[unpack_from('>H',parts[entry_indices[0]],2)[0]][len(DISPATCH_V2):]
     checks=0
     def new(n=15,h=16,x=13,y=5,pen=0,**kw):
-        m=ContractMachine(native,parts,layout,**kw)
+        m=ContractMachine(native,parts,layout,entry_indices=entry_indices,**kw)
         m.pixels=region(n,h,x,y,pen);m.cmap=CMAP
         m.load_pixels(1-m.front,m.pixels)
         assert m.select()==1
@@ -91,9 +91,9 @@ def capture_cases(image,layout):
     m.no_temps();checks+=1
     print('S2C_PUBLIC_CAPTURE_PASS',layout,checks,'cases',flush=True)
 
-def chain(image):
+def chain(image,*,entry_indices=(204,206)):
     for layout in ('runtime','compiled'):
-        m=Integrated(image,layout);m.double();m.iff()
+        m=Integrated(image,layout,entry_indices=entry_indices);m.double();m.iff()
         assert m.select()==1 and m.get_sprite()==1
         want=m.expected()
         assert m.bank(29)==want

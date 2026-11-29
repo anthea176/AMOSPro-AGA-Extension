@@ -33,6 +33,9 @@ META = None
 
 
 class L2GateA(AutoUpdateGateA):
+    # Historical default stays fixed. A later AP20 island reorder must
+    # explicitly supply the remapped candidate group, not the old index.
+    candidate_group = GROUP
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
@@ -48,7 +51,7 @@ class L2GateA(AutoUpdateGateA):
         m=super().machine(layout)
         if fixed:
             old=self.old[GROUP]
-            new=self.new[GROUP]
+            new=self.new[self.candidate_group]
             at=META['branch']
             # Only the candidate's actual source-assembled bytes enter the
             # live emulator fixture; preserve its registered Bobs/metadata.
@@ -220,7 +223,7 @@ class L2GateA(AutoUpdateGateA):
                 continue
             idx=row['function']
             group,offset=unpack_from('>HH',parts[idx],2)
-            self.assertEqual(group,GROUP)
+            self.assertEqual(group,self.candidate_group)
             self.assertEqual(dispatch_models(parts,group,offset,idx),2)
 
 

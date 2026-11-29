@@ -6,6 +6,12 @@ on:
       - 'src/native/m19_s2/M19_S2K*.s'
       - 'tools/build_m19_s2k_mixed_in_memory.py'
       - 'tools/test_m19_s2k_mixed_gate_a.py'
+      - 'tools/test_m19_s2k_full_gate_a.py'
+      - 'tools/m19_s2k_gate_identity.py'
+      - 'tools/test_m19_s2c_public_gate_a.py'
+      - 'tools/test_m19_s2d_public_capture_gate_a.py'
+      - 'tools/test_m19_s1p1i_l2b_integration_gate_a.py'
+      - 'tools/test_m19_p2d_l2_first_bind_gate_a.py'
       - 'tools/test_m19_s1p1i_contract_gate_a.py'
       - 'tools/test_m19_s1p2i_gate_a.py'
       - 'tools/build_m19_s2d_in_memory.py'
@@ -57,8 +63,96 @@ jobs:
           python -B -m py_compile tools/build_m19_s2k_mixed_in_memory.py tools/test_m19_s2k_mixed_gate_a.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
-          PYTHONPATH=tools python -B tools/test_m19_s2k_mixed_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --suite "$SUITE"
+          PYTHONPATH=tools python -B tools/test_m19_s2k_mixed_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --suite "$SUITE" --receipt "$RUNNER_TEMP/s2k-receipts/targeted-$SUITE.json"
           python -B tools/verify_m19_s2j_delivery.py
       - name: No installation or historical mutation
         run: |
           git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2k-receipt-targeted-${{ matrix.suite }}
+          path: ${{ runner.temp }}/s2k-receipts/targeted-${{ matrix.suite }}.json
+          if-no-files-found: error
+  regression:
+    needs: qualify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [runtime, compiled, legacy-runtime, legacy-compiled, agapic, pattern, safeport, bob, capture, chain, edit-runtime, edit-compiled, geometry-runtime, geometry-compiled]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU model
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Verify exact alpha.9 inherited regression
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_m19_s2j_delivery.py
+          python -B tools/test_amos_preflight.py
+          PYTHONPATH=tools python -B tools/test_m19_s2j_visual_asc_static.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          PYTHONPATH=tools python -B tools/test_m19_s2k_full_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --suite "$SUITE" --receipt "$RUNNER_TEMP/s2k-receipts/regression-$SUITE.json"
+          python -B tools/verify_m19_s2j_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2k-receipt-regression-${{ matrix.suite }}
+          path: ${{ runner.temp }}/s2k-receipts/regression-${{ matrix.suite }}.json
+          if-no-files-found: error
+  complete:
+    needs: [qualify, regression]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: s2k-receipt-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/s2k-receipts
+      - name: Verify all 18 receipts use the same candidate and protected files
+        run: |
+          python -B - <<'PY'
+          import json,os
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'s2k-receipts'
+          expected={'targeted-'+s for s in ('link','bob','runtime','compiled')}
+          expected|={'regression-'+s for s in ('runtime','compiled','legacy-runtime','legacy-compiled','agapic','pattern','safeport','bob','capture','chain','edit-runtime','edit-compiled','geometry-runtime','geometry-compiled')}
+          rows=[json.loads(f.read_text()) for f in root.glob('*.json')]
+          assert len(rows)==len(expected)==18 and {r['suite'] for r in rows}==expected
+          identities={(r['bytes'],r['sha256'],r['git_blob']) for r in rows}
+          assert identities=={(175200,'4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b','3cad03fe397d4ee3be7cdd6c386d847a03dee18c')}
+          for tag,digest in (
+              ('asc','fee3d370473258caebeab10101cec650904664971f0acd0530f565d92a8a1d8a'),
+              ('abk','df3b9af963c65ada0d294708761f9990e240aa771e58b53bf8840d8c98d15d8a'),
+              ('active_lib','6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760'),
+              ('last_good','a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc')):
+              values={(r['protected'][tag]['bytes'],r['protected'][tag]['sha256'],r['protected'][tag]['git_blob']) for r in rows}
+              assert len(values)==1 and next(iter(values))[1]==digest
+          print('S2K_FULL_CPU_GATE_A_PASS',*identities.pop(), '18 suites; active pair protected; no B/C/D')
+          PY

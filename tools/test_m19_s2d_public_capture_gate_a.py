@@ -32,12 +32,12 @@ def region(width,n,h,x,y,pen):
             pix[(row+y)*W+x+col]=colors[(row*width+col)%len(colors)]
     return bytes(pix)
 
-def wide_cases(image,layout):
+def wide_cases(image,layout,*,entry_indices=(204,206)):
     _,parts,_=unpack_ap20(image)
-    native=parts[unpack_from('>H',parts[204],2)[0]][len(DISPATCH_V2):]
+    native=parts[unpack_from('>H',parts[entry_indices[0]],2)[0]][len(DISPATCH_V2):]
     checks=0
     def new(width=64,n=15,h=9,x=13,y=5,pen=0,**kwargs):
-        m=WideMachine(native,parts,layout,**kwargs)
+        m=WideMachine(native,parts,layout,entry_indices=entry_indices,**kwargs)
         load(m,width,n,h,x,y,pen)
         assert m.select()==1
         return m

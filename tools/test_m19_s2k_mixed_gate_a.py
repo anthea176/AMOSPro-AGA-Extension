@@ -25,6 +25,7 @@ from test_m19_s1p1c_amos_bank_commit import CODE,AMOS
 from test_m19_p2d_bob_auto_update_gate_a import AutoUpdateGateA
 from test_m19_p1e_bank_edit_gate_a import snapshot
 import test_m5_generic as bobabi
+from m19_s2k_gate_identity import candidate_identity,protected_identity,receipt
 
 MASK=0xffffffff
 OUT=0x6b000
@@ -292,11 +293,14 @@ def main():
     p.add_argument('--vasm',required=True,type=Path)
     p.add_argument('--historical',required=True,type=Path)
     p.add_argument('--suite',required=True,choices=('link','bob','runtime','compiled'))
+    p.add_argument('--receipt',type=Path)
     a=p.parse_args()
     for k in ('AGSP_GET_BIN','AGSP_PUBLISH_BIN','AGSP_PIPELINE_BIN'):
         os.environ[k]=str(a.historical)
     before=protected()
+    protected_before=protected_identity()
     image,info=build_mixed_collision(a.vasm)
+    candidate_identity(image,info)
     print('S2K_MIXED_BUILT '+json.dumps(info,sort_keys=True),flush=True)
     if a.suite=='link':
         again,meta=build_mixed_collision(a.vasm)
@@ -307,6 +311,7 @@ def main():
         sprite_cases(image,info,a.suite)
         mixed_cases(image,info,a.suite)
     assert protected()==before
+    receipt(a.receipt,'targeted-'+a.suite,image,info,protected_before)
     print('S2K_MIXED_TARGETED_SUITE_PASS',a.suite,info['sha256'],flush=True)
 
 

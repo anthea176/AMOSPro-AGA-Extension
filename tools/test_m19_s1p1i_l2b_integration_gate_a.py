@@ -32,10 +32,10 @@ GROUP,INTUI,DOS,NAME=0x50000,0x260000,0x290000,0x149400
 INFO0,INFO1=0x149000,0x149100
 
 class Integrated(ContractMachine):
-    def __init__(self,image,layout):
+    def __init__(self,image,layout,*,entry_indices=(204,206)):
         tok,parts,_=unpack_ap20(image)
-        sg=unpack_from('>H',parts[204],2)[0]
-        super().__init__(parts[sg][len(DISPATCH_V2):],parts,layout)
+        sg=unpack_from('>H',parts[entry_indices[0]],2)[0]
+        super().__init__(parts[sg][len(DISPATCH_V2):],parts,layout,entry_indices=entry_indices)
         self.raw=(ROOT/'tests/proto/agsp_capture/AGSP_CAPTURE_320X256.iff').read_bytes()
         self.fixture_pixels,self.fixture_cmap=read_fixture()
         self.cmap=bytes(768)
