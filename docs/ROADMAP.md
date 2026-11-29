@@ -33,7 +33,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | --- | --- |
 | S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel ; A/B/C PASS V40.24, visuel PASS. |
 | S2i / alpha.7 | Édition transactionnelle AGSP, lecture palette ; A/B/C et rendu PASS. |
-| S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : P1 et P2a CPU PASS ; P2b intégration publique source-only, qualification link/CPU à relever ; Gate A intégrale et B/C à faire. |
+| S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : P1, P2a et P2b ciblée CPU/link PASS ; alpha.8 170824o reconstruite ; Gate A intégrale 15 suites + prototype visuel engagée, B/C à faire. |
 | S2k | Collisions Sprite/Sprite et Sprite/Bob, rectangle puis pixel. |
 | S3a.1 | Canaux 2–7 indépendants : jusqu'à 6 simples ou 3 attachés, sous réserve de qualification. |
 | S3a.2 | Canal 1 avec pointeur OS protégé : objectif jusqu'à 7 simples. |

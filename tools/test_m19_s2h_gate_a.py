@@ -90,9 +90,14 @@ def cases(image,info,layout):
         # Registry mismatch cannot be borrowed or modified.
         m=Ergonomic(image,info,layout,width,version)
         assert m.sprite5(n=1,image=1,layer=1)==1
-        m.put32(m.named+52,0x000802a0)
+        actual=(m.registry_version<<16)|m.registry_bytes
+        assert m.get(m.named+52)==actual
+        # v9 keeps the exact historical v8 refusal; v10 also rejects v9.
+        wrong=0x000902b8 if m.registry_version==10 else 0x000802a0
+        assert wrong!=actual
+        m.put32(m.named+52,wrong)
         assert m.coords(1)==(ABSENT,)*4
-        m.put32(m.named+52,0x000902b8)
+        m.put32(m.named+52,actual)
         m.close()
         m.empty_wide();count+=2
         m=Ergonomic(image,info,layout,width,version)
