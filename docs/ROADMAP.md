@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**S2g-P2 alpha.5 : A/B/C PASS sur V40.24, rendu parfait confirmé.** [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md). Clôture fonctionnelle acquise ; requalification des CI historiques post-activation en cours. V39 réelle et D non testées. Prochain jalon Sprite à décider après CI ; aucune promotion LAST_GOOD implicite.
+**S2g-P2 alpha.5 : A/B/C PASS sur V40.24, rendu parfait confirmé.** [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md). Clôture fonctionnelle acquise ; requalification des CI historiques post-activation en cours. V39 réelle et D non testées. Prochain jalon S2h / alpha.6 approuvé, après remise en conformité des CI ; aucune promotion LAST_GOOD implicite.
 
 ## 1. État actuel et objectif
 
@@ -27,7 +27,21 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 
 - **S2a-P1 validée A/B/C :** [résultats](M19_S2A_RUNTIME_COMPILER_2026-11-27.md). UNIT142 inchangée (110 octets libres), UNIT207 12142 octets, marge PC16 20592.
 - **S2b-P1 Gates A/B/C PASS (D non testée) :** [trois Sprites indépendants](M19_S2B_RUNTIME_COMPILER_2026-11-27.md), UNIT142 65524 (10 libres), UNIT207 13756 (18978 libres PC16). [S2r-P1](M19_S2R_REPARTITION_2026-11-27.md) : UNIT142 2184 libres (+2174), UNIT207 18978 libres PC16 ; B/C fonctionnelles PASS. **S2c-P1c :** Gate B FAIL -153. P1d B FAIL check 5 ; [P1e correctif actif](M19_S2C_P1E_VIEWPORT_CHAIN_2026-11-28.md) ; capture 2/4 plans et affichage mixte 15 couleurs, îlot 213 de 20298 octets, réserve AP20 16384 ; [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md) ; S2d : largeur 32/64 via mode global et motifs contrastés, 0.15.0-alpha.1 ; ensuite coordonnées/hotspots, priorité/clipping, ergonomie et benchmarks.
-- S3 : multiplexage vertical, collisions, animation multi-objets, AMAL facultatif après validation du moteur classique.
+**Prochaine priorité : S2h / 0.15.0-alpha.6 (roadmap approuvée le 29/11/2026).** Terminer S2h–S2k, puis S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
+
+| Jalon | Objectif approuvé |
+| --- | --- |
+| S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel. |
+| S2i | Édition transactionnelle AGSP : Del/Ins Sprite, lecture palette, sécurité des objets actifs. |
+| S2j | Flip H/V/HV, hotspot cohérent, limites de clipping globales et individuelles. |
+| S2k | Collisions Sprite/Sprite et Sprite/Bob, rectangle puis pixel. |
+| S3a.1 | Canaux 2–7 indépendants : jusqu'à 6 simples ou 3 attachés, sous réserve de qualification. |
+| S3a.2 | Canal 1 avec pointeur OS protégé : objectif jusqu'à 7 simples. |
+| S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
+| S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
+| S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
+
+Les maxima matériels visés ne sont pas des capacités livrées. Alpha.5 : trois objets simultanés, paire 0/1 protégée. Masquer le curseur via `Aga Mouse Cursor(0)` ne libère pas son canal DMA. Aucun nouveau code, token, binaire ou test actif dans cette mise à jour de roadmap.
 - Les jalons P2a–P2l-c, leurs preuves et refus sont conservés dans [NEXT_SESSION.md](NEXT_SESSION.md), leurs rapports et [la roadmap avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/57a1a9d2085e5d887a1fccc5300a0de5eaeef709/docs/ROADMAP.md).
 
 ## 4. Après Sprite : M21 puis M20

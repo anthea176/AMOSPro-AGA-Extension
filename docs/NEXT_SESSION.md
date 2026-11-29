@@ -1,5 +1,23 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**29/11/2026 — Roadmap Sprite approuvée par l'auteur.** Accord sur la parité fonctionnelle utile avec les Bobs et sur l'étude des canaux 0/1 (« ca me va et pour les canal 0/1 qui est reservé à la souris », puis « ok pour ces roodmap a inscrire la ou il faut »). Prochaine cible : S2h / 0.15.0-alpha.6. Aucun développement ni changement de Lib autorisé par ce seul accord documentaire. La 0.15.0-alpha.5 reste la référence active A/B/C sur V40.24 ; V39 réelle et D non testées. Les nouvelles commandes ci-dessous sont des objectifs d'API, signatures et contrats à qualifier, pas des fonctions disponibles.
+
+**Prochaine priorité : S2h / 0.15.0-alpha.6 (roadmap approuvée le 29/11/2026).** Terminer S2h–S2k, puis S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
+
+| Jalon | Objectif approuvé |
+| --- | --- |
+| S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel. |
+| S2i | Édition transactionnelle AGSP : Del/Ins Sprite, lecture palette, sécurité des objets actifs. |
+| S2j | Flip H/V/HV, hotspot cohérent, limites de clipping globales et individuelles. |
+| S2k | Collisions Sprite/Sprite et Sprite/Bob, rectangle puis pixel. |
+| S3a.1 | Canaux 2–7 indépendants : jusqu'à 6 simples ou 3 attachés, sous réserve de qualification. |
+| S3a.2 | Canal 1 avec pointeur OS protégé : objectif jusqu'à 7 simples. |
+| S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
+| S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
+| S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
+
+**Reprise :** conserver l'alpha.5 validée et son ASC/ABK, contrôler les CI post-activation avant la prochaine implémentation. Les getters et l'édition de hotspot sont le premier chantier. Les capacités 6/7/8 simples ou 3/4 attachés sont des objectifs théoriques, pas des preuves. Aucune modification de LAST_GOOD. [Roadmap générale](ROADMAP.md).
+
 **29/11/2026 — S2g-P2 alpha.5 : A/B/C PASS, rendu confirmé par l'auteur.** [Gate A intégrale](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46202813799) : 11 suites + contrôle final PASS ; [100 contrôles ciblés](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46203326440). Runtime PRG_STATE=1 et Compiler PRG_STATE=-1 sur graphics.library V40.24 : 4 modes, 16 instantanés Copper concordants, 4 Open/Close, 4 Swap, 12 Show/Off, 624 Move, 0 erreur, 0 erreur de nettoyage. L'auteur confirme « rendu parfait ». Chip stable, Fast -7280o par essai avec journal RAM ouvert ; fuite non démontrée. V39 réelle, D et PRG_STATE=0 non testés. Lib et ASC testés inchangés, LAST_GOOD non promue. CI historiques post-activation en remise en conformité, résultats distincts de Gate A. Aucun nouveau test utilisateur requis. [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md).
 
 Les états de livraison antérieurs ci-dessous sont historiques.

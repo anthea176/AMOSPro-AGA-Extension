@@ -1,5 +1,49 @@
 # Sprites matériels AGA — feuille de route S0 à S3
 
+## Plan approuvé — ergonomie, canaux et stabilisation
+
+**29/11/2026 — Roadmap Sprite approuvée par l'auteur.** Accord sur la parité fonctionnelle utile avec les Bobs et sur l'étude des canaux 0/1 (« ca me va et pour les canal 0/1 qui est reservé à la souris », puis « ok pour ces roodmap a inscrire la ou il faut »). Prochaine cible : S2h / 0.15.0-alpha.6. Aucun développement ni changement de Lib autorisé par ce seul accord documentaire. La 0.15.0-alpha.5 reste la référence active A/B/C sur V40.24 ; V39 réelle et D non testées. Les nouvelles commandes ci-dessous sont des objectifs d'API, signatures et contrats à qualifier, pas des fonctions disponibles.
+
+### Parité utile avec le moteur Bob
+
+Référence : [API française alpha.5](../README.fr.md). 23 noms publics Bob contre 6 noms Sprite (7 signatures). Les fonctionnalités communes déjà présentes sont la banque, la capture, le placement/changement d'image, le retrait, la libération des ressources et les priorités. Les Bobs restent dessinés dans les bitplanes par le Blitter, avec masque indépendant ; les Sprites matériels disposent de leur propre DMA, du clipping écran, d'un hotspot signé par image et de la transparence locale 0. Ne pas créer de fausse symétrie entre les deux moteurs : Bob Blit, Draw, Clear, Planes et Make/No Mask n'ont pas d'équivalent Sprite nécessaire. Bob Auto Update n'est pas à reproduire dans le moteur actuel. Batch/Update Sprite restent des études d'ergonomie pour une publication groupée, sans Swap implicite.
+
+| Jalon | Travail à réaliser | Points de validation |
+| --- | --- | --- |
+| **S2h — alpha.6** | Proposer `Aga X Sprite`, `Aga Y Sprite`, `Aga I Sprite`, `Aga Sprite Hotspot`, lecture de rang matériel | Coordonnées d'ancrage signées, identifiant d'image, distinction objet absent/OFF/pending, objet hors écran, banque source effacée, hotspot actif et persistant AGSP. Étudier la cohérence du retour absent avec les getters Bob (-32769) ; aucun contrat de signature ou sentinelle figé par anticipation. |
+| **S2i — banques** | Proposer `Aga Del Sprite`, `Aga Ins Sprite`, lecture palette locale | ID stables, contrôles des limites et du format AGSP v1, mise à jour transactionnelle, refus/retour arrière, traitement explicite des objets actifs et des caches DMA ; ne jamais libérer une image encore référencée. Save/Load réel. |
+| **S2j — géométrie** | Proposer `Aga Sprite Flip` (normal/H/V/HV) et `Aga Limit Sprite` (globale/individuelle) | Ancre stable, transformation du hotspot, variantes pixels cohérentes avec clipping et collision, largeur DMA inchangée, limites signées, retour arrière. |
+| **S2k — interactions** | Proposer `Aga Sprite Col` et collision mixte Sprite/Bob, rectangle puis pixel | Masque issu des pixels réellement opaques, variantes retournées, clipping, ancre et limites. Ne pas assimiler une collision géométrique à la visibilité après priorité de rendu, ni promettre les registres de collision OCS. |
+| **S3a — canaux** | Optimisation progressive décrite ci-dessous | Garde de possession OS et palette, largeur commune, attachement par paire, priorité et restitution vérifiées. |
+| **S3b — multiplexage** | Réutilisation verticale conditionnelle des canaux, ordonnanceur, conflits et animation multi-objets | Contrat séparé, pas de limite de 56 objets copiée d'AMOS OCS. Après stabilisation du moteur classique ; version ultérieure à 0.15.0. |
+| **S3c — mesures et qualification** | Benchmarks Bob/Sprite, scènes mixtes, CPU 68020/14 MHz JIT OFF, configurations accélérées, coût DMA et temps de frame, mise à jour groupée ; AMAL facultatif ensuite | Mesures classiques avant publication 0.15.0, mesures complémentaires après S3b. Séparer draw-only, coût de scène et animation. Gates A/B/C et D distinctes. |
+
+### S3a — exploitation des canaux et protection du pointeur
+
+La candidate alpha.5 réserve volontairement toute la paire 0/1 et attribue 2/3, 4/5, 6/7 aux objets logiques. Même un Sprite simple réserve une paire. La protection de la paire 0/1 ne prouve pas que le système possède en permanence les deux canaux. Intuition emploie normalement le canal 0 pour son pointeur ; sa propriété effective, la réservation du canal 1 et leurs contraintes doivent être établies sur chaque contexte pris en charge.
+
+| Étape | Mode visé | Simples 3 couleurs | Attachés 15 couleurs |
+| --- | --- | ---: | ---: |
+| Alpha.5 — actuel | Trois paires, 0/1 protégée | 3 | 3 |
+| S3a.1 | Canaux 2 à 7 indépendants, 0/1 protégée | 6 | 3 |
+| S3a.2 | Canal 1 indépendant si réellement disponible, pointeur OS conservé | 7 | 3 |
+| S3a.3 | Mode exclusif facultatif, sans pointeur OS et possession vérifiée de 0/1 | 8 | 4 |
+
+Ces valeurs désignent des **maxima théoriques** de configurations homogènes, sans multiplexage. Les modes mixtes dépendent des ressources restantes, de la palette partagée, des paires attachées, de la largeur commune, de la réservation système et de la priorité effective. Ne pas promettre sept ou huit objets actifs avant preuve.
+
+- **S3a.1 :** dissocier les deux canaux des paires 2/3, 4/5, 6/7 pour des Sprites simples, sans dégrader les objets attachés. Contrôler les masques d'occupation, l'identité logique, les palettes communes par paire, l'ordre matériel et les refus sans mutation. Préserver les priorités actuelles des paires.
+- **S3a.2 :** étudier le canal 1 en gardant le pointeur normal. Les couleurs, la priorité de la paire 0/1 et les droits d'Intuition ne doivent pas être modifiés à son détriment. Aucun emprunt d'un canal réservé par le système.
+- **S3a.3 :** étudier un mode exclusif explicitement sélectionné pour les jeux joystick/clavier. Il ne sera pas activé par défaut. `Aga Mouse Cursor(0)` installe aujourd'hui un pointeur transparent et **ne libère pas** le canal 0. Prouver la restitution effective du canal via les API OS, et la réacquisition sûre du pointeur lors du retour au mode normal, de la fermeture, d'une erreur, de End/Ctrl+C ou du retour Workbench. Définir un refus sûr si la propriété exclusive ou le retour ne sont pas prouvés. Le mode exclusif reste facultatif : l'impossibilité de récupérer 0/1 ne bloque pas la stabilisation du moteur classique.
+- **Priorité :** réexaminer le contrat `Aga Sprite Playfield` avant l'exploitation de 0/1 ; les modes actuels protègent cette paire et ne permettent pas de la masquer derrière les bitplanes. Garder la sémantique historique par défaut. Aucun changement de priorité à chaud, écriture Copper vivante ou registre DMA direct sans preuve dédiée.
+
+### Cible de livraison et méthode
+
+S2h en premier, puis S2i/S2j/S2k et S3a. Stabiliser une 0.15.0 classique avant le multiplexage S3b. Les études S3a.2/3 restent conditionnées à la faisabilité OS et à la préservation des fonctionnalités validées. La qualification S3c du socle classique est à réaliser avant publication ; le complément multiplexage intervient ensuite. M21/M20 conservent leur ordre dans la roadmap générale ; la date et la version de S3b restent à fixer. MC68020 minimum, source native autoritative, Gate A complète avant bascule. Une seule campagne fonctionnelle visuelle par jalon livré, avec ressources à côté de l'ASC, chemin `Dir$`, et CI automatisée en amont. Ne pas multiplier les sondes intermédiaires ; ne pas demander de nouveau test alpha.5 pour cette mise à jour. V39 réelle et matériel physique restent non qualifiés. Pas de promotion automatique de LAST_GOOD, ni d'autorisation implicite d'implémenter une nouvelle Lib.
+
+## Historique du chantier
+
+Les décisions et preuves datées ci-dessous restent conservées. Le plan approuvé ci-dessus prévaut sur les anciens états et propositions.
+
 **28/11/2026 — S2c-P1e Gates B Runtime et C Compiler fonctionnelles PASS** (PRG_STATE=1/-1, RESULT=1 ERR=0 CLEAN_ERR=0, PASS_S2C_MIXED). Chaque mode : 3 Open/Close, 12 Show, 450 Change, 450 Move, 3 Off, 9 retraits auto, 3 saturations -206, AGAPIC 6/6, AGSP 4 plans 6/6 et 3 refus. Chip/Fast sans perte nette ; Fast temporaire 1464 octets récupérée. Attribution à la Lib active par contexte, SHA installé, visuel complet, relance indépendante et D non attestés. L'auteur demande de renforcer le contraste des prochaines campagnes. S2c-E1 reste active (160896 octets, SHA256 `7a4060cb3df1b40cad223af4640ee4be3e19ebb6add9dc0d4ab44aaf2ae1f310`), aucune promotion de LAST_GOOD. [Preuves](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md).
 
 **Chantier suivant : 0.15.0-alpha.1 (M19 S2d)** : capture/repack puis affichage Sprite 16/32/64px ; largeur commune par contexte, API existante, couleur franche et motifs asymétriques. Source-only jusqu'à preuve Gate A et bascule explicitement autorisée. Cible publique 0.15.0 ; objectif final 1.0.0. Ne pas renommer les binaires historiques. [Plan](M19_S2D_WIDE_SPRITES_0_15_0.md).
@@ -83,7 +127,7 @@ Dépôt : `anthea176/AMOSPro-AGA-Extension`, **branche `main` exclusivement**. P
 - Vérifier coexistence avec le pointeur souris, le Copper/OS, la fermeture, les erreurs, l'absence d'artefacts/ Guru. **Aucune allocation/libération dans une interruption.**
 - Tests : **Gate A** source/CPU, **Gate B** AMOS Runtime WinUAE, **Gate C** vrai AMOS Compiler pour le même scénario, séparées ; **Gate D** machine physique ultérieure. Aucun PASS ne peut être anticipé.
 
-### S2 — Modes AGA avancés et ergonomie
+### S2 — Modes AGA avancés et ergonomie (plan d'origine, historique)
 
 - **Sprites attachés** (15 couleurs + transparent), coût de deux canaux et règles de paires ; index de palette et sélection des tranches `BPLCON4`.
 - **Largeurs 32 / 64 pixels AGA** ; changements `FMODE` compatibles avec le display, formats DMA, alignement et consommation de bande passante. Tester un mode de largeur par contexte avant d'envisager des changements mid-frame.
@@ -91,7 +135,7 @@ Dépôt : `anthea176/AMOSPro-AGA-Extension`, **branche `main` exclusivement**. P
 - Contrôler transparence, affichage hors écran, coordonnées, hi-res, priorité relative aux bitplanes et écrans multiples éventuels.
 - Benchmarks reproductibles : CPU 68020/14 MHz JIT OFF et configurations plus rapides, charge DMA et temps de frame ; *draw-only* séparé du coût de scène et d'animation.
 
-### S3 — Multiplexage, animation et interactions
+### S3 — Multiplexage, animation et interactions (plan d'origine, historique)
 
 - Réutilisation **verticale** des canaux Sprite : ordonnancement des objets, conflits de plages, limite de largeur/quantité et charge Copper. Une solution « computed Sprites » AGA demande son propre contrat ; ne pas recopier la limite « 56 » du système AMOS OCS.
 - Animation multi-objets et, éventuellement, **AMAL manuel**, uniquement dans le thread principal et après preuve de compatibilité.
@@ -107,7 +151,7 @@ Dépôt : `anthea176/AMOSPro-AGA-Extension`, **branche `main` exclusivement**. P
 - **Concurrence** : aucune opération d'allocation/libération ou de dessin dans les interruptions ; état d'objets mis à jour depuis la boucle principale. `Aga Swap` reste explicite pour les bitplanes ; les Sprites ne doivent pas déclencher un swap à l'insu du programmeur.
 - **Statuts** : documenter séparément faits matériels vérifiés, hypothèses d'implémentation, code écrit, tests statiques, Runtime/Compiler WinUAE et Amiga réel. Aucun gain/performance/nombre d'objets simultanés inventé.
 
-## 5. Décision de priorité et état du chantier
+## 5. Décision initiale de priorité et état du chantier (historique)
 
 | Chantier | État | Prochain travail autorisé par cette note |
 | --- | --- | --- |
@@ -126,4 +170,4 @@ Dépôt : `anthea176/AMOSPro-AGA-Extension`, **branche `main` exclusivement**. P
 - [Plan M19 historique Sprites/Bobs/AMAL](M19_SPRITES_BOBS_AMAL_PLAN.md) : prototypes et Gates antérieurs ; ne pas effacer les résultats validés.
 - [M19 Bobs — contrat multi-images](M19_BOBS_MULTI_IMAGE_ABK_API_DESIGN.md) : interface Bob approuvée, distincte du futur contrat Sprite.
 
-**Documentation uniquement. Aucune API Sprite nouvelle, aucun binaire, test actif ou release modifiés.**
+**Mise à jour documentaire uniquement. Aucune nouvelle API Sprite, aucun binaire, test actif ou release modifiés.**
