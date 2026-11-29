@@ -13,7 +13,7 @@ import argparse
 from hashlib import sha256
 from pathlib import Path
 
-from active_library import P2D_SHA, R83_SHA
+from active_library import P2D_SHA, R83_SHA, frozen_p2d
 from compiler_relocation import GETP, unpack_ap20
 from m19_p2d_unit142_source import expected_sources, SPANS, CBLOCK_SPANS, GROUP_SHA
 
@@ -53,7 +53,7 @@ def compare(whole: bytes, tail: bytes, label: str, payload: bytes) -> None:
 
 
 def check() -> None:
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _token, groups, _title = unpack_ap20(official)
     group = groups[142]

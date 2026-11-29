@@ -16,7 +16,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from active_library import P2D_SHA, R83_SHA
+from active_library import P2D_SHA, R83_SHA, frozen_p2d
 from build_aga_r83_modular import build as build_r83
 from compiler_relocation import unpack_ap20
 from generate_aga_multiunit_source import native_unit_source
@@ -29,7 +29,7 @@ P1C_AT = 0x0F0A4
 
 
 def probe(vasm: Path, show: bool = False) -> None:
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _tokens, units, _title = unpack_ap20(official)
     group = units[142]

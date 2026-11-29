@@ -16,7 +16,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from active_library import P2D_SHA, R83_SHA
+from active_library import P2D_SHA, R83_SHA, frozen_p2d
 from build_aga_r83_modular import build as build_r83
 from compiler_relocation import unpack_ap20
 from generate_aga_multiunit_source import native_unit_source
@@ -29,7 +29,7 @@ STATE_SIZE = 40
 
 
 def probe(vasm: Path, emit_base64: bool = False) -> None:
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _tokens, groups, _title = unpack_ap20(official)
     unit = groups[142]
@@ -92,7 +92,7 @@ def probe_following_close(vasm: Path, emit_base64: bool = False) -> None:
     This is not a code migration. Trace from confirmed entry points only.
     Vasm exactness does not prove an execution path, memory ownership, or ABI.
     """
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _tokens, groups, _title = unpack_ap20(official)
     assert len(groups[142]) == 62740 and sha256(groups[142]).hexdigest() == UNIT_SHA

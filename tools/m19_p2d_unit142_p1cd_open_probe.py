@@ -11,7 +11,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from active_library import P2D_SHA
+from active_library import P2D_SHA, frozen_p2d
 from build_m19_p1c_bob_priority_in_memory import build_p1c
 from build_m19_p1d_limit_bob_in_memory import build_p1d
 from compiler_bridge_v2_probe import DISPATCH_V2
@@ -25,7 +25,7 @@ UNIT_SHA = "8627166cde406a11d4fd1c81bb03f301bb6efd91532b8796436ae8ec2543dee7"
 
 
 def check(vasm: Path, dump: bool = False) -> None:
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _t, units, _title = unpack_ap20(official)
     unit = units[142]

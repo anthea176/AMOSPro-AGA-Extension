@@ -15,7 +15,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
-from active_library import P2D_SHA
+from active_library import P2D_SHA, frozen_p2d
 from compiler_relocation import unpack_ap20
 from generate_aga_multiunit_source import native_unit_source
 from m19_p0e_split_bridge_emit import AGA_CORE, AGA_OFFSETS
@@ -32,7 +32,7 @@ def main() -> None:
     parser.add_argument("--emit-base64", action="store_true")
     args = parser.parse_args()
 
-    official = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    official = frozen_p2d((ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     assert len(official) == 136020 and sha256(official).hexdigest() == P2D_SHA
     _tokens, units, _title = unpack_ap20(official)
     unit = units[142]
