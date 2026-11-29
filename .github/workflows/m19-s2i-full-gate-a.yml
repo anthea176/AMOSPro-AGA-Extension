@@ -7,6 +7,10 @@ on:
       - 'tools/*m19_s2i*.py'
       - 'tests/proto/sprite_s2i_agsp_edit/**'
       - 'tools/build_m19_s2d_in_memory.py'
+      - 'tools/active_library.py'
+      - 'tools/verify_m19_s2i_delivery.py'
+      - 'dist/AMOSPro_AGA.Lib'
+      - 'tests/current/SPRITE_PUBLIC.asc'
       - 'tools/test_m19_s2f_public_gate_a.py'
       - '.github/workflows/m19-s2i-full-gate-a.yml'
   workflow_dispatch:
@@ -64,6 +68,7 @@ jobs:
       - name: Verify protected installed pair and unchanged test
         run: |
           python -B tools/verify_m19_s1p2l_b_delivery.py
+          python -B tools/verify_m19_s2i_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/
       - uses: actions/upload-artifact@v4
         with:

@@ -13,9 +13,12 @@ LOGS = (
 )
 
 def main():
-    verify_library((ROOT/"dist/AMOSPro_AGA.Lib").read_bytes(),
-                   (ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
-    verify_asc((ROOT/"tests/current/SPRITE_PUBLIC.asc").read_bytes())
+    from verify_m19_s2i_delivery import pre_s2i_pair
+    candidate,good,asc,_=pre_s2i_pair(((ROOT/"dist/AMOSPro_AGA.Lib").read_bytes(),
+                   (ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes(),
+                   (ROOT/"tests/current/SPRITE_PUBLIC.asc").read_bytes(),b''))
+    verify_library(candidate,good)
+    verify_asc(asc)
     for mode,state,size,digest,blob,chip,fb,fa in LOGS:
         raw=(ROOT/"docs/evidence"/f"M19_S2H_{mode}.TXT").read_bytes()
         assert len(raw)==size and sha256(raw).hexdigest()==digest

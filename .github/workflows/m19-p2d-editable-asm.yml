@@ -41,7 +41,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          fetch-depth: 2
+          # SHA-pinned ancestry verification needs the original historical trees.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -134,11 +135,16 @@ jobs:
           EVENT_BEFORE: ${{ github.event.before }}
         run: |
           if [[ "$GITHUB_EVENT_NAME" == "push" && -n "$EVENT_BEFORE" && "$EVENT_BEFORE" != "0000000000000000000000000000000000000000" ]]; then
-            # Only the exact author-approved S1-P1e -> L2 transition may
-            # change the canonical distribution and the active ASC here.
+            # Only exact author-approved transitions may change the active pair.
+            # Protected LAST_GOOD, fixtures and archives must remain unchanged.
             if [[ "$(git rev-parse "$EVENT_BEFORE:dist/AMOSPro_AGA.Lib")" == "5a3605e8347f4ef6cc5c18f1f31826acace8b303" && "$(git rev-parse "$GITHUB_SHA:dist/AMOSPro_AGA.Lib")" == "d9bc3d015c4f396b2f2d674315fff4918fa0610e" ]]; then
               test "$(git rev-parse "$GITHUB_SHA:tests/current/M19_P2D_L2_SAFEPORT_BC.asc")" = "024a69d90ac09af71c8fd55c306fefe2d99a9c84"
               git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!dist/AMOSPro_AGA.Lib' ':!tests/current/M19_P2_ALL_IN_ONE.asc' ':!tests/current/M19_P2D_L2_SAFEPORT_BC.asc'
+            elif [[ "$(git rev-parse "$EVENT_BEFORE:dist/AMOSPro_AGA.Lib")" == "b4cb6dae279ba3fafa361484f8d4f5802eeaba4e" && "$(git rev-parse "$GITHUB_SHA:dist/AMOSPro_AGA.Lib")" == "968d219b2e8ca732780d6cebaa33b2533e8b00f8" ]]; then
+              test "$(git rev-parse "$EVENT_BEFORE:tests/current/SPRITE_PUBLIC.asc")" = "398573c75a9d4577e41d1d5998ace430640594d1"
+              test "$(git rev-parse "$GITHUB_SHA:tests/current/SPRITE_PUBLIC.asc")" = "57c3dd562bdd18b76949fe9dde4af367c8651ef1"
+              python -B tools/verify_m19_s2i_delivery.py
+              git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/ ':!dist/AMOSPro_AGA.Lib' ':!tests/current/SPRITE_PUBLIC.asc' ':!tests/current/README.md'
             else
               git diff --exit-code "$EVENT_BEFORE" "$GITHUB_SHA" -- dist/ tests/current/ tests/passed/ src/asm_migration/m19_p2d/
             fi

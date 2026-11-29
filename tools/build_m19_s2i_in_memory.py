@@ -28,7 +28,8 @@ def shifted(i):
 def build_s2i(vasm):
     before=protected()
     parent,info=build_s2h(vasm)
-    assert parent==before[0] and sha256(parent).hexdigest()==S2H_SHA
+    from verify_m19_s2i_delivery import pre_s2i_library
+    assert parent==pre_s2i_library(before[0],before[1]) and sha256(parent).hexdigest()==S2H_SHA
     verify_library(parent,before[1])
     tok,old,title=unpack_ap20(parent)
     assert len(old)==234 and info['sprite_group']==OLD_GROUP

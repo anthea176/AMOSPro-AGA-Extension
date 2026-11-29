@@ -143,7 +143,7 @@ def check_active_pair():
     else:
         verify_s1p2k(current,good)
         assert len(asc)==4630 and sha256(asc).hexdigest()=='987d45cd1f14aa62df944c7af35eda6884b0a44a70d3b7f0415e0ff2dd8a2c1e'
-    print("P2K/P2LB/P2LC/P2M/S2A/S2B/S2R/S2C/S2D/S2E/S2F/S2G/S2GPF/S2H exact active pair PASS",active_digest)
+    print("P2K/P2LB/P2LC/P2M/S2A/S2B/S2R/S2C/S2D/S2E/S2F/S2G/S2GPF/S2H/S2I exact active pair PASS",active_digest)
 
 if __name__=='__main__':
     check_active_pair()
