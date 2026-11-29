@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j alpha.8 A/B/C et visuel PASS ([preuves](M19_S2J_NATIVE_BC_2026-11-29.md)). S2k P1 [CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46297813561) ; P2a Sprite/Sprite en qualification ; P2b résolveur Bob privé écrit, liaison mixte à faire. Les preuves et checkpoints datés restent dans les rapports et NEXT_SESSION.md.
+S2j alpha.8 A/B/C et visuel PASS ([preuves](M19_S2J_NATIVE_BC_2026-11-29.md)). S2k P1 [CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46297813561) ; P2a Sprite/Sprite Gate A intégrale PASS ; P2b résolveur Bob et banc de liaison privée en qualification, raccord public mixte à faire. Les preuves et checkpoints datés restent dans les rapports et NEXT_SESSION.md.
 
 ## 1. État actuel et objectif
 
