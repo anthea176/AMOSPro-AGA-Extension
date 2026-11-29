@@ -1,0 +1,33 @@
+# M19 S2k — collisions Sprite/Sprite et Sprite/Bob (cible 0.15.0-alpha.9)
+
+**Proposition à valider par l'auteur avant tout codage d'une commande publique.** S2j alpha.8 A/B/C et visuel PASS, [rapport](M19_S2J_NATIVE_BC_2026-11-29.md). Parent actif exact : `ca53b15ff18b65b3fcf0185f07ad8b2df88e5580`, Lib 170824o SHA256 `6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760`, builder `tools/build_m19_s2j_in_memory.py`. Aucun code ni binaire S2k créé. MC68020 minimum. Gate D non testée ; CI post-bascule alpha.8 encore à relever.
+
+## 1. API proposée
+
+Conserver la convention de `Aga Bob Col(A,B,Mode)` : deux objets spécifiés, mode explicite, résultat entier. Pas de liste de collisions, de fonction Col implicite, de recherche globale ni de lecture des registres matériels OCS.
+
+| Fonction proposée | Arguments |
+| --- | --- |
+| `Aga Sprite Col(A,B,Mode)` | A,B : deux IDs logiques Sprite distincts, 1..64, actifs et publiés |
+| `Aga Sprite Bob Col(S,B,Mode)` | S : ID logique Sprite actif, B : ID Bob actif, chacun 1..64 ; IDs égaux autorisés car espaces distincts |
+
+Mode 0 : intersection des rectangles utiles clippés, bornes de fin exclusives ; un simple contact de bord sans pixel commun donne 0. Mode 1 : intersection avec au moins un pixel opaque commun ; le rectangle constitue le rejet rapide préalable. Retour 1 collision, 0 aucune, -1 requête ou état invalide (mode, ID, absence, propriétaire/contexte, source ou publication incertaine, overflow). Un objet actif hors champ ou d'intersection vide est valide et donne 0. Valider les deux objets avant de conclure 0. Le mode rectangle ignore la transparence à l'intérieur du rectangle ; un Sprite dont le contenu est entièrement transparent mais dont le rectangle est visible peut donner 1 en mode 0 et 0 en mode 1.
+
+## 2. Cohérence géométrie/rendu
+
+- Sprite : lire uniquement le reçu courant confirmé du registre v10, cache original immuable, image/hotspot, ancre logique, mode publié, clé publiée dx/dy et rectangle local W_R_MLR/MTB. Ne jamais utiliser le stage ni les limites désirées W_R_LIMITLR/TB ou W_G_LIMITLR/TB. Une limite configurée par S2j n'affecte pas la collision avant Move/Show/Flip réussi. Flip immédiat ; un refus conserve la représentation antérieure si prouvée, sinon -1. Le cache autorise la collision même après Erase de la banque d'origine, jusqu'à Off/Bank Free/Close. Pas d'accès aux DMA actifs ni de dépendance aux couleurs RGB. Pixel Sprite opaque si au moins un plan source orienté vaut 1 (pen non nul, 2 ou 4 plans). Clipping local publié, décalage et origine physique doivent être traduits avec la même géométrie S2j ; l'ancre reste logique. Cas hors champ canonique : aucun pixel visible.
+- Bob : conserver les règles fonctionnelles de `Aga Bob Col` (P2a/P2b/P1d), masque AGBO indépendant ; image sans masque entièrement opaque, même pen 0. Résolution propriétaire/banque/image/génération, hotspot signé, orientation et limites Bob. **Différence temporelle à approuver :** l'API Bob actuelle consulte l'état logique courant avec orientation et limites courantes, avant Update/Swap si l'utilisateur a changé le Bob ; la partie Sprite consulte l'état effectivement publié. La collision mixte suivrait la convention Bob existante, et ne prétendrait pas mesurer les pixels de la page front. Pour la faire coïncider au rendu, effectuer les mises à jour Bob réussies avant la requête. Ne pas introduire un nouveau reçu de page Bob ni modifier `Aga Bob Col` pour ce jalon.
+- Priorité Sprite, rang de canal, Playfield, masquage par d'autres objets, couleurs visibles et priorité Bob ne changent pas la collision géométrique. Pas d'identité de canal comme identifiant d'objet. Pas de lecture registre de collision hardware, pas de Copper, de dessin ou de Swap.
+- Objectif : requêtes sans allocation persistante, sans préparation de variantes uniquement pour la collision si la source originale et le masque suffisent. Vérifier avant de promettre un chemin sans allocation pour la résolution Bob ; `Aga Bob Col` peut préparer une variante Chip à la demande. Aucun appel public imbriqué, aucune mutation du rendu, du registre ou des banques sélectionnées.
+
+## 3. Plan technique proposé
+
+1. P1 : oracle hôte indépendant sur les deux types de source (AGSP planaire 2/4 plans, AGBO masque/absence de masque), calcul signé des hotspots transformés, intersections semi-ouvertes, clipping et pénalités de décalage, refus d'overflow. Noyau privé MC68020 sur des descripteurs validés, sans dépendance à AMOS/Intuition. Comparer rectangle/pixel sur les quatre orientations, tailles 16/32/64 et largeurs Bob non multiples de 16, hauteur et hotspots limites, masques disjoints, transparence, différents types d'objets. Évaluer un parcours par lignes/mots plutôt qu'une préparation de raster complet. Ne pas figer une ABI privée avant audit.
+2. P2 : audit du registre v10 et de l'emprunt propriétaire S2j, résolution Bob à partir des sources P2a/P2b existantes, contrat d'état du cache et ordre de prise/libération ; ne pas garder de pointeur non protégé pendant une allocation ou un callback. Adapter la résolution d'un Bob sans dupliquer ni affaiblir les contrôles P0f/P0j/P1d. Vérifier les limites d'adressage et la réserve PC16 16384o, ne pas entasser le nouveau moteur dans UNIT142 (472o libres). Intégration AP20 source-only après P1 PASS, reconstruction alpha.8 exacte et conservation des signatures, audit de tous les liens. Objectif +2 noms/+2 signatures, indices à établir par le builder.
+3. P3 : régression intégrale sur candidate exacte, tests publics CPU Runtime/Compiler sur mêmes objets, no-hit/hit/invalid, limite différée puis appliquée, cache après Erase, Change, Off, Close, Bank Free, échec/pending et DB/Swap. Campagne unique ASC/ABK visuelle et chiffrée après qualification A et autorisation distincte de bascule ; B/C réelles puis D distincte. Pas de promotion automatique.
+
+## Sources de référence
+
+- [S2j publié](M19_S2J_GEOMETRY_0_15_0.md), [overlay v10](../tools/m19_s2j_public_source.py), [géométrie](../src/native/m19_s2/M19_S2J_GEOMETRY_MC68020.s), [transactions/limites](../src/native/m19_s2/M19_S2J_PUBLIC_MC68020.s), [cache propriétaire](../src/native/m19_s2/M19_S2F_RECEIPT_MC68020.s).
+- [Bob Col public](../src/native/m19_p2d/M19_P2A_PUBLIC_COL_MC68020.s), [résolution et query P2a](../src/native/m19_p2d/M19_P2A_COLLISION_QUERY_MC68020.s), [géométrie P2a](../src/native/m19_p2d/M19_P2A_GEOMETRY_MC68020.s), [orientation et masque Bob P2b](M19_P2B_BOB_ORIENTATION_HOST.md), [noyau P2a](../src/native/m19_p2d/M19_P2A_COLLISION_KERNEL_MC68020.s).
+- [Roadmap S2k/S3](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md). Aucune modification des API Bobs ou Sprite existantes autorisée par ce document.
