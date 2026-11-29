@@ -26,11 +26,14 @@ P3_FILES=('M19_S2D_PUBLIC_MC68020.s','M19_S2D_REGISTRY_MC68020.s',
           'M19_S2D_EXT_RETIRE_MC68020.s','M19_S2D_EXT_FRAME_MC68020.s',
           'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s','M19_S2D_EXT_DROP_STAGE_MC68020.s')
 
-def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False):
+def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False):
     # Both historical paths remain byte-exact; S2f is an opt-in source overlay.
     assert not clipping or hotspots
     assert not priority or clipping
-    if priority:
+    assert not ergonomics or priority
+    if ergonomics:
+        from m19_s2h_ergonomics_source import transform
+    elif priority:
         from m19_s2g_priority_source import transform
     elif clipping:
         from m19_s2f_clip_source import transform
@@ -112,6 +115,9 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False):
             if priority:
                 name='M19_S2G_PRIORITY_MC68020.s'
                 shutil.copyfile(S2/name,work/name)
+            if ergonomics:
+                name='M19_S2H_ERGONOMICS_MC68020.s'
+                shutil.copyfile(S2/name,work/name)
             prep=work/P3_FILES[3]
             prep.write_text(once(prep.read_text(encoding='ascii'),
                     '    include "M19_S1P1C_AGSP_VALIDATE_MC68020.s"\n',''),encoding='ascii')
@@ -156,7 +162,7 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False):
     return image,dict(info,sha256=sha256(image).hexdigest(),bytes=len(image),
         git_blob=sha1(f'blob {len(image)}'.encode()+b'\0'+image).hexdigest(),
         parent_sha=P1_SHA,unit142=len(parts[142]),unit142_free=MAX_UNIT_BYTES-len(parts[142]),
-        root=staged['root'],targets=staged['targets'],record_bytes=188 if clipping else (172 if hotspots else 168),
+        root=staged['root'],targets=staged['targets'],record_bytes=196 if ergonomics else (188 if clipping else (172 if hotspots else 168)),
         sprite_unit_bytes=len(parts[213]),sprite_at=staged['at'],
         sprite_group_free=MAX_UNIT_BYTES-len(parts[213]),pc16_max=max(map(abs,links.values())),
         reserve_pc16=max(map(abs,reserved.values())),wide_display=True,installable=False)

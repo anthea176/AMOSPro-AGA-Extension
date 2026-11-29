@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**S2g-P2 alpha.5 : A/B/C PASS sur V40.24, rendu parfait confirmé.** [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md). Clôture fonctionnelle acquise ; requalification des CI historiques post-activation en cours. V39 réelle et D non testées. Prochain jalon S2h / alpha.6 approuvé, après remise en conformité des CI ; aucune promotion LAST_GOOD implicite.
+**S2g-P2 alpha.5 : A/B/C PASS sur V40.24, rendu parfait confirmé.** [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md). Clôture fonctionnelle acquise ; requalification des CI historiques post-activation en cours. V39 réelle et D non testées. S2h / alpha.6 engagé source-only ([contrat](M19_S2H_ERGONOMICS_0_15_0.md)), CI historiques à requalifier ; aucune promotion LAST_GOOD implicite.
 
 ## 1. État actuel et objectif
 

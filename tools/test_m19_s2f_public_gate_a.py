@@ -21,12 +21,17 @@ CACHE,KEY,STAGECACHE,STAGEKEY=172,176,180,184
 def packed(x,y):return (x&65535)<<16 | (y&65535)
 
 class ClipBase(display.WidePublic):
+    def __init__(self,image,info,layout,width,version=40,db=False):
+        self.record_bytes=info.get('record_bytes',REC)
+        self.registry_bytes=info.get('registry_bytes',672)
+        self.registry_version=info.get('registry_version',8)
+        super().__init__(image,info,layout,width,version,db)
     def record(self,ch):
         assert self.named
-        return self.named+108+REC*((ch-2)//2)
+        return self.named+108+self.record_bytes*((ch-2)//2)
     def peer(self,ch):
         r=self.record(ch)
-        return (self.read(r,REC),self.read(display.FAST_TABLE+4*ch,8),
+        return (self.read(r,self.record_bytes),self.read(display.FAST_TABLE+4*ch,8),
                 self.read(CI+88+8*ch,16))
     def on_code(self,uc,address,size,user):
         if address==EXEC-684 and uc.reg_read(UC_M68K_REG_D1)==1:
@@ -51,7 +56,8 @@ class ClipBase(display.WidePublic):
         assert ptr in self.temp_live and self.allocations[ptr]==len(expected)
         assert self.read(ptr,len(expected))==expected
         assert self.get(r+168)==packed(im.hotspot_x,im.hotspot_y)
-        assert self.get(self.named+52)==0x000802a0 and self.allocations[self.named]==672
+        assert self.get(self.named+52)==(self.registry_version<<16)|self.registry_bytes
+        assert self.allocations[self.named]==self.registry_bytes
         return im
     def owned(self):
         expected={self.named} if self.named else set()
@@ -194,7 +200,7 @@ def public(image,info,layout):
         m.put32(r+STAGECACHE,save)
         m.put32(m.named+52,0x00070270)
         assert m.off()==0 and m.temp_live==live
-        m.put32(m.named+52,0x000802a0)
+        m.put32(m.named+52,(m.registry_version<<16)|m.registry_bytes)
         p=m.get(r+CACHE);magic=m.get(p)
         m.put32(p,0)
         assert m.off()==0 and m.temp_live==live
