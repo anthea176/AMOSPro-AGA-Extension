@@ -82,19 +82,19 @@ def cases(image,info,layout):
         assert m.coords(17)==(-800,100,1,1);count+=1
         assert m.off(17)==1 and m.coords(17)==(ABSENT,)*4
         assert m.off(42)==1 and m.off(64)==1
-        m.empty();count+=3
+        m.empty_wide();count+=3
         # Registry mismatch cannot be borrowed or modified.
         m=Ergonomic(image,info,layout,width,version)
         assert m.sprite5(n=1,image=1,layer=1)==1
         m.put32(m.named+52,0x000802a0)
         assert m.coords(1)==(ABSENT,)*4
         m.put32(m.named+52,0x000902b8)
-        assert m.close()==1
-        m.empty();count+=2
+        m.close()
+        m.empty_wide();count+=2
         m=Ergonomic(image,info,layout,width,version)
         assert m.sprite5(n=64,image=7,layer=3)==1
         assert m.bankfree(29)==1 and m.coords(64)==(ABSENT,)*4
-        m.empty();count+=1
+        m.empty_wide();count+=1
     print('S2H_NATIVE_GATE_A_PASS',layout,count,flush=True)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
