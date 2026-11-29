@@ -50,7 +50,11 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith("M19 S2g-P2"):
+    if active.startswith("M19 S2h"):
+        from verify_m19_s2h_delivery import verify_library
+        verify_library(current,LAST_GOOD.read_bytes())
+        print("CURRENT 0.15.0-alpha.6 S2h: 111 names / 112 signatures / 234 AP20; full Gate A PASS; B/C/D pending; L2b protected")
+    elif active.startswith("M19 S2g-P2"):
         from active_library import verify_s2g_playfield
         verify_s2g_playfield(current,LAST_GOOD.read_bytes())
         print("CURRENT 0.15.0-alpha.5 S2g-P2: 106 names / 107 signatures / 224 AP20; real B/C/D pending; L2b protected")

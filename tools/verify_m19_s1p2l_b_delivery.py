@@ -69,6 +69,9 @@ def check_active_pair():
     from verify_m19_s2f_delivery import S2F_SHA,verify_library as verify_s2f,verify_asc as verify_s2f_asc
     from verify_m19_s2g_delivery import S2G_SHA,verify_library as verify_s2g,verify_asc as verify_s2g_asc
     from verify_m19_s2g_playfield_delivery import S2GPF_SHA,verify_library as verify_pf,verify_asc as verify_pf_asc
+    from verify_m19_s2h_delivery import pre_s2h_pair
+    active_digest=sha256(current).hexdigest()
+    current,good,asc,_=pre_s2h_pair((current,good,asc,b''))
     if sha256(current).hexdigest()==S2GPF_SHA:
         verify_pf(current,good)
         verify_pf_asc(asc)
@@ -140,7 +143,7 @@ def check_active_pair():
     else:
         verify_s1p2k(current,good)
         assert len(asc)==4630 and sha256(asc).hexdigest()=='987d45cd1f14aa62df944c7af35eda6884b0a44a70d3b7f0415e0ff2dd8a2c1e'
-    print("P2K/P2LB/P2LC/P2M/S2A/S2B/S2R/S2C/S2D/S2E/S2F/S2G/S2GPF exact active pair PASS",sha256(current).hexdigest())
+    print("P2K/P2LB/P2LC/P2M/S2A/S2B/S2R/S2C/S2D/S2E/S2F/S2G/S2GPF/S2H exact active pair PASS",active_digest)
 
 if __name__=='__main__':
     check_active_pair()

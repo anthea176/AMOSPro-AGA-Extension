@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the two original alpha.5 B/C logs and their exact active pair."""
+"""Verify the original alpha.5 B/C logs against their authenticated historical pair."""
 from hashlib import sha256,sha1
 from pathlib import Path
 from verify_m19_s2g_playfield_delivery import verify_library,verify_asc
@@ -11,8 +11,10 @@ LOGS=(
  ('COMPILED',-1,7650,'7161d6b2a6ac0b0fd22799f12b3447437277c405ed5dc3d51ca45c006472e054','3b7ec701cf6ce6533d36feca0f1fed579f7fcab4',1757680,137770904),
 )
 def main():
-    verify_library((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
-    verify_asc((ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes())
+    from verify_m19_s2h_delivery import pre_s2h_pair
+    current,good,asc,_=pre_s2h_pair(((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes(),(ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes(),b''))
+    verify_library(current,good)
+    verify_asc(asc)
     for mode,state,size,digest,blob,chip,fast in LOGS:
         raw=(EVIDENCE/f'M19_S2GPF_NATIVE_{mode}.TXT').read_bytes()
         assert len(raw)==size and sha256(raw).hexdigest()==digest

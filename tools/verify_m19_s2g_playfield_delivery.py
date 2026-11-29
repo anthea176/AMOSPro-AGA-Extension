@@ -61,12 +61,15 @@ def verify_asc(asc,bank=None):
     return True
 
 def pre_playfield_library(candidate,good):
+    from verify_m19_s2h_delivery import pre_s2h_library
+    candidate=pre_s2h_library(candidate,good)
     if sha256(candidate).hexdigest()!=S2GPF_SHA:return candidate
     verify_library(candidate,good)
     return historical('dist/AMOSPro_AGA.Lib')
 
 def pre_playfield_pair(original):
-    candidate,good,asc,legacy_bank=original
+    from verify_m19_s2h_delivery import pre_s2h_pair
+    candidate,good,asc,legacy_bank=pre_s2h_pair(original)
     if sha256(candidate).hexdigest()!=S2GPF_SHA:return original
     verify_asc(asc)
     parent=pre_playfield_library(candidate,good)
@@ -75,6 +78,8 @@ def pre_playfield_pair(original):
     return parent,good,oldasc,legacy_bank
 
 if __name__=='__main__':
-    verify_library((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
-    verify_asc((ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes())
+    from verify_m19_s2h_delivery import pre_s2h_pair
+    candidate,good,asc,_=pre_s2h_pair(((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes(),(ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes(),b''))
+    verify_library(candidate,good)
+    verify_asc(asc)
     print('S2GPF EXACT ACTIVE PAIR PASS',S2GPF_SHA,S2GPF_ASC_SHA)
