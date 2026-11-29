@@ -16,6 +16,7 @@ FROZEN = ROOT / "tests/passed/M19_P2_ALL_IN_ONE.asc"
 MODES = ((0, "INTERPRETED"), (1, "RUNTIME"), (-1, "COMPILED"))
 L2_FROZEN = "720348897fd0f939dc413687ccc69ed524fd7edff863dcc89f320a1f68e0f974"
 PLAYFIELD_FROZEN = "8d2d03c08a9aa729a76cf795d513f5f58cac156fc782ff287449d6db0949f9ee"
+S2I_FROZEN = "fcd7ed338c1c53dc3e473784a2b02f123ae9b7b52b99f957ed528a4808d0c0c2"
 
 
 def verify(path: Path) -> list[str]:
@@ -35,7 +36,21 @@ def verify(path: Path) -> list[str]:
     assert fallback, f"{path}: no safe log prefix / UNKNOWN file"
     prefix = fallback.group(1)
     names = [prefix + "_UNKNOWN.TXT"]
+    frozen_s2i = sha256(raw).hexdigest() == S2I_FROZEN
     for state, mode in MODES:
+        if frozen_s2i:
+            # Exact already-executed alpha.7 B/C campaign. Its separate
+            # Save path shares the mode line and mode 0 uses INT.TXT.
+            suffix, save = {0: ("INT", "IN"), 1: ("RUNTIME", "RT"),
+                            -1: ("COMPILED", "CP")}[state]
+            name = prefix + "_" + suffix + ".TXT"
+            expected_s2i = (f'If _PRG={state}\n'
+                            f'   _MODE$="{mode}" : _LOG$="RAM:{name}" : _SAVE$="RAM:{prefix}_{save}.ABK"\n'
+                            'End If')
+            assert expected_s2i in source, f"{path}: exact S2i mode contract"
+            assert 'If _PRG<>1 and _PRG<>-1\n   _ERR=1 : Goto _CLEANUP\nEnd If' in source
+            names.append(name)
+            continue
         expected = (
             f'If _PRG={state}\n'
             f'   _MODE$="{mode}"\n'
@@ -51,6 +66,8 @@ def verify(path: Path) -> list[str]:
         names.append(prefix + "_" + mode + ".TXT")
     assert len(names) == len(set(names)), f"{path}: filename collision"
     checked = names
+    if frozen_s2i:
+        print("MODE_LOG_NAMING: exact alpha.7 B/C source; unsupported PRG_STATE=0 uses distinct INT.TXT")
     if sha256(raw).hexdigest() == PLAYFIELD_FROZEN:
         # Preserve exact B/C evidence. PRG_STATE=0 is explicitly rejected by
         # this source; its 32-character INTERPRETED filename is a known
