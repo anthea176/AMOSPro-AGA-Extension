@@ -30,8 +30,9 @@ NAME=b'AMOSPro.AGA.AGSP.S1.root.v1\0'
 class SpriteMachine(ContractMachine):
     def __init__(self,image,info,layout):
         tok,parts,_=unpack_ap20(image)
-        sg=unpack_from('>H',parts[204],2)[0]
-        super().__init__(parts[sg][len(DISPATCH_V2):],parts,layout)
+        indices=(info.get('sprite_select_entry',204),info.get('sprite_capture_entry',206))
+        sg=unpack_from('>H',parts[indices[0]],2)[0]
+        super().__init__(parts[sg][len(DISPATCH_V2):],parts,layout,entry_indices=indices)
         self.uc.mem_write(GROUP,parts[142])
         self.cell=GROUP+info['root']
         self.put32(AMOS+456,STATE)

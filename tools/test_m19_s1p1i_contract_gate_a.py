@@ -57,7 +57,7 @@ def read_fixture():
     return bytes(pixels),chunks[b'CMAP']
 
 class ContractMachine(GetMachine):
-    def __init__(self,native,parts,layout,flags=0,ready=False,port=True,front=0):
+    def __init__(self,native,parts,layout,flags=0,ready=False,port=True,front=0,entry_indices=(204,206)):
         pixels,cmap=read_fixture()
         super().__init__(screen=pixels,safe=flags,front=front)
         self.cmap=cmap
@@ -75,10 +75,10 @@ class ContractMachine(GetMachine):
         self.code=DISPATCH_V2+native
         self.uc.mem_write(CODE,self.code)
         self.entries={}
-        for n,entry in enumerate((204,206)):
+        for n,entry in enumerate(entry_indices):
             stub=parts[entry]
             group,offset=unpack_from('>HH',stub,2)
-            assert stub[:2]==RBSR and stub[6:8]==b'\x4e\x75' and group==unpack_from('>H',parts[204],2)[0]
+            assert stub[:2]==RBSR and stub[6:8]==b'\x4e\x75' and group==unpack_from('>H',parts[entry_indices[0]],2)[0]
             if layout=='runtime':
                 pc=CODE-sum(map(len,parts[entry:group]))
                 self.uc.mem_write(pc,pack('>Hh',0x6100,CODE-(pc+2))+stub[4:])
@@ -86,7 +86,8 @@ class ContractMachine(GetMachine):
                 assert layout=='compiled'
                 pc=CODE-0x100+n*0x20
                 self.uc.mem_write(pc,pack('>HIH',0x4eb9,CODE,offset)+b'\x4e\x75')
-            self.entries[entry]=pc
+            # Preserve the harness's historic logical keys, not AP20 indices.
+            self.entries[(204,206)[n]]=pc
         self.uc.hook_add(UC_HOOK_MEM_READ,self.plane_read,begin=BPL_BASE,end=BPL_BASE+0xfffff)
 
     def plane_read(self,uc,access,address,size,value,user):

@@ -26,7 +26,7 @@ P3_FILES=('M19_S2D_PUBLIC_MC68020.s','M19_S2D_REGISTRY_MC68020.s',
           'M19_S2D_EXT_RETIRE_MC68020.s','M19_S2D_EXT_FRAME_MC68020.s',
           'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s','M19_S2D_EXT_DROP_STAGE_MC68020.s')
 
-def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False, geometry=False, sprite_collision=False):
+def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False, geometry=False, sprite_collision=False, sprite_mixed=False):
     # Both historical paths remain byte-exact; S2f is an opt-in source overlay.
     assert not clipping or hotspots
     assert not priority or clipping
@@ -34,6 +34,7 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
     assert not bank_edit or ergonomics
     assert not geometry or bank_edit
     assert not sprite_collision or geometry
+    assert not sprite_mixed or sprite_collision
     if geometry:
         from m19_s2j_public_source import transform
     elif ergonomics:
@@ -189,6 +190,17 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
                 assert extended[:len(native)]==native
                 assert extended[len(native):len(native)+2]==b'\x60\x00'
                 native=extended
+            if sprite_mixed:
+                name='M19_S2K_MIXED_PUBLIC_MC68020.s'
+                shutil.copyfile(S2/name,work/name)
+                staged['sprite_mixed_at']=len(native)
+                with master.open('a',encoding='ascii') as out:
+                    out.write('    bra.w s2k_public_mixed\n    include "'+name+'"\n')
+                extended=assemble_bin(vasm,work,master,'s2k_mixed_sprite.bin')
+                assert extended[:len(native)]==native
+                assert extended[len(native):len(native)+2]==b'\x60\x00'
+                assert extended.endswith(bytes.fromhex('a55a53a2cafe4e75'))
+                native=extended
             staged.update(sprite=DISPATCH_V2+native,at=at)
     parent,info=build_s2d_capture(vasm,final_source_observer=sprite_observer,
                                  final_close_source_observer=close_observer)
@@ -228,7 +240,8 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
         reserve_pc16=max(map(abs,reserved.values())),wide_display=True,installable=False,
         **({'bank_edit_at':staged['bank_edit_at']} if bank_edit else {}),
         **({'geometry_at':staged['geometry_at']} if geometry else {}),
-        **({'sprite_collision_at':staged['sprite_collision_at']} if sprite_collision else {}))
+        **({'sprite_collision_at':staged['sprite_collision_at']} if sprite_collision else {}),
+        **({'sprite_mixed_at':staged['sprite_mixed_at']} if sprite_mixed else {}))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
