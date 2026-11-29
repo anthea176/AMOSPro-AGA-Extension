@@ -10,7 +10,7 @@ from hashlib import sha256
 from itertools import product
 from pathlib import Path
 from struct import pack,unpack
-from unicorn import UC_HOOK_CODE
+from unicorn import UC_HOOK_CODE,UC_HOOK_MEM_WRITE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from test_m19_p2a_pair_hotspot020_gate_a import HotNativeMachine
 from test_m5_generic import AMOS,AR,DR,STACK,STOP
@@ -19,7 +19,9 @@ from m19_s2k_collision import Image,SCREEN,EMPTY,intersection,view,at,collision
 from test_m19_s2k_collision import sparse
 from test_m19_s2k_native_collision_gate_a import descriptor
 
-CTX,OUT,CB,SPRITE,PIXELS=0x900000,0x901000,0x901100,0x901200,0x901300
+# Dedicated scratch below inherited screen-plane guard (0x600000..0xa00000).
+# Keep clear of the inherited geometry limits at 0x69000..0x6940f.
+CTX,OUT,CB,SPRITE,PIXELS=0x6a000,0x6b000,0x6b100,0x6b200,0x6b300
 CANARY=b'\xa7'*56
 GUARD=b'\x9c'*16
 MASK=0xffffffff
@@ -43,6 +45,14 @@ class Machine(HotNativeMachine):
         self.put(self.state+12,320)
         self.put(self.state+16,256)
         assert self.get(self.state)
+        self.uc.hook_add(UC_HOOK_MEM_WRITE,self.scratch_write,
+                         begin=CTX,end=PIXELS+0xfff)
+
+    def scratch_write(self,uc,access,address,size,value,user):
+        # Native calls may publish only the exact output; the inherited
+        # plane guard remains unchanged. Host setup/mutation is not native.
+        assert self.in_explicit_lookup and OUT<=address and address+size<=OUT+56,(
+            'unexpected native scratch write',hex(address),size)
 
     def context(self,uc,address,size,user):
         self.context_calls+=1
