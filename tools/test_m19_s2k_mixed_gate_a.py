@@ -55,7 +55,19 @@ def bob_bridge_cases(image,info):
         u.mem_write(base+at,group[at:])
         u.ctl_remove_cache(base+at,base+len(group))
         ctx=m.real_state+info['bob_context_delta']
-        def resolve(ident):
+        # The inherited Bob painter fixture is deliberately 65x45. Mixed
+        # collision requires the 320x256 logical viewport. Change only
+        # the read-only query's State dimensions, never the paint fixture.
+        original_size=bytes(u.mem_read(m.real_state+12,8))
+        assert unpack('>II',original_size)==(65,45)
+        def resolve(ident,wide=True):
+            if wide:
+                u.mem_write(m.real_state+12,pack('>II',320,256))
+            try:
+                return resolve_current(ident)
+            finally:
+                u.mem_write(m.real_state+12,original_size)
+        def resolve_current(ident):
             u.mem_write(OUT-16,GUARD+CANARY+GUARD)
             before=(snapshot(m),dict(m.variants),m.variant_allocations,
                     bytes(u.mem_read(ctx,1048)))
@@ -77,6 +89,8 @@ def bob_bridge_cases(image,info):
             assert before==(snapshot(m),dict(m.variants),m.variant_allocations,
                             bytes(u.mem_read(ctx,1048)))
             return m.d(0),bytes(u.mem_read(OUT,56))
+        # Wrong logical viewport must still fail before any descriptor write.
+        assert resolve(1,wide=False)==(0,CANARY);n+=1
         for ident,mode in product((1,2),range(4)):
             assert m.flip(ident,mode)==1
             im=parse_payload(m.bank_payload(9+ident)).image(1)
@@ -185,8 +199,11 @@ class Mixed(Col):
             u.mem_write(a1,pack('>4h',*self.bob_hot,*self.bob_hot))
             u.reg_write(UC_M68K_REG_D3,1)
         elif k=='MODE':
-            assert d0==17
-            u.reg_write(UC_M68K_REG_D3,self.bob_mode)
+            # P2b mode returns zero for an unused slot, before the
+            # identity callback rejects an inactive Bob. Validate the
+            # requested ID, not the sole live ID in this fixture.
+            assert d0==self.bob_query_id and 1<=d0<=64
+            u.reg_write(UC_M68K_REG_D3,self.bob_mode if d0==17 else 0)
         else:
             raise AssertionError(k)
         sp=u.reg_read(UC_M68K_REG_A7)
@@ -198,6 +215,7 @@ class Mixed(Col):
         state=self.read(self.bob_ctx,1048)
         source=self.read(self.bob_data,(2+self.bob_image.n)*self.bob_image.plane)
         self.bob_reads=0
+        self.bob_query_id=b
         r=self.invoke_any(self.mixed_pc,mode,(b,s))
         assert self.witness()==before
         assert self.read(self.bob_ctx,1048)==state
