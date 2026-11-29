@@ -26,13 +26,16 @@ P3_FILES=('M19_S2D_PUBLIC_MC68020.s','M19_S2D_REGISTRY_MC68020.s',
           'M19_S2D_EXT_RETIRE_MC68020.s','M19_S2D_EXT_FRAME_MC68020.s',
           'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s','M19_S2D_EXT_DROP_STAGE_MC68020.s')
 
-def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False):
+def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False, geometry=False):
     # Both historical paths remain byte-exact; S2f is an opt-in source overlay.
     assert not clipping or hotspots
     assert not priority or clipping
     assert not ergonomics or priority
     assert not bank_edit or ergonomics
-    if ergonomics:
+    assert not geometry or bank_edit
+    if geometry:
+        from m19_s2j_public_source import transform
+    elif ergonomics:
         from m19_s2h_ergonomics_source import transform
     elif priority:
         from m19_s2g_priority_source import transform
@@ -119,6 +122,16 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
             if ergonomics:
                 name='M19_S2H_ERGONOMICS_MC68020.s'
                 shutil.copyfile(S2/name,work/name)
+            if geometry:
+                from m19_s2j_public_source import public_helpers, ergonomic_helpers
+                for name in ('M19_S2J_PUBLIC_MC68020.s',
+                             'M19_S2J_GEOMETRY_MC68020.s',
+                             'M19_S2J_CACHE_RENDER_MC68020.s'):
+                    shutil.copyfile(S2/name,work/name)
+                p=work/'M19_S2F_PUBLIC_MC68020.s'
+                p.write_text(public_helpers(p.read_text(encoding='ascii')),encoding='ascii')
+                p=work/'M19_S2H_ERGONOMICS_MC68020.s'
+                p.write_text(ergonomic_helpers(p.read_text(encoding='ascii')),encoding='ascii')
             prep=work/P3_FILES[3]
             prep.write_text(once(prep.read_text(encoding='ascii'),
                     '    include "M19_S1P1C_AGSP_VALIDATE_MC68020.s"\n',''),encoding='ascii')
@@ -144,6 +157,16 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
                 assert all(extended[len(native)+i:len(native)+i+2]==b'\x60\x00'
                            for i in (0,4,8))
                 staged['bank_edit_at']=len(native)
+                native=extended
+            if geometry:
+                staged['geometry_at']=len(native)
+                with master.open('a',encoding='ascii') as out:
+                    out.write('    bra.w s2j_flip\n    bra.w s2j_limit\n')
+                extended=assemble_bin(vasm,work,master,'s2j_sprite.bin')
+                assert extended[:len(native)]==native
+                assert len(extended)==len(native)+8
+                assert all(extended[len(native)+i:len(native)+i+2]==b'\x60\x00'
+                           for i in (0,4))
                 native=extended
             staged.update(sprite=DISPATCH_V2+native,at=at)
     parent,info=build_s2d_capture(vasm,final_source_observer=sprite_observer,
@@ -178,11 +201,12 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
     return image,dict(info,sha256=sha256(image).hexdigest(),bytes=len(image),
         git_blob=sha1(f'blob {len(image)}'.encode()+b'\0'+image).hexdigest(),
         parent_sha=P1_SHA,unit142=len(parts[142]),unit142_free=MAX_UNIT_BYTES-len(parts[142]),
-        root=staged['root'],targets=staged['targets'],record_bytes=196 if ergonomics else (188 if clipping else (172 if hotspots else 168)),
+        root=staged['root'],targets=staged['targets'],record_bytes=228 if geometry else 196 if ergonomics else (188 if clipping else (172 if hotspots else 168)),
         sprite_unit_bytes=len(parts[213]),sprite_at=staged['at'],
         sprite_group_free=MAX_UNIT_BYTES-len(parts[213]),pc16_max=max(map(abs,links.values())),
         reserve_pc16=max(map(abs,reserved.values())),wide_display=True,installable=False,
-        **({'bank_edit_at':staged['bank_edit_at']} if bank_edit else {}))
+        **({'bank_edit_at':staged['bank_edit_at']} if bank_edit else {}),
+        **({'geometry_at':staged['geometry_at']} if geometry else {}))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
