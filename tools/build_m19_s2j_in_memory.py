@@ -28,7 +28,8 @@ def shifted(i):
 
 def build_s2j(vasm):
     before = protected()
-    parent = before[0]
+    from verify_m19_s2j_delivery import pre_s2j_library
+    parent = pre_s2j_library(before[0], before[1])
     assert sha256(parent).hexdigest() == S2I_SHA
     verify_library(parent, before[1])
     tok, old, title = unpack_ap20(parent)
@@ -132,8 +133,12 @@ if __name__ == '__main__':
     a = p.parse_args()
     before = protected()
     parent, _ = build_s2i(a.vasm)
-    assert parent == before[0]
+    from verify_m19_s2j_delivery import pre_s2j_library, S2J_SHA, verify_library as verify_s2j
+    assert parent == pre_s2j_library(before[0],before[1])
     first, meta = build_s2j(a.vasm)
     other, check = build_s2j(a.vasm)
     assert first == other and meta == check and protected() == before
+    if sha256(before[0]).hexdigest()==S2J_SHA:
+        assert first==before[0]
+        verify_s2j(first,before[1])
     print('S2J_EXACT_SOURCE_BUILD_PASS '+json.dumps(meta, sort_keys=True), flush=True)

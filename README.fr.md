@@ -19,16 +19,16 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.7 (M19 S2i) — candidate de TEST active (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 167 308 octets, SHA256 `118e1217a2b6880d5c22f796a8ce207b3d01899fac5ffa4e47123c447955e0e5`, 114 commandes / 115 signatures / 240 entrées AP20. Édition transactionnelle AGSP et lecture palette. [Contrat](docs/M19_S2I_AGSP_EDIT_0_15_0.md) · [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46281378025) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
+**0.15.0-alpha.8 (M19 S2j) — candidate de TEST active (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 170 824 octets, SHA256 `6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760`, 116 commandes / 117 signatures / 244 entrées AP20. Retournement H/V/HV et limites Sprite. [Contrat](docs/M19_S2J_GEOMETRY_0_15_0.md) · [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46291086505) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
 
-**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. [Protocole](tests/current/README.md). [Runtime, Compiler, Save/Load et visuel PASS](docs/M19_S2I_NATIVE_BC_2026-11-29.md) ; D non testée.
+**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. [Protocole](tests/current/README.md). B Runtime, C Compiler réel, D physique et visuel non testés.
 
 **Régression historique :** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc) validé sur P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md).
 **Dernière release publique GitHub :** 0.14.0. **Prochaine cible : 0.14.1 — Stability & Bug Fixes (brouillons, non publiée).** [Notes GitHub](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Notice Aminet](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). Aucune nouvelle commande dans la 0.14.1 ; développement Sprite S2c séparé pour 0.15.0.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.7** — **114 commandes / 115 signatures / 240 entrées AP20**, MC68020 minimum. Quatorze commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.8** — **116 commandes / 117 signatures / 244 entrées AP20**, MC68020 minimum. Seize commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -120,9 +120,11 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 | **`Aga I Sprite`** | `_I=Aga I Sprite(_N)` | Image publiée 1..4096 ; -32769 si objet absent, contexte inaccessible ou publication incertaine. |
 | **`Aga Sprite Layer`** | `_L=Aga Sprite Layer(_N)` | Rang matériel 1..3 (paires 2/3, 4/5, 6/7) ; -32769 si objet absent/inaccessible. |
 | **`Aga Sprite Hotspot`** | `_OK=Aga Sprite Hotspot(_I,_X,_Y)` | Édite le hotspot signé 16 bits de l'image AGSP sélectionnée, écran détenu et aucun objet actif/pending/étranger. Retour 1/0 ; édition RAM, génération incrémentée seulement si changement ; overflow refusé. Off de tous les sprites avant édition puis Show. Save AMOS pour conserver la banque. A/B/C PASS V40.24 ; D non testée. |
-| **`Aga Del Sprite`** | `_OK=Aga Del Sprite(_FIRST,_LAST)` | Banque AGSP sélectionnée ; supprime les images présentes dans la plage inclusive 1..4096 sans renumérotation. La dernière suppression conserve un en-tête vide valide. Retour 1/0, refus si aucun ID correspondant, contexte invalide, registre Sprite présent ou génération saturée. Publication transactionnelle, aucune mutation en cas de refus avant publication. |
+| **`Aga Del Sprite`** | `_OK=Aga Del Sprite(_FIRST,_LAST)` | Banque AGSP sélectionnée ; supprime les images présentes dans la plage inclusive 1..4096 sans renumérotation. La dernière suppression conserve un en-tête vide valide. Retour 1/0, refus si aucun ID correspondant, contexte invalide, Sprite actif, registre invalide ou génération saturée (limite globale seule autorisée). Publication transactionnelle, aucune mutation en cas de refus avant publication. |
 | **`Aga Ins Sprite`** | `_OK=Aga Ins Sprite(_I,_W,_H,_DEPTH)` | Insère une image transparente à un ID libre 1..4096, W=16/32/64, H=1..256, DEPTH=2 ou 4. Hotspot et palette à zéro, aucun écrasement. Retour 1/0 ; mêmes gardes que Del Sprite. Une image 4 plans vide est un emplacement de banque non affichable tant qu'elle ne satisfait pas les contraintes de Show. |
 | **`Aga Sprite Palette`** | `_RGB=Aga Sprite Palette(_I,_PEN)` | Lit le RGB24 exact de la palette locale de l'image AGSP (PEN=0..15). -1 sur absence ou refus, 0 pour pen transparent et entrées inutilisées (le noir opaque est possible). Lecture autorisée sur snapshot valide même si un Sprite est actif ; aucune modification de la banque ni DMA. A/B/C PASS ; D non testée. |
+| **`Aga Sprite Flip`** | `_OK=Aga Sprite Flip(_N,_MODE)` | Sprite actif N=1..64 ; mode 0 normal, 1 H, 2 V, 3 HV. Publication immédiate transactionnelle, ancre logique fixe, hotspot transformé, mode conservé jusqu'à Off/Close. Retour 1/0 ; applique les limites désirées. Gate A PASS, B/C/D non testées. |
+| **`Aga Limit Sprite`** | `_OK=Aga Limit Sprite(_N,_X,_Y,_W,_H)` | N=0 global, 1..64 Sprite actif. X/Y LONG signés, W/H positifs, bornes sans overflow ; quatre zéros désactivent. Appliqué au prochain Move/Show/Flip réussi, sans changer la largeur DMA ; global conservé jusqu'à Close/End. Retour 1/0. Gate A PASS, B/C/D non testées. |
 | **`Aga Sprite Off`** | `_OK=Aga Sprite Off(_N)` | Retire uniquement l'objet logique demandé et libère les allocations confirmées ; réaffichage depuis la banque sélectionnée. Retour 1/0. |
 | **`Aga Sprite Bank Free`** | `_OK=Aga Sprite Bank Free(_N)` | Libère les ressources Sprite associées après retraite confirmée, sans effacer la banque DATA AMOS. Retour 1/0. |
 | **`Aga X Bob`** | `_X=Aga X Bob(_N)` | Fonction numérique de lecture du X d'un Bob actif `N` (1..64) : coordonnée signée -32768..32767, ou **-32769** si Bob absent/OFF/inaccessible. Aucun dessin ni Swap. P1a Gate A seule ; tests Runtime/Compiler en attente. |

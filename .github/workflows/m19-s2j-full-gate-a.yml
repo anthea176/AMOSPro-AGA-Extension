@@ -66,6 +66,7 @@ jobs:
         run: |
           python -B tools/verify_m19_s1p2l_b_delivery.py
           python -B tools/verify_m19_s2i_delivery.py
+          python -B tools/verify_m19_s2j_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/
       - uses: actions/upload-artifact@v4
         with:

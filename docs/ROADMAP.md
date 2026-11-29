@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.7 S2i](../dist/AMOSPro_AGA.Lib), 167308 octets, SHA256 `118e1217a2b6880d5c22f796a8ce207b3d01899fac5ffa4e47123c447955e0e5`, 114 noms / 115 signatures / 240 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46281378025), B/C et rendu PASS ; D non testée. |
+| Lib de travail | [0.15.0-alpha.8 S2j](../dist/AMOSPro_AGA.Lib), 170824 octets, SHA256 `6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760`, 116 noms / 117 signatures / 244 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46291086505), B/C/D et rendu natif non testés. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S2g ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Édition AGSP, palette, Save/Load, rendu. [Campagne](../tests/current/README.md). |
+| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Flip H/V/HV, limites et cache, rendu. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 ## 2. Clôture du socle 2D
@@ -33,7 +33,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | --- | --- |
 | S2h / alpha.6 | Getters X/Y/image, hotspot éditable, lecture du rang matériel ; A/B/C PASS V40.24, visuel PASS. |
 | S2i / alpha.7 | Édition transactionnelle AGSP, lecture palette ; A/B/C et rendu PASS. |
-| S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : P1, P2a et P2b ciblée CPU/link PASS ; alpha.8 170824o reconstruite ; Gate A intégrale 15 suites + prototype visuel engagée, B/C à faire. |
+| S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : Gate A intégrale PASS ; alpha.8 active 170824o ; B/C/D et rendu à faire. |
 | S2k | Collisions Sprite/Sprite et Sprite/Bob, rectangle puis pixel. |
 | S3a.1 | Canaux 2–7 indépendants : jusqu'à 6 simples ou 3 attachés, sous réserve de qualification. |
 | S3a.2 | Canal 1 avec pointeur OS protégé : objectif jusqu'à 7 simples. |

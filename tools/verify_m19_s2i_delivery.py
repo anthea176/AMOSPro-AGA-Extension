@@ -87,12 +87,16 @@ def verify_asc(asc,bank=None):
     return True
 
 def pre_s2i_library(candidate,good):
+    from verify_m19_s2j_delivery import pre_s2j_library
+    candidate=pre_s2j_library(candidate,good)
     if sha256(candidate).hexdigest()!=S2I_SHA:
         return candidate
     verify_library(candidate,good)
     return historical('dist/AMOSPro_AGA.Lib')
 
 def pre_s2i_pair(original):
+    from verify_m19_s2j_delivery import pre_s2j_pair
+    original=pre_s2j_pair(original)
     candidate,good,asc,legacy_bank=original
     if sha256(candidate).hexdigest()!=S2I_SHA:
         return original
@@ -104,6 +108,10 @@ def pre_s2i_pair(original):
     return parent,good,oldasc,legacy_bank
 
 if __name__=='__main__':
-    verify_library((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
-    verify_asc((ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes())
+    from verify_m19_s2j_delivery import pre_s2j_pair
+    candidate,good,asc,_=pre_s2j_pair(((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),
+                   (ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes(),
+                   (ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes(),b''))
+    verify_library(candidate,good)
+    verify_asc(asc)
     print('S2I EXACT ACTIVE PAIR PASS',S2I_SHA,S2I_ASC_SHA)

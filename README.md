@@ -19,16 +19,16 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.7 (M19 S2i) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 167,308 bytes, SHA256 `118e1217a2b6880d5c22f796a8ce207b3d01899fac5ffa4e47123c447955e0e5`, 114 commands / 115 signatures / 240 AP20 entries. Transactional AGSP editing and palette reads. [Contract](docs/M19_S2I_AGSP_EDIT_0_15_0.md) · [Full Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46281378025) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
+**0.15.0-alpha.8 (M19 S2j) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 170,824 bytes, SHA256 `6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760`, 116 commands / 117 signatures / 244 AP20 entries. Sprite H/V/HV flips and clipping limits. [Contract](docs/M19_S2J_GEOMETRY_0_15_0.md) · [Full Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46291086505) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
 
-**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder. [Protocol](tests/current/README.md). [Runtime, Compiler, Save/Load and visual PASS](docs/M19_S2I_NATIVE_BC_2026-11-29.md); D untested.
+**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder. [Protocol](tests/current/README.md). Runtime B, real Compiler C, physical D and visual validation pending.
 
 **Historical regression:** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc), validated on P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md).
 **Latest public GitHub release:** 0.14.0. **Next: 0.14.1 — Stability & Bug Fixes (draft, not published).** [GitHub notes](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Aminet draft](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). No new commands in 0.14.1; S2c development for 0.15.0 is separate.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.7** — **114 commands / 115 signatures / 240 AP20 entries**, MC68020 minimum. Fourteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.8** — **116 commands / 117 signatures / 244 AP20 entries**, MC68020 minimum. Sixteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -120,9 +120,11 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 | **`Aga I Sprite`** | `_I=Aga I Sprite(_N)` | Published image 1..4096; -32769 if missing, inaccessible context or uncertain publication. |
 | **`Aga Sprite Layer`** | `_L=Aga Sprite Layer(_N)` | Hardware rank 1..3 (pairs 2/3, 4/5, 6/7); -32769 if missing/inaccessible. |
 | **`Aga Sprite Hotspot`** | `_OK=Aga Sprite Hotspot(_I,_X,_Y)` | Edit the signed 16-bit hotspot of the selected AGSP image with owned screen and no active/pending/foreign object. Returns 1/0; RAM edit, generation increments only on change, overflow refused. Off all sprites before edit, then Show. Use AMOS Save to persist the bank. A/B/C PASS V40.24; D untested. |
-| **`Aga Del Sprite`** | `_OK=Aga Del Sprite(_FIRST,_LAST)` | Selected AGSP bank; delete present IDs in inclusive range 1..4096 without renumbering. Deleting the last image leaves a valid empty header. Returns 1/0; reject no match, invalid context, any existing Sprite registry or saturated generation. Transactional publication, no mutation on prepublication refusal. |
+| **`Aga Del Sprite`** | `_OK=Aga Del Sprite(_FIRST,_LAST)` | Selected AGSP bank; delete present IDs in inclusive range 1..4096 without renumbering. Deleting the last image leaves a valid empty header. Returns 1/0; reject no match, invalid context, active Sprite, invalid registry or saturated generation (valid global-only root allowed). Transactional publication, no mutation on prepublication refusal. |
 | **`Aga Ins Sprite`** | `_OK=Aga Ins Sprite(_I,_W,_H,_DEPTH)` | Insert a transparent image at unused ID 1..4096, W=16/32/64, H=1..256, DEPTH=2 or 4. Zero hotspot and palette, no overwrite. Returns 1/0; same guards as Del Sprite. A blank 4-plane image is a bank slot and cannot be shown until it meets Show constraints. |
 | **`Aga Sprite Palette`** | `_RGB=Aga Sprite Palette(_I,_PEN)` | Read exact RGB24 from the AGSP image's local palette (PEN=0..15). -1 on missing/refused access, 0 for transparent and unused entries (opaque black is possible). Read on a valid snapshot even with an active Sprite; no bank or DMA mutation. A/B/C PASS; D untested. |
+| **`Aga Sprite Flip`** | `_OK=Aga Sprite Flip(_N,_MODE)` | Active Sprite N=1..64; mode 0 normal, 1 H, 2 V, 3 HV. Immediate transactional publication, fixed logical anchor, transformed hotspot, mode persists until Off/Close. Returns 1/0; applies desired limits. Gate A PASS; B/C/D untested. |
+| **`Aga Limit Sprite`** | `_OK=Aga Limit Sprite(_N,_X,_Y,_W,_H)` | N=0 global or active Sprite 1..64. Signed LONG X/Y, positive W/H, endpoints without overflow; four zeros clear. Applied at next successful Move/Show/Flip; DMA width unchanged; global persists until Close/End. Returns 1/0. Gate A PASS; B/C/D untested. |
 | **`Aga Sprite Off`** | `_OK=Aga Sprite Off(_N)` | Retire only the specified logical object, release confirmed private allocations; redisplay from the selected bank. Returns 1/0. |
 | **`Aga Sprite Bank Free`** | `_OK=Aga Sprite Bank Free(_N)` | Release matching Sprite resources after confirmed retirement, without erasing the AMOS data bank. Returns 1/0. |
 | **`Aga X Bob`** | `_X=Aga X Bob(_N)` | Numeric getter of persistent active Bob `N` (1..64); returns signed X in -32768..32767 or **-32769** for missing/OFF/invalid-owner Bob. No redraw or Swap. P1a Gate A only; WinUAE Runtime/Compiler pending. |
