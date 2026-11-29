@@ -1,0 +1,85 @@
+name: M19 S2g P2 post-activation closure verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-s2g-playfield-closure.yml'
+      - 'tools/test_m19_s2g_playfield_evidence.py'
+      - 'docs/evidence/M19_S2GPF_NATIVE_*.TXT'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU model
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Check CPU, paths and Python syntax
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B -m py_compile tools/build_m19_s2g_playfield_in_memory.py tools/test_m19_s2g_playfield_gate_a.py tools/test_m19_s2g_playfield_full_gate_a.py
+          python -B tools/test_amos_preflight.py
+          python -B tools/verify_m19_s1p2l_b_delivery.py
+      - name: Verify current source contracts and original evidence
+        run: |
+          python -B tools/verify_m19_s2g_playfield_delivery.py
+          python -B tools/test_m19_s2g_playfield_evidence.py
+          python -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/current/SPRITE_PUBLIC.asc
+          python -B tools/test_amos_log_modes.py
+          python -B tools/test_current_ram_log.py
+          python -B tools/test_current_amos_blocks.py
+          python -B tools/test_readme_api_coverage.py
+          python -B tools/test_m19_s1p1g_token_gate_a.py
+          python -B tools/test_opt020_p1e_benchmark_static.py
+          python -B tools/test_r73_last_good_promotion.py
+      - name: Rebuild active alpha.5 from authoritative source
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin" AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin" AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin" VASM="$VASM" PYTHONPATH=tools python -B - <<'PY'
+          import os
+          from build_m19_s2g_playfield_in_memory import build_playfield
+          from pathlib import Path
+          from hashlib import sha256
+          image,info=build_playfield(os.environ['VASM'])
+          assert len(image)==164252
+          assert sha256(image).hexdigest()=='8b80ee88ec0221097972191571fab73cc80e6f2429c707cfd6c9d69e0e2544e1'
+          assert info['entries']==224 and info['commands']==106
+          assert image==Path('dist/AMOSPro_AGA.Lib').read_bytes()
+          print('S2GPF POST ACTIVATION SOURCE REBUILD PASS',flush=True)
+          PY
+      - name: Verify protected installed pair and unchanged test
+        run: |
+          python -B tools/verify_m19_s1p2l_b_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+  complete:
+    runs-on: ubuntu-24.04
+    needs: qualify
+    steps:
+      - run: echo S2GPF_CLOSURE_VERIFICATION_PASS

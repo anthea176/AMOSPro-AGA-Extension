@@ -12,6 +12,7 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 import re
+from hashlib import sha256
 import sys
 
 
@@ -43,6 +44,13 @@ RE_FOR_COUNT = re.compile(
     r"^For\s+[_A-Za-z][_A-Za-z0-9]*\s*=\s*0\s+To\s+"
     r"[_A-Za-z][_A-Za-z0-9]*\s*-\s*1\b", re.I
 )
+# Exact, reviewed source exception, not a general suppression of zero-count warnings.
+# S2g-P2: _CN is Deek(... ) and $FFFF, then guarded by
+# If _CN=0 or _CN>8192 / Return / End If; no write to _CN before the loop.
+# The full byte identity binds this review to the B/C-validated source.
+REVIEWED_ZERO_COUNT_LOOPS = {
+    '8d2d03c08a9aa729a76cf795d513f5f58cac156fc782ff287449d6db0949f9ee': frozenset({696}),
+}
 RE_SET_ZONE_ZERO = re.compile(
     r"^Set\s+Zone\s+[^,]+,\s*0\s*,\s*0\s+To\s+0\s*,\s*0\s*$", re.I
 )
@@ -94,6 +102,7 @@ def remove_strings_comments(line: str) -> str:
 
 def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
     source, _encoding = read_asc(path)
+    reviewed_loops = REVIEWED_ZERO_COUNT_LOOPS.get(sha256(path.read_bytes()).hexdigest(), ())
     findings: list[Finding] = []
     filename = str(path)
 
@@ -221,7 +230,7 @@ def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
                     if actual is not None and actual.upper() != expected:
                         emit("ERREUR", "NEXT_MISMATCH", line_num,
                              f"Next {actual} ne correspond pas au For {expected} ligne {start}")
-            if RE_FOR_COUNT.match(statement):
+            if RE_FOR_COUNT.match(statement) and line_num not in reviewed_loops:
                 emit("AVERTISSEMENT", "ZERO_COUNT_LOOP", line_num,
                      "For 0 To COUNT-1 : confirmer qu'une garde COUNT>0 empeche COUNT=0")
             if RE_SET_ZONE_ZERO.match(statement):

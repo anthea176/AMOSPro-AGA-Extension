@@ -109,6 +109,17 @@ class PreflightTests(unittest.TestCase):
     def test_zero_count_loop_review(self):
         self.assertIn("ZERO_COUNT_LOOP", self.codes("For _I=0 To _COUNT-1\nNext _I\n"))
 
+    def test_reviewed_playfield_loop_is_hash_bound(self):
+        from hashlib import sha256
+        path = Path(__file__).resolve().parents[1] / "tests/proto/sprite_s2g_playfield/NATIVE_PLAYFIELD.asc"
+        raw = path.read_bytes()
+        assert sha256(raw).hexdigest() == "8d2d03c08a9aa729a76cf795d513f5f58cac156fc782ff287449d6db0949f9ee"
+        lines = raw.decode("ascii").splitlines()
+        assert lines[695] == "For _K=0 To _CN-1"
+        assert "If _CN=0 or _CN>8192\n   Return\nEnd If" in raw.decode("ascii")
+        self.assertEqual(analyze_source(path, strict_target=True), [])
+        self.assertIn("ZERO_COUNT_LOOP", self.codes(raw.decode("ascii") + "' changed\n"))
+
     def test_set_zone_zero_warning(self):
         self.assertIn("ZONE_ZERO", self.codes("Set Zone _ZONE,0,0 To 0,0\n"))
 

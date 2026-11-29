@@ -15,6 +15,7 @@ PROMOTED = ROOT / "examples/bob_p2_all_in_one/BOB_ALL_IN_ONE.asc"
 FROZEN = ROOT / "tests/passed/M19_P2_ALL_IN_ONE.asc"
 MODES = ((0, "INTERPRETED"), (1, "RUNTIME"), (-1, "COMPILED"))
 L2_FROZEN = "720348897fd0f939dc413687ccc69ed524fd7edff863dcc89f320a1f68e0f974"
+PLAYFIELD_FROZEN = "8d2d03c08a9aa729a76cf795d513f5f58cac156fc782ff287449d6db0949f9ee"
 
 
 def verify(path: Path) -> list[str]:
@@ -25,8 +26,10 @@ def verify(path: Path) -> list[str]:
     assert '_MODE$="UNKNOWN"' in source, f"{path}: missing fallback mode"
     assert "Trap Open Out 1,_LOG$" in source, f"{path}: missing log open"
     assert 'Print #1,"PRG_STATE ";_PRG' in source, f"{path}: missing state in log"
-    assert 'Print #1,"RUN_MODE ";_MODE$' in source, f"{path}: missing mode in log"
-    assert 'Print "RAM LOG ";_LOG$' in source, f"{path}: missing filename on exit"
+    assert ('Print #1,"RUN_MODE ";_MODE$' in source or
+            'Print #1,"PRG_STATE ";_PRG;" RUN_MODE ";_MODE$' in source), f"{path}: missing mode in log"
+    assert ('Print "RAM LOG ";_LOG$' in source or
+            re.search(r'(?m)^\s*Print _LOG\$\s*$', source)), f"{path}: missing filename on exit"
 
     fallback = re.search(r'_LOG\$="RAM:([A-Za-z0-9_]+)_UNKNOWN\.TXT"', source)
     assert fallback, f"{path}: no safe log prefix / UNKNOWN file"
@@ -39,11 +42,25 @@ def verify(path: Path) -> list[str]:
             f'   _LOG$="RAM:{prefix}_{mode}.TXT"\n'
             'End If'
         )
-        assert expected in source, f"{path}: missing independent {mode} filename"
+        compact = (
+            f'If _PRG={state}\n'
+            f'   _MODE$="{mode}" : _LOG$="RAM:{prefix}_{mode}.TXT"\n'
+            'End If'
+        )
+        assert expected in source or compact in source, f"{path}: missing independent {mode} filename"
         names.append(prefix + "_" + mode + ".TXT")
     assert len(names) == len(set(names)), f"{path}: filename collision"
-    assert all(len(name) <= 30 for name in names), (
-        f"{path}: AmigaDOS filename longer than 30 characters: {names}"
+    checked = names
+    if sha256(raw).hexdigest() == PLAYFIELD_FROZEN:
+        # Preserve exact B/C evidence. PRG_STATE=0 is explicitly rejected by
+        # this source; its 32-character INTERPRETED filename is a known
+        # unsupported-mode limitation, not a qualified executable path.
+        assert 'If _PRG<>1 and _PRG<>-1\n   _ERR=1 : Goto _CLEANUP\nEnd If' in source
+        assert len(names[1]) == 32 and names[1].endswith("_INTERPRETED.TXT")
+        checked = [names[0], *names[2:]]
+        print("MODE_LOG_NAMING: exact alpha.5 B/C source; unsupported PRG_STATE=0 filename exceeds 30")
+    assert all(len(name) <= 30 for name in checked), (
+        f"{path}: AmigaDOS filename longer than 30 characters: {checked}"
     )
     return names
 

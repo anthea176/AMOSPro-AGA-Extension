@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité : S2g-P2 alpha.5 — Gate A ciblée PASS, candidate de TEST native active.** [Campagne unique](../tests/current/README.md) : Runtime/visuel V40 puis V39, Compiler réel séparé. P1 OS et visuel sur alpha.4 validés ; aucune relance des sondes historiques. Objectif 0.15.0 puis 1.0.0.
+**S2g-P2 alpha.5 : A/B/C PASS sur V40.24, rendu parfait confirmé.** [Rapport et journaux](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md). Clôture fonctionnelle acquise ; requalification des CI historiques post-activation en cours. V39 réelle et D non testées. Prochain jalon Sprite à décider après CI ; aucune promotion LAST_GOOD implicite.
 
 ## 1. État actuel et objectif
 
@@ -8,7 +8,7 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.5 S2g-P2](../dist/AMOSPro_AGA.Lib), 164252 octets, SHA256 `8b80ee88ec0221097972191571fab73cc80e6f2429c707cfd6c9d69e0e2544e1`, 106 noms / 107 signatures / 224 AP20, MC68020+. [Gate A ciblée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46203326440), socle alpha.4 vérifié, rerun intégral en cours ; B/C/D réelles non testées. |
+| Lib de travail | [0.15.0-alpha.5 S2g-P2](../dist/AMOSPro_AGA.Lib), 164252 octets, SHA256 `8b80ee88ec0221097972191571fab73cc80e6f2429c707cfd6c9d69e0e2544e1`, 106 noms / 107 signatures / 224 AP20, MC68020+. [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46202813799), [B/C V40.24 et rendu PASS](M19_S2G_PLAYFIELD_NATIVE_BC_2026-11-29.md), V39/D non testées. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S2g ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Quatre modes natifs, 12 Show/Off, 624 Move, refus et contrôle visuel. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
