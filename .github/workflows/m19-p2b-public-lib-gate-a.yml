@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/amos_preflight.py'
       - 'tools/*m19_p2b*.py'
       - 'tools/active_library.py'
       - 'tools/build_m19_p2a_public_in_memory.py'

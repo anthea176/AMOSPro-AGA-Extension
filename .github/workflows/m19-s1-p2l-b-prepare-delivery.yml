@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/build_m19_s1p2f_close_guard_in_memory.py'
       - '.github/workflows/m19-s1-p2l-b-prepare-delivery.yml'
       - 'tools/verify_m19_s1p2l_b_delivery.py'
   workflow_dispatch:

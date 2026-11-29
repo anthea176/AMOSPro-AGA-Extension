@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/build_m19_s1p2f_close_guard_in_memory.py'
       - 'dist/AMOSPro_AGA.Lib'
       - 'tests/current/SPRITE_PUBLIC.asc'
       - 'tools/active_library.py'

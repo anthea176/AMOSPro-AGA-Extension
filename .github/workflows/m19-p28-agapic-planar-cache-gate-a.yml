@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/amos_preflight.py'
       - ".github/workflows/m19-p28-agapic-planar-cache-gate-a.yml"
       - "tools/m19_p28_agapic_planar_cache.py"
       - "tools/test_m19_p28_agapic_planar_cache.py"
