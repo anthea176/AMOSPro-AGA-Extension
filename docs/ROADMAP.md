@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**29/11/2026 — S2i P1 source-only engagé après accord auteur « ok go ».** Oracle hôte P0 [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46249116877). Noyau natif MC68020 append-only dans l'îlot Sprite v9, trois fonctions candidates Del Sprite, Ins Sprite, Sprite Palette ; builder alpha.7 et banc CPU ciblé en deux layouts. Parent alpha.6 exact (164988 octets, SHA256 `c7004a2f9b59b8c6ee4fab612ca900857447f564b0d33f9b1c4eba17e9a83c87`). Objectifs 114 noms / 115 signatures / 240 AP20 ; UNIT142 et code natif hérité byte-identiques exigés, registre v9 inchangé. Nouvelle CI ciblée à relever ; aucun binaire alpha.7 livré, Gates A complète/B/C/D non acquises. Alpha.6 active, ASC/ABK, LAST_GOOD et archives inchangés. [Contrat S2i](M19_S2I_AGSP_EDIT_0_15_0.md).
+
 **S2h alpha.6 : A/B/C PASS V40.24 et visuel confirmé.** [Rapport](M19_S2H_NATIVE_BC_2026-11-29.md). S2i engagé : [contrat et oracle hôte](M19_S2I_AGSP_EDIT_0_15_0.md). CI historiques après activation en correction ; aucune promotion LAST_GOOD.
 
 ## 1. État actuel et objectif

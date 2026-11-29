@@ -26,11 +26,12 @@ P3_FILES=('M19_S2D_PUBLIC_MC68020.s','M19_S2D_REGISTRY_MC68020.s',
           'M19_S2D_EXT_RETIRE_MC68020.s','M19_S2D_EXT_FRAME_MC68020.s',
           'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s','M19_S2D_EXT_DROP_STAGE_MC68020.s')
 
-def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False):
+def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False):
     # Both historical paths remain byte-exact; S2f is an opt-in source overlay.
     assert not clipping or hotspots
     assert not priority or clipping
     assert not ergonomics or priority
+    assert not bank_edit or ergonomics
     if ergonomics:
         from m19_s2h_ergonomics_source import transform
     elif priority:
@@ -129,6 +130,21 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
             native=assemble_bin(vasm,work,master,'p3_sprite.bin')
             assert native[:at]==wide[:at]
             assert all(native[at+i:at+i+2]==b'\x60\x00' for i in (0,4,8))
+            if bank_edit:
+                # Append only; every inherited native byte must remain identical.
+                from m19_s2i_bank_edit_source import guarded_commit
+                name='M19_S2I_AGSP_EDIT_MC68020.s'
+                shutil.copyfile(S2/name,work/name)
+                original=(ROOT/'src/native/m19_s1/M19_S1P1I_AGSP_BANK_COMMIT_MC68020.s').read_text(encoding='ascii')
+                (work/'s2i_guarded_commit.s').write_text(guarded_commit(original),encoding='ascii')
+                with master.open('a',encoding='ascii') as out:
+                    out.write('    include "'+name+'"\n    include "s2i_guarded_commit.s"\n')
+                extended=assemble_bin(vasm,work,master,'s2i_sprite.bin')
+                assert extended[:len(native)]==native
+                assert all(extended[len(native)+i:len(native)+i+2]==b'\x60\x00'
+                           for i in (0,4,8))
+                staged['bank_edit_at']=len(native)
+                native=extended
             staged.update(sprite=DISPATCH_V2+native,at=at)
     parent,info=build_s2d_capture(vasm,final_source_observer=sprite_observer,
                                  final_close_source_observer=close_observer)
@@ -165,7 +181,8 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
         root=staged['root'],targets=staged['targets'],record_bytes=196 if ergonomics else (188 if clipping else (172 if hotspots else 168)),
         sprite_unit_bytes=len(parts[213]),sprite_at=staged['at'],
         sprite_group_free=MAX_UNIT_BYTES-len(parts[213]),pc16_max=max(map(abs,links.values())),
-        reserve_pc16=max(map(abs,reserved.values())),wide_display=True,installable=False)
+        reserve_pc16=max(map(abs,reserved.values())),wide_display=True,installable=False,
+        **({'bank_edit_at':staged['bank_edit_at']} if bank_edit else {}))
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
