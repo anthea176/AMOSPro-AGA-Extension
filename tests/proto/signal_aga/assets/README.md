@@ -18,3 +18,7 @@ Visuels fournis par HWARF et adaptés à partir des images générées pour la d
 Le logo et le carton utilisent 8 plans, le mode PAL LowRes `$00021000` et une palette RGB24 commune de 256 entrées. Le pen 0 sert de masque au logo. Les plages 8–63 et 64–127 sont réservées au logo et au carton respectivement. Le raster prolonge cette palette à 256 couleurs distinctes, en préservant les teintes du logo et du carton à deux niveaux maximum sur les doublons. Les légendes et l'adresse sont dessinées par le programme.
 
 [Conditions relatives aux visuels du dépôt](../../../../ASSETS_LICENSE.md)
+
+## Banques préparées pour le démarrage V0.8
+
+Les fichiers `SIGNAL_END.ABK` (27), `SIGNAL_RASTER.ABK` (28), `SIGNAL_CANAL.ABK` (29), `SIGNAL_PORTAL.ABK` (30) et `SIGNAL_SCROLL.ABK` (33) reproduisent pixel pour pixel les ILBM correspondants. Les banques raster et canal incluent la palette RGB24 et le mode PAL en AGAPIC v2. La banque scroller ne contient que les 16 lignes utiles.

@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.7
+## Maquette V0.8
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker original](Hwarf_Signal.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
@@ -28,13 +28,17 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Greetings | Police bitmap 16 × 16, défilement avec `Aga Image Region` sur les deux buffers |
 | Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 
-Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. L’image est capturée dans une banque AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Une fois les décors préparés sur les deux buffers, le programme efface la bande de 320 × 16 pixels et dessine sa partie visible avec un seul `Aga Image Region`.
+Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. La bande est chargée en AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Une fois les décors préparés sur les deux buffers, le programme efface la bande de 320 × 16 pixels et dessine sa partie visible avec un seul `Aga Image Region`.
 
 L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
 
 Un premier refus d'`Aga Swap` déclenche jusqu'à trois nouvelles tentatives espacées d'une VBL, sans redessiner la page. `ERR 10` signale que le refus persiste après ces tentatives. Le journal distingue `SWAP RETRIES` (tentatives supplémentaires) et `RECOVERED` (images finalement présentées).
 
 Le portail animé utilise [`c2p.library` v1.9](https://aminet.net/package/dev/misc/c2plib) dans `LIBS:`. Si le contexte C2P ne peut pas s’ouvrir ou si l’allocation des banques chunky échoue, la démo affiche le portail fixe et signale `PORTAL STATIC 1`. Le zoom vise au plus 25 images/s sur PAL. Seule une exécution sur la cible permet de mesurer la cadence effective.
+
+Sur 68020, la V0.7 a atteint le carton final avec 99 images de scroll et 5 images C2P. La V0.8 accélère le lancement en chargeant cinq banques AGAPIC préparées à l’avance. Le logo reste capturé en Bobs et la préparation chunky reste nécessaire au zoom. Si une banque préconstruite manque ou ne passe pas les contrôles de format, la démo recrée la banque depuis son ILBM.
+
+Le journal affiche `BOOT VBL` (temps de préparation avant la musique, à 50 VBL/s en PAL) et `PACKED` (banques préconstruites chargées, 5 attendues). Pour comparer sur le même profil, lancer avec puis sans les cinq ABK du dossier `assets/` et relever ces deux valeurs.
 
 ## Repères musicaux
 
