@@ -8,7 +8,8 @@ Visuels fournis par HWARF et adaptés à partir des images générées pour la d
 | [SIGNAL_END.IFF](SIGNAL_END.IFF) | Actif V0.1. Carton chargé avant la musique, mémorisé en AGAPIC puis affiché avec le lien GitHub et les crédits. |
 | [SIGNAL_RASTER.IFF](SIGNAL_RASTER.IFF) | Actif V0.3. Deux nuanciers de 128 pens, chargés avant la musique. |
 | [raster.png](raster.png) | Référence visuelle pour l'intro reproduite avec le Copper. |
-| [canal.png](canal.png) | Décor indexé de travail. Préparation des plages de cycle de palette à faire pour la scène Rivière de lumière. |
+| [SIGNAL_CANAL.IFF](SIGNAL_CANAL.IFF) | Actif V0.5. Canal PAL LowRes 320 × 256, 8 plans. Seuls les reflets utilisent les pens 128–143, le reste du décor utilise les pens 144–255. |
+| [canal.png](canal.png) | Source graphique du canal. |
 | [portal.png](portal.png) | Texture indexée de travail. Conversion ILBM et essai C2P à faire. |
 | [scroller.png](scroller.png) | Atlas indexé de 40 glyphes en grille 8 × 5, cellules 16 × 16. Intégration du scroll graphique à faire. |
 
