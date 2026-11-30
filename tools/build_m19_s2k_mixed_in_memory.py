@@ -80,7 +80,7 @@ def bob_tail(vasm,parts,bob):
     return tail,callbacks,prefix,p1e['context_delta']
 
 
-def build_mixed_collision(vasm):
+def build_mixed_collision(vasm, *, close_source_observer=None):
     before=protected()
     vasm=Path(vasm).resolve()
     parent,info=build_sprite_collision(vasm)
@@ -97,7 +97,8 @@ def build_mixed_collision(vasm):
             assert not any(p[i:i+2]==RBSR for i in range(0,len(p)-1,2))
     mid,meta=build_s2d(vasm,hotspots=True,clipping=True,priority=True,
                        ergonomics=True,bank_edit=True,geometry=True,
-                       sprite_collision=True,sprite_mixed=True)
+                       sprite_collision=True,sprite_mixed=True,
+                       close_source_observer=close_source_observer)
     _,units,_=unpack_ap20(mid)
     new_sprite=units[213]
     assert new_sprite[:len(parts[spr])]==parts[spr] and units[142]==parts[142]
