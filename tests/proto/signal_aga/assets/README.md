@@ -10,7 +10,8 @@ Visuels fournis par HWARF et adaptés à partir des images générées pour la d
 | [raster.png](raster.png) | Référence visuelle pour l'intro reproduite avec le Copper. |
 | [SIGNAL_CANAL.IFF](SIGNAL_CANAL.IFF) | Actif V0.5. Canal PAL LowRes 320 × 256, 8 plans. Seuls les reflets utilisent les pens 128–143, le reste du décor utilise les pens 144–255. |
 | [canal.png](canal.png) | Source graphique du canal. |
-| [portal.png](portal.png) | Texture indexée de travail. Conversion ILBM et essai C2P à faire. |
+| [SIGNAL_PORTAL.IFF](SIGNAL_PORTAL.IFF) | Actif V0.6. Motif PAL 320 × 256 à 8 plans dans les pens partagés sous 128, converti en chunky avant le MOD. |
+| [portal.png](portal.png) | Source graphique du portail. |
 | [scroller.png](scroller.png) | Atlas indexé de 40 glyphes en grille 8 × 5, cellules 16 × 16. Intégration du scroll graphique à faire. |
 
 Le logo et le carton utilisent 8 plans, le mode PAL LowRes `$00021000` et une palette RGB24 commune de 256 entrées. Le pen 0 sert de masque au logo. Les plages 8–63 et 64–127 sont réservées au logo et au carton respectivement. Le raster prolonge cette palette à 256 couleurs distinctes, en préservant les teintes du logo et du carton à deux niveaux maximum sur les doublons. Les légendes et l'adresse sont dessinées par le programme.
