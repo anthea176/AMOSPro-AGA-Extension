@@ -43,8 +43,9 @@ ENTER,LEAVE,SCAN,DRAIN,RETIRE,RECLAIM = range(0,24,4)
 MASK=0xffffffff
 
 
-def bundle(vasm, version):
+def bundle(vasm, version, *, retirement=None):
     """Assemble from the qualified source transforms, never binary decoding."""
+    assert retirement is None or version == 11
     transform = v11 if version == 11 else v10
     with tempfile.TemporaryDirectory(prefix='s3a1_registry_') as tmp:
         work = Path(tmp)
@@ -59,6 +60,10 @@ def bundle(vasm, version):
         shutil.copyfile(S3/'M19_S3A1_REGISTRY_CHECK_MC68020.s',
                         work/'M19_S3A1_REGISTRY_CHECK_MC68020.s')
         span = section(emit(compact=True), 's2d_c_span:\n')
+        tail = (span+'\n; Test-only ABI endpoints, intercepted by CPU harness.\n'
+                'AGSP_S2D_EXT_RETIRE:\n    rts\n'
+                'AGSP_S2D_EXT_RECLAIM:\n    rts\n' if retirement is None
+                else section(retirement, 'AGSP_S2D_EXT_RETIRE:\n'))
         master = work/'registry_link.s'
         master.write_text(
             '; AGA_NATIVE_MIN_CPU: MC68020\n'
@@ -66,10 +71,7 @@ def bundle(vasm, version):
             '    bra.w AGSP_S2B_SCAN\n    bra.w AGSP_S2B_DRAIN\n'
             '    bra.w AGSP_S2D_EXT_RETIRE\n    bra.w AGSP_S2D_EXT_RECLAIM\n'
             '    include "'+ROOT_FILE+'"\n'
-            '    include "'+REG+'"\n'+span+
-            '\n; Test-only ABI endpoints, intercepted by CPU harness.\n'
-            'AGSP_S2D_EXT_RETIRE:\n    rts\n'
-            'AGSP_S2D_EXT_RECLAIM:\n    rts\n', encoding='ascii')
+            '    include "'+REG+'"\n'+tail, encoding='ascii')
         raw = assemble_bin(vasm,work,master,'registry.bin')
         assert raw == assemble_bin(vasm,work,master,'registry-second.bin')
         return raw
@@ -84,7 +86,7 @@ def signed(n):
 
 
 class Machine:
-    def __init__(self,code,base):
+    def __init__(self,code,base,*,model_lifecycle=True):
         self.u=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
         self.u.ctl_set_cpu_model(UC_CPU_M68K_M68020)
         self.u.mem_map(0,0x400000)
@@ -94,8 +96,11 @@ class Machine:
         for off in (RETIRE,RECLAIM):
             assert code[off:off+2]==b'\x60\x00'
             target=base+off+2+unpack_from('>h',code,off+2)[0]
-            assert code[target-base:target-base+2]==b'\x4e\x75'
-            self.life[target]=off
+            if model_lifecycle:
+                assert code[target-base:target-base+2]==b'\x4e\x75'
+                self.life[target]=off
+            else:
+                assert code[target-base:target-base+2]!=b'\x4e\x75'
         self.named=0
         self.root_size=0
         self.last_size=SIZE
