@@ -333,8 +333,14 @@ def qualify(code,base):
             assert m.read(slot(r.channel),228)==bytes(228)
             assert all(m.read(slot(ch),228)==raw for ch,raw in peers.items())
             drained+=1
-        # The initially empty layout retains owner until a drain call.
-        assert m.drain(2,64)==(1,0)
+        # The initially empty layout retains its owner until a drain call.
+        # A nonempty layout's final successful Off has ALREADY detached
+        # the lifetime. Do not expect another live-root drain to succeed.
+        if count(records)==0:
+            assert m.drain(2,64)==(1,0)
+        else:
+            before=m.snapshot()
+            assert m.drain(2,64)==(0,0) and m.snapshot()==before
         assert m.get(ROOT)==0 and not m.allocs
         assert m.leave()==(1,0) and not m.root_size
         n+=1

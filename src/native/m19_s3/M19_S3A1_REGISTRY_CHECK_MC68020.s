@@ -38,28 +38,28 @@ s3a_reg_state:
     or.l 68(a3),d0
     bne.w s3a_reg_no
     move.l 24(a3),d0
-    beq.s s3a_reg_clean_state
+    beq.w s3a_reg_clean_state
     cmpi.l #4,d0
-    beq.s s3a_reg_partial
+    beq.w s3a_reg_partial
     cmpi.l #5,d0
-    beq.s s3a_reg_partial
+    beq.w s3a_reg_partial
     cmpi.l #7,d0
-    bne.s s3a_reg_visible
+    bne.w s3a_reg_visible
     cmpi.l #4,16(a3)
     bne.w s3a_reg_no
-    bra.s s3a_reg_clean_state
+    bra.w s3a_reg_clean_state
 s3a_reg_visible:
     cmpi.l #15,d0
-    beq.s s3a_reg_clean_state
+    beq.w s3a_reg_clean_state
     cmpi.l #31,d0
-    beq.s s3a_reg_clean_state
+    beq.w s3a_reg_clean_state
     cmpi.l #20,d0
     bne.w s3a_reg_no
     tst.l 84(a3)
     beq.w s3a_reg_no
 s3a_reg_partial:
     move.l 84(a3),d1
-    beq.s s3a_reg_yes
+    beq.w s3a_reg_yes
     andi.l #$fffffffc,d1
     cmpi.l #$80000000,d1
     bne.w s3a_reg_no
@@ -68,15 +68,15 @@ s3a_reg_partial:
     cmpi.l #2,d1
     beq.w s3a_reg_no
     cmpi.l #2,16(a3)
-    bne.s s3a_reg_mask_ok
+    bne.w s3a_reg_mask_ok
     cmpi.l #1,d1
     bhi.w s3a_reg_no
 s3a_reg_mask_ok:
     cmpi.l #5,d0
-    bne.s s3a_reg_yes
+    bne.w s3a_reg_yes
     btst #0,d1
     beq.w s3a_reg_no
-    bra.s s3a_reg_yes
+    bra.w s3a_reg_yes
 s3a_reg_clean_state:
     tst.l 84(a3)
     bne.w s3a_reg_no
