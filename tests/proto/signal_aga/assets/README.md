@@ -12,7 +12,8 @@ Visuels fournis par HWARF et adaptés à partir des images générées pour la d
 | [canal.png](canal.png) | Source graphique du canal. |
 | [SIGNAL_PORTAL.IFF](SIGNAL_PORTAL.IFF) | Actif V0.6. Motif PAL 320 × 256 à 8 plans dans les pens partagés sous 128, converti en chunky avant le MOD. |
 | [portal.png](portal.png) | Source graphique du portail. |
-| [scroller.png](scroller.png) | Atlas indexé de 40 glyphes en grille 8 × 5, cellules 16 × 16. Intégration du scroll graphique à faire. |
+| [SIGNAL_SCROLL.IFF](SIGNAL_SCROLL.IFF) | Actif V0.7. Bande de 320 × 16 intégrée à un ILBM PAL 320 × 256, composée à partir de l’atlas. |
+| [scroller.png](scroller.png) | Atlas source indexé de 40 glyphes en grille 8 × 5, cellules 16 × 16. |
 
 Le logo et le carton utilisent 8 plans, le mode PAL LowRes `$00021000` et une palette RGB24 commune de 256 entrées. Le pen 0 sert de masque au logo. Les plages 8–63 et 64–127 sont réservées au logo et au carton respectivement. Le raster prolonge cette palette à 256 couleurs distinctes, en préservant les teintes du logo et du carton à deux niveaux maximum sur les doublons. Les légendes et l'adresse sont dessinées par le programme.
 

@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.6
+## Maquette V0.7
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker original](Hwarf_Signal.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
@@ -25,10 +25,10 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Éclatement | Bobs AGBO masqués, rendu en double buffering |
 | Canal électrique | Image IFF capturée en AGAPIC v2, animation des reflets par cycle de la palette RGB24 |
 | Portail | Découpe centrée du bitmap chunky, zoom à 4× et conversion chunky-to-planar |
-| Greetings | Rendu AGA du texte en double buffering |
+| Greetings | Police bitmap 16 × 16, défilement avec `Aga Image Region` sur les deux buffers |
 | Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 
-Le scroll vise une présentation toutes les deux VBL en PAL, soit 25 images/s. Chaque présentation réussie avance le texte de deux pixels. Les reprises de Swap ne font pas sauter le texte. Le message est raccourci pour rester lisible dans la fenêtre musicale. Le titre, le logo et la légende sont préparés une fois sur chaque buffer. Pendant les greetings, seule une bande de 320 × 12 pixels est effacée et redessinée à chaque image.
+Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. L’image est capturée dans une banque AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Une fois les décors préparés sur les deux buffers, le programme efface la bande de 320 × 16 pixels et dessine sa partie visible avec un seul `Aga Image Region`.
 
 L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
 
@@ -59,7 +59,7 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [P2d-L2b LAST_GOOD](../../../dist/AMOSPro_AGA_LAST_GOOD.Lib) comme `AMOSPro_AGA.Lib` dans l'environnement AMOS Professional. SHA-256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Installer également AMCAF 1.40 pour la lecture du MOD en mémoire Chip.
-3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky) doivent être libres.
+3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky) et 33 (scroller AGAPIC) doivent être libres.
 4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `CANAL 1` et un compteur `PALETTE CYCLES` positif. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
 5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact et la lisibilité du lien pendant les cinq dernières secondes.
 
@@ -72,10 +72,11 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 | 13 | Chargement des ILBM ou capture/restitution du carton AGAPIC ou de l’intro |
 | 14 | Préparation, affichage ou cycle de palette du canal |
 | 15 | Chargement du portail, zoom, conversion ou nettoyage C2P |
+| 16 | Chargement, capture ou dessin du scroller bitmap |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
-Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. La cible est `MAX VBL GAP 2` et `LATE 0`. `LATE` compte les intervalles dépassant deux VBL. `SAFE SKIPS` indique les refus d'accès au buffer arrière. La V0.3 a atteint le carton final sous WinUAE avec `ERR 0`, `SCROLL 207`, `SAFE SKIPS 0`, `MAX VBL GAP 2` et 104 reprises de Swap récupérées sur la démo. La cadence V0.4 reste à vérifier.
+Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. La cible est `MAX VBL GAP 2` et `LATE 0`. `LATE` compte les intervalles dépassant deux VBL. `SAFE SKIPS` indique les refus d'accès au buffer arrière. La V0.3 a atteint le carton final sous WinUAE avec `ERR 0`, `SCROLL 207`, `SAFE SKIPS 0`, `MAX VBL GAP 2` et 104 reprises de Swap récupérées sur la démo. La V0.6 a atteint le carton final avec `ERR 0`, `DONE 1`, 20 images C2P animées, 0 saut de conversion et un seul intervalle de 3 VBL au scroll. La cadence du scroller bitmap V0.7 reste à vérifier.
 
 ## Boîte à idées pour la démo complète
 
