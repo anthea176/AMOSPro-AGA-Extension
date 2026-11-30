@@ -1,0 +1,16 @@
+# Visuels Signal AGA
+
+Visuels fournis par HWARF et adaptés à partir des images générées pour la démo. Les masters PNG d'origine sont conservés dans l'archive fournie.
+
+| Fichier | Utilisation |
+| --- | --- |
+| [SIGNAL_LOGO.IFF](SIGNAL_LOGO.IFF) | Actif V0.1. Les cinq lettres sont isolées, alignées et capturées en Bobs par le programme. |
+| [SIGNAL_END.IFF](SIGNAL_END.IFF) | Actif V0.1. Carton chargé avant la musique, mémorisé en AGAPIC puis affiché avec le lien GitHub et les crédits. |
+| [raster.png](raster.png) | Référence visuelle pour l'intro reproduite avec le Copper. |
+| [canal.png](canal.png) | Décor indexé de travail. Préparation des plages de cycle de palette à faire pour la scène Rivière de lumière. |
+| [portal.png](portal.png) | Texture indexée de travail. Conversion ILBM et essai C2P à faire. |
+| [scroller.png](scroller.png) | Atlas indexé de 40 glyphes en grille 8 × 5, cellules 16 × 16. Intégration du scroll graphique à faire. |
+
+Les deux ILBM utilisent 8 plans, le mode PAL LowRes `$00021000` et une palette RGB24 commune de 256 entrées. Le pen 0 sert de masque au logo. Les plages 8–63 et 64–127 sont réservées au logo et au carton respectivement. Les légendes et l'adresse sont dessinées par le programme.
+
+[Conditions relatives aux visuels du dépôt](../../../../ASSETS_LICENSE.md)

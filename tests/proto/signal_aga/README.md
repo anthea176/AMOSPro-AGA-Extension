@@ -4,15 +4,27 @@
 
 **Directed by HWARF**
 
-Mégadémo Amiga AGA dans l'esprit demoscene 1994. Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis éclate en cinq Bobs sur la reprise. Les lettres se reforment pour le scroll des greetings, puis un flash laisse place à la signature finale.
+Mégadémo Amiga AGA réalisée pour présenter **AMOSPro AGA Extension**. Le nom de l'extension reste à l'écran pendant la démo. Chaque tableau montre un effet de l'API et le carton final affiche le dépôt pour télécharger la bibliothèque et consulter les exemples.
 
-## Maquette V0
+Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis éclate en cinq Bobs sur la reprise. Les lettres se reforment pour le scroll des greetings, puis un flash laisse place à l'adresse GitHub et aux crédits.
+
+[Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
+
+## Maquette V0.1
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker original](Hwarf_Signal_AGA_V0.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
 - [Prompts graphiques et consignes d'intégration](PROMPTS_GRAPHIQUES.md)
 
-Le logo de la V0 est dessiné dans le programme puis capturé en cinq images AGBO masquées. Le fond est produit par le Copper. Le prototype utilise une police Topaz 8 et le double buffering de l'extension pour dessiner le logo, les Bobs et le scroll. Les visuels décrits dans les prompts serviront à habiller la maquette.
+Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés en ILBM PAL 320 × 256. Le logo est capturé en cinq images AGBO masquées. Le fond d'introduction est produit par le Copper en s'inspirant de l'image raster fournie. Le prototype utilise Topaz 8 pour garantir la lisibilité du lien de téléchargement.
+
+| Tableau | Fonctions de l'extension visibles |
+| --- | --- |
+| Intro | Copper pour les bandes raster, Blitter pour le signal |
+| Révélation | Chargement ILBM et palette indexée RGB24 |
+| Éclatement | Bobs AGBO masqués, rendu en double buffering |
+| Greetings | Rendu AGA du texte en double buffering |
+| Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 
 ## Repères musicaux
 
@@ -26,8 +38,8 @@ Le MOD comporte 3 patterns de 64 lignes, à 144 BPM avec une vitesse de 6 ticks 
 | 01 / 00 | 6,67 s | Impact. Le logo éclate en cinq Bobs. |
 | 01 / 3E | 13,13 s | Deuxième break. Les lettres reviennent vers leur position. |
 | 02 / 00 | 13,33 s | Impact. Le scroll des greetings démarre. |
-| 02 / 3C | 19,58 s | Coup final. Copper coupé, flash et crédits. |
-| Fin du MOD | ≈ 20 s | Arrêt de la musique, crédits tenus 3 s puis retour à AMOS. |
+| 02 / 3C | 19,58 s | Coup final. Copper coupé, flash puis carton avec lien GitHub et crédits. |
+| Fin du MOD | ≈ 20 s | Arrêt de la musique, carton tenu 5 s puis retour à AMOS. |
 
 Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5da630f0d2e8c7acd0b8f30c5b74d554038d9dd127b37a315dad49ee0a28ede6`. Le MP3 provient du rendu de contrôle à 44,1 kHz.
 
@@ -35,9 +47,9 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [P2d-L2b LAST_GOOD](../../../dist/AMOSPro_AGA_LAST_GOOD.Lib) comme `AMOSPro_AGA.Lib` dans l'environnement AMOS Professional. SHA-256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Installer également AMCAF 1.40 pour la lecture du MOD en mémoire Chip.
-3. Mettre le MOD et l'ASC dans le même répertoire et choisir ce répertoire courant AMOS. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs) et 26 (MOD) doivent être libres.
+3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD) et 27 (carton AGAPIC) doivent être libres.
 4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 6`, `DONE 1`, `QUIT 0`. Refaire un lancement et vérifier que le module repart du début.
-5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact.
+5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact et la lisibilité du lien pendant les cinq dernières secondes.
 
 | ERR | Étape |
 | ---: | --- |
@@ -45,6 +57,7 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 | 4–7 | Écran, double buffer, police/palette ou Copper |
 | 8–10 | Construction/dessin, dessin Bob ou présentation du buffer |
 | 11–12 | Fin du MOD trop tôt/délai de sécurité, ou retrait du Copper |
+| 13 | Chargement des ILBM ou capture/restitution du carton AGAPIC |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
