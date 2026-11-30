@@ -15,7 +15,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
 from compiler_relocation import unpack_ap20,repack_ap20,RBSR
 from build_m19_s2k_mixed_in_memory import build_mixed_collision,protected
 from build_m19_s2r_in_memory import assemble,assemble_bin,START,END
-from emit_m19_s2d_ext_close_slice import emit
+from emit_m19_s2d_ext_close_slice import emit,section
 from m19_s2k_gate_identity import candidate_identity,protected_identity,identity,ROOT
 
 CORE,LIFE=142,143
@@ -49,15 +49,29 @@ def split_source(vasm,folder,master,original,root):
         assert native[8:]==original[TAIL:]
         targets=[TAIL+branch_dest(native,i,b'\x60\x00')-8 for i in (0,4)]
         assert targets[0]==TAIL and TAIL<targets[1]<len(original)
-        shutil.copyfile(BRIDGE,work/'s2d_close_slice.s')
+        # The registry's S2f cache receipt validator also calls the span
+        # helper. Keep an exact source-derived local copy in UNIT142.
+        # It is position-independent, calls only Exec TypeOfMem and has
+        # no reference back into the retirement body.
+        span=section(body,'s2d_c_span:\n')
+        span_master=work/'M19_S3A1_SPAN_LINK.s'
+        span_master.write_text('; AGA_NATIVE_MIN_CPU: MC68020\n'+span,encoding='ascii')
+        local_span=assemble_bin(vasm,work,span_master,'s3a1_span.bin')
+        assert local_span and not len(local_span)&1
+        assert original.endswith(local_span) and native.endswith(local_span)
+        targets.append(len(original)-len(local_span))
+        assert targets[1]<targets[2]
+        (work/'s2d_close_slice.s').write_text(
+            BRIDGE.read_text(encoding='ascii')+'\n'+span,encoding='ascii')
         _,units,_=unpack_ap20(assemble(vasm,work))
         core=units[CORE]
-    assert core[TAIL:]==b''.join(MARKERS) and len(core)==63366
+    assert core[TAIL:]==b''.join(MARKERS)+local_span
+    assert len(core)==63366+len(local_span)
     assert core[:START]==original[:START] and core[END:TAIL]==original[END:TAIL]
     normalized=bytearray(core[:TAIL])
     calls=[]
     # Audit only: all changed bytes in the original address space must
-    # be BSR.W operands targeting the two source symbols.
+    # be BSR.W operands targeting the two entries or the shared span.
     for at in range(START,END-3,2):
         if original[at:at+2]!=b'\x61\x00':
             continue
@@ -68,12 +82,14 @@ def split_source(vasm,folder,master,original,root):
         assert branch_dest(core,at,b'\x61\x00')==TAIL+8*n
         normalized[at:at+4]=original[at:at+4]
         calls.append((at,n))
-    assert {n for _,n in calls}=={0,1}
+    assert {n for _,n in calls}=={0,1,2}
     assert bytes(normalized)==original[:TAIL]
     lifecycle=DISPATCH_V2+native
-    assert len(lifecycle)==1754 and len(original)-len(core)==1696
+    assert len(lifecycle)==1754 and len(original)-len(core)==1696-len(local_span)
+    assert len(core)<len(original)
     assert all(lifecycle[i:i+2]!=RBSR for i in range(0,len(lifecycle)-1,2))
-    return dict(original=original,core=core,lifecycle=lifecycle,calls=calls)
+    return dict(original=original,core=core,lifecycle=lifecycle,calls=calls,
+                span_bytes=len(local_span))
 
 def build_split(vasm):
     before=protected()
@@ -149,7 +165,7 @@ def build_split(vasm):
         assert disp%2==0 and -32766<disp<32766
         return disp
     core_pc=[internal(new,CORE,TAIL+8*i,LIFE) for i in range(2)]
-    assert core_pc==[14,6]
+    assert core_pc==[14+seen['span_bytes'],6+seen['span_bytes']]
     assert [internal(trial,CORE,TAIL+8*i,LIFE) for i in range(2)]==core_pc
     assert internal(new,mp[sg],meta['mixed_site'],mp[bg])==310
     assert internal(trial,mp[sg],meta['mixed_site'],mp[bg])==16694
@@ -166,6 +182,7 @@ def build_split(vasm):
         lifecycle_free=MAX_UNIT_BYTES-len(new[LIFE]),
         lifecycle_sites=(TAIL,TAIL+8),lifecycle_offsets=(0,4),
         lifecycle_pc16=core_pc,source_calls=seen['calls'],
+        local_span_bytes=seen['span_bytes'],
         pc16_max=max(map(abs,links.values())),
         reserve_pc16=max(map(abs,reserve_links.values())),
         parent_sha=sha256(parent).hexdigest(),

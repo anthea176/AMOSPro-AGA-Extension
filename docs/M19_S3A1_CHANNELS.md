@@ -35,7 +35,7 @@ Gate A P1 visée : parent exact reconstruit deux fois, assemblage déterministe 
 
 ## 4. Suite de l'intégration
 
-- **P1b (intercalée, accord auteur)** : [décongestion UNIT142](M19_S3A1_CLOSE_SPLIT.md) par extraction Retire/Reclaim source-only, registre v10 inchangé, CI ciblée à relever. La cible calculée est 63366o / marge 2168o ; aucun PASS anticipé. Conserver la validation du chargement réel Close/End pour la future Gate C.
+- **P1b (intercalée, accord auteur)** : [décongestion UNIT142](M19_S3A1_CLOSE_SPLIT.md) par extraction Retire/Reclaim source-only, registre v10 inchangé, CI ciblée à relever. Premier run FAIL (span partagé manquant), correction source-only conservant le helper dans UNIT142 ; taille et marge finales à relever ; aucun PASS anticipé. Conserver la validation du chargement réel Close/End pour la future Gate C.
 
 - P2a : registre v11 et scan/drain partagés Sprite et Close/End ; conserver validation de toutes les références et des états transitoires, unicité des ID, pas d'alias ni de recouvrement ; limites globales déplacées, six records, v10 refusée par le contrat nommé. Vérifier la capacité UNIT142 et revoir le slice source si nécessaire, sans déplacer arbitrairement l'état partagé.
 - P2b : cycle de vie d'un simple réellement mono-canal (blank, Get, Move, Change, checks table/CopInit, retire/reclaim, erreur et quarantaine). Ne jamais lire/masquer/libérer le voisin comme s'il appartenait à l'objet. Attached inchangé dans son principe pair/odd ; tester interleavings et refus OS, V39 et V40.

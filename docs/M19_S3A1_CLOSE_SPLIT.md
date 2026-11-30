@@ -1,5 +1,7 @@
 # M19 S3a.1-P1b — Décongestion UNIT142 par unité de cycle de vie
 
+**30/11/2026 — P1b premier run FAIL (4/4 jobs).** [CI 46474553163](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46474553163) : VASM error 3007 `undefined symbol <s2d_c_span>` ; le validateur de cache `M19_S2F_RECEIPT_MC68020.s` utilise aussi ce helper. Correction source-only : conserver une copie locale du helper exact dans UNIT142, extraite du même émetteur compact, assemblée séparément et comparée aux octets du suffixe parent. L'unité Lifecycle conserve sa copie interne inchangée. Aucun garde ni assertion supprimé : normalisation des seuls BSR.W vers Retire, Reclaim ou span, vérification de tous les octets hérités. Le gain net est de 1696o moins taille du helper ; mesure réelle à relever. La première CI reste FAIL, nouvelle qualification requise. Alpha.9 / ASC / ABK / LAST_GOOD intacts.
+
 **30/11/2026 — étape source-only autorisée (« ok allons y »).** Séparer la réorganisation AP20 de la migration v11, sans changer les fonctions alpha.9. **30/11/2026 — P1 Gate A PASS.** [CI 46471305694](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46471305694) : oracle 64000 configurations, 7096 comparaisons + 36 refus + 55 bases palette par relocation CPU (2 adresses), saturation/reprise et mixte PASS. Noyau 584o SHA256 `1ae2aeb720dc9acbcfd52ed4749b54482715ee146f3a6f7cd23a4d63675f4e4f`. Aucune intégration publique.
 
 ## Parent exact et choix d'extraction
@@ -10,18 +12,18 @@ L'[émetteur compact](../tools/emit_m19_s2d_ext_close_slice.py) produit le bloc 
 
 | Taille cible calculée, à vérifier en CI | Parent | P1b |
 | --- | ---: | ---: |
-| UNIT142 | 65062 | 63366 |
-| Marge UNIT142 | 472 | 2168 |
-| Corps compact Retire/Reclaim dans UNIT142 | 1712 | 16 (stubs) |
+| UNIT142 | 65062 | 63366 + taille span |
+| Marge UNIT142 | 472 | 2168 - taille span |
+| Corps compact Retire/Reclaim dans UNIT142 | 1712 | 16 (stubs) + helper span local |
 | Nouvelle unité Lifecycle | 0 | 1754 |
 | AP20 | 248 | 249 |
 | Commandes / signatures | 118/119 | 118/119 |
 
-Gain attendu 1696o dans UNIT142, pas gain de taille globale. Les évolutions du retrait s'ajoutent à l'unité séparée. La migration du scan/drain v11 peut encore imposer une extraction supplémentaire ; 2168o ne garantissent pas la capacité P2a. Mesurer après assemblage. Aucune affirmation de gain de performance.
+Gain attendu 1696o moins la taille du helper span dans UNIT142, pas gain de taille globale. Les évolutions du retrait s'ajoutent à l'unité séparée. La migration du scan/drain v11 peut encore imposer une extraction supplémentaire ; la marge restante ne garantit pas la capacité P2a. Mesurer après assemblage. Aucune affirmation de gain de performance.
 
 ## Construction et liaison
 
-[Bridge](../src/native/m19_s3/M19_S3A1_CLOSE_BRIDGE_MC68020.s), [builder P1b](../tools/build_m19_s3a1_close_split_in_memory.py). Les deux builders historiques gagnent un observer optionnel sans changer leur sortie par défaut. P1b reconstruit le vrai alpha.9 et assemble les deux nouveaux fragments depuis la source temporaire préparée, vérifie le corps transféré octet pour octet et n'autorise dans le préfixe UNIT142 que les BSR.W vers les deux symboles. Stubs source à placeholders uniques, remplacés par Rbsr + groupe/offset + RTS. Groupe Lifecycle 143 immédiatement derrière UNIT142, sans commande publique. Remappage tokens, stubs et Rbsr Sprite→BOBS (UNIT194/240). Taille max par unité 65534o, PC16 vérifié séparément ; 16 Kio de croissance simulée Lifecycle et Sprite. Portées prévues 14/6 pour les stubs Close, 310/16694 pour Sprite→BOBS.
+[Bridge](../src/native/m19_s3/M19_S3A1_CLOSE_BRIDGE_MC68020.s), [builder P1b](../tools/build_m19_s3a1_close_split_in_memory.py). Les deux builders historiques gagnent un observer optionnel sans changer leur sortie par défaut. P1b reconstruit le vrai alpha.9 et assemble les deux nouveaux fragments depuis la source temporaire préparée, vérifie le corps transféré octet pour octet et n'autorise dans le préfixe UNIT142 que les BSR.W vers les deux symboles et le helper span. Stubs source à placeholders uniques, remplacés par Rbsr + groupe/offset + RTS. Groupe Lifecycle 143 immédiatement derrière UNIT142, sans commande publique. Remappage tokens, stubs et Rbsr Sprite→BOBS (UNIT194/240). Taille max par unité 65534o, PC16 vérifié séparément ; 16 Kio de croissance simulée Lifecycle et Sprite. Portées prévues 14/6 + taille span pour les stubs Close, 310/16694 pour Sprite→BOBS.
 
 ## Gate A ciblée
 
