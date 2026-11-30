@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.2
+## Maquette V0.3
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker original](Hwarf_Signal_AGA_V0.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
@@ -20,13 +20,17 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 
 | Tableau | Fonctions de l'extension visibles |
 | --- | --- |
-| Intro | Copper pour les bandes raster, Blitter pour le signal |
+| Intro | 30 bandes Copper RGB4, deux nuanciers de 128 pens RGB24 et signal tracé au Blitter |
 | Révélation | Chargement ILBM et palette indexée RGB24 |
 | Éclatement | Bobs AGBO masqués, rendu en double buffering |
 | Greetings | Rendu AGA du texte en double buffering |
 | Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 
 Le scroll avance de deux pixels par VBL PAL. Le titre, le logo et la légende sont préparés une fois sur chaque buffer. Pendant les greetings, seule une bande de 320 × 12 pixels est effacée et redessinée à chaque image.
+
+L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
+
+Un premier refus d'`Aga Swap` déclenche jusqu'à trois nouvelles tentatives espacées d'une VBL, sans redessiner la page. `ERR 10` signale que le refus persiste après ces tentatives. Le journal distingue `SWAP RETRIES` (tentatives supplémentaires) et `RECOVERED` (images finalement présentées).
 
 ## Repères musicaux
 
@@ -49,7 +53,7 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [P2d-L2b LAST_GOOD](../../../dist/AMOSPro_AGA_LAST_GOOD.Lib) comme `AMOSPro_AGA.Lib` dans l'environnement AMOS Professional. SHA-256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Installer également AMCAF 1.40 pour la lecture du MOD en mémoire Chip.
-3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD) et 27 (carton AGAPIC) doivent être libres.
+3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC) et 28 (intro AGAPIC) doivent être libres.
 4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 6`, `DONE 1`, `QUIT 0`. Refaire un lancement et vérifier que le module repart du début.
 5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact et la lisibilité du lien pendant les cinq dernières secondes.
 
@@ -59,11 +63,11 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 | 4–7 | Écran, double buffer, police/palette ou Copper |
 | 8–10 | Construction/dessin, dessin Bob ou présentation du buffer |
 | 11–12 | Fin du MOD trop tôt/délai de sécurité, ou retrait du Copper |
-| 13 | Chargement des ILBM ou capture/restitution du carton AGAPIC |
+| 13 | Chargement des ILBM ou capture/restitution du carton AGAPIC ou de l’intro |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
-Pour diagnostiquer le scroll, relever `SCROLL FRAMES`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. En régime idéal sur PAL, le maximum entre deux présentations est de 1 VBL. Un écart plus élevé indique qu'au moins une présentation a été espacée de plusieurs VBL. Une valeur positive de `SAFE SKIPS` indique des refus d'accès au buffer arrière.
+Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. En régime idéal sur PAL, le maximum entre deux présentations est de 1 VBL. Un écart plus élevé indique qu'au moins une présentation a été espacée de plusieurs VBL. Une valeur positive de `SAFE SKIPS` indique des refus d'accès au buffer arrière.
 
 ## Boîte à idées pour la démo complète
 
