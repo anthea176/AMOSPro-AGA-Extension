@@ -10,10 +10,10 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.3
+## Maquette V0.4
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
-- [MOD ProTracker original](Hwarf_Signal_AGA_V0.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
+- [MOD ProTracker original](Hwarf_Signal.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
 - [Prompts graphiques et consignes d'intégration](PROMPTS_GRAPHIQUES.md)
 
 Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés en ILBM PAL 320 × 256. Le logo est capturé en cinq images AGBO masquées. Le fond d'introduction est produit par le Copper en s'inspirant de l'image raster fournie. Le prototype utilise Topaz 8 pour garantir la lisibilité du lien de téléchargement.
@@ -26,7 +26,7 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Greetings | Rendu AGA du texte en double buffering |
 | Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 
-Le scroll avance de deux pixels par VBL PAL. Le titre, le logo et la légende sont préparés une fois sur chaque buffer. Pendant les greetings, seule une bande de 320 × 12 pixels est effacée et redessinée à chaque image.
+Le scroll vise une présentation toutes les deux VBL en PAL, soit 25 images/s. Chaque présentation réussie avance le texte de deux pixels. Les reprises de Swap ne font pas sauter le texte. Le message est raccourci pour rester lisible dans la fenêtre musicale. Le titre, le logo et la légende sont préparés une fois sur chaque buffer. Pendant les greetings, seule une bande de 320 × 12 pixels est effacée et redessinée à chaque image.
 
 L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
 
@@ -67,7 +67,7 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
-Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. En régime idéal sur PAL, le maximum entre deux présentations est de 1 VBL. Un écart plus élevé indique qu'au moins une présentation a été espacée de plusieurs VBL. Une valeur positive de `SAFE SKIPS` indique des refus d'accès au buffer arrière.
+Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. La cible est `MAX VBL GAP 2` et `LATE 0`. `LATE` compte les intervalles dépassant deux VBL. `SAFE SKIPS` indique les refus d'accès au buffer arrière. La V0.3 a atteint le carton final sous WinUAE avec `ERR 0`, `SCROLL 207`, `SAFE SKIPS 0`, `MAX VBL GAP 2` et 104 reprises de Swap récupérées sur la démo. La cadence V0.4 reste à vérifier.
 
 ## Boîte à idées pour la démo complète
 
