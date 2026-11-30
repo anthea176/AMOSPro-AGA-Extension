@@ -4,6 +4,7 @@
 
 | Sous-dossier | Contenu |
 | --- | --- |
+| [`signal_aga/`](signal_aga/README.md) | Mégadémo HWARF — Signal AGA, prototype Copper/Bobs synchronisé au MOD, direction artistique et prompts |
 | [`sprite_s0_viewport/`](sprite_s0_viewport/README.md) | Sonde expérimentale ViewPort/Sprite S0 |
 | [`agsp_bank/`](agsp_bank/AGSP_BANK_SAVELOAD.asc) | DATA AGSP : **Gate B Runtime PASS** (Load/Save), [preuves](../../docs/M19_S1_P1B_AGSP_DATA_AMOS_SAVELOAD_2026-11-22.md) ; Compiler C volontairement non testé |
 | [`agsp_capture/`](agsp_capture/README.md) | Capture Sprite AGSP, nouveau token de test `Get AGA Sprite`, Runtime WinUAE non exécuté ; candidate uniquement dans les artefacts CI | 
