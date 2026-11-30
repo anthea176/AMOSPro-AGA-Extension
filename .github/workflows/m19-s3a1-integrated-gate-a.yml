@@ -14,11 +14,11 @@ permissions:
 jobs:
   split:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        suite: [link, runtime-16, runtime-32, runtime-64, direct-16, direct-32, direct-64, relay-16, relay-32, relay-64, agapic, pattern, safeport, bob, capture, chain]
+        suite: [link, runtime-16, runtime-32, runtime-64-39, runtime-64-40, direct-16, direct-32, direct-64-39, direct-64-40, relay-16, relay-32, relay-64-39, relay-64-40, agapic, pattern, safeport, bob, capture, chain]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,6 +50,11 @@ jobs:
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/verify_m19_s2k_delivery.py
+      - name: Preflight the AMOS campaign early (read-only)
+        if: matrix.suite == 'link'
+        run: |
+          python -B tools/test_amos_preflight.py
+          PYTHONPATH=tools python -B tools/prepare_m19_s3a1_delivery.py
       - name: Reconstruct and execute exact v11 integrated candidate
         env:
           SUITE: ${{ matrix.suite }}

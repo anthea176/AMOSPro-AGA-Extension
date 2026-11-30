@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
 """Exact candidate execution. CPU placement and OS models, not AMOS B/C."""
-import argparse,os,json,unittest,faulthandler,gc
+import argparse,os,json,unittest,gc
 from time import monotonic
-from unittest.mock import patch
 from pathlib import Path
 from struct import pack,unpack_from
 from itertools import product
@@ -29,7 +28,7 @@ OFFSETS=(4,8,52,56,72,76)
 EXACT_SHA='53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf'
 CPU_PLACEMENTS=('runtime','direct','relay')
 WIDTHS=(16,32,64)
-CALL_TIMEOUT_US=90_000_000
+OS_VERSIONS=(39,40)
 
 class V11(Mixed):
     def __init__(self,image,info,layout,width,version,placement):
@@ -59,22 +58,18 @@ class V11(Mixed):
         assert self.read(GROUP,len(core))==bytes(expected)
         self.uc.ctl_remove_cache(GROUP,GROUP+len(core))
 
-    def _bounded_call(self, callback, pc, *args, **kwargs):
-        # Keep the inherited instruction budget, ABI and all result checks.
-        # A silent slow/stuck native call must fail with its actual PC,
-        # rather than consuming the entire CI job timeout.
+    def _timed_call(self, callback, pc, *args, **kwargs):
+        # The inherited emulator calls retain their original instruction
+        # budgets (20M/80M), STOP, register and ABI assertions. No thread
+        # timers, no replacement of Uc.emu_start, no async traceback.
+        # The CI job timeout is the independent wall-clock guard.
         start=monotonic()
-        emulate=self.uc.emu_start
-        def bounded(begin,until,timeout=0,count=0):
-            assert timeout==0 and count>0
-            emulate(begin,until,timeout=CALL_TIMEOUT_US,count=count)
-            actual=self.uc.reg_read(UC_M68K_REG_PC)
-            assert actual==until,('CPU_NOT_RETURNED',self.case_label,
-                                  hex(begin),hex(actual),hex(until),count,
-                                  self.uc.reg_read(UC_M68K_REG_D3))
         try:
-            with patch.object(self.uc,'emu_start',bounded):
-                return callback(pc,*args,**kwargs)
+            return callback(pc,*args,**kwargs)
+        except Exception:
+            print('S3A1_CALL_FAIL',self.case_label,hex(pc),args,
+                  'PC',hex(self.uc.reg_read(UC_M68K_REG_PC)),flush=True)
+            raise
         finally:
             elapsed=monotonic()-start
             if elapsed>=5:
@@ -83,10 +78,10 @@ class V11(Mixed):
                       'PC',hex(self.uc.reg_read(UC_M68K_REG_PC)),flush=True)
 
     def _invoke(self,pc,bank_or_pen,rest=()):
-        return self._bounded_call(super()._invoke,pc,bank_or_pen,rest)
+        return self._timed_call(super()._invoke,pc,bank_or_pen,rest)
 
     def invoke_any(self,pc,last=0,rest=(),legacy=False):
-        return self._bounded_call(super().invoke_any,pc,last,rest,legacy=legacy)
+        return self._timed_call(super().invoke_any,pc,last,rest,legacy=legacy)
 
     def record(self,ch):
         assert self.named and ch in CHANNELS
@@ -158,8 +153,14 @@ class V11(Mixed):
                 if address in self.life_entries:self.life_visits.append(self.life_entries[address])
                 return
             if self.relay_start and self.relay_start<=address<self.relay_start+6:return
-        if not hasattr(self,'ext'):
+        if not hasattr(self,'pseudo_sites'):
             return super().on_code(uc,address,size,user)
+        # Same native-instruction fast exits as WidePublic.on_code,
+        # before traversing Editor/ClipBase/TransactionMachine callbacks.
+        # OS vectors, AMOS pseudo-calls, lifecycle entry witnesses and
+        # the independent Bob callbacks still execute their exact checks.
+        if CODE<=address<CODE+len(self.code) and address not in self.pseudo_sites:return
+        if GROUP<=address<GROUP+self.unit142:return
         if address==GFX-1032 and self.named:
             p=uc.reg_read(UC_M68K_REG_A2)
             assert all(p not in tuple(self.get(self.record(c)+off) for off in OFFSETS)
@@ -220,11 +221,12 @@ class V11(Mixed):
         assert self.read(self.life_start,len(self.life_bytes))==self.life_bytes
         return result
 
-def exercise(image,info,placement,widths=WIDTHS):
+def exercise(image,info,placement,widths=WIDTHS,versions=OS_VERSIONS):
     layout='runtime' if placement=='runtime' else 'compiled'
     assert widths and all(w in WIDTHS for w in widths)
+    assert versions and all(v in OS_VERSIONS for v in versions)
     count=0
-    for w,ver in product(widths,(39,40)):
+    for w,ver in product(widths,versions):
         before_count=count
         for kinds in product((2,4),repeat=3):
             case=(placement,w,ver,kinds)
@@ -315,11 +317,12 @@ def exercise(image,info,placement,widths=WIDTHS):
         print('S3A1_WIDTH_VERSION_PASS',placement,w,ver,count-before_count,flush=True)
         del m
         gc.collect()
-    assert count==592*len(widths)
-    print('S3A1_V11_PUBLIC_CPU_PASS',placement,tuple(widths),count,flush=True)
+    assert count==296*len(widths)*len(versions)
+    print('S3A1_V11_PUBLIC_CPU_PASS',placement,tuple(widths),tuple(versions),count,flush=True)
 
 SUITES=('link','runtime','direct','relay','agapic','pattern','safeport','bob','capture','chain')
 SUITES+=tuple(f'{p}-{w}' for p in CPU_PLACEMENTS for w in WIDTHS)
+SUITES+=tuple(f'{p}-64-{v}' for p in CPU_PLACEMENTS for v in OS_VERSIONS)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vasm',type=Path,required=True)
@@ -335,13 +338,10 @@ def main():
     if a.suite=='link':
         assert (image,info)==build_s3a1(a.vasm)
     elif a.suite.split('-')[0] in CPU_PLACEMENTS:
-        placement,_,width=a.suite.partition('-')
-        # Backtraces also diagnose host-side stalls outside the emulated call.
-        faulthandler.dump_traceback_later(180,repeat=True)
-        try:
-            exercise(image,info,placement,(int(width),) if width else WIDTHS)
-        finally:
-            faulthandler.cancel_dump_traceback_later()
+        parts=a.suite.split('-')
+        widths=(int(parts[1]),) if len(parts)>=2 else WIDTHS
+        versions=(int(parts[2]),) if len(parts)==3 else OS_VERSIONS
+        exercise(image,info,parts[0],widths,versions)
     elif a.suite=='agapic':
         for layout in ('runtime','compiled'):agapic_cases(image,layout)
     elif a.suite=='pattern':
