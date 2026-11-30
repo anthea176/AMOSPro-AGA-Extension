@@ -1,5 +1,9 @@
 # M19 S3a.1 — canaux Sprite 2–7 indépendants
 
+**30/11/2026 — P2b.2/P2c/P3 engagées ensemble (auteur « ok next jusqu a la lib tu traine »).** Cible alpha.10, sans validation intermédiaire demandée à l'auteur ; activation du couple exact uniquement après Gate A et contrôle de livraison. [Builder intégré](../tools/build_m19_s3a1_in_memory.py) reconstruit P1b exact, réassemble les sources Sprite/Close/Lifecycle v11, raccorde planner/palette/rang, Show/Move/Change et pré-Get mono-canal, garde voisin impair publié non authentifié, remappe les stubs AP20, contrôle taille/relocation/réserve. [Banc intégré](../tools/test_m19_s3a1_integrated_gate_a.py) et [CI](../.github/workflows/m19-s3a1-integrated-gate-a.yml), 10 shards. Aucun verdict anticipé ; compilation/liaison, couverture de régression et future ASC à confirmer. Alpha.9 et LAST_GOOD inchangées ; aucune promotion. Aucun travail dans une autre branche.
+
+**30/11/2026 — P2b.1 Gate A ciblée PASS.** [CI 46494909577](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46494909577), commit `290fc99` : blank/Get 579 cas ; vrai registre/drain/Retire/Reclaim v11, V39/V40, deux implantations, 750 retraits de layouts et 420 cas complémentaires. Bundle 4614o SHA256 `250caf4a71aa3fb23aefbcdd9d212d7669c4ec7684ea66b4f79d18f58245fe88`. [Régression P2a PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46494909626). OS modélisé, B/C/D non testées.
+
 **30/11/2026 — P1 engagé sur main après accord auteur « ok go ».** Le chantier dérive d'alpha.9 S2k validée A/B/C et visuellement, sans promotion de LAST_GOOD. [Roadmap approuvée](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md). [Qualification S2k](M19_S2K_NATIVE_BC_2026-11-30.md). Aucune nouvelle capacité publique ni candidate installable à P1.
 
 ## 1. Parent et audit source

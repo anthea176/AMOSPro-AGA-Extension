@@ -26,7 +26,7 @@ P3_FILES=('M19_S2D_PUBLIC_MC68020.s','M19_S2D_REGISTRY_MC68020.s',
           'M19_S2D_EXT_RETIRE_MC68020.s','M19_S2D_EXT_FRAME_MC68020.s',
           'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s','M19_S2D_EXT_DROP_STAGE_MC68020.s')
 
-def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False, geometry=False, sprite_collision=False, sprite_mixed=False, close_source_observer=None):
+def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomics=False, bank_edit=False, geometry=False, sprite_collision=False, sprite_mixed=False, close_source_observer=None, sprite_source_observer=None):
     # Both historical paths remain byte-exact; S2f is an opt-in source overlay.
     assert not clipping or hotspots
     assert not priority or clipping
@@ -205,6 +205,8 @@ def build_s2d(vasm, *, hotspots=False, clipping=False, priority=False, ergonomic
                 assert extended.endswith(bytes.fromhex('a55a53a2cafe4e75'))
                 native=extended
             staged.update(sprite=DISPATCH_V2+native,at=at)
+            if sprite_source_observer is not None:
+                sprite_source_observer(work,master,native,dict(staged))
     parent,info=build_s2d_capture(vasm,final_source_observer=sprite_observer,
                                  final_close_source_observer=close_observer)
     assert sha256(parent).hexdigest()==P1_SHA

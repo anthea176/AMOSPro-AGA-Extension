@@ -91,7 +91,7 @@ def split_source(vasm,folder,master,original,root):
     return dict(original=original,core=core,lifecycle=lifecycle,calls=calls,
                 span_bytes=len(local_span))
 
-def build_split(vasm):
+def build_split(vasm, *, close_source_observer=None, sprite_source_observer=None):
     before=protected()
     witnesses=protected_identity()
     vasm=Path(vasm).resolve()
@@ -99,7 +99,10 @@ def build_split(vasm):
     def observer(folder,master,original,root):
         assert not seen
         seen.update(split_source(vasm,folder,master,original,root))
-    parent,meta=build_mixed_collision(vasm,close_source_observer=observer)
+        if close_source_observer is not None:
+            close_source_observer(folder,master,original,root)
+    parent,meta=build_mixed_collision(vasm,close_source_observer=observer,
+                                      sprite_source_observer=sprite_source_observer)
     candidate_identity(parent,meta)
     assert parent==before[0]
     tok,old,title=unpack_ap20(parent)
