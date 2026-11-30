@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
 """Exact candidate execution. CPU placement and OS models, not AMOS B/C."""
-import argparse,os,json,unittest
+import argparse,os,json,unittest,faulthandler,gc
+from time import monotonic
+from unittest.mock import patch
 from pathlib import Path
 from struct import pack,unpack_from
 from itertools import product
@@ -24,9 +26,14 @@ CHANNELS=range(2,8)
 GFX,VP,NEUTRAL,FAST_TABLE=display.GFX,display.VP,display.NEUTRAL,display.FAST_TABLE
 FAR=0x42000000
 OFFSETS=(4,8,52,56,72,76)
+EXACT_SHA='53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf'
+CPU_PLACEMENTS=('runtime','direct','relay')
+WIDTHS=(16,32,64)
+CALL_TIMEOUT_US=90_000_000
 
 class V11(Mixed):
     def __init__(self,image,info,layout,width,version,placement):
+        self.case_label=(placement,width,version,'init')
         super().__init__(image,info,layout,width,version)
         _,parts,_=unpack_ap20(image)
         core,child=parts[CORE],parts[LIFE]
@@ -51,6 +58,35 @@ class V11(Mixed):
             self.uc.mem_write(GROUP+site,raw);expected[site:site+4]=raw
         assert self.read(GROUP,len(core))==bytes(expected)
         self.uc.ctl_remove_cache(GROUP,GROUP+len(core))
+
+    def _bounded_call(self, callback, pc, *args, **kwargs):
+        # Keep the inherited instruction budget, ABI and all result checks.
+        # A silent slow/stuck native call must fail with its actual PC,
+        # rather than consuming the entire CI job timeout.
+        start=monotonic()
+        emulate=self.uc.emu_start
+        def bounded(begin,until,timeout=0,count=0):
+            assert timeout==0 and count>0
+            emulate(begin,until,timeout=CALL_TIMEOUT_US,count=count)
+            actual=self.uc.reg_read(UC_M68K_REG_PC)
+            assert actual==until,('CPU_NOT_RETURNED',self.case_label,
+                                  hex(begin),hex(actual),hex(until),count,
+                                  self.uc.reg_read(UC_M68K_REG_D3))
+        try:
+            with patch.object(self.uc,'emu_start',bounded):
+                return callback(pc,*args,**kwargs)
+        finally:
+            elapsed=monotonic()-start
+            if elapsed>=5:
+                print('S3A1_SLOW_CALL',self.case_label,hex(pc),args,
+                      'seconds',round(elapsed,2),
+                      'PC',hex(self.uc.reg_read(UC_M68K_REG_PC)),flush=True)
+
+    def _invoke(self,pc,bank_or_pen,rest=()):
+        return self._bounded_call(super()._invoke,pc,bank_or_pen,rest)
+
+    def invoke_any(self,pc,last=0,rest=(),legacy=False):
+        return self._bounded_call(super().invoke_any,pc,last,rest,legacy=legacy)
 
     def record(self,ch):
         assert self.named and ch in CHANNELS
@@ -184,12 +220,19 @@ class V11(Mixed):
         assert self.read(self.life_start,len(self.life_bytes))==self.life_bytes
         return result
 
-def exercise(image,info,placement):
+def exercise(image,info,placement,widths=WIDTHS):
     layout='runtime' if placement=='runtime' else 'compiled'
+    assert widths and all(w in WIDTHS for w in widths)
     count=0
-    for w,ver in product((16,32,64),(39,40)):
+    for w,ver in product(widths,(39,40)):
+        before_count=count
         for kinds in product((2,4),repeat=3):
+            case=(placement,w,ver,kinds)
+            start=monotonic()
+            print('S3A1_LAYOUT_BEGIN',case,flush=True)
             m=V11(image,info,layout,w,ver,placement)
+            m.case_label=case+('show',)
+            print('S3A1_FIXTURE_READY',case,flush=True)
             objs=[]
             for pair,k in enumerate(kinds,1):
                 for part in range(2 if k==2 else 1):
@@ -198,10 +241,13 @@ def exercise(image,info,placement):
                     x,y=60+ch,80+ch
                     assert m.sprite5(n=n,image=ident,layer=pair,x=x,y=y)==1,('show',placement,w,ver,kinds,ch)
                     m.rendered(ch,ident,x,y,0);objs.append((ch,n,ident))
+            print('S3A1_LAYOUT_SHOWN',case,len(objs),flush=True)
+            m.case_label=case+('animation',)
             assert m.get(m.root())==len(objs)
             assert m.read(GFX+166,1)[0]==253
             assert m.sprite5(n=64,image=7,layer=0)<0
             for ch,n,ident in objs:
+                m.case_label=case+('animation',ch)
                 peers={c:m.peer(c) for c in CHANNELS if c!=ch and
                        not (m.get(m.record(ch)+16)==4 and c==ch+1)}
                 for k in range(3):
@@ -213,6 +259,8 @@ def exercise(image,info,placement):
                 assert m.flip(n,1)==1;m.rendered(ch,ident,x+1,y+1,1)
                 assert all(m.peer(c)==v for c,v in peers.items())
                 count+=7
+            print('S3A1_LAYOUT_ANIMATED',case,flush=True)
+            m.case_label=case+('collision',)
             # Independent sibling and same rank, both collision commands.
             ch,n,ident=objs[0]
             other=objs[1]
@@ -221,6 +269,7 @@ def exercise(image,info,placement):
             for mode in (0,1):
                 assert m.col(n,other[1],mode)==collision(av,bv,mode)
             if n==17:m.check_mixed(av)
+            m.case_label=case+('reuse',)
             # Fragment and reuse without moving the survivor.
             ch,n,ident=objs[0]
             peers={c:m.peer(c) for c in CHANNELS if c!=ch and
@@ -230,6 +279,7 @@ def exercise(image,info,placement):
             assert m.sprite5(n=n,image=ident,layer=ch//2,x=60+ch,y=80+ch)==1
             m.rendered(ch,ident,60+ch,80+ch,0)
             assert all(m.peer(c)==v for c,v in peers.items())
+            m.case_label=case+('close',)
             # Actual relocated Close/End with Sprite code inaccessible.
             m.uc.mem_write(CODE,b'\x4a\xfc'*(len(m.code)//2))
             m.uc.ctl_remove_cache(CODE,CODE+len(m.code))
@@ -238,6 +288,10 @@ def exercise(image,info,placement):
             assert m.get(STATE)==0
             assert m.life_visits==[0,4]*len(objs)
             m.empty_wide();count+=5
+            print('S3A1_LAYOUT_PASS',case,'seconds',round(monotonic()-start,2),flush=True)
+            del m
+            gc.collect()
+        print('S3A1_NEGATIVE_BEGIN',placement,w,ver,flush=True)
         # Reserve a foreign odd descriptor: do not touch or dereference it.
         m=V11(image,info,layout,w,ver,placement)
         m.put32(FAST_TABLE+12,0x40000000)
@@ -257,9 +311,15 @@ def exercise(image,info,placement):
         m=V11(image,info,layout,w,ver,placement);m.reject_channel=2
         assert m.sprite5(n=17,image=1,layer=1)<0;m.empty_wide()
         count+=4
-    print('S3A1_V11_PUBLIC_CPU_PASS',placement,count,flush=True)
+        assert count-before_count==296
+        print('S3A1_WIDTH_VERSION_PASS',placement,w,ver,count-before_count,flush=True)
+        del m
+        gc.collect()
+    assert count==592*len(widths)
+    print('S3A1_V11_PUBLIC_CPU_PASS',placement,tuple(widths),count,flush=True)
 
 SUITES=('link','runtime','direct','relay','agapic','pattern','safeport','bob','capture','chain')
+SUITES+=tuple(f'{p}-{w}' for p in CPU_PLACEMENTS for w in WIDTHS)
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vasm',type=Path,required=True)
@@ -270,10 +330,18 @@ def main():
     before=protected();witnesses=protected_identity()
     image,info=build_s3a1(a.vasm)
     print('S3A1_V11_BUILT '+json.dumps(info,sort_keys=True),flush=True)
+    assert info['sha256']==EXACT_SHA,'unexpected candidate bytes'
     entries=(info['sprite_select_entry'],info['sprite_capture_entry'])
     if a.suite=='link':
         assert (image,info)==build_s3a1(a.vasm)
-    elif a.suite in ('runtime','direct','relay'):exercise(image,info,a.suite)
+    elif a.suite.split('-')[0] in CPU_PLACEMENTS:
+        placement,_,width=a.suite.partition('-')
+        # Backtraces also diagnose host-side stalls outside the emulated call.
+        faulthandler.dump_traceback_later(180,repeat=True)
+        try:
+            exercise(image,info,placement,(int(width),) if width else WIDTHS)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
     elif a.suite=='agapic':
         for layout in ('runtime','compiled'):agapic_cases(image,layout)
     elif a.suite=='pattern':

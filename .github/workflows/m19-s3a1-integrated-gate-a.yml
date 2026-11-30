@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [link, runtime, direct, relay, agapic, pattern, safeport, bob, capture, chain]
+        suite: [link, runtime-16, runtime-32, runtime-64, direct-16, direct-32, direct-64, relay-16, relay-32, relay-64, agapic, pattern, safeport, bob, capture, chain]
     steps:
       - uses: actions/checkout@v4
         with:
