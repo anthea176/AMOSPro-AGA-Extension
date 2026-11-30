@@ -1,17 +1,6 @@
 name: M19 P2b Bob orientation host and native Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-p2b-bob-orientation-host.yml'
-      - 'tools/*m19_p2b_bob_orientation_model.py'
-      - 'tools/*m19_p2b_planar_orientation020*.py'
-      - 'tools/*m19_p2a_collision020*.py'
-      - 'tools/m68k_emit.py'
-      - 'tools/*m19_p2a_bob_collision_model.py'
-      - 'tools/*m19_p2a_agbo_bridge.py'
-      - 'tools/m19_p0a_multi_bob_abk.py'
   workflow_dispatch:
 
 permissions:

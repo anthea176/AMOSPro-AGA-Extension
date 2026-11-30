@@ -1,15 +1,6 @@
 name: M19 B8 fifth private AP20 native group source-only Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-fifth-group-gate-a.yml'
-      - 'tools/build_m19_b8_fifth_group_in_memory.py'
-      - 'tools/test_m19_b8_fifth_group_gate_a.py'
-      - 'tools/m19_b8_back_selector_emit.py'
-      - 'tools/m19_b8_snapshot_pool_emit.py'
-      - 'tools/m19_b8_planar_snapshot_emit.py'
   workflow_dispatch:
 
 permissions:

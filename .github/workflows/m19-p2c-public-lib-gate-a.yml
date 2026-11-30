@@ -1,19 +1,7 @@
 name: M19 P2c Bob Planes regression Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/amos_preflight.py'
-      - 'tools/test_current_ram_log.py'
-      - 'tools/*m19_p2c*.py'
-      - 'tools/build_m19_p2b_in_memory.py'
-      - 'tools/test_m19_p2b_bob_flip_gate_a.py'
-      - 'tools/test_m19_p0d_safe_bank_blit_native.py'
-      - 'tools/active_library.py'
-      - 'tests/current/*.asc'
-      - 'dist/AMOSPro_AGA.Lib'
-      - '.github/workflows/m19-p2c-public-lib-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

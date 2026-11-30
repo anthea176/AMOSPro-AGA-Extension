@@ -1,20 +1,7 @@
 name: M19 S1-P2k transactional Sprite Gate A (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m19_s1p2f_close_guard_in_memory.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/SPRITE_PUBLIC.asc'
-      - 'tools/active_library.py'
-      - 'src/native/m19_s1/M19_S1P2K_*.s'
-      - 'tools/build_m19_s1p2k_close_in_memory.py'
-      - 'tools/build_m19_s1p2k_in_memory.py'
-      - 'tools/test_m19_s1p2k_gate_a.py'
-      - 'tools/prepare_m19_s1p2k_campaign.py'
-      - '.github/workflows/m19-s1-p2k-transaction-gate-a.yml'
-      - 'tests/proto/sprite_s1_public/**'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

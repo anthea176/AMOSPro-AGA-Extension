@@ -1,14 +1,6 @@
 name: M19 B8 atomic registered Update MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-atomic-registered-update-gate-a.yml'
-      - 'tools/m19_b8_atomic_registered_update_emit.py'
-      - 'tools/build_m19_b8_atomic_registered_update_in_memory.py'
-      - 'tools/test_m19_b8_atomic_registered_update_gate_a.py'
-      - 'tools/test_m19_b8_atomic_integrated_b7_gate_a.py'
   workflow_dispatch:
 
 permissions:

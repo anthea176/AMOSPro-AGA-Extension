@@ -1,13 +1,6 @@
 name: R34 Gate A CPU 68000 and strict native source (candidate in memory)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/m13_aga_fade_black_r34_emit.py"
-      - "tools/build_m13_aga_fade_black_r34.py"
-      - "tools/test_m13_aga_fade_black_r34.py"
-      - ".github/workflows/r34-candidate-gate-a.yml"
   workflow_dispatch:
 
 permissions:

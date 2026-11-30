@@ -1,28 +1,7 @@
 name: M19 S1-P2i integrated Sprite Gate A (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s1/M19_S1P2A_CHIP_PREPARE_MC68020.s'
-      - 'src/native/m19_s1/M19_S1P1C_AGSP_VALIDATE_MC68020.s'
-      - 'tools/test_m19_s1p2a_chip_prepare_cpu.py'
-      - 'src/native/m19_s1/M19_S1P2E_RETIRE_MC68020.s'
-      - 'tools/test_m19_s1p2e_retire_cpu.py'
-      - 'src/native/m19_s1/M19_S1P2F_CLOSE_GUARD_MC68020.s'
-      - 'tools/build_m19_s1p2f_close_guard_in_memory.py'
-      - 'tools/test_m19_s1p2f_close_guard_cpu.py'
-      - 'src/native/m19_s1/M19_S1P2G_RECLAIM_MC68020.s'
-      - 'tools/test_m19_s1p2g_reclaim_cpu.py'
-      - 'src/native/m19_s1/M19_S1P2H_PERSIST_ROOT_MC68020.s'
-      - 'tools/test_m19_s1p2h_persist_root_cpu.py'
-      - 'src/native/m19_s1/M19_S1P2I_CLOSE_ROOT_MC68020.s'
-      - 'src/native/m19_s1/M19_S1P2I_PUBLIC_MC68020.s'
-      - 'tools/build_m19_s1p2i_in_memory.py'
-      - 'tools/test_m19_s1p2i_gate_a.py'
-      - 'tools/m19_s1_agsp_bank.py'
-      - 'docs/evidence/M19_S1P1I_AGSP_*'
-      - '.github/workflows/m19-s1-p2a-chip-prepare.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

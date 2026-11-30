@@ -1,14 +1,6 @@
 name: M19 B8 native two-page snapshot pool - MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-snapshot-pool-gate-a.yml'
-      - 'tools/m19_b8_snapshot_pool_emit.py'
-      - 'tools/test_m19_b8_snapshot_pool_gate_a.py'
-      - 'tools/build_m19_b8_page_services_in_memory.py'
-      - 'tools/test_m19_b8_page_services_candidate_gate_a.py'
   workflow_dispatch:
 
 permissions:

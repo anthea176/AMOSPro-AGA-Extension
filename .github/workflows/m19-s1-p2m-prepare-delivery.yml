@@ -1,14 +1,7 @@
 name: M19 S1-P2m exact delivery preparation (read only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-s1-p2m-prepare-delivery.yml'
-      - 'src/native/m19_s1/M19_S1P2M_*.s'
-      - 'tools/build_m19_s1p2m_in_memory.py'
-      - 'tools/build_m19_s1p2k_close_in_memory.py'
-      - 'tools/prepare_m19_s1p2m_campaign.py'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

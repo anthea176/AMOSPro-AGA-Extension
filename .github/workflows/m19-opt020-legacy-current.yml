@@ -3,16 +3,6 @@ name: M19 OPT020 historical gates with current LAST_GOOD
 # Three small historical regressions run independently of the long
 # Artifact integrity suite. All builders are in-memory and read-only.
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-opt020-legacy-current.yml'
-      - 'tools/test_opt020_p1e_benchmark_static.py'
-      - 'tools/test_opt020_p2_r71_links.py'
-      - 'tools/test_opt020_p2_r72_d3.py'
-      - 'tools/active_library.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'dist/AMOSPro_AGA_LAST_GOOD.Lib'
   workflow_dispatch:
 
 permissions:

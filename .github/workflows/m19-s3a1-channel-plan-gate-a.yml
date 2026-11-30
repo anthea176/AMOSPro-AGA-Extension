@@ -1,13 +1,7 @@
 name: M19 S3a.1 P1 private channel planner (no activation)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s3/M19_S3A1_CHANNEL_PLAN_MC68020.s'
-      - 'tools/m19_s3a1_channels.py'
-      - 'tools/test_m19_s3a1_channel_plan_gate_a.py'
-      - '.github/workflows/m19-s3a1-channel-plan-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

@@ -1,22 +1,6 @@
 name: M19 S1-P1 AGSP native planar RGB24 capture MC68020 (standalone Gate A)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s1/**'
-      - 'tools/test_m19_s1p1_native_capture.py'
-      - 'tools/m19_s1_agsp_bank.py'
-      - 'docs/M19_S1_P1_NATIVE_CAPTURE_MC68020_2026-11-22.md'
-      - '.github/workflows/m19-s1-p1-native-capture.yml'
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s1/**'
-      - 'tools/test_m19_s1p1_native_capture.py'
-      - 'tools/m19_s1_agsp_bank.py'
-      - 'docs/M19_S1_P1_NATIVE_CAPTURE_MC68020_2026-11-22.md'
-      - '.github/workflows/m19-s1-p1-native-capture.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,11 +1,7 @@
 name: M19 S1-P2l-b diagnostic campaign ASC preflight
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/prepare_m19_s1p2l_b_campaign.py'
-      - '.github/workflows/m19-s1-p2l-b-campaign-preflight.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

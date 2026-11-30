@@ -1,18 +1,6 @@
 name: M19 P0a R88 bank-select native Gate A (no promotion)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-p0a-r88-bank-gate-a.yml'
-      - 'tools/m19_p0a_bank_select_emit.py'
-      - 'tools/build_m19_p0a_r88_bank_in_memory.py'
-      - 'tools/test_m19_p0a_bank_select_emit.py'
-      - 'tools/test_m19_p0a_r88_bank_gate_a.py'
-      - 'tools/m19_p0a_amos_bank_transaction_emit.py'
-      - 'tools/test_m19_p0a_amos_bank_transaction_emit.py'
-      - 'tools/m19_p0a_multi_bob_abk.py'
-      - 'tools/m19_p0a_capture_transaction.py'
   workflow_dispatch:
 
 permissions:

@@ -1,20 +1,6 @@
 name: M19 Bob lifecycle B7-m1 and B7-m2 Close reset - MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-bob-lifecycle-gate-a.yml'
-      - 'tools/test_m19_b7m1_bob_lifecycle_gate_a.py'
-      - 'tools/test_m19_p0j_end_lifecycle_gate_a.py'
-      - 'tools/test_m19_p0j_pending_close_end_gate_a.py'
-      - 'tools/test_m19_p0j_swap_barrier_gate_a.py'
-      - 'tools/m19_p0j_end_lifecycle_emit.py'
-      - 'tools/build_m19_p0j_end_lifecycle_in_memory.py'
-      - 'tools/m19_b7m2_close_reset_emit.py'
-      - 'tools/build_m19_b7m2_close_reset_in_memory.py'
-      - 'tools/test_m19_b7m2_close_reset_gate_a.py'
-      - 'dist/AMOSPro_AGA.Lib'
   workflow_dispatch:
 
 permissions:

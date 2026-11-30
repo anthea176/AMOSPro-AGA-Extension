@@ -1,16 +1,6 @@
 name: M19 Bob frame reference models
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-bob-clear-update-model.yml'
-      - 'tools/m19_bob_clear_update_model.py'
-      - 'tools/test_m19_bob_clear_update_model.py'
-      - 'tools/*m19_p2c_bob_planes_model.py'
-      - 'tools/*m19_p2d_bob_auto_update_model.py'
-      - 'tools/*m19_p2b_bob_orientation_model.py'
-      - 'docs/M19_B8_CLEAR_UPDATE_MODEL_2026-11-19.md'
   workflow_dispatch:
 
 permissions:

@@ -1,12 +1,7 @@
 name: M19 S2r prepare future campaign (no activation)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/*m19_s2r*.py'
-      - 'tools/*m19_s2b*.py'
-      - '.github/workflows/m19-s2r-prepare-campaign.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

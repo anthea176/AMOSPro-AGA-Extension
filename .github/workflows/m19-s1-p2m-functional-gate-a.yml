@@ -1,15 +1,7 @@
 name: M19 S1-P2m functional lifecycle Gate A (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s1/M19_S1P2M_*.s'
-      - 'tools/build_m19_s1p2m_in_memory.py'
-      - 'tools/test_m19_s1p2m_gate_a.py'
-      - 'tools/prepare_m19_s1p2m_campaign.py'
-      - 'tools/build_m19_s1p2k_close_in_memory.py'
-      - '.github/workflows/m19-s1-p2m-functional-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

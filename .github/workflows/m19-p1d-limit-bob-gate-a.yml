@@ -1,18 +1,5 @@
 name: M19 P1d Limit Bob MC68020 Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/test_current_ram_log.py'
-      - '.github/workflows/m19-p1d-limit-bob-gate-a.yml'
-      - 'tools/*m19*p1d*limit_bob*.py'
-      - 'tools/m19_p0d_private_blit_emit.py'
-      - 'tools/m19_p0d_safe_bank_blit_emit.py'
-      - 'tools/m19_p0j_explicit_safe_draw_emit.py'
-      - 'tests/current/M19_B8_BOB_CLEAR_UPDATE_BC_01.asc'
-      - 'tools/test_m19_b8_clear_update_asc_static.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'dist/AMOSPro_AGA_LAST_GOOD.Lib'
   workflow_dispatch:
 
 permissions:

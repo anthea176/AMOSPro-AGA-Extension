@@ -1,12 +1,7 @@
 name: M19 S2f P1 independent clipping kernel (no activation)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s2/M19_S2F_CLIP_KERNEL_MC68020.s'
-      - 'tools/test_m19_s2f_clip_kernel_gate_a.py'
-      - '.github/workflows/m19-s2f-clip-kernel-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

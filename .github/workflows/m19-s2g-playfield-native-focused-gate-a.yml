@@ -1,10 +1,7 @@
 name: M19 S2g P2 native focused Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-s2g-playfield-native-focused-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

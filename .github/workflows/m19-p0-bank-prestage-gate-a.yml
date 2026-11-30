@@ -1,14 +1,6 @@
 name: M19 P0 Bank Select Chip pre-stage native Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-p0-bank-prestage-gate-a.yml'
-      - 'tools/m19_b8_s1_bank_prestage_emit.py'
-      - 'tools/build_m19_b8_s1_bank_prestage_in_memory.py'
-      - 'tools/test_m19_b8_s1_bank_prestage_gate_a.py'
-      - 'docs/M19_P0_BANK_PRESTAGE_2026-11-20.md'
   workflow_dispatch:
 
 permissions:

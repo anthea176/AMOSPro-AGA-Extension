@@ -1,15 +1,7 @@
 name: M19 S1-P1g AP20 instruction grammar and exact delta Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tools/audit_ap20.py'
-      - 'tools/active_library.py'
-      - 'tools/build_m19_s1p1g_l2b_get_sprite_ap20.py'
-      - 'tools/test_m19_s1p1g_token_gate_a.py'
-      - '.github/workflows/m19-s1-p1g-token-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

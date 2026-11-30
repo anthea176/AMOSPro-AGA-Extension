@@ -1,27 +1,6 @@
 name: M19 P2.8 R88 historical source/model/native Gate A (no test distribution)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/amos_preflight.py'
-      - ".github/workflows/m19-p28-agapic-planar-cache-gate-a.yml"
-      - "tools/m19_p28_agapic_planar_cache.py"
-      - "tools/test_m19_p28_agapic_planar_cache.py"
-      - "tools/m19_p28_agpc_ap20_emit.py"
-      - "tools/build_m19_p28_r88_in_memory.py"
-      - "tools/test_m19_p28_r88_gate_a.py"
-      - "tools/m19_p28_winuae_bundle.py"
-      - "tools/test_m19_p28_winuae_static.py"
-      - "tools/verify_p28_archive.py"
-      - "tests/current/M19_P28_R88_CACHE_BLIT_FPS_01.asc"
-      - "tests/passed/M19_P27_R87_CACHE_CPU_BLITTER_01.asc"
-      - "tools/m16_agapic.py"
-      - "tools/m16_agapic_v2.py"
-      - "tools/m18_ficon16_chip_blit_emit.py"
-      - "tools/test_m18_ficon16_chip_blit.py"
-      - "dist/AMOSPro_AGA.Lib"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
   workflow_dispatch:
 
 permissions:

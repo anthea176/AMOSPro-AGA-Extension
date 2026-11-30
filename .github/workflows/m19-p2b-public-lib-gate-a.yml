@@ -1,17 +1,7 @@
 name: M19 P2b Bob Flip regression Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/amos_preflight.py'
-      - 'tools/*m19_p2b*.py'
-      - 'tools/active_library.py'
-      - 'tools/build_m19_p2a_public_in_memory.py'
-      - 'tools/test_current_ram_log.py'
-      - 'tests/current/*.asc'
-      - 'dist/AMOSPro_AGA.Lib'
-      - '.github/workflows/m19-p2b-public-lib-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

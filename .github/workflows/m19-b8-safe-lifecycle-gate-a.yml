@@ -1,15 +1,6 @@
 name: M19 B8 private Safe and post-Close MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-safe-lifecycle-gate-a.yml'
-      - 'tools/m19_b8_safe_lifecycle_emit.py'
-      - 'tools/test_m19_b8_safe_lifecycle_gate_a.py'
-      - 'tools/build_m19_b8_safe_lifecycle_in_memory.py'
-      - 'tools/m19_b8_page_manager_emit.py'
-      - 'tools/m19_b8_snapshot_pool_emit.py'
   workflow_dispatch:
 
 permissions:

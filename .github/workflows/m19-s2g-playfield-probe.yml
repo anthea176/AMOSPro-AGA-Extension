@@ -1,12 +1,7 @@
 name: M19 S2g playfield OS probe preflight
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/proto/sprite_s2g_playfield/**'
-      - 'tools/amos_preflight.py'
-      - 'tools/test_current_ram_log.py'
-      - '.github/workflows/m19-s2g-playfield-probe.yml'
+  workflow_dispatch:
+
 jobs:
   preflight:
     runs-on: ubuntu-latest

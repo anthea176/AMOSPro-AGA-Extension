@@ -1,13 +1,6 @@
 name: R36 Palette Cycle Gate A CPU 68000 and strict native source (in memory)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/m13_palette_cycle_r36_emit.py"
-      - "tools/build_m13_palette_cycle_r36.py"
-      - "tools/test_m13_palette_cycle_r36.py"
-      - ".github/workflows/r36-candidate-gate-a.yml"
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,6 @@
 name: R33 candidate CPU and strict source (in-memory)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/m13_agapal_fade_r33_emit.py"
-      - "tools/build_m13_agapal_fade_r33.py"
-      - "tools/test_m13_agapal_fade_r33.py"
-      - ".github/workflows/r33-candidate-gate-a.yml"
   workflow_dispatch:
 
 permissions:

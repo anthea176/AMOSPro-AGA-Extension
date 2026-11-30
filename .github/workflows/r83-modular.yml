@@ -1,13 +1,6 @@
 name: R83 three-module native Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/build_aga_r83_modular.py"
-      - "dist/AMOSPro_AGA.Lib"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
-      - ".github/workflows/r83-modular.yml"
   workflow_dispatch:
 
 permissions:

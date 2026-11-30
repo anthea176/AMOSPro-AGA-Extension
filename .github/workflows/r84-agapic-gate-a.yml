@@ -1,22 +1,6 @@
 name: R84 AGAPIC v1-v2 in-memory native Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/r84-agapic-gate-a.yml"
-      - "tools/build_aga_r84_agapic.py"
-      - "tools/m16_agapic_info_emit.py"
-      - "tools/test_r84_agapic_info_native.py"
-      - "tools/test_r84_agapic_capture_native.py"
-      - "tools/test_current_amos_blocks.py"
-      - "tests/current/AGAPIC_R84_V1_V2_01.asc"
-      - "tools/m16_agapic_capture_v2_emit.py"
-      - "tools/m16_capture_emit.py"
-      - "tools/m16_capture_r47_core_emit.py"
-      - "tools/m68k_emit.py"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
-      - "docs/AGAPIC_R84_V1_V2_CONTRACT_2026-11-14.md"
   workflow_dispatch:
 
 permissions:

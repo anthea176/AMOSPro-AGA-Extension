@@ -1,13 +1,6 @@
 name: M19 B8 private MC68020 page manager Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-page-manager-gate-a.yml'
-      - 'tools/m19_b8_page_manager_emit.py'
-      - 'tools/test_m19_b8_page_manager_gate_a.py'
-      - 'tools/build_m19_b8_page_manager_in_memory.py'
   workflow_dispatch:
 
 permissions:

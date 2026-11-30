@@ -1,14 +1,6 @@
 name: M19 B8 B7 and fifth-unit trampoline MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-b7-trampoline-gate-a.yml'
-      - 'tools/m19_b8_b7_hook_emit.py'
-      - 'tools/m19_b8_cross_unit_arm_emit.py'
-      - 'tools/build_m19_b8_b7_trampoline_in_memory.py'
-      - 'tools/test_m19_b8_b7_trampoline_gate_a.py'
   workflow_dispatch:
 
 permissions:

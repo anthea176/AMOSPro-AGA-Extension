@@ -1,20 +1,6 @@
 name: M19 P2.4 archived UNVALIDATED design model - static only
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/m19-p24-bobs-pixels-static.yml"
-      - "tools/test_m19_p24_bobs_pixels_bench_static.py"
-      - "tools/build_m19_p25_no_probe.py"
-      - "tools/active_library.py"
-      - "tests/current/*.asc"
-      - "tests/design/M19_P24_BOBS_PIXELS_BENCH_01_UNVALIDATED.asc"
-      - "tests/passed/M19_P23_BOBS_BATCH_01.asc"
-      - "tests/current/README.md"
-      - "tools/test_current_ram_log.py"
-      - "dist/AMOSPro_AGA.Lib"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
   workflow_dispatch:
 
 permissions:

@@ -1,17 +1,6 @@
 name: AGA historical R88 native source export - byte-exact Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/aga-native-source-r88.yml"
-      - "tools/generate_aga_multiunit_source.py"
-      - "tools/generate_aga_native_source.py"
-      - "tools/test_generate_aga_multiunit_source.py"
-      - "tools/build_m19_p28_r88_in_memory.py"
-      - "dist/AMOSPro_AGA.Lib"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
-      - "EXPORT_REAL_SOURCE.bat"
   workflow_dispatch:
 
 permissions:

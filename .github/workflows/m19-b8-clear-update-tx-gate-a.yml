@@ -1,13 +1,6 @@
 name: M19 B8 private Clear Update transaction MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-clear-update-tx-gate-a.yml'
-      - 'tools/m19_b8_clear_update_tx_emit.py'
-      - 'tools/build_m19_b8_clear_update_tx_in_memory.py'
-      - 'tools/test_m19_b8_clear_update_tx_gate_a.py'
   workflow_dispatch:
 
 permissions:

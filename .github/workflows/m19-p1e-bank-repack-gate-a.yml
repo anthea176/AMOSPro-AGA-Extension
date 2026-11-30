@@ -1,24 +1,5 @@
 name: M19 P1e historical source and P2d-L2b promoted LAST_GOOD - MC68020 Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/test_current_ram_log.py'
-      - '.github/workflows/m19-p1e-bank-repack-gate-a.yml'
-      - 'tools/*m19*p1e*bank_repack*.py'
-      - 'tools/*m19*p1e*bank_edit*.py'
-      - 'tools/m19_p0c_checked_bank_stage_emit.py'
-      - 'tools/m19_p0a_multi_bob_abk.py'
-      - 'tools/m19_p0a_capture_transaction.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'dist/AMOSPro_AGA_LAST_GOOD.Lib'
-      - 'tests/current/**'
-      - 'tools/active_library.py'
-      - 'tools/build_m19_p0a_r88_bank_in_memory.py'
-      - 'tools/build_aga_r84_agapic.py'
-      - 'tools/build_agapic_v2_r82_api_preview.py'
-      - 'tools/build_agapic_v2_r82_full_preview.py'
-      - 'tools/test_m19_b8_clear_update_asc_static.py'
   workflow_dispatch:
 
 permissions:

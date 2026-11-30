@@ -1,18 +1,7 @@
 name: M19 S3a.1 P2b.1 native channel acquire/retire (no activation)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_s3a1_lifecycle_source.py'
-      - 'tools/test_m19_s3a1_lifecycle_gate_a.py'
-      - 'tools/test_m19_s3a1_registry_gate_a.py'
-      - 'tools/m19_s3a1_registry_source.py'
-      - 'tools/emit_m19_s2d_ext_close_slice.py'
-      - 'tools/build_m19_s3a1_close_split_in_memory.py'
-      - 'src/native/m19_s3/M19_S3A1_REGISTRY_CHECK_MC68020.s'
-      - 'src/native/m19_s2/M19_S2D_EXT_*_MC68020.s'
-      - '.github/workflows/m19-s3a1-lifecycle-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

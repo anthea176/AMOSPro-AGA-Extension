@@ -1,28 +1,6 @@
 name: M19 P2d native editable ASM source - source-backed Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_p2d/**'
-      - 'tools/build_m19_p2d_editable_asm.py'
-      - 'tools/m19_p2d_unit142_aga_bridge_preview.py'
-      - 'tools/m19_p2d_unit142_source.py'
-      - 'tools/m19_p2d_unit142_p0f_identity_preview.py'
-      - 'tools/m19_p2d_unit142_p1cd_open_probe.py'
-      - 'tools/m19_p2d_unit142_legacy_open_preview.py'
-      - 'tools/m19_p2d_unit142_legacy_close_preview.py'
-      - 'tools/m19_p2d_unit142_raw_probe.py'
-      - 'tools/m19_p2d_unit142_tail_preview.py'
-      - 'tools/m19_p2d_unit142_tail_preview.py'
-      - 'tools/m19_p2d_unit142_raw_probe.py'
-      - 'tools/m19_p2d_unit142_cblock_preview.py'
-      - 'tools/m19_p2d_unit153_source.py'
-      - 'tools/m19_p2d_unit156_nibble.py'
-      - 'tools/m19_p2d_asm_batch.py'
-      - '.github/workflows/m19-p2d-editable-asm.yml'
-  schedule:
-    - cron: '40 2 * * 0'
   workflow_dispatch:
     inputs:
       full_edit_tests:

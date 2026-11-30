@@ -1,27 +1,6 @@
 name: M19 R87 historical regression and current AMOS ASC preflight
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - ".github/workflows/m19-p25-r87-no-probe-gate-a.yml"
-      - "tools/build_m19_p25_no_probe.py"
-      - "tools/test_m19_p25_no_probe.py"
-      - "tools/test_m19_p25_r87_smoke_static.py"
-      - "tools/test_m19_p26_r87_bobs_bench_static.py"
-      - "tools/test_m19_p27_cache_bench_static.py"
-      - "tests/passed/M19_P26_R87_DRAW_BENCH_01.asc"
-      - "tests/passed/M19_P25_R87_BOBS_SMOKE_01.asc"
-      - "tools/amos_preflight.py"
-      - "tools/test_amos_preflight.py"
-      - "tools/test_current_ram_log.py"
-      - "tools/test_m19_b7m1_lifecycle_asc_static.py"
-      - "tests/current/*.asc"
-      - "tests/design/M19_P24_BOBS_PIXELS_BENCH_01_UNVALIDATED.asc"
-      - "tools/active_library.py"
-      - "tools/m19_bob_batch_emit.py"
-      - "dist/AMOSPro_AGA.Lib"
-      - "dist/AMOSPro_AGA_LAST_GOOD.Lib"
   workflow_dispatch:
 
 permissions:

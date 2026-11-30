@@ -1,23 +1,7 @@
 name: M19 S2d P2a/P2b/P2c1/P2c2/P2c3 ExtSprite components (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s2/M19_S2D_EXT_PREPARE_MC68020.s'
-      - 'src/native/m19_s2/M19_S2D_EXT_ATTACH_V39_MC68020.s'
-      - 'src/native/m19_s2/M19_S2D_EXT_BLANK_CHANNELS_MC68020.s'
-      - 'src/native/m19_s1/M19_S1P1C_AGSP_VALIDATE_MC68020.s'
-      - 'tools/test_m19_s2d_ext_prepare_cpu.py'
-      - 'tools/test_m19_s2d_ext_blank_channels_cpu.py'
-      - 'src/native/m19_s2/M19_S2D_EXT_HIDDEN_SHOW_MC68020.s'
-      - 'tools/test_m19_s2d_ext_hidden_show_cpu.py'
-      - 'src/native/m19_s2/M19_S2D_EXT_FRAME_MC68020.s'
-      - 'tools/test_m19_s2d_ext_frame_cpu.py'
-      - 'src/native/m19_s2/M19_S2D_EXT_RETIRE_MC68020.s'
-      - 'tools/test_m19_s2d_ext_retire_cpu.py'
-      - 'tools/emit_m19_s2d_ext_close_slice.py'
-      - '.github/workflows/m19-s2d-ext-prepare-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

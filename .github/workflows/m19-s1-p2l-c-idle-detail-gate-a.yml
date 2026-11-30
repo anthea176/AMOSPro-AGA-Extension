@@ -1,29 +1,7 @@
 name: M19 S1-P2l-c idle detail Gate A and future ASC preflight (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m19_s1p2f_close_guard_in_memory.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/SPRITE_PUBLIC.asc'
-      - 'tools/active_library.py'
-      - 'src/native/m19_s1/M19_S1P2K_*.s'
-      - 'tools/build_m19_s1p2k_close_in_memory.py'
-      - 'tools/build_m19_s1p2k_in_memory.py'
-      - 'tools/test_m19_s1p2k_gate_a.py'
-      - 'src/native/m19_s1/M19_S1P2L_DMA_OBSERVE_MC68020.s'
-      - 'tools/build_m19_s1p2l_a_in_memory.py'
-      - 'tools/test_m19_s1p2l_a_gate_a.py'
-      - 'src/native/m19_s1/M19_S1P2LB_DMA_DIAG_ROUTE_MC68020.s'
-      - 'tools/build_m19_s1p2l_b_in_memory.py'
-      - 'tools/test_m19_s1p2l_b_gate_a.py'
-      - 'src/native/m19_s1/M19_S1P2LC_IDLE_DETAIL_MC68020.s'
-      - 'tools/build_m19_s1p2l_c_in_memory.py'
-      - 'tools/test_m19_s1p2l_c_gate_a.py'
-      - 'tools/prepare_m19_s1p2l_c_campaign.py'
-      - '.github/workflows/m19-s1-p2l-c-idle-detail-gate-a.yml'
-      - 'tests/proto/sprite_s1_public/**'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

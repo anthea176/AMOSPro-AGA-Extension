@@ -1,11 +1,7 @@
 name: M19 S2k P2b cross-island AP20 link probe (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/test_m19_s2k_mixed_link_gate_a.py'
-      - '.github/workflows/m19-s2k-mixed-link-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

@@ -1,12 +1,5 @@
 name: M19 Sprite S0 ViewPort ASC static check
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/proto/sprite_s0_viewport/**'
-      - 'tests/design/sprites_aga/**'
-      - 'tools/test_m19_s0_viewport_probe_source.py'
-      - '.github/workflows/aga-sprite-s0-viewport.yml'
   workflow_dispatch:
 
 permissions:

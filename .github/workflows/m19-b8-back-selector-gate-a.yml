@@ -1,12 +1,6 @@
 name: M19 B8 checked back BitMap selector - MC68020 Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-back-selector-gate-a.yml'
-      - 'tools/m19_b8_back_selector_emit.py'
-      - 'tools/test_m19_b8_back_selector_gate_a.py'
   workflow_dispatch:
 
 permissions:

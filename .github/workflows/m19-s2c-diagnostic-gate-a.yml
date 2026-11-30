@@ -1,16 +1,7 @@
 name: M19 S2c P1d diagnostic-only full Gate A
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m19_s2b_close_in_memory.py'
-      - 'tools/m19_s2c_diagnostic_emit.py'
-      - 'tools/verify_m19_s2c_delivery.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tools/test_m19_s2c_diagnostic_cpu.py'
-      - 'tools/build_m19_s2c_in_memory.py'
-      - '.github/workflows/m19-s2c-diagnostic-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

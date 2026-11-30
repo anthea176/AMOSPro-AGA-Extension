@@ -1,14 +1,6 @@
 name: R37 Font Select Gate A CPU 68000 and strict native source (in memory)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/m11_text_r26_emit.py"
-      - "tools/m14_font_select_r37_emit.py"
-      - "tools/build_m14_font_select_r37.py"
-      - "tools/test_m14_font_select_r37.py"
-      - ".github/workflows/r37-candidate-gate-a.yml"
   workflow_dispatch:
 
 permissions:

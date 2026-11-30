@@ -1,18 +1,6 @@
 name: M19 P0 Bank Select + Bank Free native Gate A
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-p0-bank-free-gate-a.yml'
-      - 'tools/m19_b8_s1_bank_free_emit.py'
-      - 'tools/build_m19_b8_s1_bank_free_in_memory.py'
-      - 'tools/test_m19_b8_s1_bank_free_gate_a.py'
-      - 'tools/m19_b8_s1_bank_prestage_emit.py'
-      - 'tools/build_m19_b8_s1_bank_prestage_in_memory.py'
-      - 'tools/test_m19_b8_s1_bank_prestage_gate_a.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/*.asc'
   workflow_dispatch:
 
 permissions:

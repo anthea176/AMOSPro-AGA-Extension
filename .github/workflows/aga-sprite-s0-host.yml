@@ -1,11 +1,5 @@
 name: S0 AGA hardware Sprite ownership host model
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/aga_sprite_s0_model.py'
-      - 'tools/test_aga_sprite_s0_model.py'
-      - '.github/workflows/aga-sprite-s0-host.yml'
   workflow_dispatch:
 
 permissions:

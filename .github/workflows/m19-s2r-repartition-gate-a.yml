@@ -1,12 +1,7 @@
 name: M19 S2r source repartition Gate A (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/*m19_s2r*.py'
-      - 'tools/*m19_s2b*.py'
-      - '.github/workflows/m19-s2r-repartition-gate-a.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

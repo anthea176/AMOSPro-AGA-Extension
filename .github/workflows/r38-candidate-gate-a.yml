@@ -1,14 +1,6 @@
 name: R38 AMCAF BankFont Gate A CPU 68000 and strict native source
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "tools/amcaf_font_r38_layout.py"
-      - "tools/m14_font_bank_r38_emit.py"
-      - "tools/build_m14_font_bank_r38.py"
-      - "tools/test_m14_font_bank_r38.py"
-      - ".github/workflows/r38-candidate-gate-a.yml"
   workflow_dispatch:
 
 permissions:

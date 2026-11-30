@@ -1,14 +1,7 @@
 name: M19 S2i AGSP bank edit host contract
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_s2i_agsp_edit.py'
-      - 'tools/test_m19_s2i_agsp_edit.py'
-      - 'tools/m19_s1_agsp_bank.py'
-      - 'tools/test_m19_s1_agsp_bank.py'
-      - '.github/workflows/m19-s2i-agsp-edit-host.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

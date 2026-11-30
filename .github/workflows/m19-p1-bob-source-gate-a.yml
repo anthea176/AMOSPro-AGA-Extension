@@ -1,12 +1,6 @@
 name: M19 P1 Bob query and hotspot - source-only MC68020 regression
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-p1-bob-source-gate-a.yml'
-      - 'tools/m19_p0a_multi_bob_abk.py'
-      - 'tools/test_m19_p1_bob_queries_hotspot.py'
   workflow_dispatch:
 
 permissions:

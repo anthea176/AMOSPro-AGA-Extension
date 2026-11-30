@@ -1,14 +1,6 @@
 name: M19 B8 Bob snapshot core - MC68020 Gate A source only
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-b8-planar-snapshot-gate-a.yml'
-      - 'tools/m19_b8_planar_snapshot_emit.py'
-      - 'tools/test_m19_b8_planar_snapshot_gate_a.py'
-      - 'tools/build_m19_b8_planar_snapshot_in_memory.py'
-      - 'tools/test_m19_b8_planar_snapshot_candidate_gate_a.py'
   workflow_dispatch:
 
 permissions:

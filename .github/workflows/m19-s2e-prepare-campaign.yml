@@ -1,11 +1,7 @@
 name: M19 S2e prepare future hotspot campaign (no activation)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/prepare_m19_s2e_campaign.py'
-      - '.github/workflows/m19-s2e-prepare-campaign.yml'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
