@@ -27,7 +27,10 @@ class Split(ClipBase):
         super().__init__(image,info,layout,width,version,db)
         _,parts,_=unpack_ap20(image)
         assert info['lifecycle_group']==LIFE and len(parts[CORE])==self.unit142
-        core=bytearray(parts[CORE])
+        core=parts[CORE]
+        # Preserve the live State and all data initialized by the parent.
+        assert self.get(STATE)==display.SCREEN
+        expected_core=bytearray(self.read(GROUP,len(core)))
         child=parts[LIFE]
         self.life_start=GROUP+len(core) if self.placement!='relay' else FAR
         self.relay_start=0
@@ -50,8 +53,12 @@ class Split(ClipBase):
             assert -32760<disp<32760 and not disp&1
             if self.placement=='runtime':
                 assert disp==info['lifecycle_pc16'][offset//4]
-            core[site:site+4]=pack('>Hh',0x6100,disp)
-        self.uc.mem_write(GROUP,bytes(core))
+            assert self.read(GROUP+site,8)==core[site:site+8]
+            relocated=pack('>Hh',0x6100,disp)
+            self.uc.mem_write(GROUP+site,relocated)
+            expected_core[site:site+4]=relocated
+        assert self.read(GROUP,len(core))==bytes(expected_core)
+        assert self.get(STATE)==display.SCREEN
         self.uc.ctl_remove_cache(GROUP,GROUP+len(core))
         self.life_bytes=child
 
