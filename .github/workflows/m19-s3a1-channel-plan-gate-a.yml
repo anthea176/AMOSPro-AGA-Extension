@@ -1,0 +1,57 @@
+name: M19 S3a.1 P1 private channel planner (no activation)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/native/m19_s3/M19_S3A1_CHANNEL_PLAN_MC68020.s'
+      - 'tools/m19_s3a1_channels.py'
+      - 'tools/test_m19_s3a1_channel_plan_gate_a.py'
+      - '.github/workflows/m19-s3a1-channel-plan-gate-a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned MC68020 test tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Authenticate exact alpha.9 active pair and source parent
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_m19_s2k_delivery.py
+          python -B tools/build_m19_s2k_mixed_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Assemble and test the actual private channel planner
+        run: |
+          python -B -m py_compile tools/m19_s3a1_channels.py tools/test_m19_s3a1_channel_plan_gate_a.py
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/s3a1.bin" src/native/m19_s3/M19_S3A1_CHANNEL_PLAN_MC68020.s
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/s3a1-second.bin" src/native/m19_s3/M19_S3A1_CHANNEL_PLAN_MC68020.s
+          cmp "$RUNNER_TEMP/s3a1.bin" "$RUNNER_TEMP/s3a1-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a1_channel_plan_gate_a.py --binary "$RUNNER_TEMP/s3a1.bin"
+          python -B tools/verify_m19_s2k_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
