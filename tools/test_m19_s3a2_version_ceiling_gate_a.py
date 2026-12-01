@@ -2,10 +2,11 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """Targeted removal of upper graphics.library version gates.
 
-The actual previous alpha.11 must be reproduced before these tests.
+The exact previous alpha.13 must be reproduced before these tests.
+Only the Sprite unit and its relocation stubs may change.
 Later major versions are OS vector models, not real ROM qualification.
 """
-import argparse,json,os,gc
+import argparse,base64,json,os,gc
 from pathlib import Path
 from hashlib import sha256
 from itertools import product
@@ -15,7 +16,7 @@ from m19_s2k_gate_identity import protected_identity
 from test_m19_s2g_playfield_gate_a import Playfield
 from test_m19_s3a2_public_pointer_gate_a import exercise
 
-PARENT_SHA='956990070b25e18fa82e8e1ec9497743d9cacf1eb6ec3d53b7a722ea3275fd29'
+PARENT_SHA='776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a'
 
 
 def main():
@@ -23,19 +24,19 @@ def main():
     p.add_argument('--vasm',required=True,type=Path)
     p.add_argument('--historical',required=True,type=Path)
     p.add_argument('--active-alpha10',required=True,type=Path)
-    p.add_argument('--active-alpha11',required=True,type=Path)
+    p.add_argument('--active-alpha13',required=True,type=Path)
     a=p.parse_args()
     for k in ('AGSP_GET_BIN','AGSP_PUBLISH_BIN','AGSP_PIPELINE_BIN'):
         os.environ[k]=str(a.historical)
     before=protected();witnesses=protected_identity()
-    parent=a.active_alpha11.read_bytes()
-    assert len(parent)==180456 and sha256(parent).hexdigest()==PARENT_SHA
+    parent=a.active_alpha13.read_bytes()
+    assert len(parent)==180580 and sha256(parent).hexdigest()==PARENT_SHA
     image,info=build_s3a2(a.vasm,a.active_alpha10)
     assert (image,info)==build_s3a2(a.vasm,a.active_alpha10)
     oldtok,oldparts,oldtitle=unpack_ap20(parent)
     tok,parts,title=unpack_ap20(image)
-    assert tok==oldtok and title==oldtitle.replace(b'alpha.11',b'alpha.13') and len(parts)==len(oldparts)==249
-    scope={LIFE,info['sprite_group'],info['playfield_group']}
+    assert tok==oldtok and title==oldtitle.replace(b'alpha.13',b'alpha.14') and len(parts)==len(oldparts)==249
+    scope={info['sprite_group']}
     changed={i for i,(old,new) in enumerate(zip(oldparts,parts)) if old!=new}
     assert scope.issubset(changed)
     assert all(i in scope or oldparts[i].startswith(RBSR) for i in changed),changed
@@ -55,8 +56,19 @@ def main():
     from test_m19_s1p2i_gate_a import CI
     for width,residual in product((16,32,64),(CI+164,0,0xdead0000)):
         exercise(image,info,'runtime',width,40,progressive_shf=residual)
+    # End-to-end regressions with a nonempty tail, including lifecycle,
+    # palette, both Copper fields and all three placements.
+    for placement,width in product(('runtime','direct','relay'),(16,32,64)):
+        exercise(image,info,placement,width,40,progressive_shf=CI+164,chain_len=1)
+    exercise(image,info,'runtime',16,40,chain_len=16)
     assert protected()==before and protected_identity()==witnesses
     print('S3A2_VERSION_CEILING_CORRECTION_TARGETED_PASS',info['sha256'],flush=True)
+    # Read-only delivery receipt, exact bytes of the double rebuild.
+    # Never activate these bytes unless the full matrix passes too.
+    print('ALPHA14_DELIVERY_ID',json.dumps({k:info[k] for k in ('bytes','sha256','git_blob')},sort_keys=True),flush=True)
+    for offset in range(0,len(image),1536):
+        print('ALPHA14_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode('ascii'),flush=True)
+    print('ALPHA14_TARGETED_RECEIPT_PASS_NOT_ACTIVATION',flush=True)
 
 
 if __name__=='__main__':main()

@@ -68,6 +68,7 @@ def main():
             pointer.exercise(image,info,parts[0],w,ver)
             if a.candidate_sha is not None:
                 pointer.exercise(image,info,parts[0],w,ver,progressive_shf=0)
+                pointer.exercise(image,info,parts[0],w,ver,progressive_shf=0,chain_len=1)
     elif a.suite=='agapic':
         for layout in ('runtime','compiled'):
             prior.agapic_cases(image,layout)

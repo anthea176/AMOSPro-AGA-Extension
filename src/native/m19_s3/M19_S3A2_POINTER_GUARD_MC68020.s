@@ -225,8 +225,11 @@ s3a2_pg_width:
     bsr.w s3a2_pg_slot
     tst.l d0
     beq.w s3a2_pg_no
-    ; Bound the proof to one known private viewport. No alternative
-    ; sprite lists, user Copper or unknown screen chain.
+    ; The active head must be our pinned private ViewPort. Intuition
+    ; can retain other ViewPorts behind it (S2c-E1 / actual V40.24).
+    ; Validate the bounded chain without writing foreign structures.
+    ; The merged selectable Copper streams below, not Next==NULL,
+    ; are the authority for actual channel-1 DMA/mapping interference.
     movea.l S3A2_VIEW(a5),a6
     movea.l a6,a0
     moveq #17,d0
@@ -240,8 +243,9 @@ s3a2_pg_width:
     bsr.w s2d_c_span
     tst.l d0
     beq.w s3a2_pg_no
-    tst.l (a4)
-    bne.w s3a2_pg_no
+    bsr.w s3a2_pg_vp_chain
+    tst.l d0
+    beq.w s3a2_pg_no
     tst.l 12(a4)
     bne.w s3a2_pg_no
     tst.l 20(a4)
@@ -311,6 +315,40 @@ s3a2_pg_no:
     moveq #0,d0
 s3a2_pg_return:
     movem.l (sp)+,d1-d7/a0-a6
+    rts
+
+; A4 is the validated private head. Same bounded read-only tail
+; corroboration as the B/C-qualified S2c-E1 and s2d_pub_context_now.
+; D2 (reservation witness) and A0 are preserved. No foreign Sprite,
+; ColorMap or Copper descriptor is followed here. The selected merged
+; lists are independently checked in s3a2_pg_list, including all
+; mapping writes, regardless of which ViewPort contributed them.
+s3a2_pg_vp_chain:
+    movem.l d2/a0,-(sp)
+    movea.l a4,a0
+    moveq #15,d2
+s3a2_pg_vp_next:
+    move.l (a0),d0
+    beq.s s3a2_pg_vp_yes
+    cmp.l a4,d0
+    beq.s s3a2_pg_vp_no
+    cmpa.l d0,a0
+    beq.s s3a2_pg_vp_no
+    movea.l d0,a0
+    moveq #40,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.s s3a2_pg_vp_no
+    dbra d2,s3a2_pg_vp_next
+    tst.l (a0)
+    bne.s s3a2_pg_vp_no
+s3a2_pg_vp_yes:
+    moveq #1,d0
+    bra.s s3a2_pg_vp_return
+s3a2_pg_vp_no:
+    moveq #0,d0
+s3a2_pg_vp_return:
+    movem.l (sp)+,d2/a0
     rts
 
 ; A5 validated V39+ Gfx; D4 width in words.

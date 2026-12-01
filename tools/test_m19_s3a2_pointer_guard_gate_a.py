@@ -31,6 +31,7 @@ STOP,STACK=0x20000,0x50000
 NEUTRAL=CI+176
 POINTER=0x40000000
 MASK=0xffffffff
+VP_TAIL=0x3d000
 
 
 def build(vasm):
@@ -222,6 +223,63 @@ def qualify(code,base,version):
         m.w16(VIEW+16,0);m.w16(GFX+158,0)
         assert m.invoke(0)[0]==7
         good+=1;bad+=2
+    # The real Intuition View can retain successors behind the AGA head.
+    # No foreign writes or dereferences beyond validated Next fields.
+    def tail(m,count):
+        for i in range(count):
+            p=VP_TAIL+i*64
+            m.ranges.append((p,41,1))
+            m.u.mem_write(p,bytes([0xa7])*41)
+            m.w32(p,VP_TAIL+(i+1)*64 if i+1<count else 0)
+        m.w32(VP,VP_TAIL if count else 0)
+    for width in (16,32,64):
+        for count in (1,2,16):
+            for shared in (False,True):
+                m=Machine(code,base,width=width,shared=shared,version=version)
+                if shared:
+                    m.w32(GFX+54,CI+164);m.w32(REC+92,CI+164)
+                    m.w16(VIEW+16,0x5000);m.w16(GFX+158,0x5000)
+                tail(m,count)
+                before=m.read(VP_TAIL,count*64)
+                assert m.invoke(0)[0]==7 and not m.gets
+                assert m.invoke(8)==(1,0) and m.invoke(12)[0]==7
+                assert m.calls==['Forbid','Get1','Permit']
+                assert m.read(VP_TAIL,count*64)==before
+                good+=1
+        for link in (VP,VP_TAIL,VP_TAIL+1,0xdead0000,0xfffffff0):
+            m=Machine(code,base,width=width,version=version)
+            tail(m,1);m.w32(VP_TAIL,link)
+            assert m.invoke(0)[0]==0 and m.invoke(4)==(MASK,1) and not m.gets
+            assert m.calls==['Forbid','Permit']
+            bad+=1
+        for count,cycle in ((17,False),(3,True)):
+            m=Machine(code,base,width=width,version=version)
+            tail(m,count)
+            if cycle:m.w32(VP_TAIL+2*64,VP_TAIL+64)
+            assert m.invoke(0)[0]==0 and m.invoke(4)==(MASK,1) and not m.gets
+            bad+=1
+        # A legal chain does NOT excuse a conflict in either active list.
+        for stream in (LOF,SHF):
+            for word in (0x01240000,0x014a0080,0x01040004,0x010c0021,0x01fc000c if width!=64 else 0x01fc0000):
+                m=Machine(code,base,width=width,version=version)
+                tail(m,2);m.w32(stream+12,word)
+                assert m.invoke(0)[0]==0 and m.invoke(4)==(MASK,1) and not m.gets
+                bad+=1
+    # Recreate the actual 16px V40.24 witness from the author's log:
+    # linked VP, progressive SHF residue, BPLCON2/4, FMODE and end index.
+    # Other Copper instructions are safe synthetic placeholders.
+    m=Machine(code,base,width=16,priority=4,shared=True,version=version)
+    tail(m,1)
+    m.w16(GFX+16,1076);m.w16(GFX+18,544);m.w16(GFX+22,24)
+    m.w16(GFX+158,0x5000);m.w16(VIEW+16,0x5000)
+    m.w16(CI+30,0);m.w32(GFX+54,CI+164);m.w32(REC+92,CI+164)
+    stream=[0x01800000]*571
+    stream[529]=0x010c0011;stream[532]=0x01040224
+    stream[557]=0x01fc0003;stream[558]=0xfffffffe
+    m.ranges=[r for r in m.ranges if r[0]!=LOF]+[(LOF,len(stream)*4,3)]
+    m.u.mem_write(LOF,pack('>571I',*stream));m.w16(CPR1+8,571)
+    assert m.invoke(0)[0]==7 and m.invoke(8)==(1,0) and m.invoke(12)[0]==7
+    good+=1
     # Mutations cover the actual native proof, including both Copper lists
     # and access bounds. No Get should start, not even a speculative one.
     mutations=(

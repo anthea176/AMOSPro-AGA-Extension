@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""S3a.2 v12 alpha.13 source-only AP20 link candidate.
+"""S3a.2 v12 alpha.14 source-only AP20 link candidate.
 Authenticate/rebuild exact alpha.10 first, then assemble v12 from the
 same source observers. No activation or native Runtime/Compiler claim.
 """
@@ -183,7 +183,7 @@ def build_s3a2(vasm, active_alpha10):
     assert all(a==b for i,(a,b) in enumerate(zip(old,parts))
                if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
     assert core[TAIL-16:TAIL]==old[CORE][TAIL-16:TAIL]
-    nz=title.replace(b'0.15.0-S3a-P1b',b'0.15.0-alpha.13 ')
+    nz=title.replace(b'0.15.0-S3a-P1b',b'0.15.0-alpha.14 ')
     assert nz!=title and not len(nz)&1
     image=repack_ap20(parent,tok,parts,nz)
     assert unpack_ap20(image)==(tok,parts,nz)
@@ -210,7 +210,7 @@ def build_s3a2(vasm, active_alpha10):
     assert tok==oldtok and len(parts)==len(prior)
     assert all(a==b for i,(a,b) in enumerate(zip(parts,prior))
                if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
-    assert nz==oldtitle.replace(b'alpha.10',b'alpha.13')
+    assert nz==oldtitle.replace(b'alpha.10',b'alpha.14')
     assert parts[bg]==prior[bg]
     info.update(**identity(image),parent_sha=S3A1_SHA,registry_bytes=1712,
         registry_version=12,record_bytes=228,unit142=len(core),

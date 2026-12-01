@@ -29,10 +29,11 @@ from m19_s2k_collision import collision
 # to every physical channel. Historical test files remain unmodified.
 prior.CHANNELS=CHANNELS
 CPR1,CPR2,LOF,SHF=0x96100,0x96120,0x97000,0x97100
+VP_TAIL=0x96200
 
 
 class V12(prior.V11):
-    def __init__(self,image,info,layout,width,version,placement,progressive_shf=None):
+    def __init__(self,image,info,layout,width,version,placement,progressive_shf=None,chain_len=0):
         self.pointer_ready=False
         super().__init__(image,info,layout,width,version,placement)
         self.erase()
@@ -60,6 +61,13 @@ class V12(prior.V11):
             self.put16(GFX+158,0)
             self.put32(GFX+54,progressive_shf)
             self.put32(SHF,0x01240000)  # inactive, must not be scanned
+        self.chain_len=chain_len
+        assert 0<=chain_len<=16
+        for i in range(chain_len):
+            p=VP_TAIL+64*i
+            self.uc.mem_write(p,bytes([0xa7])*64)
+            self.put32(p,p+64 if i+1<chain_len else 0)
+        self.put32(VP,VP_TAIL if chain_len else 0)
         self.copper(0,0x78000)
         self.pointer_ready=True
 
@@ -82,7 +90,8 @@ class V12(prior.V11):
 
     def os_pointer(self):
         return (self.snapshot_channel(0),self.read(GFX+448,1),
-                self.read(CI+88,8))
+                self.read(CI+88,8),self.read(VP,4),
+                self.read(VP_TAIL,64*self.chain_len) if self.chain_len else b'')
 
     def on_code(self,uc,address,size,user):
         if not self.pointer_ready:
@@ -119,9 +128,9 @@ class V12(prior.V11):
         assert self.get(FAST_TABLE+4)==0 and self.pointer(1)==NEUTRAL
 
 
-def exercise(image,info,placement,width,version,progressive_shf=None):
+def exercise(image,info,placement,width,version,progressive_shf=None,chain_len=0):
     layout='runtime' if placement=='runtime' else 'compiled'
-    m=V12(image,info,layout,width,version,placement,progressive_shf)
+    m=V12(image,info,layout,width,version,placement,progressive_shf,chain_len)
     ptr=m.os_pointer()
     def invariant():
         assert m.os_pointer()==ptr
@@ -179,7 +188,7 @@ def exercise(image,info,placement,width,version,progressive_shf=None):
     # Re-select bank after Bank Free only if present; the independent
     # close case below uses a fresh fixture, not a stale bank.
     del m;gc.collect()
-    m=V12(image,info,layout,width,version,placement,progressive_shf)
+    m=V12(image,info,layout,width,version,placement,progressive_shf,chain_len)
     ptr=m.os_pointer()
     for ch in (2,4,6):
         assert m.sprite5(n=ch,image=7,layer=ch//2,x=64+ch,y=96)==1
@@ -196,7 +205,7 @@ def exercise(image,info,placement,width,version,progressive_shf=None):
     m.empty_wide();invariant()
     print('S3A2_PUBLIC_POINTER_CPU_PASS',placement,width,version,
           'progressive residual='+hex(progressive_shf) if progressive_shf is not None else 'two lists',
-          flush=True)
+          'viewport successors='+str(chain_len),flush=True)
     del m;gc.collect()
 
 
