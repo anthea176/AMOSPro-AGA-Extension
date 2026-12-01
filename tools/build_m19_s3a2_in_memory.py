@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""S3a.2 v12 alpha.12 source-only AP20 link candidate.
+"""S3a.2 v12 alpha.13 source-only AP20 link candidate.
 Authenticate/rebuild exact alpha.10 first, then assemble v12 from the
 same source observers. No activation or native Runtime/Compiler claim.
 """
-import argparse,json,shutil,tempfile
+import argparse,json,shutil,tempfile,re
 from pathlib import Path
 from hashlib import sha256
 from struct import pack,unpack_from
@@ -71,6 +71,25 @@ def close_source(vasm,folder,master,original,root):
         assert len(child)<=MAX_UNIT_BYTES and len(core)<=MAX_UNIT_BYTES
         return core,child
 
+def audit_no_graphics_ceiling(master):
+    """Check the actual source include closure, not archived source copies."""
+    seen=set()
+    ceiling=re.compile(r'(?im)^\s*cmpi?\.w\s+#(?:40|\$28),\s*20\(a[0-6]\)[^\n]*\n'
+                       r'\s*(?:bhi|bcc|bhs)\.[swl]\s+\S+')
+    includes=re.compile(r'(?im)^\s*include\s+"([^"]+)"')
+    def visit(path):
+        path=path.resolve()
+        if path in seen:return
+        seen.add(path)
+        source=read(path)
+        hit=ceiling.search(source)
+        assert hit is None,(str(path),hit.group(0) if hit else '')
+        for name in includes.findall(source):
+            visit(path.parent/name)
+    visit(master)
+    print('S3A2_GRAPHICS_CEILING_SOURCE_AUDIT_PASS',len(seen),flush=True)
+
+
 def sprite_source(vasm,folder,master,native,meta):
     with tempfile.TemporaryDirectory(prefix='s3a2_v12_sprite_') as tmp:
         work=Path(tmp)/'source'
@@ -80,6 +99,7 @@ def sprite_source(vasm,folder,master,native,meta):
         for name,fn in (
             ('M19_S2D_PUBLIC_MC68020.s',public),
             (BLANK,blank_source),
+            ('M19_S2F_PREPARE_PLANES_MC68020.s',without_graphics_ceiling),
             ('M19_S2D_EXT_HIDDEN_SHOW_MC68020.s',show),
             ('M19_S2D_EXT_FRAME_MC68020.s',frame),
             ('M19_S2D_EXT_RETIRE_MC68020.s',sprite_retire),
@@ -97,6 +117,7 @@ def sprite_source(vasm,folder,master,native,meta):
         for n,a in enumerate(anchors):s=once(s,a,'s3a_offset_'+str(n)+':\n'+a)
         s+='\n    dc.l '+','.join('s3a_offset_'+str(n)+'-s3a_pub_entry' for n in range(4))+'\n'
         write(m,s)
+        audit_no_graphics_ceiling(m)
         raw=assemble_bin(vasm,work,m,'s3a1_sprite.bin')
         offsets=dict(zip(KEYS,(meta['at']+x for x in unpack_from('>4I',raw,len(raw)-16))))
         raw=raw[:-16]
@@ -162,7 +183,7 @@ def build_s3a2(vasm, active_alpha10):
     assert all(a==b for i,(a,b) in enumerate(zip(old,parts))
                if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
     assert core[TAIL-16:TAIL]==old[CORE][TAIL-16:TAIL]
-    nz=title.replace(b'0.15.0-S3a-P1b',b'0.15.0-alpha.12 ')
+    nz=title.replace(b'0.15.0-S3a-P1b',b'0.15.0-alpha.13 ')
     assert nz!=title and not len(nz)&1
     image=repack_ap20(parent,tok,parts,nz)
     assert unpack_ap20(image)==(tok,parts,nz)
@@ -189,7 +210,7 @@ def build_s3a2(vasm, active_alpha10):
     assert tok==oldtok and len(parts)==len(prior)
     assert all(a==b for i,(a,b) in enumerate(zip(parts,prior))
                if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
-    assert nz==oldtitle.replace(b'alpha.10',b'alpha.12')
+    assert nz==oldtitle.replace(b'alpha.10',b'alpha.13')
     assert parts[bg]==prior[bg]
     info.update(**identity(image),parent_sha=S3A1_SHA,registry_bytes=1712,
         registry_version=12,record_bytes=228,unit142=len(core),

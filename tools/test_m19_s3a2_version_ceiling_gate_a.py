@@ -34,7 +34,7 @@ def main():
     assert (image,info)==build_s3a2(a.vasm,a.active_alpha10)
     oldtok,oldparts,oldtitle=unpack_ap20(parent)
     tok,parts,title=unpack_ap20(image)
-    assert tok==oldtok and title==oldtitle.replace(b'alpha.11',b'alpha.12') and len(parts)==len(oldparts)==249
+    assert tok==oldtok and title==oldtitle.replace(b'alpha.11',b'alpha.13') and len(parts)==len(oldparts)==249
     scope={LIFE,info['sprite_group'],info['playfield_group']}
     changed={i for i,(old,new) in enumerate(zip(oldparts,parts)) if old!=new}
     assert scope.issubset(changed)

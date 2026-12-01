@@ -22,7 +22,7 @@ def without_graphics_ceiling(source):
     Preserve the V39-specific ATTACH workaround.
     """
     ceiling = (r'(?m)^    cmpi\.w #40,20\(a[05]\)\n'
-               r'    bhi\.[sw] (?:s2d_b_acquire_bad|s2d_c_bad|s2d_c_no|p2i_no|pf_no)\n')
+               r'    bhi\.[sw] (?:s2d_b_acquire_bad|s2d_c_bad|s2d_c_no|p2i_no|pf_no|s2d_ext_bad)\n')
     fixed, count = re.subn(ceiling, '', source)
     assert count > 0, 'expected inherited version ceiling absent'
     assert not re.search(r'cmpi\.w #40,20\(a[05]\)', fixed)

@@ -129,7 +129,8 @@ def exercise(image,info,placement,width,version,progressive_shf=None):
     # Saturate the original six slots first; seventh needs compatible RGB.
     for ch in range(2,8):
         ident=2*(ch//2)-1
-        assert m.sprite5(n=ch,image=ident,layer=ch//2,x=60+ch,y=80)==1
+        rc=m.sprite5(n=ch,image=ident,layer=ch//2,x=60+ch,y=80)
+        assert rc==1,('initial simple',placement,width,version,progressive_shf,ch,ident,rc,tuple(m.ext_events))
         m.rendered(ch,ident,60+ch,80,0)
     assert m.get(m.root())==6
     assert m.sprite(n=1,image=1,x=64,y=96)<0

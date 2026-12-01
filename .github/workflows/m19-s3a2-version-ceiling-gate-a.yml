@@ -84,9 +84,9 @@ jobs:
           cd "$PARENT"
           python -B -m py_compile tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_pointer_guard_gate_a.py tools/test_m19_s3a2_lifecycle_gate_a.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_version_ceiling_gate_a.py
           PYTHONPATH=tools python -B tools/test_m19_s3a2_pointer_guard_gate_a.py --vasm "$VASM"
-          PYTHONPATH=tools python -B tools/test_m19_s3a2_lifecycle_gate_a.py --vasm "$VASM"
           "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
           PYTHONPATH=tools python -B tools/test_m19_s3a2_version_ceiling_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --active-alpha10 "$RUNNER_TEMP/alpha10.Lib" --active-alpha11 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" | tee "$RUNNER_TEMP/corrected.txt"
+          PYTHONPATH=tools python -B tools/test_m19_s3a2_lifecycle_gate_a.py --vasm "$VASM"
           python -B - "$RUNNER_TEMP/corrected.txt" <<'PY'
           import json,os,sys
           from pathlib import Path
