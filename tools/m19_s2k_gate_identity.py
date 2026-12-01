@@ -47,12 +47,12 @@ def protected_identity():
         verify_asc((ROOT/names['asc'][0]).read_bytes())
         names['active_lib']=(names['active_lib'][0],S3A1_SHA)
         names['asc']=(names['asc'][0],S3A1_ASC_SHA)
-    from verify_m19_sprite_pointer_delivery import S3A2_SHA,S3A2_ASC_SHA,S3A2_ABK_SHA
-    if result['active_lib']['sha256']==S3A2_SHA:
+    from verify_m19_sprite_pointer_delivery import S3A2_ACTIVE_SHAS,S3A2_ASC_SHA,S3A2_ABK_SHA
+    if result['active_lib']['sha256'] in S3A2_ACTIVE_SHAS:
         from verify_m19_sprite_pointer_delivery import verify_library,verify_asc
         verify_library((ROOT/names['active_lib'][0]).read_bytes(),(ROOT/names['last_good'][0]).read_bytes())
         verify_asc((ROOT/names['asc'][0]).read_bytes(),(ROOT/names['abk'][0]).read_bytes())
-        names['active_lib']=(names['active_lib'][0],S3A2_SHA)
+        names['active_lib']=(names['active_lib'][0],result['active_lib']['sha256'])
         names['asc']=(names['asc'][0],S3A2_ASC_SHA)
         names['abk']=(names['abk'][0],S3A2_ABK_SHA)
     assert all(result[key]['sha256']==digest for key,(_,digest) in names.items())

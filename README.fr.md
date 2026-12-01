@@ -19,16 +19,16 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.11 (M19 S3a.2) — candidate de TEST active (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 180 456 octets, SHA256 `956990070b25e18fa82e8e1ec9497743d9cacf1eb6ec3d53b7a722ea3275fd29`, 118 commandes / 119 signatures / 249 entrées AP20. Jusqu'à sept simples avec pointeur OS protégé, ou trois attachés et un simple, sous conditions de contexte (V39/V40). [Contrat](docs/M19_S3A2_POINTER_CHANNEL.md) · [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46713587344) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
+**0.15.0-alpha.13 (M19 S3a.2) — candidate de TEST active (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 180 580 octets, SHA256 `776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a`, 118 commandes / 119 signatures / 249 entrées AP20. Jusqu'à sept simples avec pointeur OS protégé, ou trois attachés et un simple, sous conditions de contexte (V39+ ; modèles V39/V40/V47, sans plafond arbitraire de version). [Contrat](docs/M19_S3A2_POINTER_CHANNEL.md) · [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46734438873) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
 
-**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. [Protocole](tests/current/README.md). Runtime B, vrai Compiler C, visuel et D physique non testés sur alpha.11. [B/C et visuel PASS alpha.10](docs/M19_S3A1_NATIVE_BC_2026-12-01.md) historiques.
+**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. [Protocole](tests/current/README.md). Runtime B, vrai Compiler C, visuel et D physique non testés sur alpha.13. [B/C et visuel PASS alpha.10](docs/M19_S3A1_NATIVE_BC_2026-12-01.md) historiques.
 
 **Régression historique :** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc) validé sur P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md).
 **Dernière release publique GitHub :** 0.14.0. **Prochaine cible : 0.14.1 — Stability & Bug Fixes (brouillons, non publiée).** [Notes GitHub](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Notice Aminet](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). Aucune nouvelle commande dans la 0.14.1 ; développement Sprite S2c séparé pour 0.15.0.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.11** — **118 commandes / 119 signatures / 249 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.13** — **118 commandes / 119 signatures / 249 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |

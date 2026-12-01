@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""Exact read-only alpha.11 delivery and frozen alpha.10 ancestry.
+"""Exact read-only alpha.11/alpha.13 delivery and frozen alpha.10 ancestry.
 
 Gate A source 8e2ba9ba491800d51c6af8af233e4dcf16deb782,
-run 46713587344, 19 suites + delivery. No native B/C inferred.
+run 46713587344, 19 suites + delivery. Corrected alpha.13: source
+bb5303f434d6d239a28b78a7e8c9d5787083e989, run 46734438873, 20/20 PASS.
+No native B/C inferred.
 """
 from hashlib import sha256
 from pathlib import Path
@@ -18,6 +20,10 @@ ROOT=Path(__file__).resolve().parents[1]
 PARENT_REF='8e2ba9ba491800d51c6af8af233e4dcf16deb782'
 S3A2_SHA='956990070b25e18fa82e8e1ec9497743d9cacf1eb6ec3d53b7a722ea3275fd29'
 S3A2_BLOB='cd48e66ae9913ab8e2456af42db367ea4b109d35'
+S3A2_CORRECTED_SHA='776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a'
+S3A2_CORRECTED_BLOB='a3a27c31fbbacdccf8d56bae269ed9a782ae6dae'
+S3A2_CORRECTED_REF='bb5303f434d6d239a28b78a7e8c9d5787083e989'
+S3A2_ACTIVE_SHAS=(S3A2_SHA,S3A2_CORRECTED_SHA)
 S3A2_ASC_SHA='39945dbbd6d3cb04fca693d6736f0ac6820fbee2e2345a836fb67b4b7cdb8c36'
 S3A2_ASC_BLOB='55f72702725e9aabbc2182021dfc2eb20f9c6883'
 S3A2_ABK_SHA='b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'
@@ -29,7 +35,40 @@ def historical(path):
     return check_output(['git','show',PARENT_REF+':'+path],cwd=ROOT)
 
 
+def verify_corrected_library(candidate,good):
+    """Only the exact fully qualified alpha.13 delta is admissible."""
+    exact(candidate,180580,S3A2_CORRECTED_SHA,S3A2_CORRECTED_BLOB)
+    previous=check_output(['git','show',S3A2_CORRECTED_REF+':dist/AMOSPro_AGA.Lib'],cwd=ROOT)
+    verify_library(previous,good)
+    old_tokens,old_parts,old_title=unpack_ap20(previous)
+    tokens,parts,title=unpack_ap20(candidate)
+    assert tokens==old_tokens and len(parts)==len(old_parts)==249
+    assert title==old_title.replace(b'alpha.11',b'alpha.13')
+    assert b'$VER: AGSP 0.15.0-alpha.13  L2b non-distributed' in title
+    assert (len(parts[142]),len(parts[143]),len(parts[194]),len(parts[240]),len(parts[248]))==(64042,2194,32418,63322,1766)
+    scope={143,194,248}
+    changed={i for i,(old,new) in enumerate(zip(old_parts,parts)) if old!=new}
+    assert scope.issubset(changed)
+    assert all(i in scope or old_parts[i].startswith(RBSR) for i in changed)
+    assert parts[142]==old_parts[142] and parts[240]==old_parts[240]
+    assert all(len(p)<=MAX_UNIT_BYTES for p in parts)
+    assert max(map(abs,pc16_displacements(parts).values()))==3658
+    trial=list(parts)
+    for i in (143,194):
+        trial[i]+=bytes(16384)
+        assert len(trial[i])<=MAX_UNIT_BYTES
+    assert max(map(abs,pc16_displacements(trial).values()))==3658
+    rows=[(r['name'],r['signature']) for r in walk_tokens(tokens) if r['signature']]
+    assert len(rows)==119 and len({r[0] for r in rows})==118
+    assert repack_ap20(candidate,tokens,parts,title)==candidate
+    audit=inspect(parse(candidate))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    return True
+
+
 def verify_library(candidate,good):
+    if sha256(candidate).hexdigest()==S3A2_CORRECTED_SHA:
+        return verify_corrected_library(candidate,good)
     from verify_m19_sprite_channels_delivery import verify_library as parent_verify
     exact(candidate,180456,S3A2_SHA,S3A2_BLOB)
     assert len(good)==136708 and sha256(good).hexdigest()==LAST_GOOD_SHA
@@ -97,7 +136,7 @@ def verify_asc(asc,bank=None):
 
 
 def legacy_hotspot_bank():
-    """Historical verifiers retain the exact 24-frame bank on alpha.11.
+    """Historical verifiers retain the exact 24-frame bank on alpha.11/13.
 
     The new active bank must itself authenticate before selecting its
     immutable predecessor. Other versions keep their old current-bank
@@ -105,15 +144,19 @@ def legacy_hotspot_bank():
     """
     bank=(ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
     active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
-    if sha256(active).hexdigest()!=S3A2_SHA:
+    digest=sha256(active).hexdigest()
+    if digest==S3A2_SHA:
+        exact(active,180456,S3A2_SHA,S3A2_BLOB)
+    elif digest==S3A2_CORRECTED_SHA:
+        exact(active,180580,S3A2_CORRECTED_SHA,S3A2_CORRECTED_BLOB)
+    else:
         return bank
-    exact(active,180456,S3A2_SHA,S3A2_BLOB)
     verify_abk(bank)
     return historical('tests/current/AGSP_HOTSPOT_TEST.ABK')
 
 
 def pre_s3a2_library(candidate,good):
-    if sha256(candidate).hexdigest()!=S3A2_SHA:
+    if sha256(candidate).hexdigest() not in S3A2_ACTIVE_SHAS:
         return candidate
     verify_library(candidate,good)
     return historical('dist/AMOSPro_AGA.Lib')
@@ -121,7 +164,7 @@ def pre_s3a2_library(candidate,good):
 
 def pre_s3a2_pair(original):
     candidate,good,asc,legacy_bank=original
-    if sha256(candidate).hexdigest()!=S3A2_SHA:
+    if sha256(candidate).hexdigest() not in S3A2_ACTIVE_SHAS:
         return original
     verify_asc(asc)
     parent=pre_s3a2_library(candidate,good)
@@ -129,7 +172,7 @@ def pre_s3a2_pair(original):
 
 
 if __name__=='__main__':
-    verify_library((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),
-                   (ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
+    candidate=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    verify_library(candidate,(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
     verify_asc((ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes())
-    print('S3A2 EXACT ACTIVE PAIR PASS',S3A2_SHA,S3A2_ASC_SHA,S3A2_ABK_SHA)
+    print('S3A2 EXACT ACTIVE PAIR PASS',sha256(candidate).hexdigest(),S3A2_ASC_SHA,S3A2_ABK_SHA)
