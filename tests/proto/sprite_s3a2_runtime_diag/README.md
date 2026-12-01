@@ -2,7 +2,7 @@
 
 La bibliothèque active alpha.13 (180580 octets, SHA256 `776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a`) et la campagne `tests/current/SPRITE_PUBLIC.asc` restent intactes.
 
-1. Copier **SPRITE_DIAG.asc** dans le répertoire local contenant **AGSP_HOTSPOT_TEST.ABK** (la même banque de 8308 octets).
+1. Le dossier contient **SPRITE_DIAG.asc** et **AGSP_HOTSPOT_TEST.ABK** (le même blob de 8308 octets que dans tests/current). Aucune copie manuelle : utiliser le dossier directement après synchronisation de main.
 2. Redémarrer AMOS avec alpha.13, Merge ASCII dans un programme vierge et lancer en Runtime. Aucun changement de Lib.
 3. Renvoyer **RAM:M19_S3A2_DIAG_RUNTIME.TXT** intégral. Si le test est interrompu, garder ce journal partiel.
 

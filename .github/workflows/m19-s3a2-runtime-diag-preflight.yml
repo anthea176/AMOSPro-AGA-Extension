@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tests/proto/sprite_s3a2_runtime_diag/SPRITE_DIAG.asc'
+      - 'tests/proto/sprite_s3a2_runtime_diag/AGSP_HOTSPOT_TEST.ABK'
       - '.github/workflows/m19-s3a2-runtime-diag-preflight.yml'
   workflow_dispatch:
 permissions:
@@ -33,6 +34,7 @@ jobs:
               ('tests/current/AGSP_HOTSPOT_TEST.ABK','b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'),
           ):
               assert sha256(Path(p).read_bytes()).hexdigest()==h,p
+          assert Path('tests/proto/sprite_s3a2_runtime_diag/AGSP_HOTSPOT_TEST.ABK').read_bytes()==Path('tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
           print('ALPHA13_DIAGNOSTIC_PREFLIGHT_PROTECTED_PASS')
           PY
           git diff --exit-code -- dist/ tests/current/ tests/passed/
