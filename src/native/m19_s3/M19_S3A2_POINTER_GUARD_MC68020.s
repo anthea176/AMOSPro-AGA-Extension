@@ -1,6 +1,6 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
-; S3a.2 P2b: private V40 channel-1 pre-Get guard and guarded Get.
-; Source-based on audited graphics V40 simplesprites.asm and gfxbase.i.
+; S3a.2 P2b: private V39/V40 channel-1 pre-Get guard and guarded Get.
+; Source-based on audited graphics V39/V40 simplesprites.asm and gfxbase.i.
 ; No private IntuitionBase offsets, no dereference of foreign sprite 0.
 ; Scope: standard Intuition soft sprite protocol, live pinned Gfx/VP,
 ; private named registry held, no hostile OS patches or foreign direct DMA.
@@ -15,7 +15,7 @@
 ; A2 owned detached blank, A6 GfxBase. D0 OS result, D1=1 if no Get
 ; attempted, D1=0 if attempted. Preserves D2-D7/A0-A6.
 ; Forbid across final guard and equal-width Get only; no wait, no
-; width change, no semaphore acquisition on this audited V40 path.
+; width change, no semaphore acquisition on this audited V39/V40 path.
 ; Caller retains the original sticky outcome and retirement checks.
 
 S3A2_GFX_SIZE equ 453
@@ -32,6 +32,127 @@ S3A2_SOFT equ 448
 S3A2_DISABLED equ 452
 
 AGSP_S3A2_POINTER_PROOF:
+    movem.l d2-d3,-(sp)
+    moveq #1,d2
+    moveq #0,d3
+    bsr.w s3a2_pg_common
+    movem.l (sp)+,d2-d3
+    rts
+
+; A0 exact pinned channel-1 receipt, A6 pinned GfxBase.
+; State 0 = vacant, 5 = reserved and not yet shown,
+; 31 = published. The caller has validated the full named registry,
+; including all owned extents and their allocation provenance.
+; Return 7 or 0, preserve all other registers. Caller holds Forbid.
+AGSP_S3A2_POINTER_RECEIPT:
+    movem.l d1-d7/a0-a6,-(sp)
+    movea.l a0,a3
+    movea.l a6,a5
+    moveq #95,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pr_no
+    cmpa.l (a3),a5
+    bne.w s3a2_pr_no
+    cmpi.l #1,20(a3)
+    bne.w s3a2_pr_no
+    cmpi.l #2,16(a3)
+    bne.w s3a2_pr_no
+    move.l 8(a3),d0
+    or.l 56(a3),d0
+    or.l 76(a3),d0
+    or.l 84(a3),d0
+    bne.w s3a2_pr_no
+    moveq #1,d2
+    moveq #0,d3
+    move.l 24(a3),d0
+    beq.w s3a2_pr_common
+    moveq #3,d2
+    cmpi.l #5,d0
+    beq.w s3a2_pr_common
+    cmpi.l #31,d0
+    bne.w s3a2_pr_no
+    move.l 52(a3),d3
+    beq.w s3a2_pr_no
+    movea.l d3,a4
+    movea.l a4,a0
+    moveq #15,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pr_no
+    cmpi.w #1,10(a4)
+    bne.w s3a2_pr_no
+    move.l 60(a3),d7
+    beq.w s3a2_pr_no
+    cmpi.l #256,d7
+    bhi.w s3a2_pr_no
+    cmp.w 4(a4),d7
+    bne.w s3a2_pr_no
+    move.l 12(a3),d4
+    cmpi.l #16,d4
+    beq.w s3a2_pr_width
+    cmpi.l #32,d4
+    beq.w s3a2_pr_width
+    cmpi.l #64,d4
+    bne.w s3a2_pr_no
+s3a2_pr_width:
+    lsr.l #4,d4
+    cmp.w 12(a4),d4
+    bne.w s3a2_pr_no
+    movea.l (a4),a0
+    move.l d4,d1
+    add.l d1,d1
+    move.l a0,d0
+    subq.l #1,d1
+    and.l d1,d0
+    bne.w s3a2_pr_no
+    move.l d7,d0
+    addq.l #2,d0
+    mulu.w d4,d0
+    lsl.l #2,d0
+    subq.l #1,d0
+    bsr.w s2d_c_span
+    btst #1,d0
+    beq.w s3a2_pr_no
+    btst #7,3(a0)
+    bne.w s3a2_pr_no
+    move.l d4,d0
+    add.l d0,d0
+    btst #7,1(a0,d0.l)
+    bne.w s3a2_pr_no
+s3a2_pr_common:
+    movea.l a5,a0
+    movea.l 36(a3),a1
+    move.l 12(a3),d0
+    bsr.w s3a2_pg_common
+    tst.l d0
+    beq.w s3a2_pr_no
+    move.l 40(a3),d0
+    cmp.l S3A2_VIEW(a5),d0
+    bne.w s3a2_pr_no
+    move.l 44(a3),d0
+    cmp.l S3A2_CI(a5),d0
+    bne.w s3a2_pr_no
+    move.l 48(a3),d0
+    cmp.l S3A2_TABLE(a5),d0
+    bne.w s3a2_pr_no
+    move.l 88(a3),d0
+    cmp.l S3A2_LOF(a5),d0
+    bne.w s3a2_pr_no
+    move.l 92(a3),d0
+    cmp.l S3A2_SHF(a5),d0
+    bne.w s3a2_pr_no
+    moveq #7,d0
+    bra.w s3a2_pr_return
+s3a2_pr_no:
+    moveq #0,d0
+s3a2_pr_return:
+    movem.l (sp)+,d1-d7/a0-a6
+    rts
+
+; D2 expected reservation bits 0/1; D3 exact table1 descriptor or 0.
+; D3 nonzero only from the validated owned receipt above.
+s3a2_pg_common:
     movem.l d1-d7/a0-a6,-(sp)
     movea.l a0,a5
     movea.l a1,a4
@@ -49,8 +170,10 @@ s3a2_pg_width:
     bsr.w s2d_c_span
     tst.l d0
     beq.w s3a2_pg_no
+    cmpi.w #39,20(a5)
+    bcs.w s3a2_pg_no
     cmpi.w #40,20(a5)
-    bne.w s3a2_pg_no
+    bhi.w s3a2_pg_no
     cmpi.w #S3A2_GFX_SIZE,18(a5)
     bcs.w s3a2_pg_no
     cmpi.w #1032,16(a5)
@@ -74,8 +197,10 @@ s3a2_pg_width:
     beq.w s3a2_pg_no
     btst #0,d0
     bne.w s3a2_pg_no
-    tst.l 4(a3)
+    cmp.l 4(a3),d3
     bne.w s3a2_pg_no
+    cmp.l d3,d0
+    beq.w s3a2_pg_no
     movea.l S3A2_CI(a5),a2
     movea.l a2,a0
     move.l #191,d0
@@ -96,14 +221,9 @@ s3a2_pg_width:
     bne.w s3a2_pg_no
     cmpi.w #$126,100(a2)
     bne.w s3a2_pg_no
-    move.l a2,d0
-    addi.l #176,d0
-    bcs.w s3a2_pg_no
-    cmp.w 102(a2),d0
-    bne.w s3a2_pg_no
-    swap d0
-    cmp.w 98(a2),d0
-    bne.w s3a2_pg_no
+    bsr.w s3a2_pg_slot
+    tst.l d0
+    beq.w s3a2_pg_no
     ; Bound the proof to one known private viewport. No alternative
     ; sprite lists, user Copper or unknown screen chain.
     movea.l S3A2_VIEW(a5),a6
@@ -170,8 +290,9 @@ s3a2_pg_shf:
     bne.w s3a2_pg_no
     cmpa.l S3A2_TABLE(a5),a3
     bne.w s3a2_pg_no
-    tst.l 4(a3)
-    bne.w s3a2_pg_no
+    bsr.w s3a2_pg_slot
+    tst.l d0
+    beq.w s3a2_pg_no
     bsr.w s3a2_pg_masks
     tst.l d0
     beq.w s3a2_pg_no
@@ -183,33 +304,75 @@ s3a2_pg_return:
     movem.l (sp)+,d1-d7/a0-a6
     rts
 
-; A5 validated V40 Gfx; D4 width in words.
+; A5 validated V39/V40 Gfx; D4 width in words.
 s3a2_pg_masks:
     move.b S3A2_RESERVED(a5),d0
     andi.b #3,d0
-    cmpi.b #1,d0
-    bne.s s3a2_pg_masks_no
+    cmp.b d2,d0
+    bne.w s3a2_pg_masks_no
     cmpi.b #1,S3A2_SOFT(a5)
-    bne.s s3a2_pg_masks_no
+    bne.w s3a2_pg_masks_no
     move.b S3A2_DISABLED(a5),d0
     andi.b #3,d0
-    bne.s s3a2_pg_masks_no
+    bne.w s3a2_pg_masks_no
     cmp.w S3A2_WIDTH(a5),d4
-    bne.s s3a2_pg_masks_no
+    bne.w s3a2_pg_masks_no
     cmpi.b #3,S3A2_MEMTYPE(a5)
-    bhi.s s3a2_pg_masks_no
+    bhi.w s3a2_pg_masks_no
     cmpi.w #1,d4
-    beq.s s3a2_pg_masks_yes
+    bne.w s3a2_pg_masks_wide
+    tst.w S3A2_FMODE(a5)
+    bne.w s3a2_pg_masks_no
+    bra.w s3a2_pg_masks_yes
+s3a2_pg_masks_wide:
     tst.b S3A2_MEMTYPE(a5)
-    beq.s s3a2_pg_masks_no
+    beq.w s3a2_pg_masks_no
     cmpi.w #4,d4
-    bne.s s3a2_pg_masks_yes
+    bne.w s3a2_pg_masks_two
     cmpi.b #3,S3A2_MEMTYPE(a5)
-    bne.s s3a2_pg_masks_no
+    bne.w s3a2_pg_masks_no
+    cmpi.w #12,S3A2_FMODE(a5)
+    bne.w s3a2_pg_masks_no
+    bra.w s3a2_pg_masks_yes
+s3a2_pg_masks_two:
+    cmpi.w #4,S3A2_FMODE(a5)
+    beq.w s3a2_pg_masks_yes
+    cmpi.w #8,S3A2_FMODE(a5)
+    bne.w s3a2_pg_masks_no
 s3a2_pg_masks_yes:
     moveq #1,d0
     rts
 s3a2_pg_masks_no:
+    moveq #0,d0
+    rts
+
+; A2 CopInit, A3 table, D3 expected slot1 descriptor (pinned or 0).
+; Never dereference slot0 or an unrecognised slot1 descriptor.
+s3a2_pg_slot:
+    cmp.l 4(a3),d3
+    bne.w s3a2_pg_slot_no
+    move.l (a3),d0
+    beq.w s3a2_pg_slot_no
+    btst #0,d0
+    bne.w s3a2_pg_slot_no
+    cmp.l d3,d0
+    beq.w s3a2_pg_slot_no
+    move.l a2,d0
+    addi.l #176,d0
+    bcs.w s3a2_pg_slot_no
+    tst.l d3
+    beq.w s3a2_pg_slot_stream
+    movea.l d3,a0
+    move.l (a0),d0
+s3a2_pg_slot_stream:
+    cmp.w 102(a2),d0
+    bne.w s3a2_pg_slot_no
+    swap d0
+    cmp.w 98(a2),d0
+    bne.w s3a2_pg_slot_no
+    moveq #1,d0
+    rts
+s3a2_pg_slot_no:
     moveq #0,d0
     rts
 
@@ -246,7 +409,12 @@ s3a2_pg_list_loop:
     move.l d0,d1
     swap d1
     btst #0,d1
-    bne.w s3a2_pg_list_next
+    beq.s s3a2_pg_list_move
+    ; A SKIP can bypass a mapping witness. WAIT alone is admissible.
+    btst #0,d0
+    bne.w s3a2_pg_list_no
+    bra.w s3a2_pg_list_next
+s3a2_pg_list_move:
     andi.w #$01fe,d1
     cmpi.w #$88,d1
     beq.w s3a2_pg_list_no
@@ -328,6 +496,16 @@ AGSP_S3A2_GET_ONE:
     bne.w s3a2_get_return
     movea.l $0004.w,a6
     jsr -132(a6)
+    ; Verify actual ExtSprite wordwidth (offset 12) before Get.
+    movea.l a2,a0
+    moveq #15,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_get_permit
+    move.l 12(a3),d0
+    lsr.l #4,d0
+    cmp.w 12(a2),d0
+    bne.w s3a2_get_permit
     movea.l a5,a0
     movea.l 36(a3),a1
     move.l 12(a3),d0

@@ -2,7 +2,7 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """P2b opt-in lifecycle/display source overlays. No AP20 activation.
 
-Channel 1 simple only. The actual Get must use the V40 same-width guard.
+Channel 1 simple only. The actual Get must use the V39/V40 same-width guard.
 Callers must independently qualify the palette and integrate the shared
 v12 registry. The original source and all active artefacts are untouched.
 """

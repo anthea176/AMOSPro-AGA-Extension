@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""P2b: execute actual V40 pointer guard and guarded Get path.
+"""P2b: execute actual V39/V40 pointer guard and guarded Get path.
 
 OS vectors alone are modeled. No native Intuition, physical DMA, AP20 or
 AMOS qualification is inferred. The opaque OS descriptor is not mapped:
@@ -44,6 +44,7 @@ def build(vasm):
             '    bra.w AGSP_S3A2_POINTER_PROOF\n'
             '    bra.w AGSP_S3A2_GET_ONE\n'
             '    bra.w AGSP_S2D_ACQUIRE_BLANK_PAIR\n'
+            '    bra.w AGSP_S3A2_POINTER_RECEIPT\n'
             '    include "'+GUARD+'"\n'
             '    include "'+BLANK+'"\n'
             +section(emit(compact=True),'s2d_c_span:\n'))
@@ -55,7 +56,7 @@ def build(vasm):
 
 
 class Machine:
-    def __init__(self,code,base,width=16,priority=4,shared=False):
+    def __init__(self,code,base,width=16,priority=4,shared=False,version=40):
         self.u=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
         self.u.ctl_set_cpu_model(UC_CPU_M68K_M68020)
         self.u.mem_map(0,0x60000)
@@ -75,7 +76,7 @@ class Machine:
         for off in (132,138,534):
             self.u.mem_write(EXEC-off,b'\x4e\x75')
         self.u.mem_write(GFX-930,b'\x4e\x75')
-        self.w16(GFX+16,1100);self.w16(GFX+18,453);self.w16(GFX+20,40)
+        self.w16(GFX+16,1100);self.w16(GFX+18,453);self.w16(GFX+20,version)
         self.w32(GFX+34,VIEW);self.w32(GFX+38,CI)
         self.w32(GFX+50,LOF);self.w32(GFX+54,LOF if shared else SHF)
         self.w8(GFX+166,0xfd);self.w32(GFX+208,TAB)
@@ -103,6 +104,7 @@ class Machine:
             self.w32(REC+off,value)
         self.u.mem_write(TAGS,pack('>6I',0x82000020,1,0,0,0,0))
         self.w16(BLANKPTR+10,65535)
+        self.w16(BLANKPTR+12,width//16)
         self.u.hook_add(UC_HOOK_MEM_READ,self.on_read)
         self.u.hook_add(UC_HOOK_MEM_WRITE,self.on_write)
         self.u.hook_add(UC_HOOK_CODE,self.os)
@@ -124,7 +126,7 @@ class Machine:
                 or self.span(a,n)),('unexpected read',hex(a),n)
     def on_write(self,u,access,a,n,v,user):
         assert ((STACK-4096<=a and a+n<=STACK)
-                or (self.entry!=0 and REC+24<=a and a+n<=REC+28)),(
+                or (self.entry in (4,8) and REC+24<=a and a+n<=REC+28)),(
                     'native write outside stack or sticky receipt',hex(a),n)
     def volatile(self,rc):
         for r,v in ((D[0],rc),(D[1],0xdead1001),(A[0],0xdead2000),(A[1],0xdead3000)):
@@ -155,20 +157,20 @@ class Machine:
         self.entry=entry
         u=self.u
         # Direct proof models its caller already inside Forbid.
-        self.depth=int(entry==0)
+        self.depth=int(entry in (0,12))
         before=(self.read(CI,192),self.read(TAB,32),self.read(VIEW,18),
                 self.read(VP,41),self.read(LOF,32),self.read(SHF,32))
         for i,r in enumerate(D+A):u.reg_write(r,0x55000000+i)
         u.reg_write(D[0],self.width);u.reg_write(A[0],GFX if entry==0 else REC)
         u.reg_write(A[1],VP if entry==0 else TAGS)
         u.reg_write(A[2],BLANKPTR);u.reg_write(A[3],REC);u.reg_write(A[6],GFX)
-        keep={r:u.reg_read(r) for r in (D[1:] if entry==0 else D[2:])+A}
+        keep={r:u.reg_read(r) for r in (D[1:] if entry in (0,12) else D[2:])+A}
         u.reg_write(UC_M68K_REG_SR,0x2000)
         u.reg_write(UC_M68K_REG_A7,STACK);self.w32(STACK,STOP)
         u.emu_start(self.base+entry,STOP,count=1000000)
         assert u.reg_read(UC_M68K_REG_PC)==STOP and u.reg_read(UC_M68K_REG_A7)==STACK+4
         assert all(u.reg_read(r)==v for r,v in keep.items())
-        assert self.depth==int(entry==0)
+        assert self.depth==int(entry in (0,12))
         assert before==(self.read(CI,192),self.read(TAB,32),self.read(VIEW,18),
                         self.read(VP,41),self.read(LOF,32),self.read(SHF,32))
         assert self.read(self.base,len(self.code))==self.code
@@ -176,20 +178,21 @@ class Machine:
         return (rc,reason)
 
 
-def qualify(code,base):
+def qualify(code,base,version):
     good=bad=0
     for width in (16,32,64):
         for priority in range(1,5):
             for shared in (False,True):
-                m=Machine(code,base,width,priority,shared)
+                m=Machine(code,base,width,priority,shared,version)
                 assert m.invoke(0)[0]==7 and not m.gets
                 assert m.invoke(8)==(1,0) and m.gets==1 and m.get(REC+24)==5
                 assert m.calls==['Forbid','Get1','Permit']
+                assert m.invoke(12)[0]==7  # held but unpublished
                 good+=1
     # Mutations cover the actual native proof, including both Copper lists
     # and access bounds. No Get should start, not even a speculative one.
     mutations=(
-        (GFX+20,2,39),(GFX+20,2,41),(GFX+18,2,450),
+        (GFX+20,2,38),(GFX+20,2,41),(GFX+18,2,450),
         (GFX+16,2,1026),(GFX+166,1,0xfc),(GFX+166,1,0xff),
         (GFX+448,1,0),(GFX+448,1,3),(GFX+452,1,1),
         (GFX+452,1,2),(GFX+444,2,2),(GFX+237,1,4),
@@ -209,10 +212,10 @@ def qualify(code,base):
         (LOF,4,0x01040004),(SHF+4,4,0x010c0021),
         (SHF+8,4,0x01fc0004),(LOF+16,4,0x01070000),
         (LOF,4,0x01800000),(LOF+4,4,0x01800000),
-        (LOF+8,4,0x01800000),
+        (LOF+8,4,0x01800000),(LOF+12,4,0x00010001),
     )
     for a,n,v in mutations:
-        m=Machine(code,base)
+        m=Machine(code,base,version=version)
         {1:m.w8,2:m.w16,4:m.w32}[n](a,v)
         assert m.invoke(0)[0]==0,(hex(a),v)
         assert m.invoke(4)==(MASK,1) and not m.gets and not m.get(REC+24)
@@ -222,15 +225,43 @@ def qualify(code,base):
     for a,v in ((REC+40,0),(REC+44,0),(REC+48,0),(REC+88,SHF),
                 (REC+92,LOF),(REC+20,0),(REC+16,4),(REC+8,BLANKPTR),
                 (TAGS,0),(TAGS+4,0),(TAGS+8,1)):
-        m=Machine(code,base);m.w32(a,v)
+        m=Machine(code,base,version=version);m.w32(a,v)
         assert m.invoke(4)==(MASK,1) and not m.gets and not m.get(REC+24)
         bad+=1
     for mode in ('refusal','wrong'):
-        m=Machine(code,base)
+        m=Machine(code,base,version=version)
         setattr(m,mode,True)
         assert m.invoke(8)==((0,2) if mode=='refusal' else (0,3))
         assert m.gets==1 and m.get(REC+24)==(4 if mode=='refusal' else 0x80000004)
-    print('S3A2_V40_GUARDED_GET_CPU_PASS',hex(base),'success',good,
+    # Actual descriptor width must be checked before invoking Get.
+    m=Machine(code,base,version=version);m.w16(BLANKPTR+12,2)
+    assert m.invoke(4)==(MASK,1) and not m.gets and not m.get(REC+24)
+    bad+=1
+    # A published odd receipt must be the exact table and stream owner.
+    frame,stream=0x3b000,0x3c000
+    for width in (16,32,64):
+        m=Machine(code,base,width=width,version=version)
+        assert m.invoke(12)[0]==7  # private vacant receipt
+        assert m.invoke(8)==(1,0) and m.invoke(12)[0]==7
+        m.ranges.extend(((frame,16,1),(stream,18*width//4,3)))
+        m.w32(frame,stream);m.w16(frame+4,16)
+        m.w16(frame+10,1);m.w16(frame+12,width//16)
+        m.w32(REC+52,frame);m.w32(REC+60,16);m.w32(REC+24,31)
+        m.w32(TAB+4,frame);m.copper(1,stream)
+        assert m.invoke(12)[0]==7
+        for address,n,wrong in ((TAB+4,4,POINTER),(TAB,4,frame),
+                (GFX+166,1,0xfd),(GFX+448,1,3),(GFX+452,1,2),
+                (REC+24,4,15),(REC+84,4,0x80000001),(frame+10,2,0),
+                (frame+12,2,8),(stream+3,1,128),(stream+width//8+1,1,128),
+                (CI+102,2,0),(SHF+4,4,0x010c0021)):
+            original=m.read(address,n)
+            {1:m.w8,2:m.w16,4:m.w32}[n](address,wrong)
+            assert m.invoke(12)[0]==0,(version,width,hex(address))
+            m.u.mem_write(address,original)
+            assert m.invoke(12)[0]==7
+            bad+=1
+        good+=1
+    print('S3A2_V39_V40_GUARDED_GET_CPU_PASS',hex(base),'V'+str(version),'success',good,
           'refusals',bad,'sticky OS refusal/quarantine PASS',flush=True)
 
 
@@ -239,8 +270,9 @@ def main():
     p.add_argument('--vasm',required=True,type=Path)
     a=p.parse_args()
     code=build(a.vasm.resolve())
-    for base in (0x10000,0x18000):qualify(code,base)
-    print('S3A2_V40_POINTER_GUARD_TARGETED_PASS',len(code),sha256(code).hexdigest(),flush=True)
+    for base in (0x10000,0x18000):
+        for version in (39,40):qualify(code,base,version)
+    print('S3A2_V39_V40_POINTER_GUARD_TARGETED_PASS',len(code),sha256(code).hexdigest(),flush=True)
 
 
 if __name__=='__main__':main()
