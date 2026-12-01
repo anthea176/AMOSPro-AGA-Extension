@@ -197,7 +197,7 @@ def main():
     p.add_argument('--active-alpha10',required=True,type=Path)
     p.add_argument('--placement',choices=('runtime','direct','relay'),required=True)
     p.add_argument('--width',choices=(16,32,64),required=True,type=int,nargs='+')
-    p.add_argument('--version',choices=(39,40),required=True,type=int)
+    p.add_argument('--version',required=True,type=int)
     a=p.parse_args()
     for k in ('AGSP_GET_BIN','AGSP_PUBLISH_BIN','AGSP_PIPELINE_BIN'):
         os.environ[k]=str(a.historical)

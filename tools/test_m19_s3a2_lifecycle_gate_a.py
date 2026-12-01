@@ -242,7 +242,8 @@ def main():
     assert sha256(reg.bundle(vasm,12)).hexdigest()==P2A_SHA
     native=reg.bundle(vasm,12,retirement=retire_source())
     print('S3A2_V12_NATIVE_LIFECYCLE_BUNDLE',len(native),sha256(native).hexdigest(),flush=True)
-    for base,version in zip(reg.BASES,(39,40)):qualify_registry(native,base,version)
+    for base in reg.BASES:
+        for version in (39,40,47):qualify_registry(native,base,version)
     assert protected_identity()==witnesses
     print('S3A2_V12_LIFECYCLE_TARGETED_PASS',sha256(native).hexdigest(),flush=True)
 

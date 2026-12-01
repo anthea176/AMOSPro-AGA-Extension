@@ -192,7 +192,7 @@ def qualify(code,base,version):
     # Mutations cover the actual native proof, including both Copper lists
     # and access bounds. No Get should start, not even a speculative one.
     mutations=(
-        (GFX+20,2,38),(GFX+20,2,41),(GFX+18,2,450),
+        (GFX+20,2,38),(GFX+18,2,450),
         (GFX+16,2,1026),(GFX+166,1,0xfc),(GFX+166,1,0xff),
         (GFX+448,1,0),(GFX+448,1,3),(GFX+452,1,1),
         (GFX+452,1,2),(GFX+444,2,2),(GFX+237,1,4),
@@ -261,7 +261,7 @@ def qualify(code,base,version):
             assert m.invoke(12)[0]==7
             bad+=1
         good+=1
-    print('S3A2_V39_V40_GUARDED_GET_CPU_PASS',hex(base),'V'+str(version),'success',good,
+    print('S3A2_V39PLUS_GUARDED_GET_CPU_PASS',hex(base),'V'+str(version),'success',good,
           'refusals',bad,'sticky OS refusal/quarantine PASS',flush=True)
 
 
@@ -271,8 +271,8 @@ def main():
     a=p.parse_args()
     code=build(a.vasm.resolve())
     for base in (0x10000,0x18000):
-        for version in (39,40):qualify(code,base,version)
-    print('S3A2_V39_V40_POINTER_GUARD_TARGETED_PASS',len(code),sha256(code).hexdigest(),flush=True)
+        for version in (39,40,41,46,47,54):qualify(code,base,version)
+    print('S3A2_V39PLUS_POINTER_GUARD_TARGETED_PASS',len(code),sha256(code).hexdigest(),flush=True)
 
 
 if __name__=='__main__':main()

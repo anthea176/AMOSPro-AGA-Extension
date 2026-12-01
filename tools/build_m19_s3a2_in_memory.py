@@ -22,7 +22,7 @@ from m19_s2f_clip_source import once
 from m19_s2k_gate_identity import identity,protected_identity
 from m19_s3a2_registry_source import transform,REG,ROOT as PERSIST
 from m19_s3a1_lifecycle_source import BLANK,S2,S3
-from m19_s3a2_lifecycle_source import retire_source,blank_source,GUARD
+from m19_s3a2_lifecycle_source import retire_source,blank_source,GUARD,without_graphics_ceiling
 from m19_s3a2_display_source import show,frame,sprite_retire,public,priority,geometry_public,PLAN
 from build_m19_s3a1_in_memory import build_s3a1
 S3A1_SHA='53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf'
@@ -105,6 +105,21 @@ def sprite_source(vasm,folder,master,native,meta):
         for key in KEYS:assert raw[offsets[key]:offsets[key]+2]==b'\x60\x00'
         return DISPATCH_V2+raw,offsets
 
+def playfield_source(vasm, original, meta):
+    """Reassemble the exact standalone source before dropping its ceiling."""
+    source=read(S2/'M19_S2G_PLAYFIELD_MC68020.s')
+    prefix='PF_CELL_DELTA equ '+str(meta['root']-0x1c2)+'\n'
+    with tempfile.TemporaryDirectory(prefix='s3a2_pf_version_') as tmp:
+        work=Path(tmp);master=work/'playfield.s'
+        write(master,prefix+source)
+        base=DISPATCH_V2+assemble_bin(vasm,work,master,'prior.bin')
+        assert base==original, 'playfield source ancestry mismatch'
+        write(master,prefix+without_graphics_ceiling(source))
+        revised=DISPATCH_V2+assemble_bin(vasm,work,master,'revised.bin')
+        assert revised==DISPATCH_V2+assemble_bin(vasm,work,master,'revised-second.bin')
+        return revised
+
+
 def build_s3a2(vasm, active_alpha10):
     vasm=Path(vasm).resolve()
     before=protected();witnesses=protected_identity();new={}
@@ -119,7 +134,7 @@ def build_s3a2(vasm, active_alpha10):
     parent,meta=build_split(vasm,close_source_observer=close,sprite_source_observer=sprite)
     assert sha256(parent).hexdigest()==PARENT
     tok,old,title=unpack_ap20(parent)
-    sg,bg=meta['sprite_group'],meta['bob_group']
+    sg,bg,pf=meta['sprite_group'],meta['bob_group'],meta['playfield_group']
     core=new['core'];child=new['life'];sprite=new['sprite']
     for i,marker in enumerate(MARKERS):
         assert core.count(marker)==1 and core[TAIL+8*i:TAIL+8*i+8]==marker
@@ -132,6 +147,7 @@ def build_s3a2(vasm, active_alpha10):
         for i in range(count):
             mp[meta[key]+4*i]=new['offsets'][key]+4*i
     parts=list(old);parts[CORE]=core;parts[LIFE]=child;parts[sg]=sprite
+    parts[pf]=playfield_source(vasm,old[pf],meta)
     changed=set()
     for i,p in enumerate(old):
         if not p.startswith(RBSR):continue
@@ -144,7 +160,7 @@ def build_s3a2(vasm, active_alpha10):
     assert changed==set(mp),(changed,mp)
     assert len(parts)==249 and all(len(p)<=MAX_UNIT_BYTES for p in parts)
     assert all(a==b for i,(a,b) in enumerate(zip(old,parts))
-               if i not in (CORE,LIFE,sg) and not a.startswith(RBSR))
+               if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
     assert core[TAIL-16:TAIL]==old[CORE][TAIL-16:TAIL]
     nz=title.replace(b'0.15.0-S3a-P1b',b'0.15.0-alpha.11 ')
     assert nz!=title and not len(nz)&1
@@ -168,10 +184,11 @@ def build_s3a2(vasm, active_alpha10):
     internal(parts,sg,site,bg);internal(trial,sg,site,bg)
     info=dict(meta)
     info.update(new['offsets'])
+    info['playfield_bytes']=len(parts[pf])
     oldtok, prior, oldtitle=unpack_ap20(alpha10)
     assert tok==oldtok and len(parts)==len(prior)
     assert all(a==b for i,(a,b) in enumerate(zip(parts,prior))
-               if i not in (CORE,LIFE,sg) and not a.startswith(RBSR))
+               if i not in (CORE,LIFE,sg,pf) and not a.startswith(RBSR))
     assert nz==oldtitle.replace(b'alpha.10',b'alpha.11')
     assert parts[bg]==prior[bg]
     info.update(**identity(image),parent_sha=S3A1_SHA,registry_bytes=1712,

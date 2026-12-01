@@ -1,6 +1,8 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
-; S3a.2 P2b: private V39/V40 channel-1 pre-Get guard and guarded Get.
+; S3a.2 P2b: private V39+ channel-1 pre-Get guard and guarded Get.
 ; Source-based on audited graphics V39/V40 simplesprites.asm and gfxbase.i.
+; V39 is the API minimum, not a ceiling. Check extent, LVOs and context
+; for every version. A later major alone is not a reason to refuse.
 ; No private IntuitionBase offsets, no dereference of foreign sprite 0.
 ; Scope: standard Intuition soft sprite protocol, live pinned Gfx/VP,
 ; private named registry held, no hostile OS patches or foreign direct DMA.
@@ -172,8 +174,6 @@ s3a2_pg_width:
     beq.w s3a2_pg_no
     cmpi.w #39,20(a5)
     bcs.w s3a2_pg_no
-    cmpi.w #40,20(a5)
-    bhi.w s3a2_pg_no
     cmpi.w #S3A2_GFX_SIZE,18(a5)
     bcs.w s3a2_pg_no
     cmpi.w #1032,16(a5)
@@ -304,7 +304,7 @@ s3a2_pg_return:
     movem.l (sp)+,d1-d7/a0-a6
     rts
 
-; A5 validated V39/V40 Gfx; D4 width in words.
+; A5 validated V39+ Gfx; D4 width in words.
 s3a2_pg_masks:
     move.b S3A2_RESERVED(a5),d0
     andi.b #3,d0

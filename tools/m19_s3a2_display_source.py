@@ -4,7 +4,7 @@
 from m19_s2f_clip_source import once
 from m19_s3a1_display_source import public as public11, geometry_public as geom11
 from m19_s3a1_display_source import priority, PICK
-from m19_s3a2_lifecycle_source import show, frame, sprite_retire, GUARD
+from m19_s3a2_lifecycle_source import show, frame, sprite_retire, GUARD, without_graphics_ceiling
 
 PLAN = 'M19_S3A2_CHANNEL_PLAN_MC68020.s'
 
@@ -154,7 +154,7 @@ s3a2_move_ok:
 ''')
     s = once(s,'    include "M19_S3A1_CHANNEL_PLAN_MC68020.s"\n',
              HELPERS+'    include "'+PLAN+'"\n    include "'+GUARD+'"\n')
-    return s
+    return without_graphics_ceiling(s)
 
 
 def geometry_public(s):
