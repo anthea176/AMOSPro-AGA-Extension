@@ -1,0 +1,89 @@
+name: M19 S3a.2 alpha.13 exact delivery receipt (read only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-s3a2-alpha13-delivery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  receipt:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned MC68020 test tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Authenticate exact active alpha.11 and protected LAST_GOOD
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+      - name: Strict preflight of unchanged active campaign
+        run: |
+          PYTHONPATH=tools python -B - <<'PY'
+          from pathlib import Path
+          from amos_preflight import analyze_source
+          from test_current_ram_log import verify
+          p=Path('tests/current/SPRITE_PUBLIC.asc')
+          assert not analyze_source(p,strict_target=True)
+          verify(p.read_text(encoding='ascii'))
+          print('ALPHA13_UNCHANGED_CAMPAIGN_PREFLIGHT_PASS',flush=True)
+          PY
+      - name: Reproduce exact qualified alpha.13 bytes in memory
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PARENT="$RUNNER_TEMP/s3a2-source"
+          QUALIFIED=bb5303f434d6d239a28b78a7e8c9d5787083e989
+          ANCESTOR=8e2ba9ba491800d51c6af8af233e4dcf16deb782
+          git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
+          git worktree add --detach "$PARENT" 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
+          trap 'git worktree remove --force "$PARENT"' EXIT
+          for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_integrated_gate_a.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            git show "$QUALIFIED:$f" > "$PARENT/$f"
+          done
+          cd "$PARENT"
+          PYTHONPATH=tools python -B - "$VASM" "$RUNNER_TEMP/alpha10.Lib" <<'PY'
+          import base64,json,sys
+          from pathlib import Path
+          from build_m19_s3a2_in_memory import build_s3a2,protected
+          from m19_s2k_gate_identity import identity,protected_identity
+          from test_m19_s3a2_integrated_gate_a import exact
+          before=protected()
+          witnesses=protected_identity()
+          image,info=build_s3a2(Path(sys.argv[1]),Path(sys.argv[2]))
+          actual=exact(image,info,'776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a')
+          assert actual==identity(image)==dict(bytes=180580,sha256='776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a',git_blob='a3a27c31fbbacdccf8d56bae269ed9a782ae6dae')
+          assert protected()==before and protected_identity()==witnesses
+          print('ALPHA13_DELIVERY_ID',json.dumps(actual,sort_keys=True),flush=True)
+          for offset in range(0,len(image),1536):
+              print('ALPHA13_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode('ascii'),flush=True)
+          print('ALPHA13_EXACT_RECEIPT_PASS_NOT_ACTIVATION',flush=True)
+          PY
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+          cd "$GITHUB_WORKSPACE"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
