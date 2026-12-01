@@ -189,6 +189,39 @@ def qualify(code,base,version):
                 assert m.calls==['Forbid','Get1','Permit']
                 assert m.invoke(12)[0]==7  # held but unpublished
                 good+=1
+    # Progressive LoadView can leave a residual short-list pointer.
+    # An inactive stream must not be scanned or dereferenced.
+    for width in (16,32,64):
+        for residual in (SHF,CI+164,0,0xdead0000):
+            m=Machine(code,base,width=width,shared=True,version=version)
+            m.w32(GFX+54,residual);m.w32(REC+92,residual)
+            m.w32(SHF,0x01240000)
+            assert m.invoke(0)[0]==7 and not m.gets
+            assert m.invoke(8)==(1,0) and m.invoke(12)[0]==7
+            assert m.calls==['Forbid','Get1','Permit']
+            good+=1
+        for address in (VIEW+16,GFX+158):
+            m=Machine(code,base,width=width,shared=True,version=version)
+            m.w32(GFX+54,SHF);m.w32(REC+92,SHF)
+            m.w16(address,4)
+            assert m.invoke(0)[0]==0
+            assert m.invoke(4)==(MASK,1) and not m.gets
+            bad+=1
+        # The same short list becomes relevant on an interlaced
+        # transition: unsafe SPR1 writes must refuse, safe lists pass.
+        m=Machine(code,base,width=width,shared=True,version=version)
+        m.w32(GFX+54,SHF);m.w32(REC+92,SHF)
+        m.w32(SHF+12,0x01240000)
+        assert m.invoke(0)[0]==7
+        m.w16(VIEW+16,4);m.w16(GFX+158,4);m.w32(VIEW+8,CPR2)
+        assert m.invoke(0)[0]==0 and not m.gets
+        m.w32(SHF+12,0x01070000)
+        assert m.invoke(0)[0]==7
+        m.w32(VIEW+8,0)
+        assert m.invoke(0)[0]==0
+        m.w16(VIEW+16,0);m.w16(GFX+158,0)
+        assert m.invoke(0)[0]==7
+        good+=1;bad+=2
     # Mutations cover the actual native proof, including both Copper lists
     # and access bounds. No Get should start, not even a speculative one.
     mutations=(
@@ -204,7 +237,7 @@ def qualify(code,base,version):
         (VP+20,4,0x1000),(VP+24,2,640),(VP+26,2,512),
         (VP+32,2,0x5001),(VP+34,1,4),(VP+34,1,0x25),
         (VIEW+4,4,0),(CPR1+4,4,SHF),(CPR1+8,2,0),
-        (CPR1+8,2,8193),(CPR1+8,2,9),(VIEW+8,4,0),
+        (CPR1+8,2,8193),(CPR1+8,2,9),(VIEW+8,4,0xdead0000),
         (GFX+54,4,0),(LOF,4,0x01240000),(LOF,4,0x01260000),
         (SHF,4,0x01480000),(SHF,4,0x014a0080),
         (SHF,4,0x014c0000),(SHF,4,0x014e0000),

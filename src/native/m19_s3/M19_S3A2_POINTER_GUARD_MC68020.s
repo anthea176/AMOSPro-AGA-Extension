@@ -25,6 +25,7 @@ S3A2_VIEW equ 34
 S3A2_CI equ 38
 S3A2_LOF equ 50
 S3A2_SHF equ 54
+S3A2_MODES equ 158
 S3A2_RESERVED equ 166
 S3A2_TABLE equ 208
 S3A2_MEMTYPE equ 237
@@ -264,24 +265,32 @@ s3a2_pg_width:
     bcs.w s3a2_pg_no
     cmpi.w #4,d0
     bhi.w s3a2_pg_no
-    ; Bounded LOF and SHF copper lists. Both active list pointers must
-    ; be accounted for. A non-interlaced shared list is admissible.
+    ; LoadView may retain gb_SHFlist when View.SHFCprList is NULL.
+    ; Progressive VBlank selects LOF only: the residual SHF is not
+    ; a DMA witness. Do not read it. Missing SHF with LACE refuses.
     movea.l 4(a6),a0
     move.l S3A2_LOF(a5),d6
     bsr.w s3a2_pg_list
     tst.l d0
     beq.w s3a2_pg_no
-    move.l S3A2_SHF(a5),d6
     move.l 8(a6),d0
     bne.w s3a2_pg_shf
+    btst #2,17(a6)            ; View.Modes LACE, low byte
+    bne.w s3a2_pg_no
+    btst #2,S3A2_MODES+1(a5)  ; GfxBase.Modes LACE
+    bne.w s3a2_pg_no
     cmp.l S3A2_LOF(a5),d6
     bne.w s3a2_pg_no
-    move.l 4(a6),d0
+    tst.l 8(a6)
+    bne.w s3a2_pg_no
+    bra.w s3a2_pg_lists_done
 s3a2_pg_shf:
+    move.l S3A2_SHF(a5),d6
     movea.l d0,a0
     bsr.w s3a2_pg_list
     tst.l d0
     beq.w s3a2_pg_no
+s3a2_pg_lists_done:
     cmpa.l S3A2_VIEW(a5),a6
     bne.w s3a2_pg_no
     cmpa.l (a6),a4

@@ -18,13 +18,21 @@ EXACT=(180456,'956990070b25e18fa82e8e1ec9497743d9cacf1eb6ec3d53b7a722ea3275fd29'
        'cd48e66ae9913ab8e2456af42db367ea4b109d35')
 
 
-def exact(image,info):
+def exact(image,info,candidate_sha=None):
     actual=identity(image)
-    assert tuple(actual[k] for k in ('bytes','sha256','git_blob'))==EXACT
+    if candidate_sha is None:
+        assert tuple(actual[k] for k in ('bytes','sha256','git_blob'))==EXACT
+    else:
+        # Exact identity emitted by the double-rebuild targeted job.
+        assert actual['sha256']==candidate_sha and candidate_sha!=EXACT[1]
     assert all(info[k]==v for k,v in actual.items())
     assert (info['registry_version'],info['registry_bytes'],info['record_bytes'])==(12,1712,228)
     assert (info['commands'],info['signatures'],info['entries'])==(118,119,249)
-    assert (info['unit142'],info['lifecycle_bytes'],info['sprite_unit_bytes'],info['bob_unit_bytes'])==(64042,2142,32336,63322)
+    if candidate_sha is None:
+        assert (info['unit142'],info['lifecycle_bytes'],info['sprite_unit_bytes'],info['bob_unit_bytes'])==(64042,2142,32336,63322)
+    else:
+        assert (info['unit142'],info['bob_unit_bytes'])==(64042,63322)
+        assert info['lifecycle_free']>=16384 and info['sprite_group_free']>=16384
     return actual
 
 
@@ -34,12 +42,13 @@ def main():
     p.add_argument('--historical',required=True,type=Path)
     p.add_argument('--active-alpha10',required=True,type=Path)
     p.add_argument('--suite',choices=prior.SUITES,required=True)
+    p.add_argument('--candidate-sha',help='exact corrected image SHA from targeted double rebuild')
     a=p.parse_args()
     for k in ('AGSP_GET_BIN','AGSP_PUBLISH_BIN','AGSP_PIPELINE_BIN'):
         os.environ[k]=str(a.historical)
     before=protected();witnesses=protected_identity()
     image,info=build_s3a2(a.vasm,a.active_alpha10)
-    exact(image,info)
+    exact(image,info,a.candidate_sha)
     print('S3A2_P3_EXACT_BUILT',json.dumps(info,sort_keys=True),flush=True)
     entries=(info['sprite_select_entry'],info['sprite_capture_entry'])
     if a.suite=='link':
@@ -57,6 +66,8 @@ def main():
         import test_m19_s3a2_public_pointer_gate_a as pointer
         for w,ver in product(widths,versions):
             pointer.exercise(image,info,parts[0],w,ver)
+            if a.candidate_sha is not None:
+                pointer.exercise(image,info,parts[0],w,ver,progressive_shf=0)
     elif a.suite=='agapic':
         for layout in ('runtime','compiled'):
             prior.agapic_cases(image,layout)

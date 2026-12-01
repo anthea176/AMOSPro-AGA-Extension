@@ -29,6 +29,50 @@ def without_graphics_ceiling(source):
     return fixed
 
 
+def inactive_shf_fallback(source, *, retire=False):
+    """Preserve mapped LOF, snapshot identity, ownership and retire fences.
+
+    A NULL/unmapped SHF is permitted only with a readable progressive
+    View, no short CprList and both LACE bits clear. The legacy path
+    for two mapped starts is unchanged. No inactive SHF is dereferenced.
+    """
+    if retire:
+        snapshot, reject, label = '4(a2)', 's2d_r_verify_no', 's3a2_r_shf_ok'
+    else:
+        snapshot, reject, label = '92(a3)', 's2d_c_no', 's3a2_x_shf_ok'
+    before = (
+        f'    move.l {snapshot},d0\n'
+        '    cmp.l 54(a5),d0\n'
+        f'    bne.w {reject}\n'
+        '    movea.l d0,a0\n'
+        '    moveq #1,d0\n'
+        '    bsr.w s2d_c_span\n'
+        '    tst.l d0\n'
+        f'    beq.w {reject}\n'
+    )
+    after = before.rsplit(f'    beq.w {reject}\n',1)[0]+(
+        f'    bne.w {label}\n'
+        '    ; VBlank cannot select SHF in a proven progressive View.\n'
+        '    btst #2,159(a5)\n'
+        f'    bne.w {reject}\n'
+        '    movea.l 34(a5),a0\n'
+        '    moveq #17,d0\n'
+        '    bsr.w s2d_c_span\n'
+        '    tst.l d0\n'
+        f'    beq.w {reject}\n'
+        '    cmpa.l 34(a5),a0\n'
+        f'    bne.w {reject}\n'
+        '    tst.l 8(a0)\n'
+        f'    bne.w {reject}\n'
+        '    btst #2,17(a0)\n'
+        f'    bne.w {reject}\n'
+        '    btst #2,159(a5)\n'
+        f'    bne.w {reject}\n'
+        f'{label}:\n'
+    )
+    return once(source,before,after)
+
+
 def blank_source(s):
     s = blank11(s)
     s = once(s, '    cmpi.l #2,d6\n    bcs.w s2d_b_acquire_bad',
@@ -47,8 +91,9 @@ def blank_source(s):
 
 
 def retire_source():
-    return without_graphics_ceiling(once(retire11(), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
+    s = without_graphics_ceiling(once(retire11(), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
                             '    cmpi.l #1,d6\n    bcs.w s2d_c_no'))
+    return inactive_shf_fallback(s,retire=True)
 
 
 def show(s):
@@ -57,10 +102,12 @@ def show(s):
 
 
 def frame(s):
-    return without_graphics_ceiling(once(frame11(s), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
+    s = without_graphics_ceiling(once(frame11(s), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
                             '    cmpi.l #1,d6\n    bcs.w s2d_c_no'))
+    return inactive_shf_fallback(s)
 
 
 def sprite_retire(s):
-    return without_graphics_ceiling(once(sprite_retire11(s), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
+    s = without_graphics_ceiling(once(sprite_retire11(s), '    cmpi.l #2,d6\n    bcs.w s2d_c_no',
                                     '    cmpi.l #1,d6\n    bcs.w s2d_c_no'))
+    return inactive_shf_fallback(s,retire=True)

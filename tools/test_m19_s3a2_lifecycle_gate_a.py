@@ -18,7 +18,7 @@ from m19_s2k_gate_identity import protected_identity
 
 P2A_SHA='292edcc54001882a202b81012de40c2508482d234a8e5ec8df888fb7064ba1dc'
 GFX,ROOT,TASK,A,D=reg.GFX,reg.ROOT,reg.TASK,reg.A,reg.D
-CI,TAB,LOF,SHF=0x90000,0x91000,0x92000,0x93000
+CI,TAB,LOF,SHF,VIEW=0x90000,0x91000,0x92000,0x93000,0x94000
 NEUTRAL=CI+176
 PTRS=reg.PTRS
 slot=reg.slot
@@ -51,7 +51,7 @@ class NativeRegistry(reg.Machine):
 
     def valid(self,a,n):
         for base,length,flags in ((GFX,450,1),(CI,192,3),(TAB,32,1),
-                                  (LOF,16,1),(SHF,16,1)):
+                                  (LOF,16,1),(SHF,16,1),(VIEW,18,1)):
             if base<=a and a+n<=base+length:return flags
         return super().valid(a,n)
     def sync(self):
@@ -221,6 +221,21 @@ def qualify_registry(code,base,version):
             assert m.drain(2,ch)==(1,0) and m.releases==[ch]
             assert not m.allocs and m.channel_snapshot(ch^1)==peer
             assert m.leave()==(1,0)
+            cases+=1
+    # Missing/unmapped short field in a progressive View. Refuse an
+    # interlaced/ambiguous state, retain allocations, then retry after
+    # restoring the proven progressive context.
+    for residual in (0,0xdead0000):
+        for lace in (0,4):
+            m=fresh(one(Record(1,1,2,32)),stage=True)
+            m.w32(GFX+34,VIEW);m.w32(GFX+54,residual)
+            m.w32(VIEW+8,0);m.w16(VIEW+16,lace);m.w16(GFX+158,lace)
+            peer=m.channel_snapshot(0)
+            if lace:
+                assert m.drain(2,1)==(0,0) and not m.free_data
+                m.w16(VIEW+16,0);m.w16(GFX+158,0)
+            assert m.drain(2,1)==(1,0) and not m.allocs
+            assert m.channel_snapshot(0)==peer and m.leave()==(1,0)
             cases+=1
     # Preclose across mixed records; native drain never uses the P2a
     # Python callbacks. Successful OS Close is outside this slice.

@@ -32,7 +32,7 @@ CPR1,CPR2,LOF,SHF=0x96100,0x96120,0x97000,0x97100
 
 
 class V12(prior.V11):
-    def __init__(self,image,info,layout,width,version,placement):
+    def __init__(self,image,info,layout,width,version,placement,progressive_shf=None):
         self.pointer_ready=False
         super().__init__(image,info,layout,width,version,placement)
         self.erase()
@@ -54,6 +54,12 @@ class V12(prior.V11):
             self.put32(cpr+4,stream);self.put16(cpr+8,4)
             self.uc.mem_write(stream,pack('>4I',0x0104000c,
                 0x010c0011,0x01fc0000|fmode|3,0xfffffffe))
+        if progressive_shf is not None:
+            self.put32(VIEW+8,0)
+            self.put16(VIEW+16,0)
+            self.put16(GFX+158,0)
+            self.put32(GFX+54,progressive_shf)
+            self.put32(SHF,0x01240000)  # inactive, must not be scanned
         self.copper(0,0x78000)
         self.pointer_ready=True
 
@@ -113,9 +119,9 @@ class V12(prior.V11):
         assert self.get(FAST_TABLE+4)==0 and self.pointer(1)==NEUTRAL
 
 
-def exercise(image,info,placement,width,version):
+def exercise(image,info,placement,width,version,progressive_shf=None):
     layout='runtime' if placement=='runtime' else 'compiled'
-    m=V12(image,info,layout,width,version,placement)
+    m=V12(image,info,layout,width,version,placement,progressive_shf)
     ptr=m.os_pointer()
     def invariant():
         assert m.os_pointer()==ptr
@@ -137,10 +143,11 @@ def exercise(image,info,placement,width,version):
         assert tuple(m.ext_events)==before
         m.uc.mem_write(address,original)
     before=tuple(m.ext_events)
-    m.put32(SHF+4,0x010c0021)
+    active_test=LOF if progressive_shf is not None else SHF
+    m.put32(active_test+4,0x010c0021)
     assert m.sprite(n=1,image=11,x=64,y=96)<0
     assert tuple(m.ext_events)==before
-    m.put32(SHF+4,0x010c0011)
+    m.put32(active_test+4,0x010c0011)
     invariant()
     assert m.sprite(n=1,image=11,x=64,y=96)==1
     m.rendered(1,11,64,96,0)
@@ -171,7 +178,7 @@ def exercise(image,info,placement,width,version):
     # Re-select bank after Bank Free only if present; the independent
     # close case below uses a fresh fixture, not a stale bank.
     del m;gc.collect()
-    m=V12(image,info,layout,width,version,placement)
+    m=V12(image,info,layout,width,version,placement,progressive_shf)
     ptr=m.os_pointer()
     for ch in (2,4,6):
         assert m.sprite5(n=ch,image=7,layer=ch//2,x=64+ch,y=96)==1
@@ -186,7 +193,9 @@ def exercise(image,info,placement,width,version):
     m.close(end=(version==39))
     assert m.get(STATE)==0 and m.life_visits==[0,4]*4
     m.empty_wide();invariant()
-    print('S3A2_PUBLIC_POINTER_CPU_PASS',placement,width,version,flush=True)
+    print('S3A2_PUBLIC_POINTER_CPU_PASS',placement,width,version,
+          'progressive residual='+hex(progressive_shf) if progressive_shf is not None else 'two lists',
+          flush=True)
     del m;gc.collect()
 
 

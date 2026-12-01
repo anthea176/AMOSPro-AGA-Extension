@@ -34,7 +34,7 @@ def main():
     assert (image,info)==build_s3a2(a.vasm,a.active_alpha10)
     oldtok,oldparts,oldtitle=unpack_ap20(parent)
     tok,parts,title=unpack_ap20(image)
-    assert tok==oldtok and title==oldtitle and len(parts)==len(oldparts)==249
+    assert tok==oldtok and title==oldtitle.replace(b'alpha.11',b'alpha.12') and len(parts)==len(oldparts)==249
     scope={LIFE,info['sprite_group'],info['playfield_group']}
     changed={i for i,(old,new) in enumerate(zip(oldparts,parts)) if old!=new}
     assert scope.issubset(changed)
@@ -52,6 +52,9 @@ def main():
         exercise(image,info,placement,width,47)
     for version in (39,40):
         exercise(image,info,'runtime',16,version)
+    from test_m19_s1p2i_gate_a import CI
+    for width,residual in product((16,32,64),(CI+164,0,0xdead0000)):
+        exercise(image,info,'runtime',width,40,progressive_shf=residual)
     assert protected()==before and protected_identity()==witnesses
     print('S3A2_VERSION_CEILING_CORRECTION_TARGETED_PASS',info['sha256'],flush=True)
 
