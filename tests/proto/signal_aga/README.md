@@ -6,11 +6,11 @@
 
 Mégadémo Amiga AGA réalisée pour présenter **AMOSPro AGA Extension**. Le nom de l'extension reste à l'écran pendant la démo. Chaque tableau montre un effet de l'API et le carton final affiche le dépôt pour télécharger la bibliothèque et consulter les exemples.
 
-Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis éclate en cinq Bobs sur la reprise. Le canal électrique prend le relais avec ses reflets animés avant la plongée dans le portail. Les lettres se reforment ensuite pour le scroll des greetings, puis un flash laisse place à l'adresse GitHub et aux crédits.
+Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis éclate en cinq Bobs sur la reprise. Le canal électrique prend le relais avec ses reflets animés avant la plongée dans le portail. Les lettres se reforment ensuite pour le scroll des greetings, puis un flash laisse place à l’adresse GitHub et aux crédits. L’illustration aux deux personnages clôt la démo en plein écran.
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.8
+## Maquette V0.9
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker original](Hwarf_Signal.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
@@ -26,7 +26,8 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Canal électrique | Image IFF capturée en AGAPIC v2, animation des reflets par cycle de la palette RGB24 |
 | Portail | Découpe centrée du bitmap chunky, zoom à 4× et conversion chunky-to-planar |
 | Greetings | Police bitmap 16 × 16, défilement avec `Aga Image Region` sur les deux buffers |
-| Carton final | Image AGAPIC mémorisée, texte AGA et lien GitHub |
+| Crédits | Image AGAPIC mémorisée, texte AGA et lien GitHub |
+| Illustration finale | Chargement natif de l’ILBM du dépôt, 320 × 256, 8 plans et 256 couleurs distinctes |
 
 Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. La bande est chargée en AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Une fois les décors préparés sur les deux buffers, le programme efface la bande de 320 × 16 pixels et dessine sa partie visible avec un seul `Aga Image Region`.
 
@@ -55,7 +56,8 @@ Le MOD comporte 3 patterns de 64 lignes, à 144 BPM avec une vitesse de 6 ticks 
 | 01 / 3E | 13,13 s | Deuxième break, fin du zoom avant les greetings. |
 | 02 / 00 | 13,33 s | Impact. Le scroll des greetings démarre. |
 | 02 / 3C | 19,58 s | Coup final. Copper coupé, flash puis carton avec lien GitHub et crédits. |
-| Fin du MOD | ≈ 20 s | Arrêt de la musique, carton tenu 5 s puis retour à AMOS. |
+| Fin du MOD | ≈ 20 s | Arrêt de la musique. Le carton des crédits reste visible 5 s. |
+| Après le carton | ≈ 25 s | Chargement de l’illustration aux deux personnages. Elle reste affichée 4 s à partir du swap réussi, puis retour à AMOS. |
 
 Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5da630f0d2e8c7acd0b8f30c5b74d554038d9dd127b37a315dad49ee0a28ede6`. Le MP3 provient du rendu de contrôle à 44,1 kHz.
 
@@ -64,8 +66,8 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [P2d-L2b LAST_GOOD](../../../dist/AMOSPro_AGA_LAST_GOOD.Lib) comme `AMOSPro_AGA.Lib` dans l'environnement AMOS Professional. SHA-256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Installer également AMCAF 1.40 pour la lecture du MOD en mémoire Chip.
 3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky) et 33 (scroller AGAPIC) doivent être libres.
-4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `CANAL 1` et un compteur `PALETTE CYCLES` positif. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
-5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact et la lisibilité du lien pendant les cinq dernières secondes.
+4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `FINAL IFF 1`, `CANAL 1` et un compteur `PALETTE CYCLES` positif. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
+5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact la lisibilité du lien sur le carton et l’illustration 256 couleurs qui le suit.
 
 | ERR | Étape |
 | ---: | --- |
@@ -77,6 +79,7 @@ Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5d
 | 14 | Préparation, affichage ou cycle de palette du canal |
 | 15 | Chargement du portail, zoom, conversion ou nettoyage C2P |
 | 16 | Chargement, capture ou dessin du scroller bitmap |
+| 17 | Buffer arrière indisponible ou chargement de l’ILBM final |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
