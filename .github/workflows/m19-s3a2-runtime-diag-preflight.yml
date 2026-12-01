@@ -1,0 +1,38 @@
+name: S3a.2 Runtime diagnostic ASC preflight (read only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/sprite_s3a2_runtime_diag/SPRITE_DIAG.asc'
+      - '.github/workflows/m19-s3a2-runtime-diag-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Strict diagnostic preflight and original artefacts
+        run: |
+          python -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/sprite_s3a2_runtime_diag/SPRITE_DIAG.asc
+          PYTHONPATH=tools python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+          from test_amos_log_modes import verify
+          verify(Path('tests/proto/sprite_s3a2_runtime_diag/SPRITE_DIAG.asc'))
+          for p,h in (
+              ('dist/AMOSPro_AGA.Lib','776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a'),
+              ('dist/AMOSPro_AGA_LAST_GOOD.Lib','a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc'),
+              ('tests/current/SPRITE_PUBLIC.asc','39945dbbd6d3cb04fca693d6736f0ac6820fbee2e2345a836fb67b4b7cdb8c36'),
+              ('tests/current/AGSP_HOTSPOT_TEST.ABK','b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'),
+          ):
+              assert sha256(Path(p).read_bytes()).hexdigest()==h,p
+          print('ALPHA13_DIAGNOSTIC_PREFLIGHT_PROTECTED_PASS')
+          PY
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
