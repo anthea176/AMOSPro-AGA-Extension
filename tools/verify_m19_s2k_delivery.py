@@ -101,7 +101,8 @@ def verify_asc(asc,bank=None):
     assert len(asc)==15562 and blob(asc)==S2K_ASC_BLOB
     assert asc==frozen and sha256(asc).hexdigest()==S2K_ASC_SHA
     if bank is None:
-        bank=(ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+        from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+        bank=legacy_hotspot_bank()
     verify_abk(bank)
     assert bank==historical('tests/current/AGSP_HOTSPOT_TEST.ABK')
     assert b'SOURCE_TAG M19_S2K_COLLISIONS_V1' in asc

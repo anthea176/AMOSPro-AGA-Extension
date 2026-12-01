@@ -71,11 +71,13 @@ def check_active_pair():
     from verify_m19_s2g_playfield_delivery import S2GPF_SHA,verify_library as verify_pf,verify_asc as verify_pf_asc
     from verify_m19_s2h_delivery import pre_s2h_pair
     active_digest=sha256(current).hexdigest()
+    from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+    hotspot=legacy_hotspot_bank()
     current,good,asc,_=pre_s2h_pair((current,good,asc,b''))
     if sha256(current).hexdigest()==S2GPF_SHA:
         verify_pf(current,good)
         verify_pf_asc(asc)
-        verify_s2e_abk((root/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+        verify_s2e_abk(hotspot)
         verify_s2d_abk((root/'tests/current/AGSP_WIDE_TEST.ABK').read_bytes())
         verify_s2c_abk((root/'tests/current/AGSP_S2C_MIXED.ABK').read_bytes())
         verify_s2b_abk((root/'tests/current/AGSP_S2B_MULTI.ABK').read_bytes())
@@ -83,7 +85,7 @@ def check_active_pair():
     elif sha256(current).hexdigest()==S2G_SHA:
         verify_s2g(current,good)
         verify_s2g_asc(asc)
-        verify_s2e_abk((root/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+        verify_s2e_abk(hotspot)
         verify_s2d_abk((root/'tests/current/AGSP_WIDE_TEST.ABK').read_bytes())
         verify_s2c_abk((root/'tests/current/AGSP_S2C_MIXED.ABK').read_bytes())
         verify_s2b_abk((root/'tests/current/AGSP_S2B_MULTI.ABK').read_bytes())
@@ -91,7 +93,7 @@ def check_active_pair():
     elif sha256(current).hexdigest()==S2F_SHA:
         verify_s2f(current,good)
         verify_s2f_asc(asc)
-        verify_s2e_abk((root/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+        verify_s2e_abk(hotspot)
         verify_s2d_abk((root/'tests/current/AGSP_WIDE_TEST.ABK').read_bytes())
         verify_s2c_abk((root/'tests/current/AGSP_S2C_MIXED.ABK').read_bytes())
         verify_s2b_abk((root/'tests/current/AGSP_S2B_MULTI.ABK').read_bytes())
@@ -99,7 +101,7 @@ def check_active_pair():
     elif sha256(current).hexdigest()==S2E_SHA:
         verify_s2e(current,good)
         verify_s2e_asc(asc)
-        verify_s2e_abk((root/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+        verify_s2e_abk(hotspot)
         verify_s2d_abk((root/'tests/current/AGSP_WIDE_TEST.ABK').read_bytes())
         verify_s2c_abk((root/'tests/current/AGSP_S2C_MIXED.ABK').read_bytes())
         verify_s2b_abk((root/'tests/current/AGSP_S2B_MULTI.ABK').read_bytes())

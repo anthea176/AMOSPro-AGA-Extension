@@ -66,7 +66,8 @@ def pre_s2f_pair(original):
     if sha256(candidate).hexdigest()!=S2F_SHA:return original
     parent=pre_s2f_library(candidate,good)
     verify_asc(asc)
-    verify_abk((ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+    from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+    verify_abk(legacy_hotspot_bank())
     oldasc=historical('tests/current/SPRITE_PUBLIC.asc')
     verify_s2e_asc(oldasc)
     return parent,good,oldasc,abk

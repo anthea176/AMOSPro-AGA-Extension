@@ -62,7 +62,8 @@ def verify_library(candidate, good):
 
 def verify_asc(asc, bank=None):
     if bank is None:
-        bank = (ROOT / 'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+        from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+        bank=legacy_hotspot_bank()
     exact(asc, 20326, S3A1_ASC_SHA, S3A1_ASC_BLOB)
     exact(bank, 6836, ABK_SHA, ABK_BLOB)
     assert bank == historical('tests/current/AGSP_HOTSPOT_TEST.ABK')
@@ -72,6 +73,8 @@ def verify_asc(asc, bank=None):
 
 
 def pre_s3a1_library(candidate, good):
+    from verify_m19_sprite_pointer_delivery import pre_s3a2_library
+    candidate=pre_s3a2_library(candidate,good)
     if sha256(candidate).hexdigest() != S3A1_SHA:
         return candidate
     verify_library(candidate, good)
@@ -79,6 +82,8 @@ def pre_s3a1_library(candidate, good):
 
 
 def pre_s3a1_pair(original):
+    from verify_m19_sprite_pointer_delivery import pre_s3a2_pair
+    original=pre_s3a2_pair(original)
     candidate, good, asc, legacy_bank = original
     if sha256(candidate).hexdigest() != S3A1_SHA:
         return original
@@ -91,7 +96,10 @@ def pre_s3a1_pair(original):
 
 
 if __name__ == '__main__':
-    verify_library((ROOT / 'dist/AMOSPro_AGA.Lib').read_bytes(),
-                   (ROOT / 'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
-    verify_asc((ROOT / 'tests/current/SPRITE_PUBLIC.asc').read_bytes())
+    from verify_m19_sprite_pointer_delivery import pre_s3a2_pair
+    candidate,good,asc,_=pre_s3a2_pair(((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes(),
+        (ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes(),
+        (ROOT/'tests/current/SPRITE_PUBLIC.asc').read_bytes(),b''))
+    verify_library(candidate,good)
+    verify_asc(asc)
     print('S3A1 EXACT ACTIVE PAIR PASS', S3A1_SHA, S3A1_ASC_SHA)

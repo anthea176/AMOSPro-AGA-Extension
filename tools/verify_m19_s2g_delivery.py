@@ -77,7 +77,8 @@ def verify_asc(asc,bank=None):
     assert len(asc)==25332 and sha256(asc).hexdigest()==S2G_ASC_SHA and blob(asc)==S2G_ASC_BLOB
     from prepare_m19_s2g_campaign import prepare
     if bank is None:
-        bank=(ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+        from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+        bank=legacy_hotspot_bank()
     verify_abk(bank)
     parent=historical('tests/current/SPRITE_PUBLIC.asc')
     verify_s2f_asc(parent)

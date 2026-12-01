@@ -177,7 +177,21 @@ def main() -> None:
     b7m2 = re.search(r"\$VER:\s*AGA\s+(M19\s+B7-m2)\b", title, re.IGNORECASE)
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
-    if b"$VER: AGSP 0.15.0-alpha.10  L2b non-distributed" in library.title:
+    if b"$VER: AGSP 0.15.0-alpha.11  L2b non-distributed" in library.title:
+        from active_library import S3A2_SHA
+        from audit_ap20 import token_role_issues
+        from verify_m19_s2h_delivery import APIS as H_APIS
+        from verify_m19_s2i_delivery import APIS as I_APIS
+        from verify_m19_s2j_delivery import APIS as J_APIS
+        from verify_m19_s2k_delivery import APIS
+        assert sha256(LIB.read_bytes()).hexdigest()==S3A2_SHA
+        assert not token_role_issues(audit["tokens"])
+        assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite"]==["00,0,0,0","00,0,0,0,0"]
+        assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite playfield"]==["00"]
+        for name,sig in H_APIS+I_APIS+J_APIS+APIS:
+            assert [r["signature"] for r in audit["tokens"] if r["name"]==name]==[sig]
+        release = "0.15.0-alpha.11"
+    elif b"$VER: AGSP 0.15.0-alpha.10  L2b non-distributed" in library.title:
         from active_library import S3A1_SHA
         from audit_ap20 import token_role_issues
         from verify_m19_s2h_delivery import APIS as H_APIS

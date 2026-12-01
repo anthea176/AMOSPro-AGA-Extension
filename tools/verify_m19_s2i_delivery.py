@@ -80,7 +80,8 @@ def verify_asc(asc,bank=None):
     assert blob(asc)==S2I_ASC_BLOB
     assert asc==historical('tests/proto/sprite_s2i_agsp_edit/SPRITE_PUBLIC.asc',SOURCE_REF)
     if bank is None:
-        bank=(ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+        from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+        bank=legacy_hotspot_bank()
     verify_abk(bank)
     assert bank==historical('tests/proto/sprite_s2i_agsp_edit/AGSP_HOTSPOT_TEST.ABK',SOURCE_REF)
     assert b'SOURCE_TAG M19_S2I_AGSP_EDIT_V1' in asc

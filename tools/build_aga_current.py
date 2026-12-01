@@ -50,7 +50,11 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith("M19 S3a.1"):
+    if active.startswith("M19 S3a.2"):
+        from verify_m19_sprite_pointer_delivery import verify_library
+        verify_library(current,LAST_GOOD.read_bytes())
+        print("CURRENT 0.15.0-alpha.11 S3a.2: 118 names / 119 signatures / 249 AP20; full Gate A PASS; B/C/D pending; L2b protected")
+    elif active.startswith("M19 S3a.1"):
         from verify_m19_sprite_channels_delivery import verify_library
         verify_library(current,LAST_GOOD.read_bytes())
         print("CURRENT 0.15.0-alpha.10 S3a.1: 118 names / 119 signatures / 249 AP20; full Gate A PASS; B/C/D pending; L2b protected")

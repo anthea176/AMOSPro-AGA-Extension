@@ -54,7 +54,8 @@ def verify_asc(asc,bank=None):
     assert len(asc)==17282 and sha256(asc).hexdigest()==S2GPF_ASC_SHA and blob(asc)==S2GPF_ASC_BLOB
     assert asc==historical('tests/proto/sprite_s2g_playfield/NATIVE_PLAYFIELD.asc',SOURCE_REF)
     if bank is None:
-        bank=(ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+        from verify_m19_sprite_pointer_delivery import legacy_hotspot_bank
+        bank=legacy_hotspot_bank()
     verify_abk(bank)
     assert b'SOURCE_TAG M19_PLAYFIELD_NATIVE_V1' in asc
     assert b'_DIR$=Dir$' in asc and b'Next _ORDER' in asc
