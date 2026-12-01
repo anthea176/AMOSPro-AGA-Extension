@@ -1,5 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**01/12/2026 — S3a.2 P1 PASS, P2a engagé.** [P1 CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46697669909) : parent alpha.10 exact ×2, oracle 65536, 7024 comparaisons + 36 refus + 55 palettes par relocation, 2 adresses, noyau 764o SHA256 `7f64cab07d166dcbf88f58cab30ad99b0d5d997b79e2abf3eae66510fc9fb743`. P2a : overlay v12 commun, slot6 canal1, 1712o, scan/drain et checks d'étendue, test CPU natif avec Retire/Reclaim modélisés ; qualification en cours. [Contrat](M19_S3A2_POINTER_CHANNEL.md). P2b preuve pointeur/OS réelle et P2c intégration non engagées. Alpha.10/ASC/ABK et LAST_GOOD intacts.
+
+
 **01/12/2026 — S3a.1 alpha.10 clôturé A/B/C et visuel PASS.** [Rapport et journaux originaux](M19_S3A1_NATIVE_BC_2026-12-01.md). CI post-activation 3/3 PASS. PRG_STATE 1/-1 ; CHANNEL_OK 216, SS_OK 64, SB_OK 28, REFUSE_OK 19, BYTE_OK 6816, VIS_OK 32, RESULT 1 ERR 0 CLEAN_ERR 0, ownership 0 et CLOSE_RETURNED 1. Chip stable, Fast -2304o identique dans les deux modes avec journal RAM ouvert (1782/1789o), aucune fuite démontrée. SHA installé, CPU/JIT, graphics.library, PRG_STATE 0 et D physique non attestés. Auteur « visuelement tous est ok », puis « ok go ». [S3a.2](M19_S3A2_POINTER_CHANNEL.md) engagé source-only (P1 planificateur à qualifier) ; Lib/ASC/ABK alpha.10 et LAST_GOOD inchangés, pas de promotion ni release.
 
 Les états antérieurs ci-dessous sont historiques.
