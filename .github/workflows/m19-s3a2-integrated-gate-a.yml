@@ -1,0 +1,128 @@
+name: M19 S3a.2 integrated v12 alpha.11 Gate A (no activation)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/native/m19_s3/M19_S3A2_*.s'
+      - 'tools/m19_s3a2_*.py'
+      - 'tools/build_m19_s3a2_in_memory.py'
+      - 'tools/test_m19_s3a2_*.py'
+      - 'tools/prepare_m19_s3a2_delivery.py'
+      - '.github/workflows/m19-s3a2-integrated-gate-a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  split:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [link, runtime-16, runtime-32, runtime-64-39, runtime-64-40, direct-16, direct-32, direct-64-39, direct-64-40, relay-16, relay-32, relay-64-39, relay-64-40, agapic, pattern, safeport, bob, capture, chain]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned MC68020 test tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Authenticate exact active alpha.10 and protected LAST_GOOD
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_m19_sprite_channels_delivery.py
+      - name: Exact alpha.11 source and full public regression
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PARENT="$RUNNER_TEMP/s3a2-source"
+          git worktree add --detach "$PARENT" 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
+          trap 'git worktree remove --force "$PARENT"' EXIT
+          for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_integrated_gate_a.py tools/prepare_m19_s3a2_delivery.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            cp "$f" "$PARENT/$f"
+          done
+          cd "$PARENT"
+          python -B -m py_compile tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_integrated_gate_a.py tools/prepare_m19_s3a2_delivery.py
+          if [ "$SUITE" = link ]; then
+            python -B tools/test_amos_preflight.py
+            PYTHONPATH=tools python -B tools/prepare_m19_s3a2_delivery.py --active-alpha10 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --active-dir "$GITHUB_WORKSPACE/tests/current"
+          fi
+          "$VASM" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          PYTHONPATH=tools python -B tools/test_m19_s3a2_integrated_gate_a.py --vasm "$VASM" --historical "$RUNNER_TEMP/p1h.bin" --active-alpha10 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --suite "$SUITE"
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+          cd "$GITHUB_WORKSPACE"
+          python -B tools/verify_m19_sprite_channels_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+  delivery:
+    needs: split
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned MC68020 test tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Authenticate exact active alpha.10 and protected LAST_GOOD
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_m19_sprite_channels_delivery.py
+      - name: Preflight the campaign and recover exact qualified bytes
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PARENT="$RUNNER_TEMP/s3a2-source"
+          git worktree add --detach "$PARENT" 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
+          trap 'git worktree remove --force "$PARENT"' EXIT
+          for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_integrated_gate_a.py tools/prepare_m19_s3a2_delivery.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            cp "$f" "$PARENT/$f"
+          done
+          cd "$PARENT"
+          python -B -m py_compile tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_integrated_gate_a.py tools/prepare_m19_s3a2_delivery.py
+          python -B tools/test_amos_preflight.py
+          PYTHONPATH=tools python -B tools/prepare_m19_s3a2_delivery.py --vasm "$VASM" --active-alpha10 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --active-dir "$GITHUB_WORKSPACE/tests/current"
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+          cd "$GITHUB_WORKSPACE"
+          python -B tools/verify_m19_sprite_channels_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/

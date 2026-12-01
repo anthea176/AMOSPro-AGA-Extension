@@ -36,7 +36,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : Gate A intégrale, B/C et visuel PASS ; alpha.8 historique 170824o, D non testée. |
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate active, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
-| S3a.2 | [Canal 1 avec pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : P1/P2a/P2b PASS (acquisition V40, retrait V39/V40) ; P2c V39/V40 et liaison source à qualifier ; 7 simples conditionnels. |
+| S3a.2 | [Canal 1 avec pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : P1/P2a/P2b/P2c PASS (V39/V40, 18 configurations) ; P3 Gate A intégrale alpha.11 engagée, non activée ; 7 simples conditionnels. |
 | S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
