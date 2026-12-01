@@ -1,5 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**01/12/2026 — S3a.2 P2a PASS, P2b engagé.** [P2a CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46699480989) : 500 layouts, 1750 retraits modélisés, 64 corruptions refusées, bundle v12 2592o (+22), SHA256 `292edcc54001882a202b81012de40c2508482d234a8e5ec8df888fb7064ba1dc`. P2b : garde et acquisition canal1 V40 uniquement à largeur inchangée, contrôle table/CopInit/LOF/SHF/priority sans déréférencer sprite0, Forbid/Get/Permit source, retrait/reclaim v12 réels dans le modèle OS. Qualification CPU en cours, non preuve OS réelle. V39 maintenu 2..7 pour les nouvelles acquisitions, faute de source OS équivalente auditée. [Contrat et limites](M19_S3A2_POINTER_CHANNEL.md). Restent preuve de canal1 déjà publié, raccord public (palette, planner, tous consommateurs du registre), builder et Gate A intégrale avant livraison alpha.11. Autorisation auteur « finis » consignée, pas d'essai AMOS intermédiaire, Lib/ASC/ABK alpha.10 et LAST_GOOD inchangés.
+
+
 **01/12/2026 — S3a.2 P1 PASS, P2a engagé.** [P1 CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46697669909) : parent alpha.10 exact ×2, oracle 65536, 7024 comparaisons + 36 refus + 55 palettes par relocation, 2 adresses, noyau 764o SHA256 `7f64cab07d166dcbf88f58cab30ad99b0d5d997b79e2abf3eae66510fc9fb743`. P2a : overlay v12 commun, slot6 canal1, 1712o, scan/drain et checks d'étendue, test CPU natif avec Retire/Reclaim modélisés ; qualification en cours. [Contrat](M19_S3A2_POINTER_CHANNEL.md). P2b preuve pointeur/OS réelle et P2c intégration non engagées. Alpha.10/ASC/ABK et LAST_GOOD intacts.
 
 

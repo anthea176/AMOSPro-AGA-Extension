@@ -44,7 +44,7 @@ MASK=0xffffffff
 
 def bundle(vasm, version, *, retirement=None):
     """Assemble from the qualified source transforms, never binary decoding."""
-    assert version in (11, 12) and retirement is None
+    assert version in (11, 12) and (retirement is None or version == 12)
     transform = v12 if version == 12 else v11
     with tempfile.TemporaryDirectory(prefix='s3a2_registry_') as tmp:
         work = Path(tmp)

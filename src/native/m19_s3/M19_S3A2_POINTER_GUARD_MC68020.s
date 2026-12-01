@@ -1,0 +1,365 @@
+; AGA_NATIVE_MIN_CPU: MC68020
+; S3a.2 P2b: private V40 channel-1 pre-Get guard and guarded Get.
+; Source-based on audited graphics V40 simplesprites.asm and gfxbase.i.
+; No private IntuitionBase offsets, no dereference of foreign sprite 0.
+; Scope: standard Intuition soft sprite protocol, live pinned Gfx/VP,
+; private named registry held, no hostile OS patches or foreign direct DMA.
+; Guard: A0 GfxBase, A1 expected ViewPort, D0 width in pixels.
+; Caller excludes task-level republishing (Forbid). D0=7 when OS
+; presence, channel1 vacancy and same width are corroborated; else 0.
+; Also require pair0 front priority and palette base mapping in actual
+; bounded Copper lists. Caller separately checks exact RGB via GET only
+; before OR'ing bit3. No claim of safety from a synthetic D6 alone.
+; Preserve D1-D7/A0-A6. Uses qualified s2d_c_span (TypeOfMem endpoints).
+; Guarded Get: A3 full pinned private receipt, A1 exact tag list,
+; A2 owned detached blank, A6 GfxBase. D0 OS result, D1=1 if no Get
+; attempted, D1=0 if attempted. Preserves D2-D7/A0-A6.
+; Forbid across final guard and equal-width Get only; no wait, no
+; width change, no semaphore acquisition on this audited V40 path.
+; Caller retains the original sticky outcome and retirement checks.
+
+S3A2_GFX_SIZE equ 453
+S3A2_VIEW equ 34
+S3A2_CI equ 38
+S3A2_LOF equ 50
+S3A2_SHF equ 54
+S3A2_RESERVED equ 166
+S3A2_TABLE equ 208
+S3A2_MEMTYPE equ 237
+S3A2_WIDTH equ 444
+S3A2_FMODE equ 446
+S3A2_SOFT equ 448
+S3A2_DISABLED equ 452
+
+AGSP_S3A2_POINTER_PROOF:
+    movem.l d1-d7/a0-a6,-(sp)
+    movea.l a0,a5
+    movea.l a1,a4
+    move.l d0,d4
+    cmpi.l #16,d4
+    beq.w s3a2_pg_width
+    cmpi.l #32,d4
+    beq.w s3a2_pg_width
+    cmpi.l #64,d4
+    bne.w s3a2_pg_no
+s3a2_pg_width:
+    lsr.l #4,d4
+    movea.l a5,a0
+    moveq #21,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_no
+    cmpi.w #40,20(a5)
+    bne.w s3a2_pg_no
+    cmpi.w #S3A2_GFX_SIZE,18(a5)
+    bcs.w s3a2_pg_no
+    cmpi.w #1032,16(a5)
+    bcs.w s3a2_pg_no
+    move.l #S3A2_GFX_SIZE-1,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_no
+    bsr.w s3a2_pg_masks
+    tst.l d0
+    beq.w s3a2_pg_no
+    movea.l S3A2_TABLE(a5),a3
+    movea.l a3,a0
+    moveq #31,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_no
+    ; OS soft reservation must have a published even pointer. Never
+    ; follow the foreign descriptor; no odd neighbour may be published.
+    move.l (a3),d0
+    beq.w s3a2_pg_no
+    btst #0,d0
+    bne.w s3a2_pg_no
+    tst.l 4(a3)
+    bne.w s3a2_pg_no
+    movea.l S3A2_CI(a5),a2
+    movea.l a2,a0
+    move.l #191,d0
+    bsr.w s2d_c_span
+    btst #1,d0
+    beq.w s3a2_pg_no
+    cmpi.w #$1fc,28(a2)
+    bne.w s3a2_pg_no
+    move.w 30(a2),d7
+    andi.w #$000c,d7
+    cmp.w S3A2_FMODE(a5),d7
+    bne.w s3a2_pg_no
+    cmpi.w #$120,88(a2)
+    bne.w s3a2_pg_no
+    cmpi.w #$122,92(a2)
+    bne.w s3a2_pg_no
+    cmpi.w #$124,96(a2)
+    bne.w s3a2_pg_no
+    cmpi.w #$126,100(a2)
+    bne.w s3a2_pg_no
+    move.l a2,d0
+    addi.l #176,d0
+    bcs.w s3a2_pg_no
+    cmp.w 102(a2),d0
+    bne.w s3a2_pg_no
+    swap d0
+    cmp.w 98(a2),d0
+    bne.w s3a2_pg_no
+    ; Bound the proof to one known private viewport. No alternative
+    ; sprite lists, user Copper or unknown screen chain.
+    movea.l S3A2_VIEW(a5),a6
+    movea.l a6,a0
+    moveq #17,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_no
+    cmpa.l (a6),a4
+    bne.w s3a2_pg_no
+    movea.l a4,a0
+    moveq #40,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_no
+    tst.l (a4)
+    bne.w s3a2_pg_no
+    tst.l 12(a4)
+    bne.w s3a2_pg_no
+    tst.l 20(a4)
+    bne.w s3a2_pg_no
+    cmpi.w #320,24(a4)
+    bne.w s3a2_pg_no
+    cmpi.w #256,26(a4)
+    bne.w s3a2_pg_no
+    cmpi.w #$5000,32(a4)
+    bne.w s3a2_pg_no
+    moveq #0,d5
+    move.b 34(a4),d5
+    andi.w #$003f,d5
+    move.l d5,d0
+    andi.w #7,d0
+    cmpi.w #4,d0
+    bne.w s3a2_pg_no
+    move.l d5,d0
+    lsr.w #3,d0
+    cmpi.w #1,d0
+    bcs.w s3a2_pg_no
+    cmpi.w #4,d0
+    bhi.w s3a2_pg_no
+    ; Bounded LOF and SHF copper lists. Both active list pointers must
+    ; be accounted for. A non-interlaced shared list is admissible.
+    movea.l 4(a6),a0
+    move.l S3A2_LOF(a5),d6
+    bsr.w s3a2_pg_list
+    tst.l d0
+    beq.w s3a2_pg_no
+    move.l S3A2_SHF(a5),d6
+    move.l 8(a6),d0
+    bne.w s3a2_pg_shf
+    cmp.l S3A2_LOF(a5),d6
+    bne.w s3a2_pg_no
+    move.l 4(a6),d0
+s3a2_pg_shf:
+    movea.l d0,a0
+    bsr.w s3a2_pg_list
+    tst.l d0
+    beq.w s3a2_pg_no
+    cmpa.l S3A2_VIEW(a5),a6
+    bne.w s3a2_pg_no
+    cmpa.l (a6),a4
+    bne.w s3a2_pg_no
+    cmpa.l S3A2_CI(a5),a2
+    bne.w s3a2_pg_no
+    cmpa.l S3A2_TABLE(a5),a3
+    bne.w s3a2_pg_no
+    tst.l 4(a3)
+    bne.w s3a2_pg_no
+    bsr.w s3a2_pg_masks
+    tst.l d0
+    beq.w s3a2_pg_no
+    moveq #7,d0
+    bra.w s3a2_pg_return
+s3a2_pg_no:
+    moveq #0,d0
+s3a2_pg_return:
+    movem.l (sp)+,d1-d7/a0-a6
+    rts
+
+; A5 validated V40 Gfx; D4 width in words.
+s3a2_pg_masks:
+    move.b S3A2_RESERVED(a5),d0
+    andi.b #3,d0
+    cmpi.b #1,d0
+    bne.s s3a2_pg_masks_no
+    cmpi.b #1,S3A2_SOFT(a5)
+    bne.s s3a2_pg_masks_no
+    move.b S3A2_DISABLED(a5),d0
+    andi.b #3,d0
+    bne.s s3a2_pg_masks_no
+    cmp.w S3A2_WIDTH(a5),d4
+    bne.s s3a2_pg_masks_no
+    cmpi.b #3,S3A2_MEMTYPE(a5)
+    bhi.s s3a2_pg_masks_no
+    cmpi.w #1,d4
+    beq.s s3a2_pg_masks_yes
+    tst.b S3A2_MEMTYPE(a5)
+    beq.s s3a2_pg_masks_no
+    cmpi.w #4,d4
+    bne.s s3a2_pg_masks_yes
+    cmpi.b #3,S3A2_MEMTYPE(a5)
+    bne.s s3a2_pg_masks_no
+s3a2_pg_masks_yes:
+    moveq #1,d0
+    rts
+s3a2_pg_masks_no:
+    moveq #0,d0
+    rts
+
+; A0 CprList, D6 active list base, D5 priority, D7 sprite FMODE.
+; No jumps, no SPR1 pointer writes, no SPR1 POS/CTL/DAT/DATB writes,
+; all observed BPLCON2/BPLCON4/FMODE must agree. Require all three
+; witnesses before the end marker; no invented default when missing.
+s3a2_pg_list:
+    movem.l d1-d4/a0-a1,-(sp)
+    moveq #9,d0
+    bsr.w s2d_c_span
+    tst.l d0
+    beq.w s3a2_pg_list_no
+    cmp.l 4(a0),d6
+    bne.w s3a2_pg_list_no
+    moveq #0,d3
+    move.w 8(a0),d3
+    beq.w s3a2_pg_list_no
+    cmpi.l #8192,d3
+    bhi.w s3a2_pg_list_no
+    movea.l d6,a0
+    move.l d3,d0
+    lsl.l #2,d0
+    subq.l #1,d0
+    bsr.w s2d_c_span
+    btst #1,d0
+    beq.w s3a2_pg_list_no
+    subq.w #1,d3
+    moveq #0,d4
+s3a2_pg_list_loop:
+    move.l (a0)+,d0
+    cmpi.l #$fffffffe,d0
+    beq.w s3a2_pg_list_end
+    move.l d0,d1
+    swap d1
+    btst #0,d1
+    bne.w s3a2_pg_list_next
+    andi.w #$01fe,d1
+    cmpi.w #$88,d1
+    beq.w s3a2_pg_list_no
+    cmpi.w #$8a,d1
+    beq.w s3a2_pg_list_no
+    cmpi.w #$124,d1
+    beq.w s3a2_pg_list_no
+    cmpi.w #$126,d1
+    beq.w s3a2_pg_list_no
+    cmpi.w #$148,d1
+    bcs.w s3a2_pg_list_priority
+    cmpi.w #$14e,d1
+    bls.w s3a2_pg_list_no
+s3a2_pg_list_priority:
+    cmpi.w #$104,d1
+    bne.w s3a2_pg_list_palette
+    andi.w #$003f,d0
+    cmp.w d5,d0
+    bne.w s3a2_pg_list_no
+    bset #0,d4
+    bra.w s3a2_pg_list_next
+s3a2_pg_list_palette:
+    cmpi.w #$10c,d1
+    bne.w s3a2_pg_list_fmode
+    cmpi.b #$11,d0
+    bne.w s3a2_pg_list_no
+    bset #1,d4
+    bra.w s3a2_pg_list_next
+s3a2_pg_list_fmode:
+    cmpi.w #$1fc,d1
+    bne.w s3a2_pg_list_next
+    andi.w #$000c,d0
+    cmp.w d7,d0
+    bne.w s3a2_pg_list_no
+    bset #2,d4
+s3a2_pg_list_next:
+    dbra d3,s3a2_pg_list_loop
+    bra.w s3a2_pg_list_no
+s3a2_pg_list_end:
+    cmpi.l #7,d4
+    bne.w s3a2_pg_list_no
+    moveq #1,d0
+    bra.s s3a2_pg_list_return
+s3a2_pg_list_no:
+    moveq #0,d0
+s3a2_pg_list_return:
+    movem.l (sp)+,d1-d4/a0-a1
+    rts
+
+; Real guarded acquisition entry for the v12 private blank path.
+; Does not free, publish, or repair any foreign descriptor. D1 tells
+; caller whether the existing sticky Get transaction actually started.
+AGSP_S3A2_GET_ONE:
+    movem.l d2-d7/a0-a6,-(sp)
+    movea.l a6,a5
+    movea.l a1,a4
+    moveq #-1,d7
+    moveq #1,d6
+    cmpa.l (a3),a5
+    bne.w s3a2_get_return
+    cmpi.l #1,20(a3)
+    bne.w s3a2_get_return
+    cmpi.l #2,16(a3)
+    bne.w s3a2_get_return
+    tst.l 24(a3)
+    bne.w s3a2_get_return
+    cmpa.l 4(a3),a2
+    bne.w s3a2_get_return
+    tst.l 8(a3)
+    bne.w s3a2_get_return
+    cmpi.l #$82000020,(a4)
+    bne.w s3a2_get_return
+    cmpi.l #1,4(a4)
+    bne.w s3a2_get_return
+    move.l 8(a4),d0
+    or.l 12(a4),d0
+    or.l 16(a4),d0
+    or.l 20(a4),d0
+    bne.w s3a2_get_return
+    movea.l $0004.w,a6
+    jsr -132(a6)
+    movea.l a5,a0
+    movea.l 36(a3),a1
+    move.l 12(a3),d0
+    bsr.w AGSP_S3A2_POINTER_PROOF
+    cmpi.l #7,d0
+    bne.w s3a2_get_permit
+    move.l 40(a3),d0
+    cmp.l S3A2_VIEW(a5),d0
+    bne.w s3a2_get_permit
+    move.l 44(a3),d0
+    cmp.l S3A2_CI(a5),d0
+    bne.w s3a2_get_permit
+    move.l 48(a3),d0
+    cmp.l S3A2_TABLE(a5),d0
+    bne.w s3a2_get_permit
+    move.l 88(a3),d0
+    cmp.l S3A2_LOF(a5),d0
+    bne.w s3a2_get_permit
+    move.l 92(a3),d0
+    cmp.l S3A2_SHF(a5),d0
+    bne.w s3a2_get_permit
+    move.l #4,24(a3)
+    moveq #0,d6
+    movea.l a5,a6
+    movea.l a4,a1
+    jsr -930(a6)
+    move.l d0,d7
+s3a2_get_permit:
+    movea.l $0004.w,a6
+    jsr -138(a6)
+s3a2_get_return:
+    move.l d7,d0
+    move.l d6,d1
+    movem.l (sp)+,d2-d7/a0-a6
+    rts
