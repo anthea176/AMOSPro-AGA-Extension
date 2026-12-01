@@ -21,7 +21,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 **0.15.0-alpha.10 (M19 S3a.1) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 178,228 bytes, SHA256 `53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf`, 118 commands / 119 signatures / 249 AP20 entries. Six independent simple channels (2–7), up to three attached objects. [Contract](docs/M19_S3A1_CHANNELS.md) · [Full Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
 
-**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder. [Protocol](tests/current/README.md). Actual Runtime B, real Compiler C, visual and physical D validation pending for alpha.10.
+**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder. [Protocol](tests/current/README.md). [Runtime B, real Compiler C and visual PASS](docs/M19_S3A1_NATIVE_BC_2026-12-01.md); physical D untested.
 
 **Historical regression:** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc), validated on P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md).
 **Latest public GitHub release:** 0.14.0. **Next: 0.14.1 — Stability & Bug Fixes (draft, not published).** [GitHub notes](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Aminet draft](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). No new commands in 0.14.1; S2c development for 0.15.0 is separate.

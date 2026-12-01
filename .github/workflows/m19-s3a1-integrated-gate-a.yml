@@ -1,13 +1,6 @@
 name: M19 S3a.1 integrated v11 alpha.10 Gate A (no activation)
+# Historical S3a.1 full Gate A: run manually at its qualified source revision.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s3/**'
-      - 'tools/*s3a1*.py'
-      - 'tools/build_m19_s2d_in_memory.py'
-      - 'tools/build_m19_s2k_mixed_in_memory.py'
-      - '.github/workflows/m19-s3a1-integrated-gate-a.yml'
   workflow_dispatch:
 permissions:
   contents: read
