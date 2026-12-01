@@ -77,8 +77,9 @@ S2H_SHA="c7004a2f9b59b8c6ee4fab612ca900857447f564b0d33f9b1c4eba17e9a83c87"  # Ex
 S2I_SHA="118e1217a2b6880d5c22f796a8ce207b3d01899fac5ffa4e47123c447955e0e5"  # Exact S2i alpha.7, full Gate A 46281378025
 S2J_SHA="6182b96a09aa0d3018c4f0c5e024a36d859f32383396d780dc77088838c34760"  # Exact S2j alpha.8, full Gate A 46291086505
 S2K_SHA="4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b"  # Exact S2k alpha.9, full Gate A 46308002437
-SPRITE_L2B_HISTORICAL_SHAS=(S1P1F_SHA, S1P1G_SHA, S1P1H_SHA, S1P1I_SHA, S1P2I_SHA, S1P2J_SHA, S1P2K_SHA, S1P2LB_SHA, S1P2LC_SHA, S1P2M_SHA, S2A_SHA, S2B_SHA, S2R_SHA, S2C_SHA, S2CD_SHA, S2CE_SHA, S2D_SHA, S2E_SHA, S2F_SHA, S2G_SHA, S2GPF_SHA, S2H_SHA, S2I_SHA, S2J_SHA, S2K_SHA)
-SPRITE_L2B_HISTORICAL_SIZES=((142684,S1P1F_SHA),(142684,S1P1G_SHA),(142720,S1P1H_SHA),(142968,S1P1I_SHA),(149384,S1P2I_SHA),(148296,S1P2J_SHA),(149080,S1P2K_SHA),(149940,S1P2LB_SHA),(150056,S1P2LC_SHA),(149400,S1P2M_SHA),(151164,S2A_SHA),(152876,S2B_SHA),(154352,S2R_SHA),(159844,S2C_SHA),(160812,S2CD_SHA),(160896,S2CE_SHA),(160148,S2D_SHA),(160352,S2E_SHA),(162288,S2F_SHA),(162432,S2G_SHA),(164252,S2GPF_SHA),(164988,S2H_SHA),(167308,S2I_SHA),(170824,S2J_SHA),(175200,S2K_SHA))
+S3A1_SHA="53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf"  # Exact S3a.1 alpha.10 Gate A 46525044058
+SPRITE_L2B_HISTORICAL_SHAS=(S1P1F_SHA, S1P1G_SHA, S1P1H_SHA, S1P1I_SHA, S1P2I_SHA, S1P2J_SHA, S1P2K_SHA, S1P2LB_SHA, S1P2LC_SHA, S1P2M_SHA, S2A_SHA, S2B_SHA, S2R_SHA, S2C_SHA, S2CD_SHA, S2CE_SHA, S2D_SHA, S2E_SHA, S2F_SHA, S2G_SHA, S2GPF_SHA, S2H_SHA, S2I_SHA, S2J_SHA, S2K_SHA, S3A1_SHA)
+SPRITE_L2B_HISTORICAL_SIZES=((142684,S1P1F_SHA),(142684,S1P1G_SHA),(142720,S1P1H_SHA),(142968,S1P1I_SHA),(149384,S1P2I_SHA),(148296,S1P2J_SHA),(149080,S1P2K_SHA),(149940,S1P2LB_SHA),(150056,S1P2LC_SHA),(149400,S1P2M_SHA),(151164,S2A_SHA),(152876,S2B_SHA),(154352,S2R_SHA),(159844,S2C_SHA),(160812,S2CD_SHA),(160896,S2CE_SHA),(160148,S2D_SHA),(160352,S2E_SHA),(162288,S2F_SHA),(162432,S2G_SHA),(164252,S2GPF_SHA),(164988,S2H_SHA),(167308,S2I_SHA),(170824,S2J_SHA),(175200,S2K_SHA),(178228,S3A1_SHA))
 LAST_GOOD_SHA=P2DL2B_SHA  # Author-approved promotion 24/11/2026; Gate A and documented Runtime B; C deferred, D untested
 R55_SHA="97f48ccb946ced9bad0b661cbabff00440a4e5a07aeef49021b215b269fcf9ad"  # Historical R55 builder identity, no separate R55 binary
 R56_SHA="df0bf2400eb9dc87e69e94f4472c05c8a7d57b496ef792a11125f7419d75ffef"  # R56 historical, compiler FAIL
@@ -319,7 +320,7 @@ def frozen_s1p1i(candidate: bytes, protected: bytes) -> bytes:
     from compiler_relocation import repack_ap20, unpack_ap20
     from compiler_bridge_v2_probe import DISPATCH_V2
     from build_m19_s1p1f_l2b_get_sprite_ap20 import TITLE as parent_title
-    if sha256(candidate).hexdigest() in (S2R_SHA,S2C_SHA,S2CD_SHA,S2CE_SHA,S2D_SHA,S2E_SHA,S2F_SHA,S2G_SHA,S2GPF_SHA,S2H_SHA,S2I_SHA,S2J_SHA,S2K_SHA):
+    if sha256(candidate).hexdigest() in (S2R_SHA,S2C_SHA,S2CD_SHA,S2CE_SHA,S2D_SHA,S2E_SHA,S2F_SHA,S2G_SHA,S2GPF_SHA,S2H_SHA,S2I_SHA,S2J_SHA,S2K_SHA,S3A1_SHA):
         from verify_m19_s2r_delivery import pre_s2r_library
         candidate=pre_s2r_library(candidate,protected)
     if sha256(candidate).hexdigest()==S1P2LC_SHA:
@@ -511,6 +512,11 @@ def verify_active(root: Path):
     assert sha256(good).hexdigest()==LAST_GOOD_SHA,"LAST_GOOD protected hash mismatch"
     cur=(root/"dist/AMOSPro_AGA.Lib").read_bytes()
     current_sha=sha256(cur).hexdigest()
+    if current_sha == S3A1_SHA:
+        from verify_m19_sprite_channels_delivery import verify_library
+        frozen_p2d(good)
+        verify_library(cur,good)
+        return cur,good,"M19 S3a.1 0.15.0-alpha.10 TEST CANDIDATE; exact full Gate A PASS; B/C/D pending; L2b LAST_GOOD protected"
     if current_sha == S2K_SHA:
         from verify_m19_s2k_delivery import verify_library
         frozen_p2d(good)

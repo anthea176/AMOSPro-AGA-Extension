@@ -40,6 +40,13 @@ def protected_identity():
         verify_asc((ROOT/names['asc'][0]).read_bytes())
         names['active_lib']=(names['active_lib'][0],CANDIDATE[1])
         names['asc']=(names['asc'][0],S2K_ASC_SHA)
+    from verify_m19_sprite_channels_delivery import S3A1_SHA, S3A1_ASC_SHA
+    if result['active_lib']['sha256']==S3A1_SHA:
+        from verify_m19_sprite_channels_delivery import verify_library,verify_asc
+        verify_library((ROOT/names['active_lib'][0]).read_bytes(),(ROOT/names['last_good'][0]).read_bytes())
+        verify_asc((ROOT/names['asc'][0]).read_bytes())
+        names['active_lib']=(names['active_lib'][0],S3A1_SHA)
+        names['asc']=(names['asc'][0],S3A1_ASC_SHA)
     assert all(result[key]['sha256']==digest for key,(_,digest) in names.items())
     return result
 
