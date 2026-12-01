@@ -10,10 +10,11 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.9
+## Maquette V0.10
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
-- [MOD ProTracker original](Hwarf_Signal.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_AGA_V0_preview.mp3)
+- [MOD ProTracker version longue](Hwarf_Signal_Long.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_Long_preview.mp3)
+- [MOD original de 20 secondes](Hwarf_Signal.mod)
 - [Prompts graphiques et consignes d'intégration](PROMPTS_GRAPHIQUES.md)
 
 Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés en ILBM PAL 320 × 256. Le logo est capturé en cinq images AGBO masquées. Le fond d'introduction est produit par le Copper en s'inspirant de l'image raster fournie. Le prototype utilise Topaz 8 pour garantir la lisibilité du lien de téléchargement.
@@ -43,31 +44,30 @@ Le journal affiche `BOOT VBL` (temps de préparation avant la musique, à 50 VBL
 
 ## Repères musicaux
 
-Le MOD comporte 3 patterns de 64 lignes, à 144 BPM avec une vitesse de 6 ticks par ligne. Les temps en secondes sont indicatifs. La démo interroge la position de lecture de l'AMCAF en mode CIA avec `Pt Cpattern` et `Pt Cpos`. La durée d'un effet en cours peut varier si le dessin prend plusieurs VBL. Les changements de scène restent attachés à la position du MOD.
+Le MOD long comporte 8 patterns de 64 lignes, à 144 BPM et 6 ticks par ligne. La musique dure 53,33 s. Les scènes sont calées sur l’ordre et la ligne lus via `Pt Cpattern` et `Pt Cpos` en mode CIA. Les temps sont nominaux.
 
 | Ordre / ligne (hex) | Temps nominal | Effet |
 | --- | ---: | --- |
-| 00 / 00 | 0,00 s | Kick et balayage. La ligne s'élargit devant les bandes raster. |
-| 00 / 20 | 3,33 s | Deuxième balayage. Révélation du logo HWARF. |
-| 00 / 3E | 6,46 s | Break. Logo suspendu. |
-| 01 / 00 | 6,67 s | Impact. Le logo éclate en cinq Bobs. |
-| 01 / 20 | 10,00 s | Canal électrique. Les reflets bleus s’animent par cycle de palette. |
-| 01 / 30 | 11,67 s | Portail. La caméra plonge vers le centre du motif. |
-| 01 / 3E | 13,13 s | Deuxième break, fin du zoom avant les greetings. |
-| 02 / 00 | 13,33 s | Impact. Le scroll des greetings démarre. |
-| 02 / 3C | 19,58 s | Coup final. Copper coupé, flash puis carton avec lien GitHub et crédits. |
-| Fin du MOD | ≈ 20 s | Arrêt de la musique. Le carton des crédits reste visible 5 s. |
-| Après le carton | ≈ 25 s | Chargement de l’illustration aux deux personnages. Elle reste affichée 4 s à partir du swap réussi, puis retour à AMOS. |
+| 00 / 00 | 0,00 s | Intro Copper. |
+| 01 / 00 | 6,67 s | Révélation du logo HWARF. |
+| 01 / 3E | 13,13 s | Break. Logo suspendu. |
+| 02 / 00 | 13,33 s | Impact. Éclatement du logo en Bobs. |
+| 03 / 00 | 20,00 s | Canal électrique. Le cycle de palette continue pendant deux patterns. |
+| 05 / 00 | 33,33 s | Portail. Le zoom s’étend sur un pattern. |
+| 06 / 00 | 40,00 s | Départ des greetings. La bande bitmap peut traverser l’écran. |
+| 07 / 3C | 52,92 s | Coup final, coupure du Copper, flash et carton GitHub. |
+| Fin du MOD | 53,33 s | Arrêt de la musique et maintien du carton pendant 5 s. |
+| Après le carton | ≈ 58,33 s | Illustration aux deux personnages, affichée 4 s après présentation réussie. |
 
-Le MOD est identique à la maquette validée à l'écoute par HWARF. SHA-256 `5da630f0d2e8c7acd0b8f30c5b74d554038d9dd127b37a315dad49ee0a28ede6`. Le MP3 provient du rendu de contrôle à 44,1 kHz.
+Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec cinq patterns supplémentaires. SHA-256 `bf720ed5dc8c985709bc3402f51e9b663e63080c618f872548240d10f7c58249`. Le MP3 provient du rendu de contrôle logiciel à 44,1 kHz.
 
 ## Lancer sous WinUAE
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [P2d-L2b LAST_GOOD](../../../dist/AMOSPro_AGA_LAST_GOOD.Lib) comme `AMOSPro_AGA.Lib` dans l'environnement AMOS Professional. SHA-256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Installer également AMCAF 1.40 pour la lecture du MOD en mémoire Chip.
-3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le MOD peut s'appeler `Hwarf_Signal.mod` ou conserver son nom dans le dépôt. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky) et 33 (scroller AGAPIC) doivent être libres.
+3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le programme charge `Hwarf_Signal_Long.mod`. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky) et 33 (scroller AGAPIC) doivent être libres.
 4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `FINAL IFF 1`, `CANAL 1` et un compteur `PALETTE CYCLES` positif. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
-5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact la lisibilité du lien sur le carton et l’illustration 256 couleurs qui le suit.
+5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact, la lisibilité du lien sur le carton et l’illustration 256 couleurs qui le suit.
 
 | ERR | Étape |
 | ---: | --- |
@@ -87,7 +87,7 @@ Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` ap
 
 ## Boîte à idées pour la démo complète
 
-- **Montage cible initial** de 60 à 90 secondes avec MOD continu, identité chrome/bleu électrique et enchaînement Copper → Bobs → greetings.
+- **Montage d’environ une minute**, illustration finale comprise. La synchro sur la cible reste à valider.
 - **Rivière de lumière**. Prolonger le tableau du canal avec un Sprite matériel passant derrière l’arche sur une version 0.15 qualifiée.
 - **Plongée dans le portail**. Mesurer la cadence du zoom C2P sur A1200 réel.
 - **Variantes visuelles** fantasy nocturne avec des runes et des reflets, ou électronique Amiga avec pistes et impulsions lumineuses.
