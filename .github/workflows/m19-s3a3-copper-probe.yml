@@ -11,6 +11,8 @@ on:
       - 'tools/test_m19_s3a3_copper_probe64.py'
       - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16.s'
       - 'tools/test_m19_s3a3_copper_attach16.py'
+      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s'
+      - 'tools/test_m19_s3a3_copper_attach16b.py'
       - '.github/workflows/m19-s3a3-copper-probe.yml'
   workflow_dispatch:
 permissions:
@@ -168,6 +170,10 @@ jobs:
           "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_ATTACH16" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16.s"
           "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_ATTACH162" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16.s"
           cmp "$RUNNER_TEMP/SPRITE0_ATTACH16" "$RUNNER_TEMP/SPRITE0_ATTACH162"
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16.s)" = b7aa884920dddf501e4aef7ab4819c7270ff61bf
+          test "$(git hash-object tools/test_m19_s3a3_copper_attach16.py)" = a686fd8b383e818f413e295b7380a267b8abba33
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/SPRITE0_ATTACH16)" = 4b632ce26ed6ed21a3f7f12e49e4cb4d2964f9c0
+          cmp "$RUNNER_TEMP/SPRITE0_ATTACH16" tests/proto/sprite_s3a3_copper/SPRITE0_ATTACH16
           python -B - <<'PY'
           from pathlib import Path
           import os,base64,json,hashlib,struct
@@ -188,5 +194,37 @@ jobs:
           for offset in range(0,len(image),1536):
               print('S3A3_P3A_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
           print('S3A3_P3A_SOURCE_MODEL_PASS_NOT_NATIVE_DMA')
+          PY
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - name: Assemble and test P3a.1 dual-stream attached 16px probe with OS stubs
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/attach16b.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s"
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/attach16bb.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s"
+          cmp "$RUNNER_TEMP/attach16b.bin" "$RUNNER_TEMP/attach16bb.bin"
+          python -B "tools/test_m19_s3a3_copper_attach16b.py" "$RUNNER_TEMP/attach16b.bin"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_ATTACH16B" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_ATTACH16B2" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s"
+          cmp "$RUNNER_TEMP/SPRITE0_ATTACH16B" "$RUNNER_TEMP/SPRITE0_ATTACH16B2"
+          python -B - <<'PY'
+          from pathlib import Path
+          import os,base64,json,hashlib,struct
+          root=Path(os.environ['RUNNER_TEMP'])
+          image=(root/'SPRITE0_ATTACH16B').read_bytes()
+          raw=(root/'attach16b.bin').read_bytes()
+          # HUNK_HEADER, one code hunk and END, no relocations. The exact
+          # emulated code/data must be the executable's payload.
+          assert len(image)%4==0
+          words=struct.unpack('>'+str(len(image)//4)+'I',image)
+          assert words[:5]==(1011,0,1,0,0),words[:8]
+          assert words[6]==1001,words[:8]
+          n=words[7]*4
+          assert image[32:32+len(raw)]==raw and n-len(raw) in range(4)
+          assert words[8+n//4:]==(1010,)
+          print('S3A3_P3A1_RECEIPT',json.dumps({'bytes':len(image),'sha256':hashlib.sha256(image).hexdigest(),
+              'git_blob':hashlib.sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest()}))
+          for offset in range(0,len(image),1536):
+              print('S3A3_P3A1_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
+          print('S3A3_P3A1_SOURCE_MODEL_PASS_NOT_NATIVE_DMA')
           PY
           git diff --exit-code -- dist/ tests/current/ tests/passed/

@@ -32,9 +32,9 @@ Echo $RC
 
 Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les quatre quarts de chaque sprite, pointeur restauré, retour système, RC0. Les références 16/32px sont intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3a — ATTACH 16 pixels (CI PASS, exécutable livré)
+## P3a — ATTACH 16 pixels (CI PASS, visuel FAIL)
 
-**[SPRITE0_ATTACH16](SPRITE0_ATTACH16)** — 3312 octets, SHA256 `b2235a517a1b5322b532c5a31e4a89cd29ba4a7f3bf6159d6f408a18ea49836d`, blob `4b632ce26ed6ed21a3f7f12e49e4cb4d2964f9c0`. [CI 46961645150](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46961645150), source `45d18a9c727a893158ff033c931a3c8717527923` : trois références simples reconstruites à l'identique, 352 cas CPU et 5904 transitions abstraites P3a PASS. Reçu, HUNK et flux CPU vérifiés (padding NOP de 2o conservé). Rendu WinUAE P3a à tester.
+**[SPRITE0_ATTACH16](SPRITE0_ATTACH16)** — 3312 octets, SHA256 `b2235a517a1b5322b532c5a31e4a89cd29ba4a7f3bf6159d6f408a18ea49836d`, blob `4b632ce26ed6ed21a3f7f12e49e4cb4d2964f9c0`. [CI 46961645150](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46961645150), source `45d18a9c727a893158ff033c931a3c8717527923` : trois références simples reconstruites à l'identique, 352 cas CPU et 5904 transitions abstraites P3a PASS. Reçu, HUNK et flux CPU vérifiés (padding NOP de 2o conservé). **Visuel FAIL :** le canal 1 suit les mouvements souris et complète la mire 0 uniquement lorsqu'on les superpose. Les trois autres mires sont correctes. RC non communiqué. Cause corroborée par le chemin récursif MoveSprite du voisin impair ATTACH dans V40. Ne pas considérer ce binaire comme validé.
 
 Source : [S3A3_COPPER_ATTACH16.s](S3A3_COPPER_ATTACH16.s). Quatre sprites attachés 16x16, quatre paires physiques, mire 4x4 de 15 couleurs opaques + transparence. Trois paires OS, puis quatre avec le canal 0 Copper, puis trois avec pointeur visible (libération préalable du canal 1). Même WAIT et flux 72o aligné 2 ; correction ATTACH V39 documentée sur données détachées uniquement.
 
@@ -46,6 +46,10 @@ Echo $RC
 ```
 
 Observer trois, quatre puis trois mires (75/250/100 trames), balayage souris pendant les quatre, contrôler les quinze couleurs + transparence et surtout la paire 0/1, pointeur restauré, retour système, RC0. Les références simples restent intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+
+## P3a.1 — ATTACH 16px, correction souris (source en qualification)
+
+[Source S3A3_COPPER_ATTACH16B.s](S3A3_COPPER_ATTACH16B.s), futur binaire distinct `SPRITE0_ATTACH16B`. Canal 1 OS neutre non attaché, deux flux DMA privés pilotés par le Copper, huit MOVE au même WAIT, maintien des trois autres paires via OS. Vérification du descripteur neutre et des deux flux, simulation de MoveSprite(0) et sa propagation conditionnelle. **Binaire non livré avant CI**. Même protocole 3/4/3 ; vérifier que la première mire reste complète, que rien ne suit la souris et que le pointeur revient. [Contrat et preuve](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
