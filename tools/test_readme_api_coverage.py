@@ -178,21 +178,22 @@ def main() -> None:
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
     if any(b"$VER: AGSP "+v+b"  L2b non-distributed" in library.title
-           for v in (b"0.15.0-alpha.11",b"0.15.0-alpha.13")):
-        from active_library import S3A2_SHA,S3A2_CORRECTED_SHA
-        corrected=b"$VER: AGSP 0.15.0-alpha.13  L2b non-distributed" in library.title
+           for v in (b"0.15.0-alpha.11",b"0.15.0-alpha.13",b"0.15.0-alpha.14")):
+        from active_library import S3A2_SHA,S3A2_CORRECTED_SHA,S3A2_CHAIN_SHA
+        versions={"0.15.0-alpha.11":S3A2_SHA,"0.15.0-alpha.13":S3A2_CORRECTED_SHA,
+                  "0.15.0-alpha.14":S3A2_CHAIN_SHA}
+        release=next(v for v in versions if b"$VER: AGSP "+v.encode("ascii")+b"  L2b non-distributed" in library.title)
         from audit_ap20 import token_role_issues
         from verify_m19_s2h_delivery import APIS as H_APIS
         from verify_m19_s2i_delivery import APIS as I_APIS
         from verify_m19_s2j_delivery import APIS as J_APIS
         from verify_m19_s2k_delivery import APIS
-        assert sha256(LIB.read_bytes()).hexdigest()==(S3A2_CORRECTED_SHA if corrected else S3A2_SHA)
+        assert sha256(LIB.read_bytes()).hexdigest()==versions[release]
         assert not token_role_issues(audit["tokens"])
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite"]==["00,0,0,0","00,0,0,0,0"]
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite playfield"]==["00"]
         for name,sig in H_APIS+I_APIS+J_APIS+APIS:
             assert [r["signature"] for r in audit["tokens"] if r["name"]==name]==[sig]
-        release = "0.15.0-alpha.13" if corrected else "0.15.0-alpha.11"
     elif b"$VER: AGSP 0.15.0-alpha.10  L2b non-distributed" in library.title:
         from active_library import S3A1_SHA
         from audit_ap20 import token_role_issues

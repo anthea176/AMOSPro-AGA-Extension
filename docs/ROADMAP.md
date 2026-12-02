@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j et S2k alpha.9 clôturés A/B/C et visuellement ([S2k](M19_S2K_NATIVE_BC_2026-11-30.md)). S3a.1 alpha.10 [A/B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), historique. S3a.2 alpha.11 : refus -206 historique en V40.24. Alpha.13 corrective [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46734438873) (20 jobs), candidate TEST active ; B/C/visuel/D non testés. Les preuves datées restent dans les rapports et NEXT_SESSION.md.
+S2j et S2k alpha.9 clôturés A/B/C et visuellement ([S2k](M19_S2K_NATIVE_BC_2026-11-30.md)). S3a.1 alpha.10 [A/B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), historique. S3a.2 alpha.11/13 : refus -206 historiques en V40.24. Alpha.14 corrective (chaîne ViewPort.Next) [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) (20 jobs), candidate TEST active ; B/C/visuel/D non testés. Les preuves datées restent dans les rapports et NEXT_SESSION.md.
 
 ## 1. État actuel et objectif
 
@@ -8,7 +8,7 @@ S2j et S2k alpha.9 clôturés A/B/C et visuellement ([S2k](M19_S2K_NATIVE_BC_202
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.13 S3a.2](../dist/AMOSPro_AGA.Lib), 180580 octets, SHA256 `776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a`, 118 noms / 119 signatures / 249 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46734438873) ; B/C/visuel/D non testés. |
+| Lib de travail | [0.15.0-alpha.14 S3a.2](../dist/AMOSPro_AGA.Lib), 180636 octets, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, 118 noms / 119 signatures / 249 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) ; B/C/visuel/D non testés. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Sept simples conditionnels, collisions Sprite/Sprite et Sprite/Bob, flip, limites, cache et rendu. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
@@ -36,7 +36,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : Gate A intégrale, B/C et visuel PASS ; alpha.8 historique 170824o, D non testée. |
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate historique, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
-| S3a.2 | [Canal 1 avec pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [Gate A alpha.13 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46734438873), candidate TEST active ; 7 simples conditionnels. | Correction LOF/SHF et plafond V40 qualifiée CPU ; réessai B/C et visuel V40.24 pour confirmer disparition du -206.
+| S3a.2 | [Canal 1 avec pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [Gate A alpha.14 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944), candidate TEST active ; 7 simples conditionnels. | Correction du parcours ViewPort, LOF/SHF et plafond V40 qualifiée CPU ; réessai B/C et visuel V40.24 pour confirmer disparition du -206. |
 | S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |

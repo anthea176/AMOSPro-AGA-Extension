@@ -1,8 +1,8 @@
-# Alpha.13 — M19 S3a.2 — campagne de TEST active
+# Alpha.14 — M19 S3a.2 — campagne de TEST active
 
-Candidate corrective activée sur main avec accord de l'auteur (« finis... »). [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46734438873) : 20/20 jobs sur le SHA exact, correction LOF/SHF et suppression du plafond V40, modèles V39/V40/V47. [Reçu de livraison](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46753086531) ; [contrat et preuves](../../docs/M19_S3A2_POINTER_CHANNEL.md). B Runtime, C vrai Compiler, visuel, D physique et PRG_STATE 0 NON TESTÉS sur alpha.13. Alpha.11 : refus -206 historique V40.24 ; alpha.10 [B/C et visuel PASS](../../docs/M19_S3A1_NATIVE_BC_2026-12-01.md) historique.
+Candidate corrective activée sur main avec accord de l'auteur (« GO », 02/12/2026). [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) : 20/20 jobs sur le SHA exact, correction du parcours ViewPort.Next, LOF/SHF et plafond V40 conservés. [Reçu exact du binaire](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944/job/143056512708) ; [contrat et preuves](../../docs/M19_S3A2_POINTER_CHANNEL.md). B Runtime, C vrai Compiler, visuel, D physique et PRG_STATE 0 NON TESTÉS sur alpha.14. Alpha.13 : diagnostic natif V40.24, six refus -206 et Next non nul ; alpha.10 [B/C et visuel PASS](../../docs/M19_S3A1_NATIVE_BC_2026-12-01.md) historique.
 
-- [Lib active](../../dist/AMOSPro_AGA.Lib) : 180580 octets, SHA256 `776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a`, blob `a3a27c31fbbacdccf8d56bae269ed9a782ae6dae`.
+- [Lib active](../../dist/AMOSPro_AGA.Lib) : 180636 octets, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, blob `ceb5dab85ae1c69c1c8aa0ac2fe38fd0d221b3ff`.
 - [SPRITE_PUBLIC.asc](SPRITE_PUBLIC.asc) : unique ASC actif, 23827 octets, SHA256 `39945dbbd6d3cb04fca693d6736f0ac6820fbee2e2345a836fb67b4b7cdb8c36`, blob `55f72702725e9aabbc2182021dfc2eb20f9c6883`.
 - [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) : **ABK identique à alpha.11, obligatoire**, 8308 octets (charge 8288), SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`, blob `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`. 24 images historiques identiques + six frames simples (25..30) aux couleurs 17..19.
 
