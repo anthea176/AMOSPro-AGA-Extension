@@ -47,11 +47,11 @@ Echo $RC
 
 Observer trois, quatre puis trois mires (75/250/100 trames), balayage souris pendant les quatre, contrôler les quinze couleurs + transparence et surtout la paire 0/1, pointeur restauré, retour système, RC0. Les références simples restent intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3a.1 — ATTACH 16px, correction souris (CI PASS, exécutable livré)
+## P3a.1 — ATTACH 16px, correction souris (CI et visuel WinUAE PASS)
 
 **[SPRITE0_ATTACH16B](SPRITE0_ATTACH16B)** — 3664 octets, SHA256 `d3b70cef14ea3dfc13261888097b4946387da631f8d4e69c7871de8cb30fbd69`, blob `44b8e25f3898afb7c8b528115ed64ddde252a732`. [CI 46963349052](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46963349052), source `42d792b279ec670e731bffbcf11e995fd21c1446` : quatre références reconstruites à l'identique, 382 cas CPU et 11808 transitions abstraites PASS ; simulation de la propagation du mouvement de souris par MoveSprite(0). Reçu et HUNK vérifiés, padding NOP de 2o conservé.
 
-[Source S3A3_COPPER_ATTACH16B.s](S3A3_COPPER_ATTACH16B.s). Canal 1 OS neutre transparent non attaché, deux flux DMA privés pilotés par le Copper, huit MOVE au même WAIT, trois autres paires via OS. Vérification du descripteur neutre et des deux flux. Le respect du créneau raster des huit MOVE doit encore être confirmé sous WinUAE.
+[Source S3A3_COPPER_ATTACH16B.s](S3A3_COPPER_ATTACH16B.s). Canal 1 OS neutre transparent non attaché, deux flux DMA privés pilotés par le Copper, huit MOVE au même WAIT, trois autres paires via OS. Vérification du descripteur neutre et des deux flux. **Retour auteur WinUAE : « tout est bon ! », visuel PASS, aucun défaut signalé.** La séparation des plans liée à la souris n'est plus signalée. RC numérique, restitution du pointeur et répétitions non détaillés séparément. Le test ne prouve pas la sûreté DMA exhaustive ni le matériel physique.
 
 Après synchronisation du dépôt, dans le Shell :
 
@@ -84,4 +84,4 @@ Echo $RC
 
 Essai auteur du 02/12/2026 : RC 0, huit sprites visibles, défaut graphique du huitième pendant les mouvements de souris ; visuel FAIL. Restitution visuelle du pointeur non explicitement confirmée. Ancien [exécutable P1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/265e973ce26acdd1d4c856e01e1338ce073b0bb9/tests/proto/sprite_s3a3_copper/SPRITE0_PROBE) (2576o, SHA256 `0054bd9f906bb88840014fd88e63435f605c18825b971a8fcbe36bd8c7d25622`, blob `4d84b7b9b09086dbb9d2a8a1a80234b6adabc09a`) : [CI P1](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46942612574), 198 cas CPU PASS. Ne pas utiliser P1 pour qualifier P1b.
 
-[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3 ATTACH reste à qualifier séparément, sans modification de ces binaires.
+[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3a.1 ATTACH 16px est la référence attachée validée visuellement ; P3b/P3c ATTACH 32/64 restent à qualifier séparément, sans modification des références.
