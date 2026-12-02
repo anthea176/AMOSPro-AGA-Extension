@@ -32,9 +32,20 @@ Echo $RC
 
 Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les quatre quarts de chaque sprite, pointeur restauré, retour système, RC0. Les références 16/32px sont intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3a — ATTACH 16 pixels (source en qualification)
+## P3a — ATTACH 16 pixels (CI PASS, exécutable livré)
 
-Nouveau [source S3A3_COPPER_ATTACH16.s](S3A3_COPPER_ATTACH16.s), futur exécutable `SPRITE0_ATTACH16`. Quatre sprites attachés 16x16, quatre paires physiques, mire 4x4 de 15 couleurs opaques + transparence. Trois paires OS, puis quatre avec le canal 0 Copper, puis trois avec pointeur visible (libération préalable du canal 1). Même WAIT et flux 72o aligné 2 ; correction ATTACH V39 documentée sur données détachées uniquement. [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-s3a3-copper-probe.yml) reconstruit les trois prototypes simples à l'identique puis qualifie P3a. **Binaire P3a non livré** avant reçu CI. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+**[SPRITE0_ATTACH16](SPRITE0_ATTACH16)** — 3312 octets, SHA256 `b2235a517a1b5322b532c5a31e4a89cd29ba4a7f3bf6159d6f408a18ea49836d`, blob `4b632ce26ed6ed21a3f7f12e49e4cb4d2964f9c0`. [CI 46961645150](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46961645150), source `45d18a9c727a893158ff033c931a3c8717527923` : trois références simples reconstruites à l'identique, 352 cas CPU et 5904 transitions abstraites P3a PASS. Reçu, HUNK et flux CPU vérifiés (padding NOP de 2o conservé). Rendu WinUAE P3a à tester.
+
+Source : [S3A3_COPPER_ATTACH16.s](S3A3_COPPER_ATTACH16.s). Quatre sprites attachés 16x16, quatre paires physiques, mire 4x4 de 15 couleurs opaques + transparence. Trois paires OS, puis quatre avec le canal 0 Copper, puis trois avec pointeur visible (libération préalable du canal 1). Même WAIT et flux 72o aligné 2 ; correction ATTACH V39 documentée sur données détachées uniquement.
+
+Après synchronisation du dépôt, dans le Shell :
+
+```text
+SPRITE0_ATTACH16
+Echo $RC
+```
+
+Observer trois, quatre puis trois mires (75/250/100 trames), balayage souris pendant les quatre, contrôler les quinze couleurs + transparence et surtout la paire 0/1, pointeur restauré, retour système, RC0. Les références simples restent intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
