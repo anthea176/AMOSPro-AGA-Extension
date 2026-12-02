@@ -128,9 +128,18 @@ Echo $RC
 
 Observer trois mires fixes et la quatrième qui parcourt un carré en changeant d'image (256 positions, 32 transitions, environ 5.12s à 50Hz hors retards) sans séparation des deux membres ni perturbation de la souris. Puis trois mires et pointeur normal, retour Shell. Répéter ; RC0 attendu. RC22 deadline, RC23 calibration, RC24 identité, RC25 post-copie ; autres RC comme P4a/P4b.
 
-## P5a — Activation/désactivation ATTACH 16px (source en qualification)
+## P5a — Activation/désactivation ATTACH 16px (CI PASS, WinUAE à faire)
 
-Huit cycles, même écran et trois paires fixes 2..7. 30 trames quatre mires, 25 trames trois mires + pointeur normal. Réservation/libération de 1 et nouvelle UCL chaque cycle ; buffers privés et données ExtSprite conservés, pixels et en-têtes immuables. Vérification LOF/UCL/front active ; détacher/reconstruire/deux TOF/libérer UCL et 1/deux TOF/ClearPointer, vérifier état off puis recalibrer 1 à l'identique. RC24 identité, RC26 réacquisition, RC27 recalibration, RC28 état off ; nettoyage et refus historiques. [Source](S3A3_COPPER_CYCLE16.s), [banc CPU](../../../tools/test_m19_s3a3_copper_cycle16.py), [contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun binaire livré avant CI PASS. DMA réel et intégration AMOS non qualifiés.
+Huit cycles, même écran et trois paires fixes 2..7. 30 trames quatre mires, 25 trames trois mires + pointeur normal. Réservation/libération de 1 et nouvelle UCL chaque cycle ; buffers privés et données ExtSprite conservés, pixels et en-têtes immuables. Vérification LOF/UCL/front active ; détacher/reconstruire/deux TOF/libérer UCL et 1/deux TOF/ClearPointer, vérifier état off puis recalibrer 1 à l'identique. RC24 identité, RC26 réacquisition, RC27 recalibration, RC28 état off ; nettoyage et refus historiques. [Source](S3A3_COPPER_CYCLE16.s), [banc CPU](../../../tools/test_m19_s3a3_copper_cycle16.py), [contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). **[SPRITE0_CYCLE16](SPRITE0_CYCLE16)** — 4160 octets, SHA256 `25fdd6a854f430a5aecf42e5f48fd739062e8fc3340bccc553a7deac5bcdeb1a`, blob `69d6ccce400bd838698195b0d07ee6a31d9226a5`. [CI 46978813304](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46978813304) : 478 cas CPU, 360 cycles achevés dans le modèle, 310944 transitions abstraites, dix références reconstruites bit-identiques. Trois blocs vérifiés indépendamment, HUNK/payload exact, sans padding. **WinUAE à faire**, DMA réel, Amiga physique et intégration AMOS non qualifiés.
+
+Après synchronisation main, depuis le Shell :
+
+```text
+SPRITE0_CYCLE16
+Echo $RC
+```
+
+Observer huit alternances quatre mires fixes/pointeur masqué puis trois mires fixes/pointeur normal, environ 12s à 50Hz hors coût des reconstructions. Bouger la souris pendant les phases off/on ; aucune corruption ni perturbation attendue. Retour Shell RC0. RC24 identité active, RC26 réacquisition, RC27 recalibration, RC28 état off ; autres RC hérités.
 
 ## Principe et périmètre
 
@@ -154,4 +163,4 @@ Echo $RC
 
 Essai auteur du 02/12/2026 : RC 0, huit sprites visibles, défaut graphique du huitième pendant les mouvements de souris ; visuel FAIL. Restitution visuelle du pointeur non explicitement confirmée. Ancien [exécutable P1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/265e973ce26acdd1d4c856e01e1338ce073b0bb9/tests/proto/sprite_s3a3_copper/SPRITE0_PROBE) (2576o, SHA256 `0054bd9f906bb88840014fd88e63435f605c18825b971a8fcbe36bd8c7d25622`, blob `4d84b7b9b09086dbb9d2a8a1a80234b6adabc09a`) : [CI P1](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46942612574), 198 cas CPU PASS. Ne pas utiliser P1 pour qualifier P1b.
 
-[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3a.1 ATTACH 16px est la référence attachée validée visuellement ; P3b ATTACH 32px est également validé visuellement. P3c ATTACH 64px est également validé visuellement. Les six modes statiques sont validés visuellement sous WinUAE ; P4a dynamique attaché 16px est également PASS sous WinUAE (RC0), sans qualification des mouvements 32/64 ni intégration AMOS. P4b animation distincte CI/visuel WinUAE PASS (RC numérique non relevé). P4c déplacement et animation simultanés CI/WinUAE PASS RC0. P5a activation/désactivation répétées autorisée, source en qualification.
+[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3a.1 ATTACH 16px est la référence attachée validée visuellement ; P3b ATTACH 32px est également validé visuellement. P3c ATTACH 64px est également validé visuellement. Les six modes statiques sont validés visuellement sous WinUAE ; P4a dynamique attaché 16px est également PASS sous WinUAE (RC0), sans qualification des mouvements 32/64 ni intégration AMOS. P4b animation distincte CI/visuel WinUAE PASS (RC numérique non relevé). P4c déplacement et animation simultanés CI/WinUAE PASS RC0. P5a activation/désactivation répétées CI PASS et livré, WinUAE à faire.
