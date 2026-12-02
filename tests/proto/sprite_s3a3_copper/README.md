@@ -76,9 +76,18 @@ Echo $RC
 
 Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les deux moitiés et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3c — ATTACH 64px (source, qualification CI en cours)
+## P3c — ATTACH 64px (CI PASS, WinUAE à faire)
 
-[Source](S3A3_COPPER_ATTACH64.s), [banc CPU](../../../tools/test_m19_s3a3_copper_attach64.py). Deux flux CHIP privés de 8192o, format 16+256+16 et alignement 8. Quatre quarts de 16px différents par mire, CTL DMA +8, ATTACH cohérent, MemType=3 et FMODE $c. Aucun exécutable annoncé avant CI PASS. WinUAE et Amiga physique non testés.
+**[SPRITE0_ATTACH64](SPRITE0_ATTACH64)** — 4336 octets, SHA256 `abed1f4881f4ef31307dfde352b647101c516103a2b33fde7f81fcc8bde80b3f`, blob `e74412fd4c0899cd18bedcb41bcaadff56d11bdc`. [CI 46968071093](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46968071093) : 500 cas CPU et 35424 transitions abstraites PASS ; six références reconstruites bit-identiques. [Source](S3A3_COPPER_ATTACH64.s), [banc CPU](../../../tools/test_m19_s3a3_copper_attach64.py). Deux flux CHIP privés de 8192o, format 16+256+16, alignement 8 ; CTL historique +2, DMA +8, réparation V39 détachée +3/+9 seulement. Quatre mires 64x16, x=20/92/164/236, quatre quarts distincts (XOR des indices 0/15/5/10), chacun avec 15 couleurs opaques + transparence. MemType=3, largeur 4 mots/FMODE $c négociés par OS ; canal1 neutre. Reçu, SHA256, structure HUNK et flux CPU contrôlés indépendamment. **WinUAE et Amiga physique non testés**, aucune intégration AMOS.
+
+Après synchronisation main, depuis le Shell :
+
+```text
+SPRITE0_ATTACH64
+Echo $RC
+```
+
+Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les quatre quarts et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
