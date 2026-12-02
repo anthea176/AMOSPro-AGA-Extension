@@ -1,15 +1,27 @@
 # S3a.3 P1b — prototype autonome Copper, 16 px
 
-**P1b source en qualification ; le binaire SPRITE0_PROBE présent est encore le P1 historique.** CWAIT(32,$40), PTH/PTL du flux Chip complet, POS/CTL égaux à la ligne suivante (VSTART=VSTOP), chargement de l'en-tête par DMA. Flux privé 4096o zéro, 72 utiles, contrôle du WAIT et de l'ordre des MOVE réellement fusionnés. Le test CPU ne certifie pas la synchronisation raster. Pas de nouvel essai avant livraison du binaire P1b qualifié. Aucun changement de Lib.
+**Exécutable P1b de TEST livré après CI ciblée PASS.** [SPRITE0_PROBE](SPRITE0_PROBE) — 2800 octets, SHA256 `de1e20674999b00cf6ca27570b86fed93414096443d75eaed194a068b7d3bd86`, blob `70ee620b87020a5de4aef1b0bf0c61c166517be0`. [CI 46951857189](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46951857189), source `3954fc5dedb4445a0965408388fade9a46b4ddc4` : double assemblage VASM MC68020, 258 cas CPU et 5904 transitions abstraites PASS. Reçu recomposé, SHA256, structure HUNK et payload CPU vérifiés. **Rendu réel P1b non testé.**
 
-**Résultat WinUAE auteur (02/12/2026) : RC 0, huit sprites affichés, défaut graphique du huitième quand la souris bouge. P1 visuel FAIL ; affichage à huit démontré, stabilité non validée.** Voir le [rapport](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Pointeur restauré visuellement non explicitement confirmé. P1b à étudier avant 32/64 et attachés. Exécutable inchangé.
+## Principe et périmètre
 
-**Exécutable expérimental de TEST livré après CI ciblée PASS.** [SPRITE0_PROBE](SPRITE0_PROBE) — 2576 octets, SHA256 `0054bd9f906bb88840014fd88e63435f605c18825b971a8fcbe36bd8c7d25622`, blob `4d84b7b9b09086dbb9d2a8a1a80234b6adabc09a`. [CI 46942612574](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46942612574), source `9fa2900f70ddbd775dacee543c8fd2b04371e261` : double assemblage VASM MC68020, 198 cas CPU modélisés PASS ; deux blocs recomposés, SHA256 et HUNK vérifiés. Aucune nouvelle bibliothèque. Ni l'ASC actif ni l'ABK ne changent.
+Écran PAL 320x256x256 privé, exclusif, non draggable via Intuition, pointeur transparent et sept ExtSprites de 16 pixels (GetExtSpriteA 1..7). P1b utilise CWAIT relatif (32,$40), PTH/PTL du flux Chip privé complet, puis POS/CTL égaux à la ligne suivante (VSTART=VSTOP), afin de provoquer la lecture de l'en-tête par DMA. Flux Chip 4096o, 72 utiles (contrôle, pixels, terminateur), queue zéro ; vérification du WAIT et de l'ordre des quatre MOVE dans la LOF sélectionnée. L'hypothèse de synchronisation et la stabilité graphique restent à démontrer. Pas de FreeSprite(0), écriture privée GfxBase/IntuitionBase, CPU poke de registre custom, patch de liste vivante ou arrêt multitâche permanent. Détachement, reconstruction, deux TOF avant libération, retour du pointeur puis fermeture ; en cas de nettoyage incertain, préserver les allocations potentiellement référencées. Aucune nouvelle bibliothèque, API, ABK ou modification du test AMOS.
 
-Le probe AmigaDOS possède un écran PAL 320x256x256, non draggable et exclusif via Intuition, une fenêtre privée au pointeur transparent, sept ExtSprites de 16 pixels (GetExtSpriteA 1..7), une huitième image et une UCopList propre à cet écran. Copie uniquement POS/CTL calculés par MoveSprite sur son propre canal1, puis CMOVE SPR0POS/CTL et SPR0PTH/PTL à la ligne relative 32, pointant vers les pixels de l'image privée (après les contrôles). Sprite situé à y=96, tous les huit sur la même rangée. Aucun FreeSprite(0), écriture GfxBase/IntuitionBase, CPU poke de registre custom, patch de liste vivante ou arrêt multitâche permanent. USERCLIP et écran exclusif, pal 16px seulement pour ce premier essai. Les 4 instructions attendues dans la LOF réellement sélectionnée sont contrôlées après activation. Détachement, reconstruction, deux TOF avant libération, retour du pointeur, puis fermeture. Si contexte de vue perdu : arrêt du test et cleanup. Si erreur de cleanup incertaine : garder les données susceptibles d'être référencées. Le modèle CPU ne prouve pas l'affichage.
+## Essai WinUAE P1b
 
-Depuis le Shell, dans le répertoire du prototype, lancer `SPRITE0_PROBE`, puis relever `Echo $RC` après le retour. Protocole : 75 trames à sept sprites, 250 trames à huit, 100 trames à sept avec pointeur visible ; retour Shell/Workbench. Aucune banque ABK, aucun AMOS, aucun fichier à copier manuellement hors synchronisation du dépôt. Le code de retour DOS 0 demande encore confirmation visuelle ; 10 à 21 indique l'étape, 90 à 92 nettoyage incertain. Le programme n'est pas encore qualifié pour la ROM réelle. Ne pas l'utiliser comme API AGA.
+Synchroniser main, puis depuis le Shell, dans le répertoire du prototype :
 
-Gate ciblée : double assemblage VASM MC68020 du flux plat et de l'exécutable HUNK ; exécution du flux CPU avec appels OS modélisés, deux implantations, modèles V39/40/47, échecs injectés sur allocations, acquisition, construction, focus et fermeture. Aucun transfert des Gates A/B/C de l'alpha.14. CI ciblée PASS ; premier essai réel WinUAE : huit sprites visibles, instabilité graphique avec la souris.
+```text
+SPRITE0_PROBE
+Echo $RC
+```
 
-[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+- AGA PAL, MC68020 minimum. Le programme ne nécessite pas AMOS.
+- Phase 1 : 75 trames à sept sprites ; phase 2 : 250 trames à huit sprites ; phase 3 : 100 trames à sept sprites avec pointeur visible.
+- Pendant la phase 2, déplacer la souris horizontalement et verticalement, y compris au niveau de la rangée de sprites. Vérifier les huit sprites, particulièrement le canal 0. Vérifier ensuite la restitution du pointeur, le retour au Shell/Workbench et répéter le test.
+- RC attendu : 0 ; ce résultat ne vaut PASS qu'avec contrôle visuel. RC 10..21 indique l'étape, 90..92 nettoyage incertain. Relever tout défaut et la configuration réelle.
+
+## Historique P1
+
+Essai auteur du 02/12/2026 : RC 0, huit sprites visibles, défaut graphique du huitième pendant les mouvements de souris ; visuel FAIL. Restitution visuelle du pointeur non explicitement confirmée. Ancien [exécutable P1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/265e973ce26acdd1d4c856e01e1338ce073b0bb9/tests/proto/sprite_s3a3_copper/SPRITE0_PROBE) (2576o, SHA256 `0054bd9f906bb88840014fd88e63435f605c18825b971a8fcbe36bd8c7d25622`, blob `4d84b7b9b09086dbb9d2a8a1a80234b6adabc09a`) : [CI P1](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46942612574), 198 cas CPU PASS. Ne pas utiliser P1 pour qualifier P1b.
+
+[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. Pas de 32/64 ni ATTACH avant stabilité du mode 16px.
