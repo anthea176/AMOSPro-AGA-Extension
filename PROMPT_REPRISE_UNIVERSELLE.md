@@ -8,7 +8,16 @@ Tu reprends le projet [`anthea176/AMOSPro-AGA-Extension`](https://github.com/ant
 
 La référence obligatoire est **`EXTENSION_SOURCE_RULES.md`, dans sa version courante sur GitHub**. Lis-la et respecte-la intégralement avant toute intervention.
 
-Ce prompt sert uniquement à retrouver le contexte. Il **n'ajoute, ne remplace et ne modifie aucune règle**. En cas de contradiction, vérifie le dépôt et les résultats réellement observés ; signale le conflit et résous-le avant de toucher au code ou aux binaires.
+Ce prompt organise la reprise et impose le chargement des skills ci-dessous. Il **ne remplace ni ne modifie les règles techniques du dépôt**. En cas de contradiction, vérifie le dépôt et les résultats réellement observés ; signale le conflit et résous-le avant de toucher au code ou aux binaires.
+
+## Skills obligatoires à chaque reprise
+
+**Dès le début de chaque nouvelle conversation consacrée à AMOSPro-AGA-Extension, charger et appliquer les deux skills suivants, avant toute analyse technique, proposition, modification ou préparation de test :**
+
+- **`amos-pro-aga-rules`** : syntaxe AMOS Professional, API AGA, ABI/AP20, Compiler, builders, tests et règles de livraison.
+- **`amiga-native-development`** : MC68020/68EC020 minimum, assembleur 68k, AmigaOS 3.x, NDK/Autodocs, chipset AGA, Copper, Blitter, sprites, DMA, mémoire Chip/Fast, diagnostic et optimisation native. Son utilisation est obligatoire et complémentaire à `amos-pro-aga-rules`, y compris pour les investigations, audits et diagnostics sans modification de code.
+
+Lire effectivement les instructions de chaque skill et leurs références pertinentes ; ne pas se contenter de citer leur nom ou de se fier à une ancienne session. Appliquer les deux skills pendant toute la session, avec `EXTENSION_SOURCE_RULES.md` comme autorité du projet. Si un skill est indisponible, le signaler explicitement, ne pas prétendre l'avoir chargé et limiter la reprise à la consultation en lecture seule de l'état du projet jusqu'à ce que le skill soit accessible. Confirmer le chargement des deux skills dans le bref bilan de reprise.
 
 ## Procédure de reprise
 
