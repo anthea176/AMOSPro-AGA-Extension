@@ -32,6 +32,10 @@ Echo $RC
 
 Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les quatre quarts de chaque sprite, pointeur restauré, retour système, RC0. Les références 16/32px sont intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
+## P3a — ATTACH 16 pixels (source en qualification)
+
+Nouveau [source S3A3_COPPER_ATTACH16.s](S3A3_COPPER_ATTACH16.s), futur exécutable `SPRITE0_ATTACH16`. Quatre sprites attachés 16x16, quatre paires physiques, mire 4x4 de 15 couleurs opaques + transparence. Trois paires OS, puis quatre avec le canal 0 Copper, puis trois avec pointeur visible (libération préalable du canal 1). Même WAIT et flux 72o aligné 2 ; correction ATTACH V39 documentée sur données détachées uniquement. [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-s3a3-copper-probe.yml) reconstruit les trois prototypes simples à l'identique puis qualifie P3a. **Binaire P3a non livré** avant reçu CI. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+
 ## Principe et périmètre
 
 Écran PAL 320x256x256 privé, exclusif, non draggable via Intuition, pointeur transparent et sept ExtSprites de 16 pixels (GetExtSpriteA 1..7). P1b utilise CWAIT relatif (32,$40), PTH/PTL du flux Chip privé complet, puis POS/CTL égaux à la ligne suivante (VSTART=VSTOP), afin de provoquer la lecture de l'en-tête par DMA. Flux Chip 4096o, 72 utiles (contrôle, pixels, terminateur), queue zéro ; vérification du WAIT et de l'ordre des quatre MOVE dans la LOF sélectionnée. La stabilité graphique a été observée sur WinUAE ; la sûreté DMA exhaustive et le matériel physique restent à qualifier. Pas de FreeSprite(0), écriture privée GfxBase/IntuitionBase, CPU poke de registre custom, patch de liste vivante ou arrêt multitâche permanent. Détachement, reconstruction, deux TOF avant libération, retour du pointeur puis fermeture ; en cas de nettoyage incertain, préserver les allocations potentiellement référencées. Aucune nouvelle bibliothèque, API, ABK ou modification du test AMOS.
