@@ -17,6 +17,10 @@ Echo $RC
 
 Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les deux moitiés de chaque sprite, pointeur restauré, retour système, RC0. Le P1b `SPRITE0_PROBE` 16px est intact. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
+## P2b — 64 pixels (source en qualification)
+
+Nouveau [source S3A3_COPPER_PROBE64.s](S3A3_COPPER_PROBE64.s), futur exécutable distinct `SPRITE0_PROBE64`. Huit sprites 64x16 sur deux rangées de quatre (x=20+72*(n mod 4), y=96+48*(n div 4)), quatre motifs différents par sprite. Format DMA 16+256+16 octets, alignement 8, flux privé 8192o, MemType=3 et largeur globale 4 mots/FMODE $c négociés par l'OS. Même protocole 7/8/7 et souris. [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-s3a3-copper-probe.yml) reconstruit les références 16/32px à l'identique puis qualifie P2b. **Binaire 64px non livré** avant reçu CI. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+
 ## Principe et périmètre
 
 Écran PAL 320x256x256 privé, exclusif, non draggable via Intuition, pointeur transparent et sept ExtSprites de 16 pixels (GetExtSpriteA 1..7). P1b utilise CWAIT relatif (32,$40), PTH/PTL du flux Chip privé complet, puis POS/CTL égaux à la ligne suivante (VSTART=VSTOP), afin de provoquer la lecture de l'en-tête par DMA. Flux Chip 4096o, 72 utiles (contrôle, pixels, terminateur), queue zéro ; vérification du WAIT et de l'ordre des quatre MOVE dans la LOF sélectionnée. La stabilité graphique a été observée sur WinUAE ; la sûreté DMA exhaustive et le matériel physique restent à qualifier. Pas de FreeSprite(0), écriture privée GfxBase/IntuitionBase, CPU poke de registre custom, patch de liste vivante ou arrêt multitâche permanent. Détachement, reconstruction, deux TOF avant libération, retour du pointeur puis fermeture ; en cas de nettoyage incertain, préserver les allocations potentiellement référencées. Aucune nouvelle bibliothèque, API, ABK ou modification du test AMOS.
