@@ -17,9 +17,20 @@ Echo $RC
 
 Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les deux moitiés de chaque sprite, pointeur restauré, retour système, RC0. Le P1b `SPRITE0_PROBE` 16px est intact. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P2b — 64 pixels (source en qualification)
+## P2b — 64 pixels (CI PASS, exécutable livré)
 
-Nouveau [source S3A3_COPPER_PROBE64.s](S3A3_COPPER_PROBE64.s), futur exécutable distinct `SPRITE0_PROBE64`. Huit sprites 64x16 sur deux rangées de quatre (x=20+72*(n mod 4), y=96+48*(n div 4)), quatre motifs différents par sprite. Format DMA 16+256+16 octets, alignement 8, flux privé 8192o, MemType=3 et largeur globale 4 mots/FMODE $c négociés par l'OS. Même protocole 7/8/7 et souris. [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-s3a3-copper-probe.yml) reconstruit les références 16/32px à l'identique puis qualifie P2b. **Binaire 64px non livré** avant reçu CI. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+**[SPRITE0_PROBE64](SPRITE0_PROBE64)** — 3332 octets, SHA256 `ee0fe1b59fa6b261a94d31f5fea361a22f10ff925565041dccac83c493aa001c`, blob `b1dbe672f7ec36d1a10d03c4753d59ff1f218a88`. [CI 46957048335](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46957048335), source `2b0f60f3c953c08dc0a84602bc05ec4071db7891` : P1b/P2a reconstruits à l'identique, 414 cas CPU et 17712 transitions abstraites P2b PASS. Reçu, HUNK et flux CPU vérifiés. Rendu WinUAE 64px à tester.
+
+Source : [S3A3_COPPER_PROBE64.s](S3A3_COPPER_PROBE64.s). Huit sprites 64x16 sur deux rangées de quatre, x=20+72*(n mod 4), y=96+48*(n div 4), quatre motifs différents par sprite. Format DMA 16+256+16 octets, alignement 8, flux privé 8192o, MemType=3 et largeur globale 4 mots/FMODE $c négociés par l'OS.
+
+Après synchronisation du dépôt, dans le Shell :
+
+```text
+SPRITE0_PROBE64
+Echo $RC
+```
+
+Même protocole 7/8/7 (75/250/100 trames), balayage souris pendant les huit sprites, vérifier les quatre quarts de chaque sprite, pointeur restauré, retour système, RC0. Les références 16/32px sont intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
