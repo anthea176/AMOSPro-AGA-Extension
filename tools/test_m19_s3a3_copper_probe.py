@@ -19,22 +19,25 @@ EX,GFX,INTUI=0x50000,0x52000,0x54000
 SCREEN,VIEW,CPR,LOF,TAB,CM,WIN=0x60000,0x61000,0x62000,0x63000,0x64000,0x65000,0x66000
 VP=SCREEN+44
 DESCS,DATA,BLANK,UCL,CL=0x67000,0x68000,0x69000,0x69100,0x69200
+STREAM,STREAM_BYTES=0x6a000,4096
+HANDOFF_Y,HANDOFF_H,SPRITE_Y=32,0x40,96
 STOP,STACK=0x40000,0x8f000
 MASK=0xffffffff
 
 
 class Model:
-    def __init__(self,code,base,version,fault=None):
+    def __init__(self,code,base,version,fault=None,top=44):
         self.u=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
         self.u.ctl_set_cpu_model(UC_CPU_M68K_M68020)
         self.u.mem_map(0,0x90000)
         self.u.mem_write(base,code)
-        self.base,self.size,self.fault=base,len(code),fault
+        self.base,self.size,self.fault,self.top=base,len(code),fault,top
         self.open=set();self.alloc=set();self.data=set();self.own=set()
         self.closed=True;self.window=False;self.hidden=False
         self.rebuild=0;self.rethink=0;self.frames=0;self.depth=0
         self.calls=[];self.ops=[];self.pending=None;self.cl=False
         self.ac=0;self.gets=0;self.seen_overlay=False;self.copper_freed=False
+        self.stream_freed=False;self.calibration=None;self.abstract_cases=0
         self.w32(4,EX)
         self.w16(GFX+16,1100);self.w16(GFX+18,544);self.w16(GFX+20,version)
         self.w16(INTUI+16,900);self.w16(INTUI+20,version)
@@ -77,16 +80,30 @@ class Model:
         # The real native code may change only its own code/data and stack,
         # or its owned Screen.ViewPort.UCopIns. OS writes are in the mock.
         assert (self.base<=p and p+n<=self.base+self.size or
-                STACK-8192<=p and p+n<=STACK+4 or p==VP+20 and n==4),hex(p)
+                STACK-8192<=p and p+n<=STACK+4 or p==VP+20 and n==4 or
+                STREAM in self.alloc and STREAM<=p and p+n<=STREAM+68),hex(p)
     def merge(self):
         if self.r32(VP+20):
             assert self.r32(VP+20)==UCL
-            assert self.ops[0]==('wait',32,0) and self.ops[-1]==('wait',10000,255)
-            assert len(self.ops)==6
-            assert [x[1] for x in self.ops[1:5]]==[0x140,0x142,0x120,0x122]
-            assert ((self.ops[3][2]<<16)|self.ops[4][2])==DATA+4
-            words=[(r<<16)|v for op,r,v in self.ops[1:5]]
-            if self.fault=='merge':words[3]^=2
+            assert self.ops[0]==('wait',HANDOFF_Y,HANDOFF_H) and self.ops[-1]==('wait',10000,255)
+            assert len(self.ops)==6 and STREAM in self.alloc
+            assert [x[1] for x in self.ops[1:5]]==[0x120,0x122,0x140,0x142]
+            assert ((self.ops[1][2]<<16)|self.ops[2][2])==STREAM
+            line=self.top+HANDOFF_Y
+            reset=(line+1)<<8
+            assert self.ops[3][2]==self.ops[4][2]==reset
+            stream=bytes(self.u.mem_read(STREAM,STREAM_BYTES))
+            assert stream[:4]==self.calibration
+            assert stream[4:68]==bytes(self.u.mem_read(DATA+4,64))
+            assert stream[68:]==bytes(STREAM_BYTES-68)
+            self.abstract_cases+=abstract_handoff(line,reset,stream)
+            words=[((line<<8|HANDOFF_H|1)<<16)|0xfffe]
+            words.extend((r<<16)|v for op,r,v in self.ops[1:5])
+            if self.fault=='merge':words[2]^=2
+            if self.fault=='mergewait':words[0]^=0x00400000
+            if self.fault=='mergeline':words[0]^=0x01000000
+            if self.fault=='mergeextra':words.append(0x01440000)
+            if self.fault=='mergeorder':words[1],words[2]=words[2],words[1]
             words+=[0xfffffffe]
             self.seen_overlay=True
         else:words=[0xfffffffe]
@@ -107,21 +124,28 @@ class Model:
                 assert self.a(1) in self.open
                 self.open.remove(self.a(1))
             elif off==198:
-                n=self.d(0);assert n in (72,12)
-                if self.fault==('blank' if n==72 else 'ucl'):self.ret(0);return
-                p=BLANK if n==72 else UCL
-                assert self.d(1)==(0x10002 if n==72 else 0x10001)
+                n=self.d(0);assert n in (72,12,STREAM_BYTES)
+                kind={72:'blank',12:'ucl',STREAM_BYTES:'stream'}[n]
+                if self.fault==kind:self.ret(0);return
+                p={72:BLANK,12:UCL,STREAM_BYTES:STREAM}[n]
+                assert self.d(1)==(0x10001 if n==12 else 0x10002)
                 assert p not in self.alloc
                 self.alloc.add(p);self.u.mem_write(p,bytes(n));self.ret(p)
             elif off==210:
                 p=self.a(1)
                 assert p in self.alloc
                 if p==BLANK:assert not self.window and self.d(0)==72
+                elif p==STREAM:
+                    assert self.closed and not self.own and not self.cl and self.r32(VP+20)==0
+                    assert self.d(0)==STREAM_BYTES
+                    self.stream_freed=True
                 else:assert self.r32(VP+20)==0 and not self.cl and self.d(0)==12
                 self.alloc.remove(p)
             elif off==534:
                 p=self.a(1)
-                self.ret(2 if DATA<=p<DATA+8*128 or LOF<=p<LOF+8192 else 1)
+                chip=DATA<=p<DATA+8*128 or LOF<=p<LOF+8192 or STREAM<=p<STREAM+STREAM_BYTES
+                if self.fault=='streamtype' and p==STREAM+STREAM_BYTES-1:chip=False
+                self.ret(2 if chip else 1)
             elif off==132:self.depth+=1
             elif off==138:
                 assert self.depth==1
@@ -175,6 +199,7 @@ class Model:
         elif off==270:
             self.frames+=1
             if self.fault=='focus' and self.frames==8:self.w32(VIEW,0)
+            if self.fault=='focusoverlay' and self.seen_overlay and self.frames==90:self.w32(VIEW,0)
         elif off==390:
             assert (self.d(0),self.d(1),self.d(2))==(2,16,16)
             self.w16(self.a(0),2);self.w16(self.a(0)+2,16)
@@ -198,7 +223,10 @@ class Model:
             x,y=self.d(0),self.d(1)
             assert 0<=x<=320 and y==96
             q=self.r32(p)
-            self.w16(q,((y+44)<<8)|((x+64)//2));self.w16(q+2,(y+60)<<8)
+            start=y+self.top
+            stop=start+16+(1 if self.fault=='calibration' and x==20 else 0)
+            self.w16(q,(start<<8)|((x+64)//2));self.w16(q+2,stop<<8)
+            if x==20:self.calibration=bytes(self.u.mem_read(q,4))
             self.w32(TAB+ch*4,p)
         elif off==594:
             assert self.a(0)==UCL and self.d(0)==12
@@ -234,27 +262,69 @@ class Model:
         return self.d(0)
 
 
+def abstract_handoff(line,reset,stream):
+    """Abstract transition check, NOT cycle-exact DMA or ROM simulation.
+    Assumption: all four moves execute after slot 0/1 on line and before
+    sprite 0 slot 0 on the next line. The stop comparator wins when equal.
+    Exercise old active and idle cursor states at every PAL raster position.
+    """
+    new_start=stream[0];new_stop=stream[2]
+    assert new_start==line-HANDOFF_Y+SPRITE_Y and new_stop==new_start+16
+    assert stream[3]&0xe6==0 and reset>>8==line+1
+    count=0
+    for old_y in range(-16,312):
+        # The old cursor may be active when the overlay takes over.
+        active=old_y<=line<old_y+16
+        pointer=0
+        start=stop=reset>>8
+        visible=[]
+        headers=[]
+        for beam in range(line+1,new_stop+1):
+            if beam==start:active=True
+            if beam==stop:
+                active=False
+                headers.append(pointer)
+                assert pointer+4<=len(stream)
+                start,stop=stream[pointer],stream[pointer+2]
+                pointer+=4
+            elif active:
+                assert pointer+4<=len(stream)
+                visible.append((beam,pointer))
+                pointer+=4
+        assert headers==[0,68] and pointer==72 and not active
+        assert visible==[(new_start+i,4+4*i) for i in range(16)]
+        assert start==stop==0
+        count+=1
+    return count
+
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument('raw',type=Path);args=p.parse_args()
     code=args.raw.read_bytes()
     faults={'gfx':10,'intuition':11,'screen':12,'window':13,'blank':13,'video':14,
             'ucl':18,'cinit':18,'merge':19,'focus':17,'close':92,
-            'make1':14,'make2':19,'make3':21,'rethink1':14,'rethink2':19,'rethink3':21}
+            'make1':14,'make2':19,'make3':21,'rethink1':14,'rethink2':19,'rethink3':21,
+            'stream':15,'streamtype':15,'calibration':17,'mergewait':19,
+            'mergeline':19,'mergeextra':19,'mergeorder':19,'focusoverlay':20}
     faults.update({'data'+str(i):15 for i in range(8)})
     faults.update({'get'+str(i):16 for i in range(1,8)})
-    cases=0
+    cases=0;abstract_cases=0
     for base in (0x10000,0x20000):
         for version in (39,40,47):
-            m=Model(code,base,version)
-            assert m.run()==0 and m.seen_overlay and m.copper_freed
-            cases+=1
+            for top in (32,44,60):
+                m=Model(code,base,version,top=top)
+                assert m.run()==0 and m.seen_overlay and m.copper_freed and m.stream_freed
+                assert m.abstract_cases==328
+                abstract_cases+=m.abstract_cases
+                cases+=1
             for fault,rc in faults.items():
                 m=Model(code,base,version,fault)
                 actual=m.run()
                 assert actual==rc,(fault,actual,rc)
                 cases+=1
     print('S3A3_PROBE_CPU_MODEL_PASS',cases,'cases',len(code),'bytes',sha256(code).hexdigest())
+    print('S3A3_P1B_ABSTRACT_HANDOFF_CASES',abstract_cases)
     print('REAL_DMA_AND_OS_RENDER_NOT_TESTED')
 
 if __name__=='__main__':main()

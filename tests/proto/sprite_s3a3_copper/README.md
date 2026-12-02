@@ -1,4 +1,6 @@
-# S3a.3 P1 — prototype autonome Copper, 16 px
+# S3a.3 P1b — prototype autonome Copper, 16 px
+
+**P1b source en qualification ; le binaire SPRITE0_PROBE présent est encore le P1 historique.** CWAIT(32,$40), PTH/PTL du flux Chip complet, POS/CTL égaux à la ligne suivante (VSTART=VSTOP), chargement de l'en-tête par DMA. Flux privé 4096o zéro, 72 utiles, contrôle du WAIT et de l'ordre des MOVE réellement fusionnés. Le test CPU ne certifie pas la synchronisation raster. Pas de nouvel essai avant livraison du binaire P1b qualifié. Aucun changement de Lib.
 
 **Résultat WinUAE auteur (02/12/2026) : RC 0, huit sprites affichés, défaut graphique du huitième quand la souris bouge. P1 visuel FAIL ; affichage à huit démontré, stabilité non validée.** Voir le [rapport](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Pointeur restauré visuellement non explicitement confirmé. P1b à étudier avant 32/64 et attachés. Exécutable inchangé.
 

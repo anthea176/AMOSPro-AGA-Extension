@@ -1,5 +1,5 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
-; S3a.3 P1 - standalone AmigaDOS feasibility probe, NOT an AMOS extension.
+; S3a.3 P1b - standalone AmigaDOS feasibility probe, NOT an AMOS extension.
 ; Eight static 16px sprites, one private ViewPort Copper overlay for SPR0.
 ; No FreeSprite(0), no writes to GfxBase/IntuitionBase, no direct custom writes.
 ; Source only until assembled and qualified. Normal OS multitasking remains on.
@@ -23,7 +23,13 @@ POSCTL  equ 44
 DATA0   equ 48
 DESCS   equ 52
 KEEP    equ 84
-STATE_BYTES equ 88
+RESET0  equ 88
+WAIT0   equ 92
+STATE_BYTES equ 96
+STREAM_BYTES equ 4096
+HANDOFF_Y equ 32
+HANDOFF_H equ $40
+SPRITE_Y equ 96
 
         movem.l d2-d7/a2-a6,-(sp)
         lea state(pc),a5
@@ -162,9 +168,19 @@ alloc_loop:
         movea.l (a0),a0
         tst.l 68(a0)
         bne.w failed
-        move.l a0,d0
-        addq.l #4,d0               ; sprite 0 pixel data, after POS/CTL
+        ; Private padded stream: 4-byte header, 64 pixel bytes, zero terminator.
+        ; At 16px, even a full PAL field of unintended fetches is < 4096 bytes.
+        ; This bounds a bad state transition, not arbitrary torn pointer writes.
+        movea.l 4.w,a6
+        move.l #STREAM_BYTES,d0
+        move.l #$10002,d1
+        jsr -198(a6)                ; AllocMem CHIP | CLEAR
         move.l d0,DATA0(a5)
+        beq.w failed
+        move.l #STREAM_BYTES,d1
+        bsr.w chip_span
+        tst.l d0
+        beq.w failed
 
         moveq #16,d0
         move.l d0,STAGE(a5)
@@ -217,8 +233,49 @@ got_exact:
         movea.l DESCS+4(a5),a0
         movea.l (a0),a0
         move.l (a0),POSCTL(a5)
-        ; The calibration has to be nonattached and nonempty.
-        btst #7,3(a0)
+        ; Limit this first timing probe to a nonattached 16-line sprite whose
+        ; VSTART/VSTOP fit the low eight vertical bits; no 9/10-bit alias.
+        move.w POSCTL+2(a5),d0
+        andi.w #$e6,d0             ; ATTACH and extended vertical bits
+        bne.w failed
+        btst #7,1(a0)              ; AGA double-scan position bit
+        bne.w failed
+        moveq #0,d0
+        move.w POSCTL(a5),d0
+        lsr.w #8,d0                ; actual raster VSTART for screen-relative 96
+        cmpi.w #SPRITE_Y,d0
+        bcs.w failed
+        cmpi.w #239,d0
+        bhi.w failed
+        move.w POSCTL+2(a5),d1
+        lsr.w #8,d1
+        move.w d0,d2
+        addi.w #16,d2
+        cmp.w d2,d1
+        bne.w failed
+        ; The next raster line after our late CWAIT is a forced VSTOP.
+        ; Equal VSTART and VSTOP -> fetch new control words, no dummy output.
+        subi.w #SPRITE_Y-HANDOFF_Y-1,d0
+        lsl.w #8,d0
+        move.w d0,RESET0(a5)
+        subi.w #$100,d0
+        ori.w #HANDOFF_H+1,d0
+        swap d0
+        move.w #$fffe,d0
+        move.l d0,WAIT0(a5)
+        ; Populate only our Chip allocation. The clear tail is the terminator
+        ; and guard, not part of the actual sprite image.
+        movea.l DATA0(a5),a1
+        move.l POSCTL(a5),(a1)+
+        movea.l DESCS(a5),a0
+        movea.l (a0),a0
+        addq.l #4,a0
+        moveq #16,d6
+copy_stream:
+        move.l (a0)+,(a1)+
+        subq.l #1,d6
+        bne.w copy_stream
+        tst.l (a1)
         bne.w failed
         moveq #1,d7
 move_loop:
@@ -252,17 +309,12 @@ move_loop:
         jsr -594(a6)                ; UCopperListInit
         tst.l d0
         beq.w failed
-        moveq #32,d0
-        moveq #0,d1
+        ; After sprite DMA slots, redirect to the complete private stream,
+        ; then force a control-word fetch on the NEXT raster line.
+        ; No assumed reset of the already active OS cursor DMA state.
+        moveq #HANDOFF_Y,d0
+        moveq #HANDOFF_H,d1
         bsr.w cop_wait
-        move.l #$dff140,d0
-        moveq #0,d1
-        move.w POSCTL(a5),d1
-        bsr.w cop_move
-        move.l #$dff142,d0
-        moveq #0,d1
-        move.w POSCTL+2(a5),d1
-        bsr.w cop_move
         move.l #$dff120,d0
         move.l DATA0(a5),d1
         swap d1
@@ -271,6 +323,14 @@ move_loop:
         move.l #$dff122,d0
         move.l DATA0(a5),d1
         andi.l #$ffff,d1
+        bsr.w cop_move
+        move.l #$dff140,d0
+        moveq #0,d1
+        move.w RESET0(a5),d1
+        bsr.w cop_move
+        move.l #$dff142,d0
+        moveq #0,d1
+        move.w RESET0(a5),d1
         bsr.w cop_move
         move.l #10000,d0
         move.l #255,d1
@@ -400,6 +460,15 @@ data_next:
         addq.l #1,d7
         cmpi.l #8,d7
         bcs.w free_data
+        ; Only after detach/CloseScreen and two TOF, never on uncertain close.
+        move.l DATA0(a5),d0
+        beq.w free_blank
+        movea.l d0,a1
+        move.l #STREAM_BYTES,d0
+        movea.l 4.w,a6
+        jsr -210(a6)
+        clr.l DATA0(a5)
+free_blank:
         move.l BLANK(a5),d0
         beq.w close_libs
         movea.l d0,a1
@@ -572,7 +641,8 @@ chip_out:
         movem.l (sp)+,d2-d3/a6
         rts
 
-; Check the ACTUAL merged LOF contains our four SPR0 writes, in order.
+; Check the ACTUAL merged LOF: same late WAIT, four ordered SPR0 writes,
+; no competing sprite-0 data writes. Not a bus-cycle timing proof.
 ; Copper list is read-only. Count/extent bounds are those of the probe.
 ; No claim that modeled CPU proves raster timing or image output.
 merged:
@@ -608,18 +678,23 @@ merged_locked:
         tst.l d0
         beq.w merged_no
         lea expected(pc),a2
-        move.w POSCTL(a5),2(a2)
-        move.w POSCTL+2(a5),6(a2)
-        move.w DATA0(a5),10(a2)
-        move.w DATA0+2(a5),14(a2)
+        move.w DATA0(a5),2(a2)
+        move.w DATA0+2(a5),6(a2)
+        move.w RESET0(a5),10(a2)
+        move.w RESET0(a5),14(a2)
         moveq #0,d6
+        moveq #0,d4                ; most recent WAIT (full instruction)
 scan:
         move.l (a3)+,d0
         cmpi.l #$fffffffe,d0
         beq.w end_scan
         swap d0
         btst #0,d0
-        bne.w scan_next
+        beq.w scan_move
+        swap d0
+        move.l d0,d4
+        bra.w scan_next
+scan_move:
         andi.w #$01fe,d0
         cmpi.w #$120,d0
         beq.w check_move
@@ -628,8 +703,15 @@ scan:
         cmpi.w #$140,d0
         beq.w check_move
         cmpi.w #$142,d0
-        bne.w scan_next
+        beq.w check_move
+        cmpi.w #$144,d0
+        beq.w merged_no
+        cmpi.w #$146,d0
+        beq.w merged_no
+        bra.w scan_next
 check_move:
+        cmp.l WAIT0(a5),d4
+        bne.w merged_no
         cmpi.l #4,d6
         bcc.w merged_no
         cmp.w (a2),d0
@@ -686,7 +768,7 @@ plane_b:
         dc.w $0000,$7ffe,$4002,$5ffa,$5012,$57d2,$5412,$57d2
         dc.w $5412,$57d2,$5012,$5ffa,$4002,$7ffe,$0000,$0000
 expected:
-        dc.w $140,0,$142,0,$120,0,$122,0
+        dc.w $120,0,$122,0,$140,0,$142,0
 bitmap: dcb.b 40,0
         even
 state: dcb.b STATE_BYTES,0
