@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j et S2k alpha.9 clôturés A/B/C et visuellement ([S2k](M19_S2K_NATIVE_BC_2026-11-30.md)). S3a.1 alpha.10 [A/B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), historique. S3a.2 alpha.11/13 : refus -206 historiques en V40.24. Alpha.14 corrective (chaîne ViewPort.Next) [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) (20 jobs), candidate TEST active ; B/C/visuel/D non testés. Les preuves datées restent dans les rapports et NEXT_SESSION.md.
+S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha.14 : Gate A PASS, B/C/visuel/D à faire. Preuves et historique dans [NEXT_SESSION.md](NEXT_SESSION.md) et [rapport S3a.2](M19_S3A2_POINTER_CHANNEL.md).
 
 ## 1. État actuel et objectif
 
