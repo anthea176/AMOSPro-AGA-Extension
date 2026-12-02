@@ -47,9 +47,20 @@ Echo $RC
 
 Observer trois, quatre puis trois mires (75/250/100 trames), balayage souris pendant les quatre, contrôler les quinze couleurs + transparence et surtout la paire 0/1, pointeur restauré, retour système, RC0. Les références simples restent intactes. [Détails](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3a.1 — ATTACH 16px, correction souris (source en qualification)
+## P3a.1 — ATTACH 16px, correction souris (CI PASS, exécutable livré)
 
-[Source S3A3_COPPER_ATTACH16B.s](S3A3_COPPER_ATTACH16B.s), futur binaire distinct `SPRITE0_ATTACH16B`. Canal 1 OS neutre non attaché, deux flux DMA privés pilotés par le Copper, huit MOVE au même WAIT, maintien des trois autres paires via OS. Vérification du descripteur neutre et des deux flux, simulation de MoveSprite(0) et sa propagation conditionnelle. **Binaire non livré avant CI**. Même protocole 3/4/3 ; vérifier que la première mire reste complète, que rien ne suit la souris et que le pointeur revient. [Contrat et preuve](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+**[SPRITE0_ATTACH16B](SPRITE0_ATTACH16B)** — 3664 octets, SHA256 `d3b70cef14ea3dfc13261888097b4946387da631f8d4e69c7871de8cb30fbd69`, blob `44b8e25f3898afb7c8b528115ed64ddde252a732`. [CI 46963349052](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46963349052), source `42d792b279ec670e731bffbcf11e995fd21c1446` : quatre références reconstruites à l'identique, 382 cas CPU et 11808 transitions abstraites PASS ; simulation de la propagation du mouvement de souris par MoveSprite(0). Reçu et HUNK vérifiés, padding NOP de 2o conservé.
+
+[Source S3A3_COPPER_ATTACH16B.s](S3A3_COPPER_ATTACH16B.s). Canal 1 OS neutre transparent non attaché, deux flux DMA privés pilotés par le Copper, huit MOVE au même WAIT, trois autres paires via OS. Vérification du descripteur neutre et des deux flux. Le respect du créneau raster des huit MOVE doit encore être confirmé sous WinUAE.
+
+Après synchronisation du dépôt, dans le Shell :
+
+```text
+SPRITE0_ATTACH16B
+Echo $RC
+```
+
+Même protocole 3/4/3 ; vérifier que la première mire reste complète, que rien ne suit la souris, et que le pointeur revient. RC0 attendu et contrôle visuel indispensable. [Contrat et preuve](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
