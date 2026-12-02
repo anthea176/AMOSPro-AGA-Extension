@@ -62,6 +62,20 @@ Echo $RC
 
 Même protocole 3/4/3 ; vérifier que la première mire reste complète, que rien ne suit la souris, et que le pointeur revient. RC0 attendu et contrôle visuel indispensable. [Contrat et preuve](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
+
+## P3b — ATTACH 32px (CI PASS, WinUAE à faire)
+
+**[SPRITE0_ATTACH32](SPRITE0_ATTACH32)** — 3972 octets, SHA256 `7b3e634f27cc9eb4fdeaae448fd10fd4a98107a1ff89ba044b1b3226e767f0d7`, blob `0507dcf82837406ff848e72f66181172d9865872`. [CI 46965503879](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46965503879) : 440 cas CPU et 23616 transitions abstraites PASS ; cinq références reconstruites à l'identique. [Source](S3A3_COPPER_ATTACH32.s), [banc CPU](../../../tools/test_m19_s3a3_copper_attach32.py). Deux flux CHIP privés de 4096o, format 8+128+8, alignement 4 ; CTL historique +2, DMA +4, ATTACH cohérent, réparation V39 détachée seulement. OS négocie largeur 2 mots, FMODE $4/$8 ; canal1 neutre non attaché. Quatre mires 32x16, moitié gauche indices 0..15, moitié droite 15..0, contrôle pixel indépendant. Reçu exact et padding vérifiés. **WinUAE et Amiga physique non testés**, aucune intégration AMOS.
+
+Après synchronisation main, depuis le Shell :
+
+```text
+SPRITE0_ATTACH32
+Echo $RC
+```
+
+Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les deux moitiés et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+
 ## Principe et périmètre
 
 Écran PAL 320x256x256 privé, exclusif, non draggable via Intuition, pointeur transparent et sept ExtSprites de 16 pixels (GetExtSpriteA 1..7). P1b utilise CWAIT relatif (32,$40), PTH/PTL du flux Chip privé complet, puis POS/CTL égaux à la ligne suivante (VSTART=VSTOP), afin de provoquer la lecture de l'en-tête par DMA. Flux Chip 4096o, 72 utiles (contrôle, pixels, terminateur), queue zéro ; vérification du WAIT et de l'ordre des quatre MOVE dans la LOF sélectionnée. La stabilité graphique a été observée sur WinUAE ; la sûreté DMA exhaustive et le matériel physique restent à qualifier. Pas de FreeSprite(0), écriture privée GfxBase/IntuitionBase, CPU poke de registre custom, patch de liste vivante ou arrêt multitâche permanent. Détachement, reconstruction, deux TOF avant libération, retour du pointeur puis fermeture ; en cas de nettoyage incertain, préserver les allocations potentiellement référencées. Aucune nouvelle bibliothèque, API, ABK ou modification du test AMOS.
