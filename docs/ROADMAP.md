@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha.14 : Gate A PASS, B/C/visuel/D à faire. Preuves et historique dans [NEXT_SESSION.md](NEXT_SESSION.md) et [rapport S3a.2](M19_S3A2_POINTER_CHANNEL.md).
+S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha.14 : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), D non testée. Preuves et historique dans [NEXT_SESSION.md](NEXT_SESSION.md) et [rapport S3a.2](M19_S3A2_POINTER_CHANNEL.md).
 
 ## 1. État actuel et objectif
 
@@ -8,7 +8,7 @@ S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [0.15.0-alpha.14 S3a.2](../dist/AMOSPro_AGA.Lib), 180636 octets, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, 118 noms / 119 signatures / 249 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) ; B/C/visuel/D non testés. |
+| Lib de travail | [0.15.0-alpha.14 S3a.2](../dist/AMOSPro_AGA.Lib), 180636 octets, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, 118 noms / 119 signatures / 249 AP20, MC68020+. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) ; B/C/visuel PASS, D non testée. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier. Sept simples conditionnels, collisions Sprite/Sprite et Sprite/Bob, flip, limites, cache et rendu. [Campagne](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
@@ -27,7 +27,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 
 - **S2a-P1 validée A/B/C :** [résultats](M19_S2A_RUNTIME_COMPILER_2026-11-27.md). UNIT142 inchangée (110 octets libres), UNIT207 12142 octets, marge PC16 20592.
 - **S2b-P1 Gates A/B/C PASS (D non testée) :** [trois Sprites indépendants](M19_S2B_RUNTIME_COMPILER_2026-11-27.md), UNIT142 65524 (10 libres), UNIT207 13756 (18978 libres PC16). [S2r-P1](M19_S2R_REPARTITION_2026-11-27.md) : UNIT142 2184 libres (+2174), UNIT207 18978 libres PC16 ; B/C fonctionnelles PASS. **S2c-P1c :** Gate B FAIL -153. P1d B FAIL check 5 ; [P1e correctif actif](M19_S2C_P1E_VIEWPORT_CHAIN_2026-11-28.md) ; capture 2/4 plans et affichage mixte 15 couleurs, îlot 213 de 20298 octets, réserve AP20 16384 ; [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md) ; S2d : largeur 32/64 via mode global et motifs contrastés, 0.15.0-alpha.1 ; ensuite coordonnées/hotspots, priorité/clipping, ergonomie et benchmarks.
-**Priorité actuelle : S3a.2, canal 1 sans atteinte au pointeur OS.** S2h–S3a.1 clôturés fonctionnellement. S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
+**S3a.2 clôturé A/B/C et visuellement. Priorité : faisabilité S3a.3, puis S3c classique.** S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
 
 | Jalon | Objectif approuvé |
 | --- | --- |
@@ -36,12 +36,12 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2j / alpha.8 | [Flip H/V/HV et limites](M19_S2J_GEOMETRY_0_15_0.md) : Gate A intégrale, B/C et visuel PASS ; alpha.8 historique 170824o, D non testée. |
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate historique, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
-| S3a.2 | [Canal 1 avec pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [Gate A alpha.14 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944), candidate TEST active ; 7 simples conditionnels. | Correction du parcours ViewPort, LOF/SHF et plafond V40 qualifiée CPU ; réessai B/C et visuel V40.24 pour confirmer disparition du -206. |
-| S3a.3 | Mode exclusif facultatif sans pointeur OS : objectif jusqu'à 8 simples ou 4 attachés, avec restitution sûre à Intuition. |
+| S3a.2 / alpha.14 | [Canal1, pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), 7 simples et mixte validés en 16/32/64. D non testée. |
+| S3a.3 | [Mode exclusif facultatif, P1 audit achevé](M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md) : transfert sûr du canal0 non démontré ; intégration bloquée, objectif 8 simples/4 attachés conservé. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
 
-Alpha.13 : canal1 simple et AUTO conditionnel, canal0 protégé. Masquer le curseur via `Aga Mouse Cursor(0)` ne libère pas son canal DMA. B/C et visuel à qualifier ; S3a.3 non engagée.
+Alpha.14 : canal1 AUTO conditionnel validé. Masquer le curseur ne libère pas son canal. S3a.3 non bloquant pour S3c selon le plan approuvé ; pas de prise de contrôle OS sans contrat distinct.
 - Les jalons P2a–P2l-c, leurs preuves et refus sont conservés dans [NEXT_SESSION.md](NEXT_SESSION.md), leurs rapports et [la roadmap avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/57a1a9d2085e5d887a1fccc5300a0de5eaeef709/docs/ROADMAP.md).
 
 ## 4. Après Sprite : M21 puis M20
