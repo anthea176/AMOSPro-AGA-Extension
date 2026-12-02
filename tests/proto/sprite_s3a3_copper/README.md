@@ -76,9 +76,9 @@ Echo $RC
 
 Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les deux moitiés et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P3c — ATTACH 64px (CI PASS, WinUAE à faire)
+## P3c — ATTACH 64px (CI et visuel WinUAE PASS)
 
-**[SPRITE0_ATTACH64](SPRITE0_ATTACH64)** — 4336 octets, SHA256 `abed1f4881f4ef31307dfde352b647101c516103a2b33fde7f81fcc8bde80b3f`, blob `e74412fd4c0899cd18bedcb41bcaadff56d11bdc`. [CI 46968071093](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46968071093) : 500 cas CPU et 35424 transitions abstraites PASS ; six références reconstruites bit-identiques. [Source](S3A3_COPPER_ATTACH64.s), [banc CPU](../../../tools/test_m19_s3a3_copper_attach64.py). Deux flux CHIP privés de 8192o, format 16+256+16, alignement 8 ; CTL historique +2, DMA +8, réparation V39 détachée +3/+9 seulement. Quatre mires 64x16, x=20/92/164/236, quatre quarts distincts (XOR des indices 0/15/5/10), chacun avec 15 couleurs opaques + transparence. MemType=3, largeur 4 mots/FMODE $c négociés par OS ; canal1 neutre. Reçu, SHA256, structure HUNK et flux CPU contrôlés indépendamment. **WinUAE et Amiga physique non testés**, aucune intégration AMOS.
+**[SPRITE0_ATTACH64](SPRITE0_ATTACH64)** — 4336 octets, SHA256 `abed1f4881f4ef31307dfde352b647101c516103a2b33fde7f81fcc8bde80b3f`, blob `e74412fd4c0899cd18bedcb41bcaadff56d11bdc`. [CI 46968071093](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46968071093) : 500 cas CPU et 35424 transitions abstraites PASS ; six références reconstruites bit-identiques. [Source](S3A3_COPPER_ATTACH64.s), [banc CPU](../../../tools/test_m19_s3a3_copper_attach64.py). Deux flux CHIP privés de 8192o, format 16+256+16, alignement 8 ; CTL historique +2, DMA +8, réparation V39 détachée +3/+9 seulement. Quatre mires 64x16, x=20/92/164/236, quatre quarts distincts (XOR des indices 0/15/5/10), chacun avec 15 couleurs opaques + transparence. MemType=3, largeur 4 mots/FMODE $c négociés par OS ; canal1 neutre. Reçu, SHA256, structure HUNK et flux CPU contrôlés indépendamment. **WinUAE visuel PASS** selon l'auteur (« parfait aussi »). RC et détails de restitution/répétitions non relevés séparément. Amiga physique non testé, aucune intégration AMOS.
 
 Après synchronisation main, depuis le Shell :
 
@@ -88,6 +88,10 @@ Echo $RC
 ```
 
 Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les quatre quarts et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
+
+## P4a — Mouvement 16px attaché (source, qualification CI)
+
+[Source](S3A3_COPPER_MOVE16.s), [banc CPU](../../../tools/test_m19_s3a3_copper_move16.py). Trois références fixes, paire 0/1 sur carré 64 positions par côté, x20..83/y112..175. Pixels et Copper immuables, seule publication des deux en-têtes DMA privés en début de trame sous garde beam et section IRQ strictement bornée. Aucun wait avec interruptions masquées. RC22 retard persistant, RC23 calibration incohérente, RC24 LOF/UCL changée. Durée de section critique et rendu natif non mesurés. Pas d'exécutable avant CI PASS.
 
 ## Principe et périmètre
 
@@ -111,4 +115,4 @@ Echo $RC
 
 Essai auteur du 02/12/2026 : RC 0, huit sprites visibles, défaut graphique du huitième pendant les mouvements de souris ; visuel FAIL. Restitution visuelle du pointeur non explicitement confirmée. Ancien [exécutable P1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/265e973ce26acdd1d4c856e01e1338ce073b0bb9/tests/proto/sprite_s3a3_copper/SPRITE0_PROBE) (2576o, SHA256 `0054bd9f906bb88840014fd88e63435f605c18825b971a8fcbe36bd8c7d25622`, blob `4d84b7b9b09086dbb9d2a8a1a80234b6adabc09a`) : [CI P1](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46942612574), 198 cas CPU PASS. Ne pas utiliser P1 pour qualifier P1b.
 
-[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3a.1 ATTACH 16px est la référence attachée validée visuellement ; P3b ATTACH 32px est également validé visuellement. P3c ATTACH 64px reste à qualifier séparément, sans modification des références.
+[Audit et contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md). Aucun transfert des Gates A/B/C de l'alpha.14. P1b/P2a/P2b 16/32/64px sont les références WinUAE validées. P3a.1 ATTACH 16px est la référence attachée validée visuellement ; P3b ATTACH 32px est également validé visuellement. P3c ATTACH 64px est également validé visuellement. Les six modes statiques sont validés visuellement sous WinUAE ; P4a dynamique reste distinct.
