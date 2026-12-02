@@ -89,9 +89,18 @@ Echo $RC
 
 Observer trois, quatre puis trois mires (75/250/100 trames), vérifier les quatre quarts et la transparence, balayer la souris, aucun fragment mobile sur 0/1, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
-## P4a — Mouvement 16px attaché (source, qualification CI)
+## P4a — Mouvement 16px attaché (CI PASS, WinUAE à faire)
 
-[Source](S3A3_COPPER_MOVE16.s), [banc CPU](../../../tools/test_m19_s3a3_copper_move16.py). Trois références fixes, paire 0/1 sur carré 64 positions par côté, x20..83/y112..175. Pixels et Copper immuables, seule publication des deux en-têtes DMA privés en début de trame sous garde beam et section IRQ strictement bornée. Aucun wait avec interruptions masquées. RC22 retard persistant, RC23 calibration incohérente, RC24 LOF/UCL changée. Durée de section critique et rendu natif non mesurés. Pas d'exécutable avant CI PASS.
+**[SPRITE0_MOVE16](SPRITE0_MOVE16)** — 4104 octets, SHA256 `e3d2d42ea9779fc40e8c52f0b393ba576cbb6843a3b168da3e847e91972451ca`, blob `c82fa066b44ed64ea08dda6b63bc3ae253f3b3ff`. [CI 46971876003](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46971876003) : 466 cas CPU, 229600 transitions abstraites PASS, sept références reconstruites bit-identiques. [Source](S3A3_COPPER_MOVE16.s), [banc CPU](../../../tools/test_m19_s3a3_copper_move16.py). Trois références fixes, paire 0/1 sur carré 64 positions par côté, x20..83/y112..175. Pixels et Copper immuables, seulement deux en-têtes DMA privés modifiés. WaitTOF puis garde VBeamPos (ligne <= WAIT-16), Disable/Enable très bref, aucune attente sous masque ; 32 essais au maximum par position si tardif. Calibration OS neutre 1 et identité LOF/UCL. Reçu, SHA256 et HUNK/payload CPU contrôlés indépendamment. **WinUAE et Amiga physique non testés** ; durée IRQ réelle, DMA cycle-exact et intégration AMOS non qualifiés.
+
+Après synchronisation main, depuis le Shell :
+
+```text
+SPRITE0_MOVE16
+Echo $RC
+```
+
+75 trames à trois mires, 256 positions acceptées à quatre mires (0/1 fait un tour de carré, environ 5.12s sans retards), 100 trames à trois mires et pointeur normal. Observer mouvement horizontal et vertical fluide, aucune séparation de la paire, aucune perturbation par la souris, trois références fixes, restitution du pointeur et retour système. Répéter ; RC0 attendu et visuel indispensable. RC22 deadline, RC23 calibration, RC24 identité LOF/UCL, autres RC comme P3a.1. P4a limité à la paire 0/1 attachée 16px ; 32/64 et autres mouvements non qualifiés dynamiquement. [Contrat](../../../docs/M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md).
 
 ## Principe et périmètre
 
