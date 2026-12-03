@@ -27,6 +27,8 @@ on:
       - 'tools/test_m19_s3a3_copper_cycle16.py'
       - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_WIDTHS.s'
       - 'tools/test_m19_s3a3_copper_widths.py'
+      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s'
+      - 'tools/test_m19_s3a3_copper_reopen.py'
       - '.github/workflows/m19-s3a3-copper-probe.yml'
   workflow_dispatch:
 permissions:
@@ -472,6 +474,10 @@ jobs:
           "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_WIDTHS" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_WIDTHS.s"
           "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_WIDTHS2" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_WIDTHS.s"
           cmp "$RUNNER_TEMP/SPRITE0_WIDTHS" "$RUNNER_TEMP/SPRITE0_WIDTHS2"
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_WIDTHS.s)" = f378321b969471fab4390b77ac2583916afee83e
+          test "$(git hash-object tools/test_m19_s3a3_copper_widths.py)" = 61eeb53e82114dde761d07cb0713fc045f41759d
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/SPRITE0_WIDTHS)" = bfc5eacf68d2e9038681766d1d6ab2714a33f119
+          cmp "$RUNNER_TEMP/SPRITE0_WIDTHS" tests/proto/sprite_s3a3_copper/SPRITE0_WIDTHS
           python -B - <<'PY'
           from pathlib import Path
           import os,base64,json,hashlib,struct
@@ -492,5 +498,37 @@ jobs:
           for offset in range(0,len(image),1536):
               print('S3A3_P5B_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
           print('S3A3_P5B_SOURCE_MODEL_PASS_NOT_NATIVE_DMA')
+          PY
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - name: Assemble and test P5c dual-stream attached 16/32/64px screen reopen probe with OS stubs
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/reopen.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s"
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/reopenb.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s"
+          cmp "$RUNNER_TEMP/reopen.bin" "$RUNNER_TEMP/reopenb.bin"
+          python -B "tools/test_m19_s3a3_copper_reopen.py" "$RUNNER_TEMP/reopen.bin"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_REOPEN" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_REOPEN2" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s"
+          cmp "$RUNNER_TEMP/SPRITE0_REOPEN" "$RUNNER_TEMP/SPRITE0_REOPEN2"
+          python -B - <<'PY'
+          from pathlib import Path
+          import os,base64,json,hashlib,struct
+          root=Path(os.environ['RUNNER_TEMP'])
+          image=(root/'SPRITE0_REOPEN').read_bytes()
+          raw=(root/'reopen.bin').read_bytes()
+          # HUNK_HEADER, one code hunk and END, no relocations. The exact
+          # emulated code/data must be the executable's payload.
+          assert len(image)%4==0
+          words=struct.unpack('>'+str(len(image)//4)+'I',image)
+          assert words[:5]==(1011,0,1,0,0),words[:8]
+          assert words[6]==1001,words[:8]
+          n=words[7]*4
+          assert image[32:32+len(raw)]==raw and n-len(raw) in range(4)
+          assert words[8+n//4:]==(1010,)
+          print('S3A3_P5C_RECEIPT',json.dumps({'bytes':len(image),'sha256':hashlib.sha256(image).hexdigest(),
+              'git_blob':hashlib.sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest()}))
+          for offset in range(0,len(image),1536):
+              print('S3A3_P5C_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
+          print('S3A3_P5C_SOURCE_MODEL_PASS_NOT_NATIVE_DMA')
           PY
           git diff --exit-code -- dist/ tests/current/ tests/passed/
