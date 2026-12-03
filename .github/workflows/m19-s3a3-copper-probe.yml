@@ -1,35 +1,5 @@
 name: M19 S3a.3 private Copper feasibility probe (source only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_PROBE.s'
-      - 'tools/test_m19_s3a3_copper_probe.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_PROBE32.s'
-      - 'tools/test_m19_s3a3_copper_probe32.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_PROBE64.s'
-      - 'tools/test_m19_s3a3_copper_probe64.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16.s'
-      - 'tools/test_m19_s3a3_copper_attach16.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s'
-      - 'tools/test_m19_s3a3_copper_attach16b.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH32.s'
-      - 'tools/test_m19_s3a3_copper_attach32.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH64.s'
-      - 'tools/test_m19_s3a3_copper_attach64.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_MOVE16.s'
-      - 'tools/test_m19_s3a3_copper_move16.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_ANIM16.s'
-      - 'tools/test_m19_s3a3_copper_anim16.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_MOVEANIM16.s'
-      - 'tools/test_m19_s3a3_copper_moveanim16.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_CYCLE16.s'
-      - 'tools/test_m19_s3a3_copper_cycle16.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_WIDTHS.s'
-      - 'tools/test_m19_s3a3_copper_widths.py'
-      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s'
-      - 'tools/test_m19_s3a3_copper_reopen.py'
-      - '.github/workflows/m19-s3a3-copper-probe.yml'
   workflow_dispatch:
 permissions:
   contents: read
