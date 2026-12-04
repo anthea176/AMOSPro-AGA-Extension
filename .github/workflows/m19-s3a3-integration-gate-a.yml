@@ -1,10 +1,12 @@
-name: M19 S3a.3 I1a private eight-channel planner (source only)
+name: M19 S3a.3 I1 private planner and exclusive Open (source only)
 on:
   push:
     branches: [main]
     paths:
       - 'src/native/m19_s3/M19_S3A3_CHANNEL_PLAN_MC68020.s'
       - 'tools/test_m19_s3a3_channel_plan_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_OPEN_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_open_gate_a.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -12,7 +14,7 @@ permissions:
 jobs:
   planner:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +40,7 @@ jobs:
           test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
           make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
       - name: Install pinned MC68020 test tools
-        run: python -m pip install --disable-pip-version-check unicorn==2.1.4
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
       - name: Protect exact alpha.14 and active test
         run: |
           python -B tools/native_cpu_policy.py --self-test
@@ -53,5 +55,57 @@ jobs:
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1a-second.bin" src/native/m19_s3/M19_S3A3_CHANNEL_PLAN_MC68020.s
           cmp "$RUNNER_TEMP/i1a.bin" "$RUNNER_TEMP/i1a-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_channel_plan_gate_a.py --binary "$RUNNER_TEMP/i1a.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+      - name: Assemble twice and qualify actual private exclusive Open helper
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_open_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1b.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_OPEN_MC68020.s
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1b-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_OPEN_MC68020.s
+          cmp "$RUNNER_TEMP/i1b.bin" "$RUNNER_TEMP/i1b-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_open_gate_a.py --binary "$RUNNER_TEMP/i1b.bin"
+      - name: Reproduce alpha.14 from exact historical source and protected inputs
+        timeout-minutes: 30
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PARENT="$RUNNER_TEMP/alpha14-source"
+          ANCESTOR=8e2ba9ba491800d51c6af8af233e4dcf16deb782
+          PRIOR=bb5303f434d6d239a28b78a7e8c9d5787083e989
+          EXACT=e337e398fa4c5c8e21a00628468072fe7a24c66f
+          git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
+          git show "$EXACT:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha13.Lib"
+          test "$(sha256sum "$RUNNER_TEMP/alpha13.Lib" | cut -d' ' -f1)" = 4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b
+          # Isolated temporary read-only historical reconstruction; no branch
+          # or worktree created in the main repository.
+          git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$PARENT"
+          git -C "$PARENT" checkout --detach 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
+          for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            git show "$PRIOR:$f" > "$PARENT/$f"
+          done
+          cd "$PARENT"
+          PYTHONPATH=tools python -B - "$VASM" "$RUNNER_TEMP/alpha10.Lib" "$RUNNER_TEMP/alpha13.Lib" <<'PY'
+          from pathlib import Path
+          import sys
+          from build_m19_s3a2_in_memory import build_s3a2
+          image,info=build_s3a2(Path(sys.argv[1]),Path(sys.argv[2]))
+          assert image==Path(sys.argv[3]).read_bytes()
+          print('I0_ALPHA13_EXACT_SOURCE_PASS',info['sha256'])
+          PY
+          cd "$GITHUB_WORKSPACE"
+          for f in tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py tools/test_m19_s3a2_pointer_guard_gate_a.py tools/test_m19_s3a2_registry_gate_a.py tools/verify_m19_sprite_channels_delivery.py tools/test_m19_s3a2_lifecycle_gate_a.py tools/test_m19_s3a2_public_pointer_gate_a.py tools/test_m19_s3a2_version_ceiling_gate_a.py src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            git show "$EXACT:$f" > "$PARENT/$f"
+          done
+          cd "$PARENT"
+          PYTHONPATH=tools python -B - "$VASM" "$RUNNER_TEMP/alpha10.Lib" "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" <<'PY'
+          from pathlib import Path
+          import sys
+          from build_m19_s3a2_in_memory import build_s3a2
+          first=build_s3a2(Path(sys.argv[1]),Path(sys.argv[2]))
+          assert first==build_s3a2(Path(sys.argv[1]),Path(sys.argv[2]))
+          assert first[0]==Path(sys.argv[3]).read_bytes()
+          print('I0_ALPHA14_EXACT_SOURCE_PASS',first[1]['sha256'])
+          PY
+          cd "$GITHUB_WORKSPACE"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
