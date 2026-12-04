@@ -32,7 +32,7 @@ class Machine(g.Machine):
             assert not self.disabled and self.rl(CTL)==1
             return
         if self.swapping:
-            block=self.rl(f.GFX+50)+12
+            block=self.rl(f.GFX+50)+(0 if self.natural else 12)
             legal={block+x for x in (6,10,14,18)}|{f.INS+x for x in (10,16,22,28)}
             if address in legal and size==2:
                 assert self.disabled and self.depth==1
@@ -63,7 +63,8 @@ class Machine(g.Machine):
             if self.injection=='word_irq':self.w(f.INS+10,self.rw(f.INS+10)^1)
             if self.injection=='mark_irq':self.w(f.INS+6,self.rw(f.INS+6)^0x2000)
             if self.injection=='dest_irq':self.w(f.INS+8,self.rw(f.INS+8)^0x8000)
-            if self.injection=='opcode_irq':self.w(f.LOF+16,0x122)
+            if self.injection=='opcode_irq':self.w(f.LOF+(4 if self.natural else 16),0x122)
+            if self.injection=='startup_irq':self.l(f.CI+156,0x0f01fffe)
             self.clobber(u,0);return
         if address==ENABLE:
             assert self.disabled and self.depth==1 and u.reg_read(f.A[6])==f.EX
@@ -90,7 +91,7 @@ class Machine(g.Machine):
         a,b=self.rl(f.R+36),self.rl(f.R+40)
         # During inherited reset R has already been initialized.
         reset=((self.top-3)&255)<<8
-        return [(0x120,a>>16),(0x122,a&65535),(0x124,b>>16),(0x126,b&65535)]+[(x,reset) for x in (0x140,0x142,0x148,0x14a)]
+        return [(0x120,a>>16),(0x122,a&65535),(0x124,b>>16),(0x126,b&65535)]+([] if self.natural else [(x,reset) for x in (0x140,0x142,0x148,0x14a)])
     def setup(self,top=44,db=True,version=40):
         self.injection=None;self.depth=0;self.disabled=False;self.swapping=False
         n=self.prep(top,version,width=self.words,other=0xfc)
@@ -103,10 +104,10 @@ class Machine(g.Machine):
     def mark_ucl(self,mark=0x2000,upper=0):
         # V40 copper.c mark_coplist: WAIT and all MOVEs, CEND unchanged.
         self.w(f.INS,1|mark)
-        for i in range(1,9):
+        for i in range(1,5 if self.natural else 9):
             self.w(f.INS+6*i,mark)
             self.w(f.INS+6*i+2,self.rw(f.INS+6*i+2)|upper)
-        assert self.rw(f.INS+54)==1
+        assert self.rw(f.INS+(30 if self.natural else 54))==1
     def stage(self,h,y,x,seed,visible=True):
         assert self.rl(CTL)==1
         bank=BANKS[1-self.rl(CTL+24)]
@@ -162,7 +163,8 @@ class Machine(g.Machine):
             wantlo, wantins=bytearray(oldlof),bytearray(oldins)
             words=[v for a in BANKS[1-idx] for v in (a>>16,a&65535)]
             for j,v in enumerate(words):
-                wantlo[18+4*j:20+4*j]=pack('>H',v)
+                offset=(6 if self.natural else 18)+4*j
+                wantlo[offset:offset+2]=pack('>H',v)
                 wantins[10+6*j:12+6*j]=pack('>H',v)
             assert bytes(u.mem_read(loft,size))==wantlo
             assert bytes(u.mem_read(f.INS,60))==wantins

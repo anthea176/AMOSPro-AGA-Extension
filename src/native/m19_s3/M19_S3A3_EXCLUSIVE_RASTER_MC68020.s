@@ -1,5 +1,8 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; I2f private raster geometry and selected-list prefix verifier.
+; I2F_NATURAL opt-in: P9d phase3, measured top44 / PAL, policy2,
+; absolute WAIT14, no reset, exactly four pointer MOVEs at LOF start.
+; Experimental eligibility only; not a new public geometry restriction.
 ; Sources: P3c 91e6f243f66244ce688748b81b6f1f5fe6ff41a2,
 ; P8 551317ce4b77485204f4dd2f3257ff3477a63320 (visual FAIL),
 ; I2e.3 stream 51b84e44c3be2381c15fa682b335b5216b12e442,
@@ -55,8 +58,15 @@ i2f_plan:
     cmp.l d3,d2
     bcc.w i2f_plan_no
     move.l 12(a0),d4
+    ifd I2F_NATURAL
+    cmpi.l #2,d4
+    bne.w i2f_plan_no
+    cmpi.l #44,d1
+    bne.w i2f_plan_no
+    else
     cmpi.l #1,d4
     bhi.w i2f_plan_no
+    endc
     move.l 16(a0),d5
     cmp.l d2,d5
     bcs.w i2f_plan_no
@@ -78,6 +88,9 @@ i2f_plan:
     add.l d1,d2
     add.l d1,d5
     add.l d1,d6
+    ifd I2F_NATURAL
+    moveq #14,d0
+    else
     move.l d1,d0
     tst.l d4
     bne.w i2f_plan_early
@@ -88,6 +101,7 @@ i2f_plan_early:
     cmpi.l #26,d0
     bge.w i2f_plan_margin
     moveq #26,d0
+    endc
 i2f_plan_margin:
     move.l d0,d4
     addq.l #4,d4
@@ -103,9 +117,13 @@ i2f_plan_margin:
     swap d4
     move.w #$fffe,d4
     move.l d4,32(a0)
+    ifd I2F_NATURAL
+    clr.l 36(a0)
+    else
     addq.l #1,d0
     lsl.l #8,d0
     move.l d0,36(a0)
+    endc
     ; Encode visible geometry independently of the 16/32/64 width.
     move.l d5,d2
     andi.l #$ff,d2
@@ -166,6 +184,14 @@ i2f_scan:
     andi.l #$00ffffff,d0
     cmpi.l #$0041fffe,d0
     bne.w i2f_scan_arg
+    ifd I2F_NATURAL
+    cmpi.l #$0e41fffe,d2
+    bne.w i2f_scan_arg
+    move.l 20(a0),d5
+    bne.w i2f_scan_arg
+    cmp.l (a1),d2
+    bne.w i2f_scan_order
+    else
     move.l d2,d0
     swap d0
     lsr.w #8,d0
@@ -179,6 +205,7 @@ i2f_scan:
     move.l 20(a0),d5
     cmp.l d5,d0
     bne.w i2f_scan_arg
+    endc
     move.l 12(a0),d3
     beq.w i2f_scan_arg
     move.l 16(a0),d4
@@ -206,6 +233,8 @@ i2f_scan:
     andi.l #$ffff,d4
     ori.l #$01260000,d4
     move.l d4,(a2)+
+    ifd I2F_NATURAL
+    else
     move.l d5,d0
     ori.l #$01400000,d0
     move.l d0,(a2)+
@@ -218,6 +247,7 @@ i2f_scan:
     move.l d5,d0
     ori.l #$014a0000,d0
     move.l d0,(a2)
+    endc
     moveq #0,d6
 i2f_scan_loop:
     move.l (a1)+,d0
@@ -237,17 +267,31 @@ i2f_scan_loop:
     bhi.w i2f_scan_order
     bne.w i2f_scan_next
     ; No unrelated MOVEs or later WAIT interleaved into the handoff.
+    ifd I2F_NATURAL
+    cmpi.l #7,d7
+    bcs.w i2f_scan_block
+    movea.l sp,a2
+    moveq #3,d1
+    else
     cmpi.l #9,d7
     bcs.w i2f_scan_block
     movea.l sp,a2
     moveq #7,d1
+    endc
 i2f_scan_eight:
     move.l (a1)+,d0
     cmp.l (a2)+,d0
     bne.w i2f_scan_block
     dbra d1,i2f_scan_eight
+    ifd I2F_NATURAL
+    subq.l #4,d7
+    cmpi.l #$2201fffe,(a1)
+    bne.w i2f_scan_order
+    moveq #1,d6
+    else
     subq.l #8,d7
     moveq #1,d6
+    endc
     bra.w i2f_scan_next
 i2f_scan_move:
     andi.w #$01fe,d1

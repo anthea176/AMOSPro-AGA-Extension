@@ -17,6 +17,7 @@ CINIT,CWAIT,CMOVE,CBUMP=(f.GFX-x for x in (594,378,372,366))
 COPS={CINIT:'init',CWAIT:'wait',CMOVE:'move',CBUMP:'bump'}
 
 class Machine(wide.Wide,r.Machine):
+    natural=False
     def __init__(self,code,base,words,attach):
         self.words,self.attach,self.mode=words,attach,{1:0,2:4,4:12}[words]
         self.alloc=8192 if words==4 else 4096
@@ -44,10 +45,12 @@ class Machine(wide.Wide,r.Machine):
     def expected_moves(self):
         reset=((self.top-3)&255)<<8
         return [(0x120,f.S0>>16),(0x122,f.S0&65535),
-                (0x124,f.S1>>16),(0x126,f.S1&65535)]+[(x,reset) for x in (0x140,0x142,0x148,0x14a)]
+                (0x124,f.S1>>16),(0x126,f.S1&65535)]+([] if self.natural else [(x,reset) for x in (0x140,0x142,0x148,0x14a)])
 
     def reset(self,top=44,version=40,width=1,other=0):
         r.Machine.reset(self,top,version,width,other)
+        if self.natural:
+            self.l(f.CI+152,0x0c01fffe);self.l(f.CI+156,0x0c01fffe);self.l(f.CI+160,0x008a0000)
         self.w(f.NEUT+12,self.words)
         self.u.mem_write(f.DATA,bytes(self.neutral_size))
         if width==self.words:
@@ -62,6 +65,20 @@ class Machine(wide.Wide,r.Machine):
 
     def list_image(self):
         moves=self.expected_moves()
+        if self.natural:
+            items=[0x0e41fffe]+[(reg<<16)|v for reg,v in moves]+[0x2201fffe,0x0104000c,0x010c0011,0x01fc0000|self.mode,0xfffffffe]
+            if self.fail=='prefixlate':items.insert(0,0x1001fffe)
+            if self.fail=='interpose':items.insert(2,0x01800000)
+            if self.fail=='dma':items.insert(-1,0x00960020)
+            if self.fail=='badwait':items[0]^=0x01000000
+            if self.fail=='badmove':items[1]^=2
+            if self.fail=='palette':items[7]^=1
+            if self.fail=='fmode':items[8]^=4
+            if self.fail=='startup':self.l(f.CI+156,0x0f01fffe)
+            self.u.mem_write(f.LOF,b''.join(pack('>I',v) for v in items))
+            self.w(f.CPR+8,len(items));self.l(f.CPR+4,f.LOF)
+            self.l(f.VIEW+4,f.CPR);self.l(f.GFX+50,f.LOF)
+            return
         wait=((self.top-4)<<24)|0x0041fffe
         items=[0x0104000c,0x010c0011,0x01fc0000|self.mode,wait]+[(reg<<16)|v for reg,v in moves]+[0xfffffffe]
         if self.fail=='prefixlate':items.insert(3,wait+0x01000000)
@@ -100,7 +117,7 @@ class Machine(wide.Wide,r.Machine):
             elif op in ('wait','move'):
                 assert u.reg_read(f.A[1])==f.UCL and self.pending is None
                 if op=='wait' and d0&0x80000000:d0-=1<<32
-                expected=[('wait',-4,64)]+[('move',0xdff000|reg,v) for reg,v in self.expected_moves()]+[('wait',10000,255)]
+                expected=[('wait',-30 if self.natural else -4,64)]+[('move',0xdff000|reg,v) for reg,v in self.expected_moves()]+[('wait',10000,255)]
                 self.pending=(op,d0,d1)
                 assert self.pending==expected[len(self.instructions)]
                 result=0xdead0000
@@ -108,7 +125,7 @@ class Machine(wide.Wide,r.Machine):
                 assert u.reg_read(f.A[1])==f.UCL and self.pending is not None
                 op0,v0,v1=self.pending;i=len(self.instructions)
                 self.instructions.append(self.pending);self.pending=None
-                if self.fail=='badins' and i==5:v1^=1
+                if self.fail=='badins' and i==(4 if self.natural else 5):v1^=1
                 self.u.mem_write(f.INS+6*i,pack('>HHH',int(op0=='wait'),v0&0xffff if op0=='wait' else v0&0x1ff,v1&0xffff))
                 self.w(f.CL+28,i+1);self.l(f.CL+16,f.INS+6*(i+1))
                 result=0xdead0001
@@ -120,7 +137,7 @@ class Machine(wide.Wide,r.Machine):
     def prepare(self,expected=1,fail=None,calls=None):
         self.code,self.base=self.fusion[8:],self.fbase+8
         self.instructions=[];self.pending=None
-        if calls is None:calls=('init','wait','bump')+('move','bump')*8+('wait','bump')
+        if calls is None:calls=('init','wait','bump')+('move','bump')*(4 if self.natural else 8)+('wait','bump')
         try:return self.invoke(1,expected,2,calls,fail)
         finally:self.code,self.base=self.fusion,self.fbase
 
@@ -128,7 +145,7 @@ class Machine(wide.Wide,r.Machine):
         assert self.rl(f.R)==2
         width=self.words*16
         n=width//4*h
-        self.u.mem_write(PLAN,pack('>7I',self.top,0,256,1,y,h,x)+bytes(16))
+        self.u.mem_write(PLAN,pack('>7I',self.top,0,256,2 if self.natural else 1,y,h,x)+bytes(16))
         self.execute(self.fbase+20,(1,),(PLAN,),1)
         actual=self.rl(PLAN+40)
         assert actual==stream.header(x,self.top+y,self.top+y+h)
@@ -144,7 +161,7 @@ class Machine(wide.Wide,r.Machine):
             assert bytes(self.u.mem_read(f.S0,self.alloc))==stream.oracle(width,h0,body0,self.alloc,visible)
             assert bytes(self.u.mem_read(f.S1,self.alloc))==stream.oracle(width,h0|128,body1,self.alloc,visible)
         else:
-            self.u.mem_write(PLAN,pack('>7I',self.top,0,256,1,y,h,x^0x55)+bytes(16))
+            self.u.mem_write(PLAN,pack('>7I',self.top,0,256,2 if self.natural else 1,y,h,x^0x55)+bytes(16))
             self.execute(self.fbase+20,(1,),(PLAN,),1)
             actual1=self.rl(PLAN+40)
             assert actual1==stream.header(x^0x55,self.top+y,self.top+y+h)

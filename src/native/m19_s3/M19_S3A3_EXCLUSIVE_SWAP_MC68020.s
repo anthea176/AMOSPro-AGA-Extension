@@ -25,6 +25,9 @@
 ; Disable only fixed comparisons, two VBeamPos samples and four WORD
 ; address operands in owned intermediate list + four in selected LOF.
 ; No change to instruction opcodes, reset words, foreign lists or pixels.
+; I2G_NATURAL: first LOF block, WAIT14, four MOVEs, no reset. Recheck
+; CopInit witness under Disable. Pre <=6, post <10; clean late refusal.
+; On a slow CPU the window may be missed: no throughput claim.
 ; Early pre <= WAIT-8; post < WAIT-4, nondecreasing. These conservative
 ; samples are NOT a hardware execution/timing proof or a 50Hz guarantee.
 ; All registers except D0 preserved. Never callable as an AP20 command.
@@ -193,8 +196,12 @@ i2h_after_wait:
     tst.l d0
     beq.w i2h_irq_lost
     jsr -384(a6)
+    ifd I2G_NATURAL
+    moveq #6,d1
+    else
     move.l H_TOP(a2),d1
     subi.l #12,d1
+    endc
     cmp.l d1,d0
     bhi.w i2h_irq_late
     move.l d0,H_BEAM(a2)
@@ -217,8 +224,12 @@ i2h_after_wait:
     jsr -384(a6)
     cmp.l H_BEAM(a2),d0
     bcs.w i2h_irq_lost
+    ifd I2G_NATURAL
+    moveq #10,d1
+    else
     move.l H_TOP(a2),d1
     subq.l #8,d1
+    endc
     cmp.l d1,d0
     bcc.w i2h_irq_lost
     bsr.w i2h_enable
@@ -394,8 +405,13 @@ i2h_locate:
     bsr.w i2g_span
     tst.l d1
     beq.w i2h_locate_no
+    ifd I2G_NATURAL
+    move.l H_INS(a2),d0
+    moveq #36,d1
+    else
     move.l H_INS(a2),d0
     moveq #60,d1
+    endc
     bsr.w i2g_span
     tst.l d1
     beq.w i2h_locate_no
@@ -416,6 +432,13 @@ i2h_locate:
     bsr.w i2h_disjoint
     tst.l d0
     beq.w i2h_locate_no
+    ifd I2G_NATURAL
+    cmpi.l #7,d6
+    bcs.w i2h_locate_no
+    movea.l 24(a4),a0
+    cmpi.l #$0e41fffe,(a0)
+    bne.w i2h_locate_no
+    else
     move.l H_TOP(a2),d3
     subq.l #4,d3
     lsl.l #8,d3
@@ -431,6 +454,7 @@ i2h_find:
     addq.l #4,a0
     subq.l #1,d6
     bra.w i2h_find
+    endc
 i2h_found:
     move.l a0,H_BLOCK(a2)
     move.l a2,-(sp)
@@ -451,7 +475,11 @@ i2h_mark:
     lea 6(a0),a1
     lea H_RAW(a2),a3
     lea H_EXPECT(a2),a0
+    ifd I2G_NATURAL
+    moveq #3,d7
+    else
     moveq #7,d7
+    endc
 i2h_snapshot:
     move.l (a1),d1
     move.l d1,(a3)+
@@ -536,6 +564,15 @@ i2h_id_width:
     move.l 28(a3),d0
     cmp.l 38(a6),d0
     bne.w i2h_id_no
+    ifd I2G_NATURAL
+    movea.l d0,a0
+    cmpi.l #$0c01fffe,152(a0)
+    bne.w i2h_id_no
+    cmpi.l #$0c01fffe,156(a0)
+    bne.w i2h_id_no
+    cmpi.l #$008a0000,160(a0)
+    bne.w i2h_id_no
+    endc
     movea.l 16(a3),a0
     cmpa.l 34(a6),a0
     bne.w i2h_id_no
@@ -584,8 +621,13 @@ i2h_id_width:
     movea.l d0,a0
     tst.l (a0)
     bne.w i2h_id_no
+    ifd I2G_NATURAL
+    cmpi.w #6,28(a0)
+    bne.w i2h_id_no
+    else
     cmpi.w #10,28(a0)
     bne.w i2h_id_no
+    endc
     move.l H_INS(a2),d0
     cmp.l 12(a0),d0
     bne.w i2h_id_no
@@ -644,12 +686,16 @@ i2h_id_width:
     bne.w i2h_id_no
 i2h_id_block:
     movea.l H_BLOCK(a2),a0
+    ifd I2G_NATURAL
+    move.l #$0e41fffe,d0
+    else
     move.l H_TOP(a2),d0
     subq.l #4,d0
     lsl.l #8,d0
     ori.w #$41,d0
     swap d0
     move.w #$fffe,d0
+    endc
     cmp.l (a0)+,d0
     bne.w i2h_id_no
     move.l H_EXPECT+0(a2),d0
@@ -664,6 +710,10 @@ i2h_id_block:
     move.l H_EXPECT+12(a2),d0
     cmp.l (a0)+,d0
     bne.w i2h_id_no
+    ifd I2G_NATURAL
+    cmpi.l #$2201fffe,(a0)
+    bne.w i2h_id_no
+    else
     move.l H_EXPECT+16(a2),d0
     cmp.l (a0)+,d0
     bne.w i2h_id_no
@@ -676,12 +726,18 @@ i2h_id_block:
     move.l H_EXPECT+28(a2),d0
     cmp.l (a0)+,d0
     bne.w i2h_id_no
+    endc
     movea.l H_INS(a2),a0
     move.w H_MARK(a2),d0
     cmp.w (a0),d0
     bne.w i2h_id_no
+    ifd I2G_NATURAL
+    cmpi.l #$ffe20040,2(a0)
+    bne.w i2h_id_no
+    else
     cmpi.l #$fffc0040,2(a0)
     bne.w i2h_id_no
+    endc
     move.l H_RAW+0(a2),d0
     cmp.l 6(a0),d0
     bne.w i2h_id_no
@@ -706,6 +762,12 @@ i2h_id_block:
     move.w H_EXPECT+14(a2),d0
     cmp.w 28(a0),d0
     bne.w i2h_id_no
+    ifd I2G_NATURAL
+    cmpi.w #1,30(a0)
+    bne.w i2h_id_no
+    cmpi.l #$271000ff,32(a0)
+    bne.w i2h_id_no
+    else
     move.l H_RAW+16(a2),d0
     cmp.l 30(a0),d0
     bne.w i2h_id_no
@@ -734,6 +796,7 @@ i2h_id_block:
     bne.w i2h_id_no
     cmpi.l #$271000ff,56(a0)
     bne.w i2h_id_no
+    endc
     moveq #1,d0
     bra.w i2h_id_out
 i2h_id_no:

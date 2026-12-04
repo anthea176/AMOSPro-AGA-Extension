@@ -522,6 +522,15 @@ s3f_ctx_blank:
     swap d0
     cmp.w 98(a0),d0
     bne.w s3f_ctx_no
+    ifd I2G_NATURAL
+    ; P9d CopInit startup witness, read-only within validated CHIP span.
+    cmpi.l #$0c01fffe,152(a0)
+    bne.w s3f_ctx_no
+    cmpi.l #$0c01fffe,156(a0)
+    bne.w s3f_ctx_no
+    cmpi.l #$008a0000,160(a0)
+    bne.w s3f_ctx_no
+    endc
 s3f_ctx_yes:
     moveq #1,d0
     bra.s s3f_ctx_out
@@ -541,6 +550,8 @@ s3f_expected:
     move.w 40(a5),-2(a2)
     move.l #$01260000,(a2)+
     move.w 42(a5),-2(a2)
+    ifd I2G_NATURAL
+    else
     move.l 44(a5),d0
     ifd S3A3_PAIR_FULL
     subi.w #3,d0
@@ -556,11 +567,16 @@ s3f_expected:
     move.w d0,-2(a2)
     move.l #$014a0000,(a2)+
     move.w d0,-2(a2)
+    endc
     rts
 
 ; Detached prepared intermediate list, revalidate every instruction.
 s3f_ucl:
     suba.w #32,sp
+    ifd I2G_NATURAL
+    cmpi.l #44,44(a5)
+    bne.w s3f_ucl_no
+    else
     ifd S3A3_PAIR_FULL
     cmpi.l #30,44(a5)
     bcs.w s3f_ucl_no
@@ -569,6 +585,7 @@ s3f_ucl:
     cmpi.l #64,44(a5)
     endc
     bhi.w s3f_ucl_no
+    endc
     move.l 36(a5),d0
     ifd S3A3_PAIR_WIDE
     move.l #S3W_ALLOC,d1
@@ -619,13 +636,23 @@ s3f_ucl_order:
     movea.l 4(a0),a0
     tst.l (a0)
     bne.w s3f_ucl_no
+    ifd I2G_NATURAL
+    cmpi.w #6,28(a0)
+    bne.w s3f_ucl_no
+    else
     cmpi.w #10,28(a0)
     bne.w s3f_ucl_no
+    endc
     cmpi.w #12,30(a0)
     bcs.w s3f_ucl_no
     move.l 12(a0),d0
+    ifd I2G_NATURAL
+    moveq #36,d1
+    bsr.w s3f_type
+    else
     moveq #60,d1
     bsr.w s3f_type
+    endc
     tst.l d0
     beq.w s3f_ucl_no
     movea.l 12(a0),a3
@@ -647,16 +674,24 @@ s3f_ucl_mark:
     cmpi.w #1,(a3)+
     bne.w s3f_ucl_no
     endc
+    ifd I2G_NATURAL
+    cmpi.l #$ffe20040,(a3)+
+    else
     ifd S3A3_PAIR_FULL
     cmpi.l #$fffc0040,(a3)+
     else
     cmpi.l #$00200040,(a3)+
     endc
+    endc
     bne.w s3f_ucl_no
     movea.l sp,a2
     bsr.w s3f_expected
     movea.l sp,a2
+    ifd I2G_NATURAL
+    moveq #3,d6
+    else
     moveq #7,d6
+    endc
 s3f_ucl_moves:
     ifd I2H_SWAP
     cmp.w (a3)+,d1
@@ -718,6 +753,11 @@ s3f_scan:
     movea.l sp,a2
     bsr.w s3f_expected
     movea.l sp,a2
+    ifd I2G_NATURAL
+    cmpi.l #44,44(a5)
+    bne.w s3f_scan_no
+    move.l #$0e41fffe,d3
+    else
     move.l 44(a5),d3
     ifd S3A3_PAIR_FULL
     cmpi.l #30,d3
@@ -732,6 +772,7 @@ s3f_scan:
     ori.w #$41,d3
     swap d3
     move.w #$fffe,d3
+    endc
     movea.l 16(a5),a4
     moveq #0,d2
     move.b 34(a4),d2
@@ -769,8 +810,13 @@ s3f_scan_pair:
 s3f_scan_match:
     cmp.l d3,d5
     bne.w s3f_scan_no
+    ifd I2G_NATURAL
+    cmpi.l #4,d4
+    bcc.w s3f_scan_no
+    else
     cmpi.l #8,d4
     bcc.w s3f_scan_no
+    endc
     cmp.l (a2,d4.l*4),d0
     bne.w s3f_scan_no
     addq.l #1,d4
@@ -809,8 +855,13 @@ s3f_scan_next:
     bne.w s3f_scan_loop
     bra.s s3f_scan_no
 s3f_scan_end:
+    ifd I2G_NATURAL
+    cmpi.l #4,d4
+    bne.s s3f_scan_no
+    else
     cmpi.l #8,d4
     bne.s s3f_scan_no
+    endc
     cmpi.l #7,d7
     bne.s s3f_scan_no
     move.l 40(sp),d0

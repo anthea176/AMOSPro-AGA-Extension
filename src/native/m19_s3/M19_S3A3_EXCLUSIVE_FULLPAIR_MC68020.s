@@ -1,7 +1,8 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; I2g private full-height pair: I2e.3/I2f + existing receipt/context/retire.
 ; Previous fusion blob fdb1bc756d97d6cc5fc9a61a5bcaa7732f4321fc:
-; default build remains byte-identical. Full variant only uses early WAIT.
+; default build remains byte-identical. I2G_NATURAL opts into P9d
+; phase3 (top44, WAIT14, four pointer MOVEs, no reset).
 ; Standard PAL, top 30..48, I2f envelope 0..256, SSCAN2 disabled.
 ; This is an experimental eligibility gate, NOT a public screen restriction.
 ; Width default16, FULL32 or FULL64 assembly define. ATTACH=1 selects pair;
@@ -19,6 +20,9 @@
 ; allocation retains state2 and detached resources for explicit retirement.
 ; Does NOT establish hardware DMA timing or gapless large-frame publication.
 S3A3_PAIR_FULL equ 1
+    ifd I2G_NATURAL
+I2F_NATURAL equ 1
+    endc
     ifd FULL64
 S3A3_PAIR_WIDE equ 1
 S3A3_PAIR_WIDE64 equ 1
@@ -135,10 +139,15 @@ i2g_receipt:
 i2g_pair:
     movem.l d1-d7/a0-a6,-(sp)
     suba.w #32,sp
+    ifd I2G_NATURAL
+    cmpi.l #44,44(a5)
+    bne.w i2g_pair_no
+    else
     cmpi.l #30,44(a5)
     bcs.w i2g_pair_no
     cmpi.l #48,44(a5)
     bhi.w i2g_pair_no
+    endc
     movea.l sp,a3
     move.l a5,d0
     moveq #56,d1
@@ -301,6 +310,9 @@ i2g_ordered:
     moveq #0,d0
     move.w 8(a0),d0
     move.l d0,4(sp)
+    ifd I2G_NATURAL
+    move.l #$0e41fffe,8(sp)
+    else
     move.l 44(a5),d0
     subq.l #4,d0
     lsl.l #8,d0
@@ -308,12 +320,17 @@ i2g_ordered:
     swap d0
     move.w #$fffe,d0
     move.l d0,8(sp)
+    endc
     move.l 36(a5),12(sp)
     move.l 40(a5),16(sp)
+    ifd I2G_NATURAL
+    clr.l 20(sp)
+    else
     move.l 44(a5),d0
     subq.l #3,d0
     lsl.l #8,d0
     move.l d0,20(sp)
+    endc
     movea.l sp,a0
     moveq #1,d0
     bsr.w i2f_scan
@@ -379,10 +396,17 @@ i2g_p_init:
     movea.l sp,a2
     bsr.w s3f_expected
     movea.l sp,a2
+    ifd I2G_NATURAL
+    moveq #-30,d0
+    moveq #$40,d1
+    bsr.s i2g_wait
+    moveq #3,d7
+    else
     moveq #-4,d0
     moveq #$40,d1
     bsr.s i2g_wait
     moveq #7,d7
+    endc
 i2g_moves:
     move.l (a2)+,d1
     move.l d1,d0
