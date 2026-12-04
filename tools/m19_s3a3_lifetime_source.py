@@ -66,7 +66,7 @@ def patch_sources(work):
     p.write_text(s, encoding='ascii')
 
 
-def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
+def revise_core(parent, vasm, folder, master, old_core, old_child, source_root, extension=None):
     with tempfile.TemporaryDirectory(prefix='s3a3_i3b_core_') as tmp:
         work = Path(tmp) / 'source'
         shutil.copytree(folder, work)
@@ -101,15 +101,18 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         for name in (GLUE, SESSION, OPEN):
             shutil.copyfile(source / name, work / name)
         patch_sources(work)
+        if extension:
+            extension.prepare(work, source, GLUE)
+        names = LABELS + witnesses + (extension.CORE_LABELS if extension else ())
         write(work / 's2d_close_slice.s', bridge + '    include "' + GLUE + '"\n')
         m = work / master.name
         src = read(m)
-        trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in LABELS + witnesses) + '\n'
+        trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in names) + '\n'
         write(m, src + trailer)
         _, parts, _ = unpack_ap20(parent.assemble(vasm, work))
         raw = parts[parent.CORE]
-        n = (len(LABELS) + len(witnesses)) * 4
-        labels = dict(zip(LABELS + witnesses, unpack_from('>' + str(len(LABELS) + len(witnesses)) + 'I', raw, len(raw) - n)))
+        n = len(names) * 4
+        labels = dict(zip(names, unpack_from('>' + str(len(names)) + 'I', raw, len(raw) - n)))
         core = raw[:-n]
         # Verify the witness trailer did not affect any actual output.
         write(m, src)
@@ -141,6 +144,8 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         print('I3B_RANGE_TABLE_RELOCATION', hex(old_site),
               hex(old_table), hex(new_table), flush=True)
         norm[new_site+2:new_site+4] = old_core[old_site+2:old_site+4]
+        if extension:
+            extension.normalize(parent, norm, old_core, core, labels)
         if bytes(norm) != old_core:
             differences = [(hex(i), hex(a), hex(b)) for i,(a,b) in
                            enumerate(zip(old_core,norm)) if a != b]
@@ -158,10 +163,17 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
                      '    bra.w AGSP_S2D_EXT_RECLAIM\n'
                      + parent.section(parent.retire_source(), 'AGSP_S2D_EXT_RETIRE:\n')
                      + '\ns3x_i1c_entry:\n    include "' + SESSION + '"\n')
-        write(lm, child_src + '    dc.l s3x_i1c_entry+4-s3x_life_start\n')
+        life_names = ('s3x_i1c_entry+4',)
+        if extension:
+            child_src += extension.life_source(source)
+            life_names += extension.LIFE_LABELS
+        write(lm, child_src + '    dc.l ' + ','.join(k+'-s3x_life_start' for k in life_names)+'\n')
         raw = parent.assemble_bin(vasm, work, lm, 'i3b-life.bin')
-        entry = unpack_from('>I', raw, len(raw) - 4)[0]
-        child = DISPATCH_V2 + raw[:-4]
+        count = len(life_names)*4
+        life_labels = dict(zip(life_names,unpack_from('>'+str(len(life_names))+'I',raw,len(raw)-count)))
+        entry = life_labels.pop('s3x_i1c_entry+4')
+        labels.update(life_labels)
+        child = DISPATCH_V2 + raw[:-count]
         write(lm, child_src)
         assert child == DISPATCH_V2 + parent.assemble_bin(vasm, work, lm, 'i3b-life-second.bin')
         assert child[:len(old_child)] == old_child
@@ -171,7 +183,7 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         return core, child, labels, entry
 
 
-def link_candidate(vasm, alpha10, exact, source_root):
+def link_candidate(vasm, alpha10, exact, source_root, extension=None):
     import build_m19_s3a2_in_memory as parent
     exact = Path(exact).read_bytes()
     source_root = Path(source_root).resolve()
@@ -184,6 +196,8 @@ def link_candidate(vasm, alpha10, exact, source_root):
         old_core, old_child = orig_close(vasm, folder, master, original, root)
         assert not seen
         seen['new'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root)
+        if extension:
+            seen['extended'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root, extension)
         return old_core, old_child
     with tempfile.TemporaryDirectory(prefix='s3a3_i3b_observer_') as tmp:
         folder = Path(tmp)
@@ -203,37 +217,53 @@ def link_candidate(vasm, alpha10, exact, source_root):
     i3a_title = title.replace(b'alpha.14', b'I3a-test')
     i3a = repack_ap20(image, tok, parts, i3a_title)
     assert sha256(i3a).hexdigest() == I3A_SHA
-    core, child, labels, entry = seen['new']
-    CORE, LIFE = parent.CORE, parent.LIFE
-    for i, marker in enumerate(parent.MARKERS):
-        assert core.count(marker) == 1 and core[parent.TAIL+8*i:parent.TAIL+8*i+8] == marker
-        core = core.replace(marker, RBSR + pack('>HH', LIFE, 4*i) + b'\x4e\x75')
-    core = core.replace(MARKER, RBSR + pack('>HH', LIFE, entry) + b'\x4e\x75')
-    new = list(parts)
-    new[CORE], new[LIFE] = core, child
-    assert all(len(p) <= MAX_UNIT_BYTES for p in new)
-    assert [i for i,(a,b) in enumerate(zip(parts,new)) if a!=b] == [CORE,LIFE]
-    assert core[parent.TAIL-16:parent.TAIL] == parts[CORE][parent.TAIL-16:parent.TAIL]
-    links = pc16_displacements(new)
-    sites = [parent.TAIL, parent.TAIL+8, labels['s3x_session_open']]
-    disp = [len(core)-site-2 for site in sites]
-    assert all(d % 2 == 0 and -32766 < d < 32766 for d in disp)
-    trial = list(new)
-    for i in (LIFE, info['sprite_group']):
-        trial[i] += bytes(parent.RESERVE)
-        assert len(trial[i]) <= MAX_UNIT_BYTES
-    pc16_displacements(trial)
-    title = title.replace(b'alpha.14', b'I3b-test')
-    out = repack_ap20(image, tok, new, title)
-    audit = inspect(parse(out))
-    assert not audit['issues'] and not token_role_issues(audit['tokens'])
-    assert unpack_ap20(out)[0] == unpack_ap20(before)[0]
-    info.update(identity(out), stage='I3b.1', parent_sha=I3A_SHA,
-        registry_version=13, registry_bytes=1904, public_exclusive=False,
-        unit142=len(core), unit142_free=MAX_UNIT_BYTES-len(core),
-        lifecycle_bytes=len(child), lifecycle_free=MAX_UNIT_BYTES-len(child),
-        lifecycle_sites=sites[:2], lifecycle_pc16=disp[:2],
-        session_site=sites[2], session_offset=entry, session_pc16=disp[2],
-        session_labels=labels, pc16_max=max(map(abs,links.values())),
-        installable=False, runtime_tested=False, compiler_tested=False)
-    return out, info
+    def pack_revision(revision, variant=None):
+        core, child, labels, entry = revision
+        CORE, LIFE = parent.CORE, parent.LIFE
+        for i, marker in enumerate(parent.MARKERS):
+            assert core.count(marker) == 1 and core[parent.TAIL+8*i:parent.TAIL+8*i+8] == marker
+            core = core.replace(marker, RBSR + pack('>HH', LIFE, 4*i) + b'\x4e\x75')
+        core = core.replace(MARKER, RBSR + pack('>HH', LIFE, entry) + b'\x4e\x75')
+        extinfo = {}
+        if variant:
+            core, extinfo = variant.relocate(core, child, labels, LIFE, len(DISPATCH_V2))
+        new = list(parts)
+        new[CORE], new[LIFE] = core, child
+        assert all(len(p) <= MAX_UNIT_BYTES for p in new)
+        assert [i for i,(a,b) in enumerate(zip(parts,new)) if a!=b] == [CORE,LIFE]
+        assert core[parent.TAIL-16:parent.TAIL] == parts[CORE][parent.TAIL-16:parent.TAIL]
+        links = pc16_displacements(new)
+        sites = [parent.TAIL, parent.TAIL+8, labels['s3x_session_open']]
+        disp = [len(core)-site-2 for site in sites]
+        assert all(d % 2 == 0 and -32766 < d < 32766 for d in disp)
+        trial = list(new)
+        for i in (LIFE, info['sprite_group']):
+            trial[i] += bytes(parent.RESERVE)
+            assert len(trial[i]) <= MAX_UNIT_BYTES
+        pc16_displacements(trial)
+        newtitle = title.replace(b'alpha.14', variant.TITLE if variant else b'I3b-test')
+        out = repack_ap20(image, tok, new, newtitle)
+        audit = inspect(parse(out))
+        assert not audit['issues'] and not token_role_issues(audit['tokens'])
+        assert unpack_ap20(out)[0] == unpack_ap20(before)[0]
+        meta = dict(info)
+        meta.update(identity(out), stage=variant.STAGE if variant else 'I3b.1', parent_sha=variant.PARENT_SHA if variant else I3A_SHA,
+            registry_version=13, registry_bytes=1904, public_exclusive=False,
+            unit142=len(core), unit142_free=MAX_UNIT_BYTES-len(core),
+            lifecycle_bytes=len(child), lifecycle_free=MAX_UNIT_BYTES-len(child),
+            lifecycle_sites=sites[:2], lifecycle_pc16=disp[:2],
+            session_site=sites[2], session_offset=entry, session_pc16=disp[2],
+            session_labels=labels, pc16_max=max(map(abs,links.values())),
+            installable=False, runtime_tested=False, compiler_tested=False)
+        meta.update(extinfo)
+        return out, meta
+    baseline, baseline_info = pack_revision(seen['new'])
+    if not extension:
+        return baseline, baseline_info
+    assert sha256(baseline).hexdigest() == extension.PARENT_SHA
+    out, meta = pack_revision(seen['extended'], extension)
+    _, old, _ = unpack_ap20(baseline)
+    _, new, _ = unpack_ap20(out)
+    assert [i for i,(a,b) in enumerate(zip(old,new)) if a!=b] == [parent.CORE,parent.LIFE]
+    extension.compare(old[parent.CORE], old[parent.LIFE], new[parent.CORE], new[parent.LIFE], meta['session_labels'])
+    return out, meta
