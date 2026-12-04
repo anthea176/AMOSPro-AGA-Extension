@@ -11,6 +11,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_session_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_cursor_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_PAIR16_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_pair16_gate_a.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -89,6 +91,18 @@ jobs:
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1d-second.bin" "$RUNNER_TEMP/i1d.s"
           cmp "$RUNNER_TEMP/i1d.bin" "$RUNNER_TEMP/i1d-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_cursor_gate_a.py --binary "$RUNNER_TEMP/i1d.bin"
+      - name: Assemble twice and qualify the private detached simple pair 16px and UCopList
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_pair16_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_PROBE.s)" = aa85257e4cc2c7f4a68c1e57b86eebb7e33ea302
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_ATTACH16B.s)" = 2047c4e4f28c3c955392aee4f4d7661f62f25d5d
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e1.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_PAIR16_MC68020.s
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e1-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_PAIR16_MC68020.s
+          cmp "$RUNNER_TEMP/i1e1.bin" "$RUNNER_TEMP/i1e1-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_pair16_gate_a.py --binary "$RUNNER_TEMP/i1e1.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
