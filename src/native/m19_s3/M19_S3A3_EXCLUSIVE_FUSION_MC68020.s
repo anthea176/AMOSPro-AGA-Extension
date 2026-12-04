@@ -629,8 +629,24 @@ s3f_ucl_order:
     tst.l d0
     beq.w s3f_ucl_no
     movea.l 12(a0),a3
+    ifd I2H_SWAP
+    ; V40 MrgCop/append_clist/mark_coplist sets CPR_NT_SYS ($2000)
+    ; on WAIT and MOVEs (not CEND) when VTAG_USERCLIP_SET is active.
+    ; Only an already selected state4 may accept this exact mark.
+    ; Detached preparation remains strict; reject mixed/other flags.
+    move.w (a3)+,d1
+    cmpi.w #1,d1
+    beq.s s3f_ucl_mark
+    cmpi.w #$2001,d1
+    bne.w s3f_ucl_no
+    cmpi.l #4,(a5)
+    bne.w s3f_ucl_no
+s3f_ucl_mark:
+    subq.w #1,d1
+    else
     cmpi.w #1,(a3)+
     bne.w s3f_ucl_no
+    endc
     ifd S3A3_PAIR_FULL
     cmpi.l #$fffc0040,(a3)+
     else
@@ -642,7 +658,11 @@ s3f_ucl_order:
     movea.l sp,a2
     moveq #7,d6
 s3f_ucl_moves:
+    ifd I2H_SWAP
+    cmp.w (a3)+,d1
+    else
     tst.w (a3)+
+    endc
     bne.s s3f_ucl_no
     move.w (a3)+,d0
     andi.w #$1ff,d0

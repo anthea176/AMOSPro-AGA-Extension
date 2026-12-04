@@ -49,6 +49,9 @@ H_BEAM    equ 64
 H_TOP     equ 68
 H_EXPECT  equ 72
 H_SHADOW  equ 104
+; Reuse the dead shadow receipt after buffer validation.
+H_MARK    equ H_SHADOW
+H_RAW     equ H_SHADOW+4
 H_SPANS   equ 160
 H_SIZE    equ 272
 
@@ -434,6 +437,34 @@ i2h_found:
     lea H_EXPECT(a2),a2
     bsr.w s3f_expected
     movea.l (sp)+,a2
+    ; Snapshot raw intermediate operands, including the OS user clip
+    ; mark and upper destination bits stripped by MrgCop.
+    movea.l H_INS(a2),a0
+    move.w (a0),d0
+    cmpi.w #1,d0
+    beq.s i2h_mark
+    cmpi.w #$2001,d0
+    bne.w i2h_locate_no
+i2h_mark:
+    move.w d0,H_MARK(a2)
+    subq.w #1,d0
+    lea 6(a0),a1
+    lea H_RAW(a2),a3
+    lea H_EXPECT(a2),a0
+    moveq #7,d7
+i2h_snapshot:
+    move.l (a1),d1
+    move.l d1,(a3)+
+    swap d1
+    cmp.w d0,d1
+    bne.w i2h_locate_no
+    swap d1
+    andi.w #$01ff,d1
+    cmp.w (a0),d1
+    bne.w i2h_locate_no
+    addq.l #4,a0
+    addq.l #6,a1
+    dbra d7,i2h_snapshot
     moveq #1,d0
     bra.w i2h_locate_out
 i2h_locate_no:
@@ -646,46 +677,55 @@ i2h_id_block:
     cmp.l (a0)+,d0
     bne.w i2h_id_no
     movea.l H_INS(a2),a0
-    cmpi.w #1,(a0)
+    move.w H_MARK(a2),d0
+    cmp.w (a0),d0
     bne.w i2h_id_no
     cmpi.l #$fffc0040,2(a0)
     bne.w i2h_id_no
-    cmpi.l #$00000120,6(a0)
+    move.l H_RAW+0(a2),d0
+    cmp.l 6(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+2(a2),d0
     cmp.w 10(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000122,12(a0)
+    move.l H_RAW+4(a2),d0
+    cmp.l 12(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+6(a2),d0
     cmp.w 16(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000124,18(a0)
+    move.l H_RAW+8(a2),d0
+    cmp.l 18(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+10(a2),d0
     cmp.w 22(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000126,24(a0)
+    move.l H_RAW+12(a2),d0
+    cmp.l 24(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+14(a2),d0
     cmp.w 28(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000140,30(a0)
+    move.l H_RAW+16(a2),d0
+    cmp.l 30(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+18(a2),d0
     cmp.w 34(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000142,36(a0)
+    move.l H_RAW+20(a2),d0
+    cmp.l 36(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+22(a2),d0
     cmp.w 40(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$00000148,42(a0)
+    move.l H_RAW+24(a2),d0
+    cmp.l 42(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+26(a2),d0
     cmp.w 46(a0),d0
     bne.w i2h_id_no
-    cmpi.l #$0000014a,48(a0)
+    move.l H_RAW+28(a2),d0
+    cmp.l 48(a0),d0
     bne.w i2h_id_no
     move.w H_EXPECT+30(a2),d0
     cmp.w 52(a0),d0

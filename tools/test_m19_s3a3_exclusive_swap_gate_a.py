@@ -61,6 +61,8 @@ class Machine(g.Machine):
             if self.injection=='db_irq':self.l(w.DB+20,3)
             if self.injection=='ucl_irq':self.l(f.CL+12,f.INS+2)
             if self.injection=='word_irq':self.w(f.INS+10,self.rw(f.INS+10)^1)
+            if self.injection=='mark_irq':self.w(f.INS+6,self.rw(f.INS+6)^0x2000)
+            if self.injection=='dest_irq':self.w(f.INS+8,self.rw(f.INS+8)^0x8000)
             if self.injection=='opcode_irq':self.w(f.LOF+16,0x122)
             self.clobber(u,0);return
         if address==ENABLE:
@@ -98,6 +100,13 @@ class Machine(g.Machine):
         self.u.mem_write(CTL-8,b'\x91'*8+pack('>8I',0,f.R,*BANKS[0],*BANKS[1],0,0)+b'\x91'*8)
         for a in BACK:self.u.mem_write(a,bytes(self.alloc))
         return n
+    def mark_ucl(self,mark=0x2000,upper=0):
+        # V40 copper.c mark_coplist: WAIT and all MOVEs, CEND unchanged.
+        self.w(f.INS,1|mark)
+        for i in range(1,9):
+            self.w(f.INS+6*i,mark)
+            self.w(f.INS+6*i+2,self.rw(f.INS+6*i+2)|upper)
+        assert self.rw(f.INS+54)==1
     def stage(self,h,y,x,seed,visible=True):
         assert self.rl(CTL)==1
         bank=BANKS[1-self.rl(CTL+24)]
@@ -161,7 +170,7 @@ class Machine(g.Machine):
             assert self.rl(CTL+24)==idx and self.rl(CTL+28)==gen
             if injection not in ('opcode_irq',):
                 assert bytes(u.mem_read(loft,size))==oldlof if size else True
-            if injection not in ('word_irq',):
+            if injection not in ('word_irq','mark_irq','dest_irq'):
                 assert bytes(u.mem_read(f.INS,60))==oldins
         assert bytes(u.mem_read(CTL-8,8))==bytes(u.mem_read(CTL+32,8))==b'\x91'*8
         assert bytes(u.mem_read(f.STACK-2064,16))==bytes(u.mem_read(f.STACK+4,16))==b'\xa7'*16
@@ -215,6 +224,22 @@ def qualify(code,base,words,attach):
     n+=m.setup();n+=m.tx(0,0,0,proof=0);n+=m.tx(0,1,1)
     n+=m.stage(256,0,20,5);m.l(BACK[0]+257*m.head,1)
     n+=m.tx(1,0,1,events=[])
+    # Native P9 RC60 report: V40 USERCLIP fusion marks the intermediate
+    # list; selected hardware LOF is identical.
+    for upper in (0,0xf000):
+        n+=m.setup();m.mark_ucl(upper=upper);n+=m.tx(0,1,1,events=[])
+        n+=m.stage(256,0,20,7)
+        n+=m.tx(1,1,2,patch=True,events=full)
+        n+=m.tx(2,1,1,events=['tof','tof'])
+        assert m.rw(f.INS)==0x2001
+        assert all(m.rw(f.INS+6*i)==0x2000 for i in range(1,9))
+        assert m.rw(f.INS+54)==1
+    for offset,value in ((6,0),(6,0x6000),(0,0x8001),(54,0x2001)):
+        n+=m.setup();m.mark_ucl();m.w(f.INS+offset,value)
+        n+=m.tx(0,-211,3,events=[])
+    for injection in ('mark_irq','dest_irq'):
+        n+=m.setup();m.mark_ucl();n+=m.tx(0,1,1);n+=m.stage(16,0,20,8)
+        n+=m.tx(1,-211,3,injection=injection,events=['tof','disable','enable'])
     print('I2H_SWAP_MC68020_PASS',words*16,attach,hex(base),n,flush=True)
     return n
 
