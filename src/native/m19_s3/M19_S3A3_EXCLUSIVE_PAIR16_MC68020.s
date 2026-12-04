@@ -13,7 +13,12 @@
 ; Outputs: 4096 bytes each (72 useful incl. terminator, zero guard).
 ; Caller owns allocations. Source/destination/request/UCL spans disjoint;
 ; caller proves disjointness from stack, code, library and other live state.
-; Independent simple positions; initial conservative low-eight-bit vertical
+; Default: independent simple positions. I2a separately assembles this
+; exact shared body with S3A3_PAIR16_ATTACH defined: even header must be
+; nonattached, odd header must equal even header OR $80, including X/Y.
+; All span, Copper, copy and error paths remain common. The default binary
+; is required to stay byte-identical to I1e.1 by CI.
+; Initial conservative low-eight-bit vertical
 ; test window: VSTART >= top+96, <=239, height 16; not a public restriction.
 ; D0=1 prepared detached UCL+streams; 0 clean refusal, -211 incomplete
 ; detached UCL: caller retains header and any allocated CopList for cleanup.
@@ -74,7 +79,11 @@ s3e_next:
     bhi.w s3e_no
     addi.w #96,d5
     lea 4(a5),a1
-    moveq #1,d6
+    ifd S3A3_PAIR16_ATTACH
+    moveq #0,d6                  ; qualify even; exact odd check below
+    else
+    moveq #1,d6                  ; two independent simple headers
+    endc
 s3e_header:
     movea.l (a1)+,a0
     move.w 2(a0),d1
@@ -95,6 +104,15 @@ s3e_header:
     cmp.w d0,d1
     bne.w s3e_no
     dbra d6,s3e_header
+    ifd S3A3_PAIR16_ATTACH
+    ; Exact equality except ATTACH: no mismatched position, height,
+    ; scan or vertical-extension bits and no ATTACH on the even half.
+    move.l (a0),d0
+    ori.l #$80,d0
+    movea.l 8(a5),a0
+    cmp.l (a0),d0
+    bne.w s3e_no
+    endc
     movea.l 20(a5),a4
     tst.l (a4)
     bne.w s3e_no
