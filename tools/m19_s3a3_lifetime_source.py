@@ -195,10 +195,13 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
     assert before == exact
     orig_reg, orig_s3, orig_close = parent.registry, parent.S3, parent.close_source
     seen = {}
+    prior_variant = getattr(extension, 'PRIOR', None)
     def observe(vasm, folder, master, original, root):
         old_core, old_child = orig_close(vasm, folder, master, original, root)
         assert not seen
         seen['new'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root)
+        if prior_variant:
+            seen['prior'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root, prior_variant)
         if extension:
             seen['extended'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root, extension)
         return old_core, old_child
@@ -263,6 +266,16 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
     baseline, baseline_info = pack_revision(seen['new'])
     if not extension:
         return baseline, baseline_info
+    if prior_variant:
+        assert sha256(baseline).hexdigest() == prior_variant.PARENT_SHA
+        earlier, earlier_info = pack_revision(seen['prior'], prior_variant)
+        _, old_parts, _ = unpack_ap20(baseline)
+        _, prior_parts, _ = unpack_ap20(earlier)
+        assert [i for i,(a,b) in enumerate(zip(old_parts,prior_parts)) if a!=b] == [parent.CORE,parent.LIFE]
+        prior_variant.compare(old_parts[parent.CORE], old_parts[parent.LIFE],
+                              prior_parts[parent.CORE], prior_parts[parent.LIFE],
+                              baseline_info['session_labels'], earlier_info['session_labels'])
+        baseline, baseline_info = earlier, earlier_info
     assert sha256(baseline).hexdigest() == extension.PARENT_SHA
     out, meta = pack_revision(seen['extended'], extension)
     _, old, _ = unpack_ap20(baseline)
