@@ -635,6 +635,7 @@ s3x_ow_no:
     moveq #0,d0
     bra.s s3x_ow_out
 s3x_ow_pending:
+    bset #7,S3X_ALLOC_JOURNAL(a4)
     move.l #-211,d0
 s3x_ow_out:
     movem.l (sp)+,d1-d7/a0-a6
