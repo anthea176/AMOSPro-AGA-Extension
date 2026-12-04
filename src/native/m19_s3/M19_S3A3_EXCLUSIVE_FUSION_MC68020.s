@@ -542,7 +542,11 @@ s3f_expected:
     move.l #$01260000,(a2)+
     move.w 42(a5),-2(a2)
     move.l 44(a5),d0
+    ifd S3A3_PAIR_FULL
+    subi.w #3,d0
+    else
     addi.w #33,d0
+    endc
     lsl.w #8,d0
     move.l #$01400000,(a2)+
     move.w d0,-2(a2)
@@ -557,7 +561,13 @@ s3f_expected:
 ; Detached prepared intermediate list, revalidate every instruction.
 s3f_ucl:
     suba.w #32,sp
+    ifd S3A3_PAIR_FULL
+    cmpi.l #30,44(a5)
+    bcs.w s3f_ucl_no
+    cmpi.l #48,44(a5)
+    else
     cmpi.l #64,44(a5)
+    endc
     bhi.w s3f_ucl_no
     move.l 36(a5),d0
     ifd S3A3_PAIR_WIDE
@@ -621,7 +631,11 @@ s3f_ucl_order:
     movea.l 12(a0),a3
     cmpi.w #1,(a3)+
     bne.w s3f_ucl_no
+    ifd S3A3_PAIR_FULL
+    cmpi.l #$fffc0040,(a3)+
+    else
     cmpi.l #$00200040,(a3)+
+    endc
     bne.w s3f_ucl_no
     movea.l sp,a2
     bsr.w s3f_expected
@@ -685,7 +699,15 @@ s3f_scan:
     bsr.w s3f_expected
     movea.l sp,a2
     move.l 44(a5),d3
+    ifd S3A3_PAIR_FULL
+    cmpi.l #30,d3
+    bcs.w s3f_scan_no
+    cmpi.l #48,d3
+    bhi.w s3f_scan_no
+    subq.l #4,d3
+    else
     addi.l #32,d3
+    endc
     lsl.l #8,d3
     ori.w #$41,d3
     swap d3
@@ -786,6 +808,11 @@ s3f_scan_end:
     bne.s s3f_scan_no
     cmp.l 50(a6),d0
     bne.s s3f_scan_no
+    ifd S3A3_PAIR_FULL
+    bsr.w i2g_ordered
+    cmpi.l #1,d0
+    bne.s s3f_scan_no
+    endc
     moveq #1,d0
     bra.s s3f_scan_out
 s3f_scan_no:
