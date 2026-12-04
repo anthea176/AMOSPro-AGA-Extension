@@ -21,6 +21,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_wide_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_STAGE_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_stage_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_STREAM_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_stream_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_PUBLISH16_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_publish16_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s'
@@ -230,6 +232,16 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_publish16_gate_a.py --binary "$RUNNER_TEMP/i2e2.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code f65a3039b9c2d42d3a4c972fa8842428e7fc4154 -- dist/ tests/current/ tests/passed/ tests/proto/
+      - name: Assemble twice and qualify complete detached DMA streams (I2e.3)
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_stream_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2e3.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_STREAM_MC68020.s
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2e3-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_STREAM_MC68020.s
+          cmp "$RUNNER_TEMP/i2e3.bin" "$RUNNER_TEMP/i2e3-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_stream_gate_a.py --binary "$RUNNER_TEMP/i2e3.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code 16885761cc509e2a7b70d0a030e68a33b5477009 -- dist/ tests/current/ tests/passed/ tests/proto/
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
