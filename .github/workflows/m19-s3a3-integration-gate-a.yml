@@ -9,6 +9,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_open_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_SESSION_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_session_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_cursor_gate_a.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -75,6 +77,18 @@ jobs:
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1c-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_SESSION_MC68020.s
           cmp "$RUNNER_TEMP/i1c.bin" "$RUNNER_TEMP/i1c-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_session_gate_a.py --binary "$RUNNER_TEMP/i1c.bin"
+      - name: Qualify private cursor bridge with exact legacy native cursor source
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_cursor_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          LEGACY=src/native/m19_p2d/M19_UNIT142_BLOCK_0652C_MC68020.s
+          test "$(git hash-object "$LEGACY")" = 4879e70067dc0070d6a05999d2dff90bca790e1e
+          cat src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_MC68020.s "$LEGACY" > "$RUNNER_TEMP/i1d.s"
+          printf '\n dc.l 0,0\n dc.l ENTRY_UNIT142_0652C,L_UNIT142_0666C\n' >> "$RUNNER_TEMP/i1d.s"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1d.bin" "$RUNNER_TEMP/i1d.s"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1d-second.bin" "$RUNNER_TEMP/i1d.s"
+          cmp "$RUNNER_TEMP/i1d.bin" "$RUNNER_TEMP/i1d-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_cursor_gate_a.py --binary "$RUNNER_TEMP/i1d.bin"
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
