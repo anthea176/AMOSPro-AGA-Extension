@@ -85,6 +85,71 @@ class Routed(Original):
         assert bytes(self.u.mem_read(CORE_BASE,len(self.core_bytes)))==self.core_bytes
         assert bytes(self.u.mem_read(self.life_start,len(self.life_bytes)))==self.life_bytes
 
+    def call(self,u,address,size,user):
+        # The inherited I1e/I2g fixture assumes its only live pair is A.
+        # This fixture has two banks and can retire either one. Model the
+        # exact two independent frees, in the order required by each
+        # native action, without changing the historical test fixtures.
+        pending=getattr(self,'retire_frees',None)
+        if pending is not None and address==f.EX-534:
+            p=u.reg_read(f.A[1])
+            assert not any(a<=p<a+self.alloc for a in self.freed if isinstance(a,int)),('TypeOfMem on freed stream',hex(p))
+        if pending is not None and address==f.EX-210:
+            p=u.reg_read(f.A[1])
+            if p in BANKS[0]+BANKS[1]:
+                assert u.reg_read(f.A[6])==f.EX
+                assert self.closed and not self.depth and not self.locked and not self.disabled
+                assert pending and p==pending[0] and p not in self.freed,(hex(p),pending,self.freed)
+                assert u.reg_read(f.D[0])==self.alloc
+                assert self.rl(f.R)==(11 if self.swapping else 10)
+                assert self.rl(CTL)==(4 if self.swapping else 1)
+                pending.pop(0)
+                self.freed.add(p);self.calls.append('freemem');self.events.append('freemem')
+                self.clobber(u,0)
+                return
+        return super().call(u,address,size,user)
+
+    def retire_either(self,action,bank):
+        # Same register, stack, call-sequence and receipt assertions as
+        # the historical retirement fixture, with the expected front
+        # supplied by the independently tracked publication index.
+        assert action in (1,2) and bank in BANKS
+        state=10 if action==1 else 11
+        calls=natural.r.LIVE if action==1 else natural.r.DISPOSE
+        assert (self.rl(f.R+36),self.rl(f.R+40))==bank
+        assert self.rl(CTL)==1 and BANKS[self.rl(CTL+24)]==bank
+        self.retiring=True;self.code,self.base=self.retire_code,self.rbase
+        u=self.u;self.fail=None;self.calls=[];self.locked=False;self.shape=1
+        u.mem_write(f.STACK-528,b'\xa7'*16);u.mem_write(f.STACK+4,b'\xa7'*16)
+        u.mem_write(f.STACK,pack('>I',f.STOP))
+        for i,r in enumerate(f.D+f.A):u.reg_write(r,0x12340000+4*i)
+        for r,v in zip(f.D,(action,action,1,0)):u.reg_write(r,v)
+        u.reg_write(f.A[0],f.R)
+        keep={r:u.reg_read(r) for r in f.D[1:]+f.A}
+        other=self.other
+        before=bytes(u.mem_read(CTL,32))
+        u.reg_write(UC_M68K_REG_SR,0x2000);u.reg_write(UC_M68K_REG_A7,f.STACK)
+        u.emu_start(self.base,f.STOP,count=100000)
+        assert u.reg_read(UC_M68K_REG_PC)==f.STOP
+        assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
+        assert u.reg_read(f.D[0])==1
+        assert self.rl(f.R)==state
+        assert self.calls==list(calls),(self.calls,calls)
+        assert not self.locked and not self.depth and not self.disabled
+        assert all(u.reg_read(r)==v for r,v in keep.items())
+        assert self.rb(f.GFX+166)&0xfc==other
+        assert bytes(u.mem_read(f.STACK-528,16))==bytes(u.mem_read(f.STACK+4,16))==b'\xa7'*16
+        assert bytes(u.mem_read(self.rbase,len(self.retire_code)))==self.retire_code
+        assert bytes(u.mem_read(self.fbase,len(self.fusion)))==self.fusion
+        assert bytes(u.mem_read(CTL,32))==before
+        if state==10:
+            assert self.rl(f.R+32)==0 and self.rl(f.R+20)==f.NEUT
+            assert (self.rl(f.R+36),self.rl(f.R+40))==bank
+        else:
+            assert all(self.rl(f.R+i)==0 for i in (12,16,20,24,32,36,40,44,48,52))
+        self.unchanged()
+        return 1
+
     def reject_selector(self,width,operation):
         u=self.u
         before=len(self.visits)
@@ -103,7 +168,7 @@ class Routed(Original):
         self.unchanged()
 
 
-def transitions(image,info,code,base,words):
+def transitions(image,info,code,base,words,front):
     m=Routed(image,info,code,base,words,False)
     n=m.setup()
     n+=m.execute(m.fbase+16,(1,),(f.R,),1)
@@ -125,16 +190,34 @@ def transitions(image,info,code,base,words):
     m.l(odd,m.rl(odd)^0x00010000)
     n+=m.tx(1,1,2,beams=(6,9),patch=True,events=STEPS)
     n+=m.tx(2,1,1,events=['tof','tof'])
-    n+=m.run_retire(1,10,natural.r.LIVE)
+    # Seven successful publications leave bank B selected. Exercise
+    # both retirement paths; do not force B back to A to hide the bug.
+    assert m.rl(CTL+24)==1
+    if front==0:
+        m.attach=False
+        n+=m.stage(16,0,20,11)
+        n+=m.tx(1,1,2,beams=(6,9),patch=True,events=STEPS)
+        n+=m.tx(2,1,1,events=['tof','tof'])
+    assert m.rl(CTL+24)==front
+    bank,back=BANKS[front],BANKS[1-front]
+    m.retire_frees=[]
+    n+=m.retire_either(1,bank)
+    assert m.freed=={'cop','ucl'} and not m.retire_frees
     m.close()
-    n+=m.run_retire(1,11,natural.r.DISPOSE,action=2)
+    m.retire_frees=list(bank)
+    n+=m.retire_either(2,bank)
+    assert m.freed=={'cop','ucl','data',*bank} and not m.retire_frees
+    m.retire_frees=list(back)
     n+=m.tx(3,1,5,events=[])
+    assert not m.retire_frees
     assert m.freed=={'cop','ucl','data',*BANKS[0],*BANKS[1]}
+    n+=m.tx(3,1,5,events=[])       # idempotent, no additional free
+    assert not m.retire_frees
     assert set(m.visits)==set(range(8)),m.visits
     for width,operation in ((0,0),(17,0),(48,0),(-1,0),(16,8),(32,-1),(64,256)):
         m.reject_selector(width,operation);n+=1
     m.unchanged()
-    print('I3C1_TRANSITION_AP20_CPU_PASS',words*16,hex(base),n,flush=True)
+    print('I3C1_TRANSITION_AP20_CPU_PASS',words*16,hex(base),'front',front,n,flush=True)
     return n
 
 
@@ -177,7 +260,8 @@ def main():
                 finally:
                     natural.Natural=Original
                 del machines,m
-            count+=transitions(image,info,code,base,words)
+            for front in (0,1):
+                count+=transitions(image,info,code,base,words,front)
     print('I3C1_BACKEND_LINK_PASS',count,json.dumps(info,sort_keys=True),flush=True)
 
 
