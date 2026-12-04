@@ -42,7 +42,7 @@ class Machine(wide.Wide,r.Machine):
             (PLAN+28,PLAN+44))),('write',hex(address),size)
 
     def expected_moves(self):
-        reset=(self.top-3)<<8
+        reset=((self.top-3)&255)<<8
         return [(0x120,f.S0>>16),(0x122,f.S0&65535),
                 (0x124,f.S1>>16),(0x126,f.S1&65535)]+[(x,reset) for x in (0x140,0x142,0x148,0x14a)]
 
@@ -128,11 +128,11 @@ class Machine(wide.Wide,r.Machine):
         assert self.rl(f.R)==2
         width=self.words*16
         n=width//4*h
-        h0=stream.header(x,self.top+y,self.top+y+h) if visible else 0
         self.u.mem_write(PLAN,pack('>7I',self.top,0,256,1,y,h,x)+bytes(16))
         self.execute(self.fbase+20,(1,),(PLAN,),1)
         actual=self.rl(PLAN+40)
         assert actual==stream.header(x,self.top+y,self.top+y+h)
+        h0=actual if visible else 0
         body0=bytes((17*i+5)&255 for i in range(n));body1=bytes((29*i+7)&255 for i in range(n))
         self.u.mem_write(B0,body0);self.u.mem_write(B1,body1)
         self.phase='pack'
@@ -144,14 +144,18 @@ class Machine(wide.Wide,r.Machine):
             assert bytes(self.u.mem_read(f.S0,self.alloc))==stream.oracle(width,h0,body0,self.alloc,visible)
             assert bytes(self.u.mem_read(f.S1,self.alloc))==stream.oracle(width,h0|128,body1,self.alloc,visible)
         else:
-            for a,b,body,vis in ((f.S0,B0,body0,visible),(f.S1,B1,body1,visible and not hide1)):
-                header=actual if vis else 0
+            self.u.mem_write(PLAN,pack('>7I',self.top,0,256,1,y,h,x^0x55)+bytes(16))
+            self.execute(self.fbase+20,(1,),(PLAN,),1)
+            actual1=self.rl(PLAN+40)
+            assert actual1==stream.header(x^0x55,self.top+y,self.top+y+h)
+            for a,b,body,vis,header in ((f.S0,B0,body0,visible,actual),(f.S1,B1,body1,visible and not hide1,actual1)):
+                header=header if vis else 0
                 q=(width,h,2,int(vis),header,b,0,a,0,n,self.alloc)
                 self.u.mem_write(PACK,pack('>11I',*q))
                 self.execute(self.fbase+24,(1,),(PACK,),1)
                 assert bytes(self.u.mem_read(a,self.alloc))==stream.oracle(width,header,body,self.alloc,vis)
         self.phase=''
-        return 2 if self.attach else 3
+        return 2 if self.attach else 4
 
     def context_setup(self,db=True):
         for a,k in ((w.W,64),(w.STATE,40),(w.WIN,82),(w.CACHE,8),(w.BLANK,72),
