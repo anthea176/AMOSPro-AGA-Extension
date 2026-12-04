@@ -37,7 +37,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate historique, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
 | S3a.2 / alpha.14 | [Canal1, pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), 7 simples et mixte validés en 16/32/64. D non testée. |
-| S3a.3 | [Exclusif facultatif](M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md), P9d/P10/P11/P12 RC0 + visuel ; DB2 64 swaps/Safe/Disp, 0 refus écran. I3a stockage v13 CI PASS, I3b.1 cycle Open/Close/End source-only en CI. Sans JIT différé sur accord auteur. Intégration AMOS, alpha.15 et D non acquises. [Détail](NEXT_SESSION.md). |
+| S3a.3 | [Exclusif facultatif](M19_S3A3_EXCLUSIVE_FEASIBILITY_2026-12-02.md), P9d/P10/P11/P12 RC0 + visuel ; DB2 64 swaps/Safe/Disp, 0 refus écran. I3a stockage v13 CI PASS, I3b.1 cycle Open/Close/End : ancrages builder corrigés, requalification CI ; audit I3b.2 curseur. Sans JIT différé sur accord auteur. Intégration AMOS, alpha.15 et D non acquises. [Détail](NEXT_SESSION.md). |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
 
