@@ -182,10 +182,21 @@ s3x_ow_bm_zero:
     bsr.w s3x_ow_disjoint
     tst.l d0
     beq.w s3x_ow_pending
+    ; Match the qualified P12 / s3f_ctx_blank contract: POS/CTL
+    ; may be initialized by graphics.library. Only nonattached headers,
+    ; all 16 pixel rows and the terminating row must be neutral.
     movea.l S3X_PAIR+24(a4),a0
+    btst #7,3(a0)
+    bne.w s3x_ow_pending
+    move.l d7,d1
+    lsr.l #3,d1
+    btst #7,1(a0,d1.l)
+    bne.w s3x_ow_pending
+    add.l d1,d1
+    adda.l d1,a0
     move.l d7,d0
     lsr.l #4,d0
-    mulu.w #18,d0
+    mulu.w #17,d0
     subq.w #1,d0
 s3x_ow_blank:
     tst.l (a0)+

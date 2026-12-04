@@ -175,6 +175,10 @@ class Machine(natural.Natural):
             self.live[f.NEUT]=(16,5);self.live[f.DATA]=(self.neutral_size,3)
             self.u.mem_write(f.NEUT,bytes(16));self.u.mem_write(f.DATA,bytes(self.neutral_size))
             self.l(f.NEUT,f.DATA);self.w(f.NEUT+4,16);self.w(f.NEUT+12,self.words)
+            # POS/CTL can be initialized before Get. Pixel rows and
+            # the terminal row, not the entire header, must be zero.
+            self.w(f.DATA+2,0x1000)
+            self.w(f.DATA+self.width//8,0x1000)
             if self.bad_data:self.b(f.DATA+3,0x80)
             self.clobber(u,f.NEUT);return
         if address==SETPOINTER:

@@ -89,7 +89,10 @@ def seed(vasm,alpha10,exact,source_root,cache):
     def sprite(vasm,folder,master,native,meta):
         copy_source(folder,cache/'sprite')
         (cache/'sprite.raw').write_bytes(native)
-        (cache/'sprite.json').write_text(json.dumps(dict(master=master.name,meta=meta),sort_keys=True))
+        # Exact historical sprite_source reads only meta['at']. Do not
+        # serialize unrelated binary metadata from ancestor observers.
+        assert type(meta['at']) is int and 0 <= meta['at'] <= len(native)
+        (cache/'sprite.json').write_text(json.dumps(dict(master=master.name,meta={'at':meta['at']}),sort_keys=True))
         return original_sprite(vasm,folder,master,native,meta)
     parent.close_source,parent.sprite_source=close,sprite
     try:
