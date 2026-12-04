@@ -803,7 +803,6 @@ close_gfx:
         bra.s done
 p12_quarantine:
         move.l #94,RESULT(a5)
-        bra.s done
 done:
         move.l #$50313254,P11_MAGIC(a5)
         move.l RESULT(a5),P11_RC(a5)
