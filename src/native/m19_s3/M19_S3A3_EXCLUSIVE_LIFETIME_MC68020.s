@@ -288,114 +288,114 @@ s3x_fail_out:
 ; A5 AMOS context. D0,D1,A0 volatile; no OS calls.
 s3x_owner:
     move.l 16(a4),d0
-    beq.s s3x_no
+    beq.w s3x_no
     cmp.l 48(a4),d0
-    bne.s s3x_no
+    bne.w s3x_no
     cmpa.l 4(a4),a5
-    bne.s s3x_no
+    bne.w s3x_no
     cmpa.l 8(a4),a2
-    bne.s s3x_no
+    bne.w s3x_no
     moveq #1,d0
     rts
 s3x_empty:
     tst.l (a4)
-    bne.s s3x_no
+    bne.w s3x_no
     lea 52(a4),a0
     move.w #400,d1
 s3x_empty_records:
     tst.l (a0)+
-    bne.s s3x_no
+    bne.w s3x_no
     dbra d1,s3x_empty_records
     lea S3X_SESSION+16(a4),a0
     moveq #((S3X_GFX-S3X_SESSION-16)/4)-1,d1
 s3x_empty_overlay:
     tst.l (a0)+
-    bne.s s3x_no
+    bne.w s3x_no
     dbra d1,s3x_empty_overlay
     tst.l S3X_GFX+4(a4)
-    bne.s s3x_no
+    bne.w s3x_no
     moveq #1,d0
     rts
 s3x_closed_state:
     move.l a2,d0
-    beq.s s3x_no
+    beq.w s3x_no
     btst #0,d0
-    bne.s s3x_no
+    bne.w s3x_no
     movea.l a2,a0
     moveq #9,d1
 s3x_closed_loop:
     tst.l (a0)+
-    bne.s s3x_no
+    bne.w s3x_no
     dbra d1,s3x_closed_loop
     moveq #1,d0
     rts
 s3x_request:
-    bsr.s s3x_owner
+    bsr.w s3x_owner
     tst.l d0
-    beq.s s3x_no
-    bsr.s s3x_empty
+    beq.w s3x_no
+    bsr.w s3x_empty
     tst.l d0
-    beq.s s3x_no
+    beq.w s3x_no
     cmpi.l #1,S3X_SESSION(a4)
-    bne.s s3x_no
+    bne.w s3x_no
     lea S3X_SESSION(a4),a0
     move.l 4(a0),d0
     or.l 8(a0),d0
     or.l 12(a0),d0
     or.l 12(a4),d0
     or.l S3X_GFX(a4),d0
-    bne.s s3x_no
-    bra.s s3x_closed_state
+    bne.w s3x_no
+    bra.w s3x_closed_state
 s3x_no:
     moveq #0,d0
     rts
 
 s3x_live_common:
-    bsr.s s3x_owner
+    bsr.w s3x_owner
     tst.l d0
-    beq.s s3x_no
-    bsr.s s3x_empty
+    beq.w s3x_no
+    bsr.w s3x_empty
     tst.l d0
-    beq.s s3x_no
+    beq.w s3x_no
     lea S3X_SESSION(a4),a0
     move.l (a0),d0
     cmpi.l #2,d0
-    bcs.s s3x_no
+    bcs.w s3x_no
     cmpi.l #3,d0
-    bhi.s s3x_no
+    bhi.w s3x_no
     move.l 4(a0),d0
-    beq.s s3x_no
+    beq.w s3x_no
     cmp.l (a2),d0
-    bne.s s3x_no
+    bne.w s3x_no
     cmp.l 12(a4),d0
-    bne.s s3x_no
+    bne.w s3x_no
     move.l 12(a0),d0
-    beq.s s3x_no
+    beq.w s3x_no
     cmp.l 4(a2),d0
-    bne.s s3x_no
+    bne.w s3x_no
     move.l S3X_GFX(a4),d0
-    beq.s s3x_no
+    beq.w s3x_no
     cmp.l 8(a2),d0
-    bne.s s3x_no
+    bne.w s3x_no
     moveq #1,d0
     rts
 s3x_live:
-    bsr.s s3x_live_common
+    bsr.w s3x_live_common
     tst.l d0
-    beq.s s3x_no
+    beq.w s3x_no
     lea S3X_SESSION(a4),a0
     move.l 8(a0),d0
     cmp.l 36(a2),d0
-    bne.s s3x_no
+    bne.w s3x_no
     cmpi.l #2,(a0)
     bne.s s3x_live_pending
     tst.l d0
-    beq.s s3x_no
+    beq.w s3x_no
     moveq #1,d0
     rts
 s3x_live_pending:
     tst.l d0
-    bne.s s3x_no
+    bne.w s3x_no
     moveq #1,d0
     rts
 
