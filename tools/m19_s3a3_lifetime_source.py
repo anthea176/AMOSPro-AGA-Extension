@@ -186,20 +186,30 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root, 
         return core, child, labels, entry
 
 
-def link_candidate(vasm, alpha10, exact, source_root, extension=None):
+def link_candidate(vasm, alpha10, exact, source_root, extension=None, schema=None):
     import build_m19_s3a2_in_memory as parent
-    exact = Path(exact).read_bytes()
+    exact_path = Path(exact)
+    exact = exact_path.read_bytes()
     source_root = Path(source_root).resolve()
     assert sha256(exact).hexdigest() == BASE_SHA
-    before, _ = parent.build_s3a2(vasm, alpha10)
-    assert before == exact
+    if schema:
+        assert extension is schema
+        # The existing observer reconstructs the exact qualified I3c.1.
+        # Authenticate that prior before changing both root clients.
+        old_image, old_info = link_candidate(vasm, alpha10, exact_path, source_root, schema.PRIOR)
+        assert sha256(old_image).hexdigest() == schema.PARENT_SHA
+        before = exact
+    else:
+        before, _ = parent.build_s3a2(vasm, alpha10)
+        assert before == exact
     orig_reg, orig_s3, orig_close = parent.registry, parent.S3, parent.close_source
     seen = {}
-    prior_variant = getattr(extension, 'PRIOR', None)
+    prior_variant = None if schema else getattr(extension, 'PRIOR', None)
     def observe(vasm, folder, master, original, root):
         old_core, old_child = orig_close(vasm, folder, master, original, root)
         assert not seen
-        seen['new'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root)
+        if not schema:
+            seen['new'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root)
         if prior_variant:
             seen['prior'] = revise_core(parent, vasm, folder, master, old_core, old_child, source_root, prior_variant)
         if extension:
@@ -210,10 +220,12 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
         for name in (CHECK, parent.PLAN, parent.GUARD):
             shutil.copyfile(orig_s3 / name, folder / name)
         p = folder / CHECK
-        p.write_text(check_source(p.read_text(encoding='ascii'),
+        checker = schema.check_source if schema else check_source
+        registry = schema.transform if schema else transform
+        p.write_text(checker(p.read_text(encoding='ascii'),
             (source_root / 'src/native/m19_s3' / TAIL).read_text(encoding='ascii')), encoding='ascii')
         parent.S3 = folder
-        parent.registry = lambda name: transform(name, parent.read(parent.S2 / name))
+        parent.registry = lambda name: registry(name, parent.read(parent.S2 / name))
         parent.close_source = observe
         try:
             image, info = parent.build_s3a2(vasm, alpha10)
@@ -222,7 +234,8 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
     tok, parts, title = unpack_ap20(image)
     i3a_title = title.replace(b'alpha.14', b'I3a-test')
     i3a = repack_ap20(image, tok, parts, i3a_title)
-    assert sha256(i3a).hexdigest() == I3A_SHA
+    if not schema:
+        assert sha256(i3a).hexdigest() == I3A_SHA
     def pack_revision(revision, variant=None):
         core, child, labels, entry = revision
         CORE, LIFE = parent.CORE, parent.LIFE
@@ -262,6 +275,10 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
             session_labels=labels, pc16_max=max(map(abs,links.values())),
             installable=False, runtime_tested=False, compiler_tested=False)
         meta.update(extinfo)
+        return out, meta
+    if schema:
+        out, meta = pack_revision(seen['extended'], schema)
+        schema.compare_schema(old_image, old_info, out, meta)
         return out, meta
     baseline, baseline_info = pack_revision(seen['new'])
     if not extension:
