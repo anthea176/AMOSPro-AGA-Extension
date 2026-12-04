@@ -154,8 +154,10 @@ s3x_open_hook:
     ; I1c has consumed the request. Store the genuine owned screen
     ; and libraries even on rollback failure. Never adopt a Window
     ; whose Screen witness failed (I1c mode 3).
+    ; Exact I1c only leaves mode 1 when it refused BEFORE consuming
+    ; the request and BEFORE OpenScreen. No Screen/Window was created.
     cmpi.l #1,(a0)
-    beq.w s3x_open_uncertain
+    beq.w s3x_open_release
     move.l 4(a0),d0
     move.l d0,(a2)
     move.l d0,12(a4)
@@ -181,11 +183,6 @@ s3x_open_init:
 s3x_open_clear:
     clr.l (a0)+
     dbra d0,s3x_open_clear
-    bra.s s3x_open_leave
-s3x_open_uncertain:
-    ; Only possible if the helper ABI/receipt contract was violated.
-    ; Retain all resources, do not claim clean rollback.
-    move.l #-211,d3
     bra.s s3x_open_leave
 s3x_open_release:
     moveq #0,d3
