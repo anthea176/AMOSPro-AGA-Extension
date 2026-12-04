@@ -13,6 +13,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_cursor_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_PAIR16_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_pair16_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_fusion_gate_a.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -101,6 +103,16 @@ jobs:
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e1-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_PAIR16_MC68020.s
           cmp "$RUNNER_TEMP/i1e1.bin" "$RUNNER_TEMP/i1e1-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_pair16_gate_a.py --binary "$RUNNER_TEMP/i1e1.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+      - name: Assemble twice and qualify the private pair reservation calibration and fusion
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_fusion_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e2.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e2-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s
+          cmp "$RUNNER_TEMP/i1e2.bin" "$RUNNER_TEMP/i1e2-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_fusion_gate_a.py --binary "$RUNNER_TEMP/i1e2.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
       - name: Reproduce alpha.14 from exact historical source and protected inputs
