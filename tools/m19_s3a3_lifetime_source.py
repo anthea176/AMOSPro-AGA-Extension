@@ -33,7 +33,8 @@ RECLAIM = 'M19_S2B_CLOSE_RECLAIM_MC68020.s'
 LABELS = ('s3x_select', 's3x_open_hook', 's3x_preclose', 's3x_postclose',
           's3x_close_failed', 's3x_session_open', 'p2f_root',
           'ENTRY_LEGACY_SCREEN_OPEN_00000', 'ENTRY_LEGACY_CLOSE_TARGET_00004',
-          'ENTRY_LEGACY_CLOSE_CORE_00000', 'L_UNIT142_001C2')
+          'ENTRY_LEGACY_CLOSE_CORE_00000', 'L_UNIT142_001C2',
+          's3x_postclose_call', 's3x_close_failed_call')
 
 
 def patch_sources(work):
@@ -59,10 +60,10 @@ def patch_sources(work):
     p = work / RECLAIM
     s = p.read_text(encoding='ascii')
     s = once(s, '    clr.l 12(a3)         ; durable receipt of this successful close\n',
-             '    bsr.w s3x_postclose\n    tst.l d0\n    bmi.w p2k_close_unlink\n'
+             's3x_postclose_call:\n    bsr.w s3x_postclose\n    tst.l d0\n    bmi.w p2k_close_unlink\n'
              '    clr.l 12(a3)         ; durable receipt of this successful close\n')
     s = once(s, '    bsr p2k_abort_close\n    moveq #0,d0\n',
-             '    bsr.w s3x_close_failed\n    bsr p2k_abort_close\n    moveq #0,d0\n')
+             's3x_close_failed_call:\n    bsr.w s3x_close_failed\n    bsr p2k_abort_close\n    moveq #0,d0\n')
     p.write_text(s, encoding='ascii')
 
 
@@ -107,12 +108,14 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root, 
         write(work / 's2d_close_slice.s', bridge + '    include "' + GLUE + '"\n')
         m = work / master.name
         src = read(m)
-        trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in names) + '\n'
+        # CORE is bounded to unsigned 16-bit offsets. Keep the optional
+        # witness trailer within the AP20 unit ceiling as well.
+        trailer = '\n    dc.w ' + ','.join(label + '-UNIT_UNIT142' for label in names) + '\n'
         write(m, src + trailer)
         _, parts, _ = unpack_ap20(parent.assemble(vasm, work))
         raw = parts[parent.CORE]
-        n = len(names) * 4
-        labels = dict(zip(names, unpack_from('>' + str(len(names)) + 'I', raw, len(raw) - n)))
+        n = len(names) * 2
+        labels = dict(zip(names, unpack_from('>' + str(len(names)) + 'H', raw, len(raw) - n)))
         core = raw[:-n]
         # Verify the witness trailer did not affect any actual output.
         write(m, src)
@@ -265,5 +268,5 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None):
     _, old, _ = unpack_ap20(baseline)
     _, new, _ = unpack_ap20(out)
     assert [i for i,(a,b) in enumerate(zip(old,new)) if a!=b] == [parent.CORE,parent.LIFE]
-    extension.compare(old[parent.CORE], old[parent.LIFE], new[parent.CORE], new[parent.LIFE], meta['session_labels'])
+    extension.compare(old[parent.CORE], old[parent.LIFE], new[parent.CORE], new[parent.LIFE], baseline_info['session_labels'], meta['session_labels'])
     return out, meta

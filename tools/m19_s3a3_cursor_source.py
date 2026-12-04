@@ -5,7 +5,7 @@
 No new linker, public token, overlay, or installation. Exact I3b.1 bytes
 are authenticated before accepting the cursor-stage delta.
 """
-from struct import pack
+from struct import pack, unpack_from
 from pathlib import Path
 from m19_s2f_clip_source import once
 from compiler_relocation import RBSR
@@ -81,12 +81,22 @@ def relocate(core, child, labels, life_index, dispatcher_size):
     return core, dict(cursor_sites=sites,cursor_offsets=offsets,cursor_pc16=disp)
 
 
-def compare(old_core, old_child, core, child, labels):
-    # All pre-I3b glue bytes except the sole new hook must be exactly
-    # identical to I3b.1 (including the proven relocated range table).
+def compare(old_core, old_child, core, child, old_labels, labels):
+    # All pre-I3b glue bytes except the sole new hook and the two
+    # explicit BSR.W operands targeting the relocated postclose/failure
+    # entries must remain exact. No generic island exclusion here.
     at = labels['ENTRY_UNIT142_0652C']
     tail = labels['s3x_select']
-    assert tail == 64072 and core[:at] == old_core[:at]
-    assert core[at+6:tail] == old_core[at+6:tail]
+    assert tail == old_labels['s3x_select'] == 64072
+    norm = bytearray(core[:tail])
+    norm[at:at+6] = old_core[at:at+6]
+    for name in ('s3x_postclose','s3x_close_failed'):
+        site = labels[name+'_call']
+        assert old_labels[name+'_call'] == site and 0 <= site < tail-4
+        for blob, syms in ((old_core,old_labels),(core,labels)):
+            assert blob[site:site+2] == b'\x61\x00'
+            assert site+2+unpack_from('>h',blob,site+2)[0] == syms[name]
+        norm[site+2:site+4] = old_core[site+2:site+4]
+    assert bytes(norm) == old_core[:tail]
     assert child[:len(old_child)] == old_child
     assert len(core)>len(old_core) and len(child)>len(old_child)

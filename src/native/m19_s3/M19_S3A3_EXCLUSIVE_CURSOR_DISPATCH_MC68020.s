@@ -16,7 +16,7 @@ s3x_cursor_dispatch_body:
     moveq #0,d0
     jsr (a1)
     tst.l d0
-    bne.s s3x_cd_borrow
+    bne.w s3x_cd_borrow
     tst.l d7
     bne.w s3x_cd_return
     cmpi.l #1,d1
@@ -31,12 +31,12 @@ s3x_cd_borrow:
     movea.l a2,a1               ; Leave callback
     movea.l d4,a4               ; exact borrowed root
     move.l (a0),d0
-    beq.s s3x_cd_unlinked
+    beq.w s3x_cd_unlinked
     cmp.l d4,d0
     bne.w s3x_cd_leave
     tst.l S3X_SESSION(a4)
-    bne.s s3x_cd_session
-    bra.s s3x_cd_classic
+    bne.w s3x_cd_session
+    bra.w s3x_cd_classic
 s3x_cd_unlinked:
     ; A lost local link is never permission to show a pointer on a
     ; possibly exclusive Window. An unrelated classic zero tail is safe.
@@ -51,27 +51,27 @@ s3x_cd_tail:
     tst.l (a0)+
     bne.w s3x_cd_leave
     dbra d0,s3x_cd_tail
-    bra.s s3x_cd_allow
+    bra.w s3x_cd_allow
 
 s3x_cd_session:
     cmpi.l #2,S3X_SESSION(a4)
-    bne.s s3x_cd_leave
+    bne.w s3x_cd_leave
     movea.l 456(a5),a2
     move.l a2,d0
-    beq.s s3x_cd_leave
+    beq.w s3x_cd_leave
     btst #0,d0
-    bne.s s3x_cd_leave
+    bne.w s3x_cd_leave
     jsr (a3)                    ; lifetime, owner, records and overlay
     tst.l d0
-    beq.s s3x_cd_leave
+    beq.w s3x_cd_leave
     tst.l d7
-    bne.s s3x_cd_private
+    bne.w s3x_cd_private
     tst.l S3X_CURSOR(a4)
-    beq.s s3x_cd_allow
+    beq.w s3x_cd_allow
     tst.l d6
-    bne.s s3x_cd_leave           ; show forbidden while armed/pending
+    bne.w s3x_cd_leave           ; show forbidden while armed/pending
     moveq #1,d0                 ; verify idempotent public hide
-    bra.s s3x_cd_apply
+    bra.w s3x_cd_apply
 s3x_cd_private:
     move.l d6,d0
 s3x_cd_apply:
@@ -79,26 +79,26 @@ s3x_cd_apply:
     jsr (a0)                    ; CORE -> LIFE I1d, original cursor callback
     move.l d0,d3
     tst.l d7
-    bne.s s3x_cd_leave
+    bne.w s3x_cd_leave
     cmpi.l #1,d3
-    beq.s s3x_cd_leave
+    beq.w s3x_cd_leave
     moveq #0,d3                 ; legacy public ABI; receipt keeps pending
-    bra.s s3x_cd_leave
+    bra.w s3x_cd_leave
 s3x_cd_allow:
     moveq #2,d7                 ; call legacy only after proved release
 s3x_cd_leave:
     movea.l d4,a0
     jsr (a1)
     tst.l d0
-    bne.s s3x_cd_released
+    bne.w s3x_cd_released
     moveq #0,d3
     cmpi.l #1,d7
-    bne.s s3x_cd_return
+    bne.w s3x_cd_return
     move.l #-211,d3
     rts
 s3x_cd_released:
     cmpi.l #2,d7
-    bne.s s3x_cd_return
+    bne.w s3x_cd_return
 s3x_cd_legacy:
     move.l d6,d3
     jsr (a6)
