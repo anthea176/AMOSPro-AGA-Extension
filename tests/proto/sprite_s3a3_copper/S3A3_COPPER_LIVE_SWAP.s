@@ -1092,6 +1092,7 @@ p11_ci_pair:
         move.w 2(a1),d0
         swap d0
         move.w 6(a1),d0
+        tst.l d0                    ; low WORD may be zero, pointer is LONG
         beq.w p11_startup_no
         lea P9_BANK0(a5),a2
         moveq #3,d5
