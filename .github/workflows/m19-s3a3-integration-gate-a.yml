@@ -370,7 +370,7 @@ jobs:
           import os,base64,json,hashlib,struct
           root=Path(os.environ['RUNNER_TEMP'])
           image=(root/'SPRITE0_TOP_FOCUS_B').read_bytes()
-          raw=(root/'p6.bin').read_bytes()
+          raw=(root/'p6bfix.bin').read_bytes()
           assert len(image)%4==0
           words=struct.unpack('>'+str(len(image)//4)+'I',image)
           assert words[:5]==(1011,0,1,0,0) and words[6]==1001
