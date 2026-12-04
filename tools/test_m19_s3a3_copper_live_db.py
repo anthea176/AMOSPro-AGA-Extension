@@ -178,7 +178,7 @@ def qualify_db(raw, base):
         u.reg_write(UC_M68K_REG_A5,st);u.reg_write(UC_M68K_REG_A7,stack)
         u.emu_start(base+entry,stop,count=500000)
         assert reg(UC_M68K_REG_PC)==stop and reg(UC_M68K_REG_A7)==stack+4
-        assert reg(UC_M68K_REG_A5)==st and reg(UC_M68K_REG_D0)==expect
+        assert reg(UC_M68K_REG_A5)==st and reg(UC_M68K_REG_D0)==expect, (hex(entry), expect, reg(UC_M68K_REG_D0), events, rl(st+pending), rl(st+keep))
         return 1
     def setup(page=0,phase=2):
         u.mem_write(st,bytes(size));l(4,ex)
@@ -203,6 +203,11 @@ def qualify_db(raw, base):
         n+=invoke(check,0)
         assert events==['forbid','permit'] and bytes(u.mem_read(st,size))==before
 
+    # Fresh CPU for the mocked witness entry. Do not execute a cached
+    # translated block from the earlier real guard tests after patching.
+    u=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
+    u.ctl_set_cpu_model(UC_CPU_M68K_M68020);u.mem_map(0,0x100000)
+    u.mem_write(base,raw)
     # Execute the real p12_change and real db_drain, mocking only LVO
     # and context witnesses. Assert exact per-page reply message identity.
     case=[None];events.clear();checks=[0];ticks=[0];consumed=set()
