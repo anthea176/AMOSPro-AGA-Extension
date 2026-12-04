@@ -7,6 +7,9 @@ on:
       - 'tools/m19_s3a3_owner_source.py'
       - 'tools/m19_s3a3_lease_source.py'
       - 'tools/m19_s3a3_frame_source.py'
+      - 'tools/m19_s3a3_checked_source.py'
+      - 'tools/test_m19_s3a3_checked_link_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CHECKED_MC68020.s'
       - 'tools/test_m19_s3a3_frame_link_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FRAME_MC68020.s'
       - 'tools/test_m19_s3a3_lease_link_gate_a.py'
@@ -76,13 +79,14 @@ jobs:
             git show "$EXACT:$f" > "$PARENT/$f"
           done
           test "$(git hash-object "$PARENT/tools/build_m19_s3a2_in_memory.py")" = 4c7d6ef1c9553e2dd5c47a30ccc7a28d7d357aca
-          for f in tools/m19_s3a3_registry_source.py tools/m19_s3a3_lifetime_source.py tools/test_m19_s3a3_lifetime_gate_a.py tools/m19_s3a3_cursor_source.py tools/test_m19_s3a3_cursor_link_gate_a.py tools/m19_s3a3_backend_source.py tools/test_m19_s3a3_backend_link_gate_a.py tools/test_m19_s3a3_exclusive_*.py tools/m19_s3a3_slot0_source.py tools/test_m19_s3a3_slot0_link_gate_a.py tools/test_m19_s3a3_registry_link_gate_a.py tools/test_m19_s3a3_channel_plan_gate_a.py tools/test_m19_s3a2_channel_plan_gate_a.py tools/m19_s3a3_owner_source.py tools/m19_s3a3_v14_checkpoint.py tools/test_m19_s3a3_owner_link_gate_a.py tools/m19_s3a3_lease_source.py tools/test_m19_s3a3_lease_link_gate_a.py tools/m19_s3a3_frame_source.py tools/test_m19_s3a3_frame_link_gate_a.py; do
+          for f in tools/m19_s3a3_registry_source.py tools/m19_s3a3_lifetime_source.py tools/test_m19_s3a3_lifetime_gate_a.py tools/m19_s3a3_cursor_source.py tools/test_m19_s3a3_cursor_link_gate_a.py tools/m19_s3a3_backend_source.py tools/test_m19_s3a3_backend_link_gate_a.py tools/test_m19_s3a3_exclusive_*.py tools/m19_s3a3_slot0_source.py tools/test_m19_s3a3_slot0_link_gate_a.py tools/test_m19_s3a3_registry_link_gate_a.py tools/test_m19_s3a3_channel_plan_gate_a.py tools/test_m19_s3a2_channel_plan_gate_a.py tools/m19_s3a3_owner_source.py tools/m19_s3a3_v14_checkpoint.py tools/test_m19_s3a3_owner_link_gate_a.py tools/m19_s3a3_lease_source.py tools/test_m19_s3a3_lease_link_gate_a.py tools/m19_s3a3_frame_source.py tools/test_m19_s3a3_frame_link_gate_a.py tools/m19_s3a3_checked_source.py tools/test_m19_s3a3_checked_link_gate_a.py; do
             cp "$f" "$PARENT/$f"
           done
           cd "$PARENT"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_owner_link_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --source-root "$GITHUB_WORKSPACE" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_lease_link_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --source-root "$GITHUB_WORKSPACE" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_frame_link_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --source-root "$GITHUB_WORKSPACE" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_checked_link_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --source-root "$GITHUB_WORKSPACE" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           cd "$GITHUB_WORKSPACE"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code 14c714d6f0b8d6e8eed329ae54718c94c04721a1 -- dist/ tests/current/ tests/passed/ tests/proto/
