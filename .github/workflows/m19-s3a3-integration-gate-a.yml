@@ -1,4 +1,4 @@
-name: M19 S3a.3 I1/I2a private exclusive helpers (source only)
+name: M19 S3a.3 I1/I2 private exclusive helpers (source only)
 on:
   push:
     branches: [main]
@@ -15,6 +15,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_pair16_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_attach16_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_fusion_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s'
@@ -146,6 +148,7 @@ jobs:
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e4.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e4-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s
           cmp "$RUNNER_TEMP/i1e4.bin" "$RUNNER_TEMP/i1e4-second.bin"
+          test "$(sha256sum "$RUNNER_TEMP/i1e4.bin" | cut -d' ' -f1)" = fd5e0051d06459b6b1b299e75625593b782ccff5eec8c68850ac18c25e711fd6
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_witness_gate_a.py --fusion "$RUNNER_TEMP/i1e2.bin" --binary "$RUNNER_TEMP/i1e4.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
@@ -157,9 +160,23 @@ jobs:
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2a.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_MC68020.s
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2a-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_MC68020.s
           cmp "$RUNNER_TEMP/i2a.bin" "$RUNNER_TEMP/i2a-second.bin"
+          test "$(sha256sum "$RUNNER_TEMP/i2a.bin" | cut -d' ' -f1)" = 98458772b63938129a24d4c04a1acb98827d49231e095b73110c4dad5bb792d9
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_attach16_gate_a.py --binary "$RUNNER_TEMP/i2a.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code b3ef271f049d96bfa654f6b6263f6f64fc9273e1 -- dist/ tests/current/ tests/passed/ tests/proto/
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+      - name: Assemble twice and qualify the private ATTACH16 fusion context and raster witnesses
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = 27661f29a20336b0ec7682c9a88167203ee5d636
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s)" = 67bbc5e6395e02abf6e0cddef77ce3a38112f43e
+          "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2b.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s
+          "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2b-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s
+          cmp "$RUNNER_TEMP/i2b.bin" "$RUNNER_TEMP/i2b-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py --builder "$RUNNER_TEMP/i2a.bin" --binary "$RUNNER_TEMP/i2b.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code d8f2c78d0fbd9a430f63fb2e996f0d8ed48fac1e -- dist/ tests/current/ tests/passed/ tests/proto/
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
