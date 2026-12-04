@@ -1,0 +1,83 @@
+name: M19 S3a.3 P12 DB2 private native probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s'
+      - 'tools/test_m19_s3a3_copper_live_db.py'
+      - 'src/native/m19_s3/**'
+      - '.github/workflows/m19-s3a3-db2-probe.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  db2_probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned MC68020 test tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Assemble exact P11 and qualify P12 DB2
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          opts=(-quiet -m68020 -no-opt -nosym -Isrc/native/m19_s3/ -DFULL64=1 -DATTACH=1 -DI2G_NATURAL=1 -DI2H_SWAP=1)
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_NATURAL_SWAP.s)" = 5c2c8814036759a1cfd49b11079ddc63c981aa5f
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/SPRITE0_NATURAL_SWAP)" = a4eaecdab384293e3a19f18f45ad14f44f2c6d9b
+          python -B tools/native_cpu_policy.py --self-test
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_SWAP.s)" = 35a03b16a380e852db60f6b9ab96d50d70a40ebe
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_DB.s)" = b89b0a233979584c02576ad0fb0d190cc342e0b6
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_SWAP)" = 3cf97f8cf87329bae345d94c8f014240c80a6c40
+          "$VASM" "${opts[@]}" -Fhunkexe -o "$RUNNER_TEMP/parent-p11" tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_SWAP.s
+          cmp "$RUNNER_TEMP/parent-p11" tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_SWAP
+          "$VASM" "${opts[@]}" -Fbin -o "$RUNNER_TEMP/parent-p11.bin" tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_SWAP.s
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_copper_live_swap.py "$RUNNER_TEMP/parent-p11.bin" docs/evidence/M19_S3A3_P9D_COPPER.BIN
+          python -B -m py_compile tools/test_m19_s3a3_copper_live_db.py
+          "$VASM" "${opts[@]}" -Fbin -o "$RUNNER_TEMP/p12.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s"
+          "$VASM" "${opts[@]}" -Fbin -o "$RUNNER_TEMP/p12-second.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s"
+          cmp "$RUNNER_TEMP/p12.bin" "$RUNNER_TEMP/p12-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_copper_live_db.py "$RUNNER_TEMP/p12.bin" docs/evidence/M19_S3A3_P9D_COPPER.BIN
+          "$VASM" "${opts[@]}" -Fhunkexe -o "$RUNNER_TEMP/SPRITE0_LIVE_DB" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s"
+          "$VASM" "${opts[@]}" -Fhunkexe -o "$RUNNER_TEMP/SPRITE0_LIVE_DB2" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s"
+          cmp "$RUNNER_TEMP/SPRITE0_LIVE_DB" "$RUNNER_TEMP/SPRITE0_LIVE_DB2"
+          if test -f "tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_DB"; then cmp "$RUNNER_TEMP/SPRITE0_LIVE_DB" "tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_DB"; fi
+          python -B - <<'PY'
+          from pathlib import Path
+          import os,base64,json,hashlib,struct
+          root=Path(os.environ['RUNNER_TEMP'])
+          image=(root/'SPRITE0_LIVE_DB').read_bytes()
+          raw=(root/'p12.bin').read_bytes()
+          words=struct.unpack('>'+str(len(image)//4)+'I',image)
+          assert words[:5]==(1011,0,1,0,0) and words[6]==1001
+          n=words[7]*4
+          assert image[32:32+len(raw)]==raw and n-len(raw) in range(4)
+          assert words[8+n//4:]==(1010,)
+          print('P12_RECEIPT',json.dumps({'bytes':len(image),'sha256':hashlib.sha256(image).hexdigest(),
+              'git_blob':hashlib.sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest()}))
+          for offset in range(0,len(image),1536):
+              print('P12_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
+          PY
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code 310857f016ef494e70f8b41f5c58aacfe64e165f -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_DB'
