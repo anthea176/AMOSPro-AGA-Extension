@@ -59,6 +59,18 @@ i2h_swap:
     movea.l sp,a2
     movea.l a0,a5
     move.l d0,H_ACT(a2)
+    ifd I2H_PROBE_REPLAY
+    ; Private immutable replay ONLY. Both banks remain pinned and
+    ; read-only; phase1 here grants no permission to overwrite either.
+    cmpi.l #4,d0
+    bne.w i2h_normal_proof
+    cmpi.l #1,d1
+    bne.w i2h_no
+    moveq #2,d0
+    move.l d0,H_ACT(a2)
+    bra.w i2h_proof_ok
+i2h_normal_proof:
+    endc
     cmpi.l #3,d0
     bhi.w i2h_no
     cmpi.l #2,d0
