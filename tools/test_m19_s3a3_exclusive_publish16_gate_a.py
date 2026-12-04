@@ -160,10 +160,11 @@ def qualify(code,base):
     n+=m.publish(injection='focus_tof',expected=-211,state=3,written=False,events=['tof'])
     n+=m.setup()
     h=w.hdr(154,75);q=[1,h,h|128,B0,B1,64]
-    for field,values in ((0,(2,-1)),(2,(h,h|129)),(3,(0,1,0xfffffffe,f.S0,REQ)),
+    for field,values in ((0,(2,-1)),(2,(h,(h|128)^1)),(3,(0,1,0xfffffffe,f.S0,REQ)),
                          (4,(B0,B0+2,f.S1,REQ)),(5,(0,63,65))):
         for value in values:
             t=q.copy();t[field]=value
+            assert t!=q,('negative request unchanged',field,value)
             n+=m.publish(request=t,expected=0,written=False,events=[])
     n+=m.publish(request=(0,h,h|128,B0,0,0),expected=0,written=False,events=[])
     n+=m.publish(proof=0,expected=0,written=False,events=[])
