@@ -47,6 +47,9 @@ S3W_BYTES equ 18*S3W_HEAD
     bra.w i2g_validate
     bra.w i2f_plan
     bra.w i2k_pack
+    ifd I2H_SWAP
+    bra.w i2h_swap
+    endc
 
 i2g_fusion:
     movem.l d1-d7/a0-a6,-(sp)
@@ -420,3 +423,7 @@ i2g_wait:
     include "M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s"
     include "M19_S3A3_EXCLUSIVE_RASTER_MC68020.s"
     include "M19_S3A3_EXCLUSIVE_STREAM_MC68020.s"
+
+    ifd I2H_SWAP
+    include "M19_S3A3_EXCLUSIVE_SWAP_MC68020.s"
+    endc
