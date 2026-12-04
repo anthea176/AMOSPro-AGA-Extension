@@ -33,6 +33,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_witness_gate_a.py'
       - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s'
       - 'tools/test_m19_s3a3_copper_top_focus.py'
+      - 'tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s'
+      - 'tools/test_m19_s3a3_copper_top_focus_b.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -82,7 +84,7 @@ jobs:
           cmp "$RUNNER_TEMP/i1a.bin" "$RUNNER_TEMP/i1a-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_channel_plan_gate_a.py --binary "$RUNNER_TEMP/i1a.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify actual private exclusive Open helper
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_open_gate_a.py
@@ -123,7 +125,7 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i1e1.bin" | cut -d' ' -f1)" = 9d60c325164c91e163d6a9c8eb0d26696362c76ea21741085fc96043af57c542
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_pair16_gate_a.py --binary "$RUNNER_TEMP/i1e1.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify the private pair reservation calibration and fusion
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_fusion_gate_a.py
@@ -134,7 +136,7 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i1e2.bin" | cut -d' ' -f1)" = 1a58b137f2023385ce31390b94c09d5d54a12f1122bd2e6c4da78287f4a8d82d
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_fusion_gate_a.py --binary "$RUNNER_TEMP/i1e2.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify private pair retirement and closed disposal
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_retire_gate_a.py
@@ -148,7 +150,7 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i1e3.bin" | cut -d' ' -f1)" = 25aa6b4420887b7a923a9fcaeb49166fe73b4c0f2bb41ce7cff685c6177e2a24
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_retire_gate_a.py --fusion "$RUNNER_TEMP/i1e2.bin" --binary "$RUNNER_TEMP/i1e3.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify private raster focus and DB witnesses
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_witness_gate_a.py
@@ -163,7 +165,7 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i1e4.bin" | cut -d' ' -f1)" = fd5e0051d06459b6b1b299e75625593b782ccff5eec8c68850ac18c25e711fd6
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_witness_gate_a.py --fusion "$RUNNER_TEMP/i1e2.bin" --binary "$RUNNER_TEMP/i1e4.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify the private detached ATTACH16 pair and UCopList
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_attach16_gate_a.py
@@ -175,8 +177,8 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i2a.bin" | cut -d' ' -f1)" = 98458772b63938129a24d4c04a1acb98827d49231e095b73110c4dad5bb792d9
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_attach16_gate_a.py --binary "$RUNNER_TEMP/i2a.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code b3ef271f049d96bfa654f6b6263f6f64fc9273e1 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code b3ef271f049d96bfa654f6b6263f6f64fc9273e1 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify the private ATTACH16 fusion context and raster witnesses
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py
@@ -189,8 +191,8 @@ jobs:
           test "$(sha256sum "$RUNNER_TEMP/i2b.bin" | cut -d' ' -f1)" = 225804210c85c1a6d5f2673a7041cfa00e5f2e5bbbce74bd50a20ec534da961b
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py --builder "$RUNNER_TEMP/i2a.bin" --binary "$RUNNER_TEMP/i2b.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code d8f2c78d0fbd9a430f63fb2e996f0d8ed48fac1e -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code d8f2c78d0fbd9a430f63fb2e996f0d8ed48fac1e -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble and qualify private 32/64px simple and ATTACH variants
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_wide_gate_a.py
@@ -211,7 +213,7 @@ jobs:
             done
           done
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code 26ac7277513792c6269f56d662daa0593d1bff3c -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code 26ac7277513792c6269f56d662daa0593d1bff3c -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify detached sprite geometry and planar staging (I2e.1)
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_stage_gate_a.py
@@ -222,7 +224,7 @@ jobs:
           cmp "$RUNNER_TEMP/i2e1.bin" "$RUNNER_TEMP/i2e1-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_stage_gate_a.py --binary "$RUNNER_TEMP/i2e1.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code 17de76357a658fa490895fc3155809d8571c168c -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code 17de76357a658fa490895fc3155809d8571c168c -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify bounded private ATTACH16 publication (I2e.2)
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_publish16_gate_a.py
@@ -233,7 +235,7 @@ jobs:
           cmp "$RUNNER_TEMP/i2e2.bin" "$RUNNER_TEMP/i2e2-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_publish16_gate_a.py --binary "$RUNNER_TEMP/i2e2.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code f65a3039b9c2d42d3a4c972fa8842428e7fc4154 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code f65a3039b9c2d42d3a4c972fa8842428e7fc4154 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Assemble twice and qualify complete detached DMA streams (I2e.3)
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_stream_gate_a.py
@@ -243,7 +245,7 @@ jobs:
           cmp "$RUNNER_TEMP/i2e3.bin" "$RUNNER_TEMP/i2e3-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_stream_gate_a.py --binary "$RUNNER_TEMP/i2e3.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code 16885761cc509e2a7b70d0a030e68a33b5477009 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code 16885761cc509e2a7b70d0a030e68a33b5477009 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
@@ -287,7 +289,7 @@ jobs:
           PY
           cd "$GITHUB_WORKSPACE"
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
   top_focus_probe:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -348,4 +350,37 @@ jobs:
               print('P6_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
           PY
           python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code dbf67ccddcf63ca2aaeb16fc9b4b2f04b81cf1e5 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS'
+          git diff --exit-code dbf67ccddcf63ca2aaeb16fc9b4b2f04b81cf1e5 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
+      - name: Assemble and test P6b corrected hidden ViewPort chain witness
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s)" = c5167f5de297f8f40c0b42828169ecb299b05191
+          test "$(git hash-object tools/test_m19_s3a3_copper_top_focus.py)" = dd3b5a603115453edd42c62ab319481c5c418690
+          test "$(git hash-object tools/test_m19_s3a3_copper_attach16b.py)" = bc6a8d3f8f89141514d4c7b26ac4dc3d2c303e41
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/p6bfix.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s"
+          "$VASM" -quiet -m68020 -Fbin -nosym -o "$RUNNER_TEMP/p6bfix2.bin" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s"
+          cmp "$RUNNER_TEMP/p6bfix.bin" "$RUNNER_TEMP/p6bfix2.bin"
+          PYTHONPATH=tools python -B "tools/test_m19_s3a3_copper_top_focus_b.py" "$RUNNER_TEMP/p6bfix.bin"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_TOP_FOCUS_B" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s"
+          "$VASM" -quiet -m68020 -Fhunkexe -nosym -o "$RUNNER_TEMP/SPRITE0_TOP_FOCUS_B2" "tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s"
+          cmp "$RUNNER_TEMP/SPRITE0_TOP_FOCUS_B" "$RUNNER_TEMP/SPRITE0_TOP_FOCUS_B2"
+          if test -f "tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B"; then cmp "$RUNNER_TEMP/SPRITE0_TOP_FOCUS_B" "tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B"; fi
+          python -B - <<'PY'
+          from pathlib import Path
+          import os,base64,json,hashlib,struct
+          root=Path(os.environ['RUNNER_TEMP'])
+          image=(root/'SPRITE0_TOP_FOCUS_B').read_bytes()
+          raw=(root/'p6.bin').read_bytes()
+          assert len(image)%4==0
+          words=struct.unpack('>'+str(len(image)//4)+'I',image)
+          assert words[:5]==(1011,0,1,0,0) and words[6]==1001
+          n=words[7]*4
+          assert image[32:32+len(raw)]==raw and n-len(raw) in range(4)
+          assert words[8+n//4:]==(1010,)
+          print('P6B_RECEIPT',json.dumps({'bytes':len(image),'sha256':hashlib.sha256(image).hexdigest(),
+              'git_blob':hashlib.sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest()}))
+          for offset in range(0,len(image),1536):
+              print('P6B_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
+          PY
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code e9b83f40a8787068e22e0590ccdbe46f0f86806f -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B'
