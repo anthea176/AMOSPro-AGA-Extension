@@ -17,6 +17,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_attach16_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_WIDE_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_wide_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_fusion_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s'
@@ -121,6 +123,7 @@ jobs:
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e2.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e2-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s
           cmp "$RUNNER_TEMP/i1e2.bin" "$RUNNER_TEMP/i1e2-second.bin"
+          test "$(sha256sum "$RUNNER_TEMP/i1e2.bin" | cut -d' ' -f1)" = 1a58b137f2023385ce31390b94c09d5d54a12f1122bd2e6c4da78287f4a8d82d
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_fusion_gate_a.py --binary "$RUNNER_TEMP/i1e2.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
@@ -128,12 +131,13 @@ jobs:
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_retire_gate_a.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = 27661f29a20336b0ec7682c9a88167203ee5d636
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = fdb1bc756d97d6cc5fc9a61a5bcaa7732f4321fc
           test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_CYCLE16.s)" = c3945eb456143e2568c64988e29a879491a3cd6c
           test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_REOPEN.s)" = f32441a81c3ecf7c9854cce4e41881c771870db4
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e3.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1e3-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s
           cmp "$RUNNER_TEMP/i1e3.bin" "$RUNNER_TEMP/i1e3-second.bin"
+          test "$(sha256sum "$RUNNER_TEMP/i1e3.bin" | cut -d' ' -f1)" = 25aa6b4420887b7a923a9fcaeb49166fe73b4c0f2bb41ce7cff685c6177e2a24
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_retire_gate_a.py --fusion "$RUNNER_TEMP/i1e2.bin" --binary "$RUNNER_TEMP/i1e3.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
@@ -141,7 +145,7 @@ jobs:
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_witness_gate_a.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = 27661f29a20336b0ec7682c9a88167203ee5d636
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = fdb1bc756d97d6cc5fc9a61a5bcaa7732f4321fc
           test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_MOVEANIM16.s)" = 4c3eb24505b7f064257cd4d83bec28673b150483
           test "$(git hash-object src/native/m19_p2d/M19_UNIT142_BLOCK_00A80_MC68020.s)" = 319be79452028596c15ffa569dd7a8500e093551
           test "$(git hash-object src/native/m19_p2d/M19_UNIT142_BLOCK_00BA2_MC68020.s)" = 51edc6aaf5ba721ef3c1d3008b0a410d1a656afc
@@ -169,15 +173,37 @@ jobs:
         run: |
           python -B -m py_compile tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = 27661f29a20336b0ec7682c9a88167203ee5d636
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s)" = fdb1bc756d97d6cc5fc9a61a5bcaa7732f4321fc
           test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s)" = 67bbc5e6395e02abf6e0cddef77ce3a38112f43e
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2b.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s
           "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2b-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_ATTACH16_WITNESS_MC68020.s
           cmp "$RUNNER_TEMP/i2b.bin" "$RUNNER_TEMP/i2b-second.bin"
+          test "$(sha256sum "$RUNNER_TEMP/i2b.bin" | cut -d' ' -f1)" = 225804210c85c1a6d5f2673a7041cfa00e5f2e5bbbce74bd50a20ec534da961b
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_attach16_witness_gate_a.py --builder "$RUNNER_TEMP/i2a.bin" --binary "$RUNNER_TEMP/i2b.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code d8f2c78d0fbd9a430f63fb2e996f0d8ed48fac1e -- dist/ tests/current/ tests/passed/ tests/proto/
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+      - name: Assemble and qualify private 32/64px simple and ATTACH variants
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_wide_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          for entry in S3A3_COPPER_PROBE32.s:afb5a1f8baf5d4213081d1bfc1c88a5e4e0cdff8 S3A3_COPPER_PROBE64.s:d803b61668365a6096db0cdfedfafb97cb957324 S3A3_COPPER_ATTACH32.s:2337b52415ca933d492d471e12a5741d42cd06d1 S3A3_COPPER_ATTACH64.s:91e6f243f66244ce688748b81b6f1f5fe6ff41a2; do
+            test "$(git hash-object tests/proto/sprite_s3a3_copper/${entry%:*})" = "${entry#*:}"
+          done
+          for words in 2 4; do
+            for attach in 0 1; do
+              opts=()
+              if [ "$words" = 4 ]; then opts+=(-DS3A3_PAIR_WIDE64=1); fi
+              if [ "$attach" = 1 ]; then opts+=(-DS3A3_PAIR16_ATTACH=1); fi
+              OUT="$RUNNER_TEMP/i2cd-$words-$attach"
+              "$VASM" "${opts[@]}" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$OUT.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_WIDE_MC68020.s
+              "$VASM" "${opts[@]}" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$OUT-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_WIDE_MC68020.s
+              cmp "$OUT.bin" "$OUT-second.bin"
+              PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_wide_gate_a.py --binary "$OUT.bin" --words "$words" --attach "$attach"
+            done
+          done
+          python -B tools/verify_m19_sprite_pointer_delivery.py
+          git diff --exit-code 26ac7277513792c6269f56d662daa0593d1bff3c -- dist/ tests/current/ tests/passed/ tests/proto/
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |

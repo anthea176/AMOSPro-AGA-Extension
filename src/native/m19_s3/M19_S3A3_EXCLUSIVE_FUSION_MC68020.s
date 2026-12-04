@@ -345,6 +345,53 @@ s3f_ctx_width:
     move.w 444(a6),d4
     moveq #0,d5
     move.w 446(a6),d5
+    ifd S3A3_PAIR_WIDE
+    ; Requested capability and width, without direct FMODE writes.
+    ifd S3A3_PAIR_WIDE64
+    cmpi.b #3,237(a6)
+    bne.w s3f_ctx_no
+    else
+    tst.b 237(a6)
+    beq.w s3f_ctx_no
+    endc
+    cmpi.w #S3W_WORDS,d4
+    beq.s s3f_wide_target
+    tst.l d2
+    bne.w s3f_ctx_no
+    tst.l 28(a5)
+    bne.w s3f_ctx_no
+    cmpi.w #1,d4
+    bne.s s3f_wide_old32
+    tst.w d5
+    bne.w s3f_ctx_no
+    bra.s s3f_ctx_table
+s3f_wide_old32:
+    cmpi.w #2,d4
+    bne.s s3f_wide_old64
+    cmpi.w #4,d5
+    beq.s s3f_ctx_table
+    cmpi.w #8,d5
+    bne.w s3f_ctx_no
+    bra.s s3f_ctx_table
+s3f_wide_old64:
+    cmpi.w #4,d4
+    bne.w s3f_ctx_no
+    cmpi.b #3,237(a6)
+    bne.w s3f_ctx_no
+    cmpi.w #12,d5
+    bne.w s3f_ctx_no
+    bra.s s3f_ctx_table
+s3f_wide_target:
+    ifd S3A3_PAIR_WIDE64
+    cmpi.w #12,d5
+    bne.w s3f_ctx_no
+    else
+    cmpi.w #4,d5
+    beq.s s3f_ctx_table
+    cmpi.w #8,d5
+    bne.w s3f_ctx_no
+    endc
+    else
     cmpi.w #1,d4
     beq.s s3f_ctx_16
     tst.l d2
@@ -371,6 +418,7 @@ s3f_ctx_64:
 s3f_ctx_16:
     tst.w d5
     bne.w s3f_ctx_no
+    endc
 s3f_ctx_table:
     move.l 208(a6),d0
     moveq #32,d1
@@ -405,22 +453,47 @@ s3f_ctx_neutral:
     bne.w s3f_ctx_no
     cmpi.w #16,4(a0)
     bne.w s3f_ctx_no
+    ifd S3A3_PAIR_WIDE
+    cmpi.w #S3W_WORDS,12(a0)
+    else
     cmpi.w #1,12(a0)
+    endc
     bne.w s3f_ctx_no
     tst.l d2
     beq.s s3f_ctx_data
     cmpi.w #1,10(a0)
     bne.w s3f_ctx_no
 s3f_ctx_data:
+    ifd S3A3_PAIR_WIDE
+    move.l d0,d1
+    andi.l #S3W_ALIGN_MASK,d1
+    bne.w s3f_ctx_no
+    move.l #S3W_BYTES,d1
+    bsr.w s3f_type
+    else
     moveq #72,d1
     bsr.w s3f_type
+    endc
     btst #1,d0
     beq.w s3f_ctx_no
     movea.l 24(a5),a0
     btst #7,3(a0)
     bne.w s3f_ctx_no
+    ifd S3A3_PAIR_WIDE
+    btst #7,S3W_CTL+1(a0)
+    bne.w s3f_ctx_no
+    cmpi.l #2,d2
+    bcs.s s3f_wide_blank
+    move.w 2(a0),d0
+    cmp.w S3W_CTL(a0),d0
+    bne.w s3f_ctx_no
+s3f_wide_blank:
+    adda.w #S3W_HEAD,a0
+    move.w #((S3W_BYTES-S3W_HEAD)/4)-1,d6
+    else
     addq.l #4,a0
     moveq #16,d6
+    endc
 s3f_ctx_blank:
     tst.l (a0)+
     bne.w s3f_ctx_no
@@ -487,12 +560,20 @@ s3f_ucl:
     cmpi.l #64,44(a5)
     bhi.w s3f_ucl_no
     move.l 36(a5),d0
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d1
+    else
     move.l #4096,d1
+    endc
     bsr.w s3f_type
     btst #1,d0
     beq.w s3f_ucl_no
     move.l 40(a5),d0
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d1
+    else
     move.l #4096,d1
+    endc
     bsr.w s3f_type
     btst #1,d0
     beq.w s3f_ucl_no
@@ -502,7 +583,11 @@ s3f_ucl:
     bcs.s s3f_ucl_order
     exg d0,d1
 s3f_ucl_order:
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d0
+    else
     addi.l #4096,d0
+    endc
     bcs.w s3f_ucl_no
     cmp.l d1,d0
     bhi.w s3f_ucl_no
@@ -666,8 +751,16 @@ s3f_scan_palette:
 s3f_scan_fmode:
     cmpi.w #$1fc,d1
     bne.s s3f_scan_next
+    ifd S3A3_PAIR_WIDE
+    andi.w #$c,d0
+    move.w 446(a6),d1
+    andi.w #$c,d1
+    cmp.w d1,d0
+    bne.w s3f_scan_no
+    else
     andi.w #$c,d0
     bne.w s3f_scan_no
+    endc
     bset #2,d7
 s3f_scan_next:
     subq.l #1,d6

@@ -93,7 +93,11 @@ s3r_base:
     cmpi.l #2,d6
     bne.s s3r_route
     move.l 36(a5),d0
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d0
+    else
     addi.l #4096,d0
+    endc
     bcs.w s3r_pending
     cmp.l 40(a5),d0
     bne.w s3r_pending
@@ -255,7 +259,11 @@ s3r_dispose:
     clr.l 24(a5)
     movea.l 4.w,a6
     movea.l 36(a5),a1
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d0
+    else
     move.l #4096,d0
+    endc
     cmpi.l #2,d6
     bne.s s3r_free_first
     add.l d0,d0
@@ -265,7 +273,11 @@ s3r_free_first:
     cmpi.l #2,d6
     beq.s s3r_free_done
     movea.l 40(a5),a1
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d0
+    else
     move.l #4096,d0
+    endc
     jsr -210(a6)
 s3r_free_done:
     clr.l 40(a5)
@@ -351,14 +363,35 @@ s3r_data:
     bne.w s3r_data_no
     cmpi.w #16,4(a0)
     bne.w s3r_data_no
+    ifd S3A3_PAIR_WIDE
+    cmpi.w #S3W_WORDS,12(a0)
+    else
     cmpi.w #1,12(a0)
+    endc
     bne.w s3r_data_no
+    ifd S3A3_PAIR_WIDE
+    move.l d0,d1
+    andi.l #S3W_ALIGN_MASK,d1
+    bne.w s3r_data_no
+    move.l #S3W_BYTES,d1
+    else
     moveq #72,d1
+    endc
     bsr.w s3r_type
     btst #1,d0
     beq.s s3r_data_no
+    ifd S3A3_PAIR_WIDE
     move.l 36(a5),d0
+    or.l 40(a5),d0
+    andi.l #S3W_ALIGN_MASK,d0
+    bne.w s3r_data_no
+    endc
+    move.l 36(a5),d0
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d1
+    else
     move.l #4096,d1
+    endc
     bsr.w s3r_type
     btst #1,d0
     beq.s s3r_data_no
@@ -372,7 +405,11 @@ s3r_data:
     bcs.s s3r_data_order
     exg d0,d1
 s3r_data_order:
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d0
+    else
     addi.l #4096,d0
+    endc
     bcs.s s3r_data_no
     cmp.l d1,d0
     bhi.s s3r_data_no
@@ -389,15 +426,27 @@ s3r_not_private:
     movem.l d1-d2,-(sp)
     move.l d0,d1
     sub.l 36(a5),d1
+    ifd S3A3_PAIR_WIDE
+    cmpi.l #S3W_ALLOC,d1
+    else
     cmpi.l #4096,d1
+    endc
     bcs.s s3r_private_no
     move.l d0,d1
     sub.l 40(a5),d1
+    ifd S3A3_PAIR_WIDE
+    cmpi.l #S3W_ALLOC,d1
+    else
     cmpi.l #4096,d1
+    endc
     bcs.s s3r_private_no
     move.l d0,d1
     sub.l 24(a5),d1
+    ifd S3A3_PAIR_WIDE
+    cmpi.l #S3W_BYTES,d1
+    else
     cmpi.l #72,d1
+    endc
     bcs.s s3r_private_no
     moveq #1,d0
     bra.s s3r_private_out
@@ -426,6 +475,52 @@ s3r_ctx_mask:
     bne.w s3r_ctx_no
     move.w 444(a6),d4
     move.w 446(a6),d5
+    ifd S3A3_PAIR_WIDE
+    cmpi.w #S3W_WORDS,d4
+    beq.s s3r_wide_target
+    ; Owned 1 or remaining hard channels require target width.
+    cmpi.l #1,d2
+    beq.w s3r_ctx_no
+    tst.l 28(a5)
+    bne.w s3r_ctx_no
+    cmpi.w #1,d4
+    bne.s s3r_wide_old32
+    tst.w d5
+    bne.w s3r_ctx_no
+    bra.s s3r_ctx_table
+s3r_wide_old32:
+    tst.b 237(a6)
+    beq.w s3r_ctx_no
+    cmpi.w #2,d4
+    bne.s s3r_wide_old64
+    cmpi.w #4,d5
+    beq.s s3r_ctx_table
+    cmpi.w #8,d5
+    bne.w s3r_ctx_no
+    bra.s s3r_ctx_table
+s3r_wide_old64:
+    cmpi.w #4,d4
+    bne.w s3r_ctx_no
+    cmpi.b #3,237(a6)
+    bne.w s3r_ctx_no
+    cmpi.w #12,d5
+    bne.w s3r_ctx_no
+    bra.s s3r_ctx_table
+s3r_wide_target:
+    ifd S3A3_PAIR_WIDE64
+    cmpi.b #3,237(a6)
+    bne.w s3r_ctx_no
+    cmpi.w #12,d5
+    bne.w s3r_ctx_no
+    else
+    tst.b 237(a6)
+    beq.w s3r_ctx_no
+    cmpi.w #4,d5
+    beq.s s3r_ctx_table
+    cmpi.w #8,d5
+    bne.w s3r_ctx_no
+    endc
+    else
     cmpi.w #1,d4
     beq.s s3r_ctx_16
     cmpi.l #1,d2
@@ -452,6 +547,7 @@ s3r_ctx_64:
 s3r_ctx_16:
     tst.w d5
     bne.w s3r_ctx_no
+    endc
 s3r_ctx_table:
     move.l 208(a6),d0
     moveq #32,d1

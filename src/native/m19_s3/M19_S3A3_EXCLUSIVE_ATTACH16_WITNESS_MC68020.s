@@ -151,36 +151,113 @@ i2b_pair:
     move.l 36(a5),d6
     move.l 40(a5),d7
     move.l d6,d0
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d0
+    else
     addi.l #4096,d0
+    endc
+    ifd S3A3_PAIR_WIDE
+    bcs.w i2b_pair_no
+    else
     bcs.s i2b_pair_no
+    endc
     move.l d7,d0
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d0
+    else
     addi.l #4096,d0
+    endc
+    ifd S3A3_PAIR_WIDE
+    bcs.w i2b_pair_no
+    else
     bcs.s i2b_pair_no
+    endc
     move.l d6,d0
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d1
+    else
     move.l #4096,d1
+    endc
     bsr.w s3f_type
     btst #1,d0
+    ifd S3A3_PAIR_WIDE
+    beq.w i2b_pair_no
+    else
     beq.s i2b_pair_no
+    endc
     move.l d7,d0
+    ifd S3A3_PAIR_WIDE
+    move.l #S3W_ALLOC,d1
+    else
     move.l #4096,d1
+    endc
     bsr.w s3f_type
     btst #1,d0
+    ifd S3A3_PAIR_WIDE
+    beq.w i2b_pair_no
+    else
     beq.s i2b_pair_no
+    endc
     move.l d6,d2
     move.l d7,d3
     cmp.l d3,d2
     bcs.s i2b_pair_order
     exg d2,d3
 i2b_pair_order:
+    ifd S3A3_PAIR_WIDE
+    addi.l #S3W_ALLOC,d2
+    else
     addi.l #4096,d2
+    endc
     cmp.l d3,d2
+    ifd S3A3_PAIR_WIDE
+    bhi.w i2b_pair_no
+    else
     bhi.s i2b_pair_no
+    endc
     movea.l d6,a0
     movea.l d7,a1
+    ifd S3A3_PAIR_WIDE
+    ; Verify actual DMA CTL, padding and complete terminator.
+    move.l d6,d0
+    or.l d7,d0
+    andi.l #S3W_ALIGN_MASK,d0
+    bne.w i2b_pair_no
+    move.w 2(a0),d0
+    cmp.w S3W_CTL(a0),d0
+    bne.w i2b_pair_no
+    move.w 2(a1),d0
+    cmp.w S3W_CTL(a1),d0
+    bne.w i2b_pair_no
+    tst.w S3W_CTL+2(a0)
+    bne.w i2b_pair_no
+    tst.w S3W_CTL+2(a1)
+    bne.w i2b_pair_no
+    ifd S3A3_PAIR_WIDE64
+    tst.l 4(a0)
+    bne.w i2b_pair_no
+    tst.l 4(a1)
+    bne.w i2b_pair_no
+    tst.l 12(a0)
+    bne.w i2b_pair_no
+    tst.l 12(a1)
+    bne.w i2b_pair_no
+    endc
+    lea S3W_TAIL(a0),a2
+    lea S3W_TAIL(a1),a3
+    moveq #(S3W_HEAD/4)-1,d0
+i2b_wide_tail:
+    tst.l (a2)+
+    bne.w i2b_pair_no
+    tst.l (a3)+
+    bne.w i2b_pair_no
+    dbra d0,i2b_wide_tail
+    else
     tst.l 68(a0)
     bne.s i2b_pair_no
     tst.l 68(a1)
     bne.s i2b_pair_no
+    endc
     move.l 44(a5),d0
     move.l (a0),d1
     move.l (a1),d2
@@ -197,6 +274,9 @@ i2b_pair_out:
 ; Exact even/odd relation, then reuse the existing pure sample/geometry
 ; guard with only the odd ATTACH bit removed in a temporary register.
 i2b_raster:
+    ifd S3A3_WIDE_SIMPLE
+    bra.w AGSP_S3A3_RASTER_WITNESS
+    else
     movem.l d1-d2/d5,-(sp)
     btst #7,d1
     bne.s i2b_raster_bad
@@ -215,5 +295,6 @@ i2b_raster_bad:
 i2b_raster_out:
     movem.l (sp)+,d1-d2/d5
     rts
+    endc
 
     include "M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s"

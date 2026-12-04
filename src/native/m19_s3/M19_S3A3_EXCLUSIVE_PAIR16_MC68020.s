@@ -74,6 +74,12 @@ s3e_next:
     addq.l #8,a1
     subq.w #1,d7
     bne.s s3e_outer
+    ifd S3A3_PAIR_WIDE
+    move.l 12(a5),d0
+    or.l 16(a5),d0
+    andi.l #S3W_ALIGN_MASK,d0
+    bne.w s3e_no
+    endc
     move.l (a5),d5
     cmpi.l #64,d5
     bhi.w s3e_no
@@ -315,6 +321,29 @@ s3e_bad_move:
     bra.w s3e_pending
 
 s3e_copy:
+    ifd S3A3_PAIR_WIDE
+    ; Packed source POS/CTL followed by interleaved plane rows.
+    ; Match P3b/P3c DMA layout, CTL at +4 or +8, zero guard.
+    move.l (a0)+,d1
+    move.l d1,(a1)+
+    ifd S3A3_PAIR_WIDE64
+    clr.l (a1)+
+    endc
+    move.w d1,(a1)+
+    clr.w (a1)+
+    ifd S3A3_PAIR_WIDE64
+    clr.l (a1)+
+    endc
+    move.w #(S3W_BODY/4)-1,d0
+s3e_copy_wide:
+    move.l (a0)+,(a1)+
+    dbra d0,s3e_copy_wide
+    move.w #((S3W_ALLOC-S3W_TAIL)/4)-1,d0
+s3e_zero_wide:
+    clr.l (a1)+
+    dbra d0,s3e_zero_wide
+    rts
+    else
     moveq #16,d0
 s3e_copy_body:
     move.l (a0)+,(a1)+
@@ -324,6 +353,11 @@ s3e_zero_tail:
     clr.l (a1)+
     dbra d0,s3e_zero_tail
     rts
+    endc
 
 s3e_lengths:
+    ifd S3A3_PAIR_WIDE
+    dc.l S3W_BODY+4,S3W_BODY+4,S3W_ALLOC,S3W_ALLOC,12
+    else
     dc.l 68,68,4096,4096,12
+    endc
