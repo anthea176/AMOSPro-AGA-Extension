@@ -156,8 +156,10 @@ def qualify(code,base):
             n+=m.invoke(request=q,expected=0,call_count=0)
     for top in (65,-1,256):
         n+=m.invoke(request=(top,S0,S1,O0,O1,UCL,GFX),expected=0,call_count=0)
-    for dy in (0,95,196):
+    for dy in (0,95):
         n+=m.invoke(dy0=dy,expected=0,call_count=0)
+    # VSTART 240 would require VSTOP 256 (outside the initial 8-bit window).
+    n+=m.invoke(header0=pack('>HH',0xf020,0x0000),expected=0,call_count=0)
     for bits in (2,4,32,64,128):
         p,c=unpack('>HH',header(140,0x40))
         n+=m.invoke(header0=pack('>HH',p,c|bits),expected=0,call_count=0)
