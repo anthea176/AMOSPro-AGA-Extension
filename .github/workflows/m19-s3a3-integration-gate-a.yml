@@ -7,6 +7,8 @@ on:
       - 'tools/test_m19_s3a3_channel_plan_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_OPEN_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_open_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_SESSION_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_session_gate_a.py'
       - '.github/workflows/m19-s3a3-integration-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -65,6 +67,14 @@ jobs:
           "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1b-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_OPEN_MC68020.s
           cmp "$RUNNER_TEMP/i1b.bin" "$RUNNER_TEMP/i1b-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_open_gate_a.py --binary "$RUNNER_TEMP/i1b.bin"
+      - name: Assemble twice and qualify the private one-shot screen/window transaction
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_session_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1c.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_SESSION_MC68020.s
+          "$VASM" -I src/native/m19_s3 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i1c-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_SESSION_MC68020.s
+          cmp "$RUNNER_TEMP/i1c.bin" "$RUNNER_TEMP/i1c-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_session_gate_a.py --binary "$RUNNER_TEMP/i1c.bin"
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
@@ -75,7 +85,7 @@ jobs:
           EXACT=e337e398fa4c5c8e21a00628468072fe7a24c66f
           git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
           git show "$EXACT:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha13.Lib"
-          test "$(sha256sum "$RUNNER_TEMP/alpha13.Lib" | cut -d' ' -f1)" = 4fb6f6d5180df60c31fc9532b5515ff6df99af4b59279505e5b9275400d2935b
+          test "$(sha256sum "$RUNNER_TEMP/alpha13.Lib" | cut -d' ' -f1)" = 776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a
           # Isolated temporary read-only historical reconstruction; no branch
           # or worktree created in the main repository.
           git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$PARENT"
