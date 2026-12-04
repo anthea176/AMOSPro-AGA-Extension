@@ -186,6 +186,49 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root, 
         return core, child, labels, entry
 
 
+def pack_linked_revision(parent, image, info, before, revision, variant=None):
+    tok, parts, title = unpack_ap20(image)
+    core, child, labels, entry = revision
+    CORE, LIFE = parent.CORE, parent.LIFE
+    for i, marker in enumerate(parent.MARKERS):
+        assert core.count(marker) == 1 and core[parent.TAIL+8*i:parent.TAIL+8*i+8] == marker
+        core = core.replace(marker, RBSR + pack('>HH', LIFE, 4*i) + b'\x4e\x75')
+    core = core.replace(MARKER, RBSR + pack('>HH', LIFE, entry) + b'\x4e\x75')
+    extinfo = {}
+    if variant:
+        core, extinfo = variant.relocate(core, child, labels, LIFE, len(DISPATCH_V2))
+    new = list(parts)
+    new[CORE], new[LIFE] = core, child
+    assert all(len(p) <= MAX_UNIT_BYTES for p in new)
+    assert [i for i,(a,b) in enumerate(zip(parts,new)) if a!=b] == [CORE,LIFE]
+    assert core[parent.TAIL-16:parent.TAIL] == parts[CORE][parent.TAIL-16:parent.TAIL]
+    links = pc16_displacements(new)
+    sites = [parent.TAIL, parent.TAIL+8, labels['s3x_session_open']]
+    disp = [len(core)-site-2 for site in sites]
+    assert all(d % 2 == 0 and -32766 < d < 32766 for d in disp)
+    trial = list(new)
+    for i in (LIFE, info['sprite_group']):
+        trial[i] += bytes(parent.RESERVE)
+        assert len(trial[i]) <= MAX_UNIT_BYTES
+    pc16_displacements(trial)
+    newtitle = title.replace(b'alpha.14', variant.TITLE if variant else b'I3b-test')
+    out = repack_ap20(image, tok, new, newtitle)
+    audit = inspect(parse(out))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    assert unpack_ap20(out)[0] == unpack_ap20(before)[0]
+    meta = dict(info)
+    meta.update(identity(out), stage=variant.STAGE if variant else 'I3b.1', parent_sha=variant.PARENT_SHA if variant else I3A_SHA,
+        registry_version=13, registry_bytes=1904, public_exclusive=False,
+        unit142=len(core), unit142_free=MAX_UNIT_BYTES-len(core),
+        lifecycle_bytes=len(child), lifecycle_free=MAX_UNIT_BYTES-len(child),
+        lifecycle_sites=sites[:2], lifecycle_pc16=disp[:2],
+        session_site=sites[2], session_offset=entry, session_pc16=disp[2],
+        session_labels=labels, pc16_max=max(map(abs,links.values())),
+        installable=False, runtime_tested=False, compiler_tested=False)
+    meta.update(extinfo)
+    return out, meta
+
+
 def link_candidate(vasm, alpha10, exact, source_root, extension=None, schema=None):
     import build_m19_s3a2_in_memory as parent
     exact_path = Path(exact)
@@ -237,45 +280,7 @@ def link_candidate(vasm, alpha10, exact, source_root, extension=None, schema=Non
     if not schema:
         assert sha256(i3a).hexdigest() == I3A_SHA
     def pack_revision(revision, variant=None):
-        core, child, labels, entry = revision
-        CORE, LIFE = parent.CORE, parent.LIFE
-        for i, marker in enumerate(parent.MARKERS):
-            assert core.count(marker) == 1 and core[parent.TAIL+8*i:parent.TAIL+8*i+8] == marker
-            core = core.replace(marker, RBSR + pack('>HH', LIFE, 4*i) + b'\x4e\x75')
-        core = core.replace(MARKER, RBSR + pack('>HH', LIFE, entry) + b'\x4e\x75')
-        extinfo = {}
-        if variant:
-            core, extinfo = variant.relocate(core, child, labels, LIFE, len(DISPATCH_V2))
-        new = list(parts)
-        new[CORE], new[LIFE] = core, child
-        assert all(len(p) <= MAX_UNIT_BYTES for p in new)
-        assert [i for i,(a,b) in enumerate(zip(parts,new)) if a!=b] == [CORE,LIFE]
-        assert core[parent.TAIL-16:parent.TAIL] == parts[CORE][parent.TAIL-16:parent.TAIL]
-        links = pc16_displacements(new)
-        sites = [parent.TAIL, parent.TAIL+8, labels['s3x_session_open']]
-        disp = [len(core)-site-2 for site in sites]
-        assert all(d % 2 == 0 and -32766 < d < 32766 for d in disp)
-        trial = list(new)
-        for i in (LIFE, info['sprite_group']):
-            trial[i] += bytes(parent.RESERVE)
-            assert len(trial[i]) <= MAX_UNIT_BYTES
-        pc16_displacements(trial)
-        newtitle = title.replace(b'alpha.14', variant.TITLE if variant else b'I3b-test')
-        out = repack_ap20(image, tok, new, newtitle)
-        audit = inspect(parse(out))
-        assert not audit['issues'] and not token_role_issues(audit['tokens'])
-        assert unpack_ap20(out)[0] == unpack_ap20(before)[0]
-        meta = dict(info)
-        meta.update(identity(out), stage=variant.STAGE if variant else 'I3b.1', parent_sha=variant.PARENT_SHA if variant else I3A_SHA,
-            registry_version=13, registry_bytes=1904, public_exclusive=False,
-            unit142=len(core), unit142_free=MAX_UNIT_BYTES-len(core),
-            lifecycle_bytes=len(child), lifecycle_free=MAX_UNIT_BYTES-len(child),
-            lifecycle_sites=sites[:2], lifecycle_pc16=disp[:2],
-            session_site=sites[2], session_offset=entry, session_pc16=disp[2],
-            session_labels=labels, pc16_max=max(map(abs,links.values())),
-            installable=False, runtime_tested=False, compiler_tested=False)
-        meta.update(extinfo)
-        return out, meta
+        return pack_linked_revision(parent, image, info, before, revision, variant)
     if schema:
         out, meta = pack_revision(seen['extended'], schema)
         schema.compare_schema(old_image, old_info, out, meta)
