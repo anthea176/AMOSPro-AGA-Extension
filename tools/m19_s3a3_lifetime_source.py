@@ -49,8 +49,10 @@ def patch_sources(work):
     p.write_text(s, encoding='ascii')
     p = work / CLOSE_GUARD
     s = p.read_text(encoding='ascii')
-    s = once(s, '    cmpa.l 8(a3),a2\n    bne.w p2k_unlock_deny\n',
-             '    cmpa.l 8(a3),a2\n    bne.w p2k_unlock_deny\n'
+    # The historical S2b builder applies relax_local before this observer.
+    # Match the prepared source, not the pre-normalized archival spelling.
+    s = once(s, '    cmpa.l 8(a3),a2\n    bne p2k_unlock_deny\n',
+             '    cmpa.l 8(a3),a2\n    bne p2k_unlock_deny\n'
              '    bsr.w s3x_preclose\n    tst.l d0\n'
              '    bmi.w p2k_unlock_deny\n    bne.w p2f_allow\n')
     p.write_text(s, encoding='ascii')
@@ -59,8 +61,8 @@ def patch_sources(work):
     s = once(s, '    clr.l 12(a3)         ; durable receipt of this successful close\n',
              '    bsr.w s3x_postclose\n    tst.l d0\n    bmi.w p2k_close_unlink\n'
              '    clr.l 12(a3)         ; durable receipt of this successful close\n')
-    s = once(s, '    bsr.w p2k_abort_close\n    moveq #0,d0\n',
-             '    bsr.w s3x_close_failed\n    bsr.w p2k_abort_close\n    moveq #0,d0\n')
+    s = once(s, '    bsr p2k_abort_close\n    moveq #0,d0\n',
+             '    bsr.w s3x_close_failed\n    bsr p2k_abort_close\n    moveq #0,d0\n')
     p.write_text(s, encoding='ascii')
 
 
