@@ -23,6 +23,8 @@ on:
       - 'tools/test_m19_s3a3_exclusive_stage_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_STREAM_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_stream_gate_a.py'
+      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_RASTER_MC68020.s'
+      - 'tools/test_m19_s3a3_exclusive_raster_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_PUBLISH16_MC68020.s'
       - 'tools/test_m19_s3a3_exclusive_publish16_gate_a.py'
       - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_FUSION_MC68020.s'
@@ -250,6 +252,15 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_stream_gate_a.py --binary "$RUNNER_TEMP/i2e3.bin"
           python -B tools/verify_m19_sprite_pointer_delivery.py
           git diff --exit-code 16885761cc509e2a7b70d0a030e68a33b5477009 -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_TOP_FOCUS_B.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_TOP_FOCUS_B' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_DB.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_DB' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_GATED64.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_GATED64'
+      - name: Qualify I2f ordered raster plan and actual I2e.3 stream handoff
+        run: |
+          python -B -m py_compile tools/test_m19_s3a3_exclusive_raster_gate_a.py
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2f.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_RASTER_MC68020.s
+          "$VASM" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/i2f-second.bin" src/native/m19_s3/M19_S3A3_EXCLUSIVE_RASTER_MC68020.s
+          cmp "$RUNNER_TEMP/i2f.bin" "$RUNNER_TEMP/i2f-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_exclusive_raster_gate_a.py --binary "$RUNNER_TEMP/i2f.bin" --stream-binary "$RUNNER_TEMP/i2e3.bin"
+          python -B tools/verify_m19_sprite_pointer_delivery.py
       - name: Reproduce alpha.14 from exact historical source and protected inputs
         timeout-minutes: 30
         run: |
