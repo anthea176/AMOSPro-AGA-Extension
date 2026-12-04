@@ -8,7 +8,7 @@
 ; never grants write/reclaim permission. RC0 is software, NOT pixels.
 ; RC50 get,51 calibrate/geometry,52 pack/UCL,53 fusion/context/adopt,
 ; 54 display,55 publish,56 replay,57 retire,58 restore display.
-; RC90 quarantine,92 close uncertain: reset disposable WinUAE snapshot.
+; RC59 context,60 adopt. RC90 quarantine,92 close uncertain: reset snapshot.
         section probe,code
 GFX     equ 0
 INTUI   equ 4
@@ -315,6 +315,18 @@ got_exact:
         beq.w failed
         moveq #17,d0
         move.l d0,STAGE(a5)
+        ; The six reference reservations may change the global sprite
+        ; width. V40 change_sprite_width blanks soft sprites and sets
+        ; gb_SprMoveDisable before I2g's pre-Get witness. Reapply now.
+        movea.l INTUI(a5),a6
+        movea.l WINDOW(a5),a0
+        movea.l BLANK(a5),a1
+        moveq #16,d0
+        moveq #16,d1
+        moveq #0,d2
+        moveq #0,d3
+        jsr -270(a6)
+        bsr.w two_frames
         move.l #50,STAGE(a5)
         lea P9_R(a5),a0
         move.l GFX(a5),4(a0)
@@ -459,8 +471,15 @@ p9_prepare_result:
         movea.l VP(a5),a1
         move.l UCL(a5),d1
         cmp.l 20(a1),d1
-        bne.s p9_fused_result
+        bne.s p9_fusion_mismatch
         move.l #1,OVERLAY(a5)
+        bra.s p9_fused_result
+p9_fusion_mismatch:
+        cmpi.l #3,P9_R(a5)
+        bne.s p9_fused_result
+        ; Once attached, a lost intermediate identity is not a clean
+        ; refusal. Never free a possibly consumed or selected UCL.
+        move.l #1,KEEP(a5)
 p9_fused_result:
         cmpi.l #1,d0
         bne.w failed
@@ -474,6 +493,7 @@ p9_fused_result:
         lea P9_CACHE(a5),a3
         move.l BLANK(a5),(a3)
         move.l WINDOW(a5),4(a3)
+        move.l #59,STAGE(a5)
         moveq #0,d0
         bsr.w p9_context
         cmpi.l #1,d0
@@ -485,6 +505,7 @@ p9_fused_result:
         move.l P9_BANK0+4(a5),12(a4)
         move.l P9_BANK0+8(a5),16(a4)
         move.l P9_BANK0+12(a5),20(a4)
+        move.l #60,STAGE(a5)
         moveq #0,d0
         bsr.w p9_swap
         cmpi.l #1,d0
