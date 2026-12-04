@@ -209,10 +209,9 @@ s3x_da_unpublished:
 s3x_da_all_empty:
     lea S3X_PAIR(a4),a0
     moveq #(S3X_RESERVED-S3X_PAIR)/4-1,d0
-    bra.s s3x_da_zero
 s3x_da_zero:
     tst.l (a0)+
-    bne.s s3x_da_guard_no
+    bne.w s3x_da_guard_no
     dbra d0,s3x_da_zero
     moveq #1,d0
     rts
