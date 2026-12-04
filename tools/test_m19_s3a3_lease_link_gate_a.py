@@ -80,6 +80,7 @@ class Machine(prior.Machine):
 
     def action(self,action,**kw):
         self.entry=self.lease_entry;self.lease_mode=True;self.waits=0
+        kw.setdefault('proof',1)  # lease consume is not owner dispose
         try:return self.service(action,**kw)
         finally:self.entry=self.owner_entry;self.lease_mode=False
 
