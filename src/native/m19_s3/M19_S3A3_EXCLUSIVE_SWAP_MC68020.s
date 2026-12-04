@@ -228,9 +228,14 @@ i2h_irq_late:
     bsr.w i2h_enable
     bra.w i2h_unlock_no
 i2h_irq_lost:
+    move.l #3,(a5)
+    move.l #3,(a4)
     bsr.w i2h_enable
 i2h_unlock_lost:
+    move.l #3,(a5)
+    move.l #3,(a4)
     bsr.w s3f_unlock
+    bra.w i2h_pending
 i2h_lost:
     move.l #3,(a5)
     move.l #3,(a4)
@@ -346,7 +351,9 @@ i2h_disjoint_out:
 ; No cached addresses survive this invocation or a yield.
 i2h_locate:
     movem.l d1-d7/a0-a4,-(sp)
+    move.l a2,-(sp)
     bsr.w s3f_ucl
+    movea.l (sp)+,a2
     tst.l d0
     beq.w i2h_locate_no
     movea.l 32(a5),a0
