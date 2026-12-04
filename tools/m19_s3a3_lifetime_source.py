@@ -80,9 +80,23 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         span = parent.section(parent.emit(compact=True), 's2d_c_span:\n')
         bridge = read(parent.BRIDGE) + '\n' + span + '\n    include "' + CHECK + '"\n'
         write(work / 's2d_close_slice.s', bridge)
-        # Reconstruct the exact raw I3a observer before editing this tree.
+        # The range validator in the fixed tail has one PC-relative LEA
+        # back into the movable Close island: the shared 8-byte pointer
+        # offset table. Witness both addresses from the assembled source.
+        check = work / CHECK
+        write(check, once(read(check), '    lea s2d_reg_ptrs(pc),a5\n',
+                          's3x_reg_ptr_ref:\n    lea s2d_reg_ptrs(pc),a5\n'))
+        m = work / master.name
+        src = read(m)
+        witnesses = ('s3x_reg_ptr_ref', 's2d_reg_ptrs')
+        witness_trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in witnesses) + '\n'
+        write(m, src + witness_trailer)
         _, old_parts, _ = unpack_ap20(parent.assemble(vasm, work))
-        assert old_parts[parent.CORE] == old_core
+        old_raw = old_parts[parent.CORE]
+        old_site, old_table = unpack_from('>2I', old_raw, len(old_raw)-8)
+        assert old_raw[:-8] == old_core
+        write(m, src)
+        assert unpack_ap20(parent.assemble(vasm, work))[1][parent.CORE] == old_core
         source = source_root / 'src/native/m19_s3'
         for name in (GLUE, SESSION, OPEN):
             shutil.copyfile(source / name, work / name)
@@ -90,12 +104,12 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         write(work / 's2d_close_slice.s', bridge + '    include "' + GLUE + '"\n')
         m = work / master.name
         src = read(m)
-        trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in LABELS) + '\n'
+        trailer = '\n    dc.l ' + ','.join(label + '-UNIT_UNIT142' for label in LABELS + witnesses) + '\n'
         write(m, src + trailer)
         _, parts, _ = unpack_ap20(parent.assemble(vasm, work))
         raw = parts[parent.CORE]
-        n = len(LABELS) * 4
-        labels = dict(zip(LABELS, unpack_from('>' + str(len(LABELS)) + 'I', raw, len(raw) - n)))
+        n = (len(LABELS) + len(witnesses)) * 4
+        labels = dict(zip(LABELS + witnesses, unpack_from('>' + str(len(LABELS) + len(witnesses)) + 'I', raw, len(raw) - n)))
         core = raw[:-n]
         # Verify the witness trailer did not affect any actual output.
         write(m, src)
@@ -112,7 +126,26 @@ def revise_core(parent, vasm, folder, master, old_core, old_child, source_root):
         for off, span0 in parent.PATCHES + parent.RECLAIM_PATCHES:
             assert parent.START <= parent.branch_target(core, off) < parent.END
             norm[off:off+len(span0)] = old_core[off:off+len(span0)]
-        assert bytes(norm) == old_core, 'unexpected change in established CORE layout'
+        new_site, new_table = (labels[k] for k in witnesses)
+        assert new_site == old_site and parent.TAIL <= old_site < len(old_core)-4
+        assert parent.START <= old_table < parent.END-8
+        assert parent.START <= new_table < parent.END-8
+        assert core[new_table:new_table+8] == old_core[old_table:old_table+8]
+        # LEA d16(PC),A5 (4BFA); the displacement base is site+2.
+        # Allow ONLY this proved relocated operand, never the opcode
+        # or any other byte outside the existing explicit change spans.
+        for blob, site, table in ((old_core, old_site, old_table),
+                                  (core, new_site, new_table)):
+            assert blob[site:site+2] == bytes.fromhex('4bfa')
+            assert site+2+unpack_from('>h', blob, site+2)[0] == table
+        print('I3B_RANGE_TABLE_RELOCATION', hex(old_site),
+              hex(old_table), hex(new_table), flush=True)
+        norm[new_site+2:new_site+4] = old_core[old_site+2:old_site+4]
+        if bytes(norm) != old_core:
+            differences = [(hex(i), hex(a), hex(b)) for i,(a,b) in
+                           enumerate(zip(old_core,norm)) if a != b]
+            print('I3B_UNEXPECTED_CORE_DELTA', len(differences), differences[:64], flush=True)
+            raise AssertionError('unexpected change in established CORE layout')
         assert core.count(MARKER) == 1
         assert labels['s3x_session_open'] == core.index(MARKER)
         assert len(core) <= MAX_UNIT_BYTES
