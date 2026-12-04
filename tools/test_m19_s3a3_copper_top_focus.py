@@ -110,7 +110,7 @@ class Model(P.Model):
         assert self.placements=={1:(20,0),**{ch:(20+64*(ch//2),96) for ch in range(2,8)}}
         assert self.r32(P.TAB+4)==P.DESCS+16
         assert P.decode_pair(stream,odd)==[(y//4)*4+x//4 for y in range(16) for x in range(16)]
-        self.abstract_cases+=HANDOFF(line,reset,stream)+HANDOFF(line,reset,odd,True)
+        self.abstract_cases+=HANDOFF(line,reset,stream,False)+HANDOFF(line,reset,odd,True)
         if self.stream_snapshot is not None:assert self.stream_snapshot==stream+odd
         self.stream_snapshot=stream+odd
         words=[((line<<8|P.HANDOFF_H|1)<<16)|0xfffe]
