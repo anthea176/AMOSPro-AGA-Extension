@@ -82,6 +82,8 @@ s3xp_retire_mixed:
     cmpi.l #1,d0
     bne.w s3xp_ret_no
     bsr.w s3xp_ret_proof
+    cmpi.l #-211,d0
+    beq.w s3xp_ret_pending
     cmpi.l #1,d0
     bne.w s3xp_ret_no
     cmpi.l #31,24(a4)
@@ -249,42 +251,42 @@ s3xp_ret_proof:
     move.w $dff002,d0
     andi.w #$02a0,d0
     cmpi.w #$02a0,d0
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     movea.l 38(a6),a0
     move.l #164,d0
     bsr.l AGSP_I_SPAN
     tst.l d0
-    beq.s s3xp_ret_proof_no
+    beq.w s3xp_ret_proof_no
     move.l XP_WIDTH(a2),d7
     bsr.l s3xp_ret_startup
     cmpi.l #1,d0
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     movea.l 1752(a4),a0
     moveq #10,d0
     bsr.l AGSP_I_SPAN
     tst.l d0
-    beq.s s3xp_ret_proof_no
+    beq.w s3xp_ret_proof_no
     moveq #0,d1
     move.w 8(a0),d1
-    beq.s s3xp_ret_proof_no
+    beq.w s3xp_ret_proof_no
     cmpi.l #8192,d1
-    bhi.s s3xp_ret_proof_no
+    bhi.w s3xp_ret_proof_no
     movea.l 1756(a4),a0
     cmpa.l 50(a6),a0
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     move.l d1,d0
     lsl.l #2,d0
     bsr.l AGSP_I_SPAN
     tst.l d0
-    beq.s s3xp_ret_proof_no
+    beq.w s3xp_ret_proof_no
     bsr.l s3xp_ret_other_ptrs
     cmpi.l #1,d0
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     move.l 472(a6),d0
     cmp.l 1828(a4),d0
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     tst.l 476(a6)
-    bne.s s3xp_ret_proof_no
+    bne.w s3xp_ret_proof_no
     moveq #1,d0
     bra.s s3xp_ret_proof_out
 s3xp_ret_proof_no:

@@ -796,6 +796,19 @@ def qualify_upper_retire(view,info):
                 assert not m.released_upper and m.upper_snapshot()==before
                 assert m.low_witness()==low
                 n+=1
+                m=fresh()
+                # Selected LOF may not independently produce upper
+                # pointers. A valid low witness alone is insufficient.
+                cpr=m.rl(f.VIEW+4);lof=m.rl(f.GFX+50)
+                count=m.rw(cpr+8)
+                assert m.rl(lof+4*(count-1))==0xfffffffe
+                m.l(lof+4*(count-1),0x01280020)
+                m.l(lof+4*count,0xfffffffe);m.w(cpr+8,count+1)
+                before=m.upper_snapshot();low=m.low_witness()
+                assert m.token('aga sprite off',2)!=1
+                assert m.upper_snapshot()==before and m.low_witness()==low
+                assert not m.released_upper and not m.freed_caches
+                n+=1
                 m=fresh();low=m.low_witness()
                 # A clean lower allocation refusal after upper
                 # retirement is a partial bank operation, not success.
