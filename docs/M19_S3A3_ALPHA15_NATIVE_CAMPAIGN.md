@@ -5,7 +5,17 @@
 - Source qualifiée : [ea13ec2](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/ea13ec22f34442b13887e562c66dcc0e99a32ba7), [CI 47532371697 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47532371697).
 - Image en mémoire SHA256 `9cd5fc7f9328fbdbb297a5866053be9f9aecbb8062fc630e46d3d26f9e6b583a`.
 - Alpha.14 reste active, LAST_GOOD protégé. Aucune nouvelle Lib installable et aucun ASC actif modifiés.
-- Reçu de préparation : `M19_ALPHA15_PREVIEW_PASS`, produit par la CI après reconstruction source exacte. Seul le titre de la future Lib change, les unités et tokens sont identiques. La CI du reçu doit réussir.
+- Reçu de préparation : `M19_ALPHA15_PREVIEW_PASS`, produit par la CI après reconstruction source exacte. Seul le titre de la future Lib change, les unités et tokens sont identiques. [CI finale PASS 47542253861](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47542253861/job/145742945983) sur `ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6` ; [CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47542253849). Preflight AMOS PASS sans avertissement ; régressions intégrales. La préparation est terminée.
+
+## Identités exactes du reçu Gate A
+
+| Élément | Octets | SHA256 |
+|---|---:|---|
+| Lib alpha.15 (en mémoire) | 244288 | `c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb` |
+| ASC futur | 31419 | `1aa3a2e40fb4856dc2fefacd52d7854ed9271ba5c2ba3216215e28c5c68df880` |
+| ABK identique | 8308 | `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0` |
+
+Blobs calculés : Lib `97f58878f6531250d540e4e6927e86e30796a8a0`, ASC `cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e`, ABK `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`. 119 commandes, 120 signatures, 252 entrées ; CORE 6o libres, LIFE 10312o libres. Les deux nouveaux blobs ne sont pas livrés. Aucune activation ni preuve B/C/D.
 
 ## Campagne unique prévue après autorisation d'activation
 
