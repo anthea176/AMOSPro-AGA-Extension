@@ -9,7 +9,7 @@ No promotion, release, or Runtime/Compiler/DMA claim.
 from pathlib import Path
 from hashlib import sha256
 import os,json
-from subprocess import check_call
+from subprocess import check_call, check_output
 import sys
 from compiler_relocation import unpack_ap20,repack_ap20
 from compiler_bridge_v2_probe import MAX_UNIT_BYTES
@@ -33,18 +33,22 @@ def export_test_candidate(candidate):
     dest=Path(output).resolve()
     assert root not in dest.parents and dest!=root and not dest.exists()
     before={p:identity((root/p).read_bytes()) for p in ACTIVE}
-    assert all(before[p]['sha256']==s for p,s in ACTIVE.items())
+    assert all(before[p]['sha256']==s for p,s in ACTIVE.items() if p!='dist/AMOSPro_AGA.Lib')
+    assert before['dist/AMOSPro_AGA.Lib']['sha256'] in (ACTIVE['dist/AMOSPro_AGA.Lib'], 'c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78')
     image,meta,view,info=candidate
     assert sha256(image).hexdigest()==meta['sha256']
     assert meta['raster_retry'] and meta['first_low_rollback'] and not meta['installable']
     tok,parts,title=unpack_ap20(image)
-    oldtok,oldparts,oldtitle=unpack_ap20((root/'dist/AMOSPro_AGA.Lib').read_bytes())
+    parent=check_output(['git','show','6546bee8997dd47f1f5b10aca56522ba0a4288a9:dist/AMOSPro_AGA.Lib'],cwd=root)
+    assert sha256(parent).hexdigest()==ACTIVE['dist/AMOSPro_AGA.Lib']
+    oldtok,oldparts,oldtitle=unpack_ap20(parent)
     assert tok==oldtok and len(parts)==len(oldparts)==252
     assert b'alpha.15' in oldtitle and title==oldtitle.replace(b'alpha.15',b'I3pubtst')
     newtitle=oldtitle.replace(b'alpha.15',b'alpha.16')
     lib=repack_ap20(image,tok,parts,newtitle)
     assert unpack_ap20(lib)==(tok,parts,newtitle)
     assert repack_ap20(lib,tok,parts,title)==image
+    assert sha256(lib).hexdigest()=='c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78'
     audit=inspect(parse(lib))
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     rows=list(walk_tokens(tok))
@@ -64,14 +68,14 @@ def export_test_candidate(candidate):
     (dest/'AGSP_HOTSPOT_TEST.ABK').write_bytes(abk)
     receipt=dict(stage='alpha.16-test-only',source_ref=os.environ['GITHUB_SHA'],
         candidate=identity(lib),source_image=identity(image),asc=identity(asc),abk=identity(abk),
-        parent=before['dist/AMOSPro_AGA.Lib'],protected=before,
+        parent=identity(parent),protected=before,
         commands=119,signatures=120,entries=252,first_low_rollback=True,raster_retry=True,
         lifecycle_free=meta['lifecycle_free'],unit142_free=meta['unit142_free'],
-        gate_a=True,active=False,promoted=False,runtime_tested=False,
+        gate_a=True,active=before['dist/AMOSPro_AGA.Lib']==identity(lib),promoted=False,runtime_tested=False,
         compiler_tested=False,physical_tested=False)
     (dest/'RECEIPT.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\n',encoding='ascii')
     (dest/'README.txt').write_text(
-        '0.15.0-alpha.16 TEST ONLY. Not installed on main.\n'
+        '0.15.0-alpha.16 TEST ONLY. Gate A qualified; no LAST_GOOD promotion.\n'
         'Install the Lib and Merge ASCII the included diagnostic in a fresh AMOS session.\n'
         'Use the unchanged ABK. Runtime first, same WinUAE environment.\n'
         'Return RAM:M19_S3A3_DIAG_RUNTIME.TXT and visual observation of sprites.\n'

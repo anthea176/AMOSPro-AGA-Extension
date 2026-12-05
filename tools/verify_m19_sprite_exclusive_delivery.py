@@ -5,6 +5,7 @@ Qualified source ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6, Gate A 47542253861.
 Authorized exact receipt 47544516058, job 145750003455. No B/C/D inferred.
 """
 from pathlib import Path
+from hashlib import sha256
 from subprocess import check_output
 from struct import unpack_from
 from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
@@ -17,6 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 QUALIFIED_REF = 'ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6'
 S3A3_SHA = 'c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb'
 S3A3_BLOB = '97f58878f6531250d540e4e6927e86e30796a8a0'
+S3A3_ALPHA16_SHA = 'c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78'
+S3A3_ALPHA16_BLOB = '4105f0aee8220a3985ab02154ff36e1f1e365529'
+S3A3_ALPHA16_REF = '6546bee8997dd47f1f5b10aca56522ba0a4288a9'
+S3A3_ACTIVE_SHAS = (S3A3_SHA, S3A3_ALPHA16_SHA)
 S3A3_ASC_SHA = 'acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f'
 S3A3_FULL_ASC_SHA = '6d0ed6148ea0a656c80070f6c174c2fac2b8159a57d6daeafc803f7c520a1b37'
 S3A3_ASC_BLOB = 'a38997d5ae9c03374bca2fda833983a9f7e7701e'
@@ -32,15 +37,29 @@ def historical(path):
 
 
 def verify_library(candidate, protected):
-    exact(candidate, 244288, S3A3_SHA, S3A3_BLOB)
+    version = b'alpha.15'
+    if sha256(candidate).hexdigest() == S3A3_ALPHA16_SHA:
+        exact(candidate, 244848, S3A3_ALPHA16_SHA, S3A3_ALPHA16_BLOB)
+        previous = check_output(['git', 'show', S3A3_ALPHA16_REF + ':dist/AMOSPro_AGA.Lib'], cwd=ROOT)
+        exact(previous, 244288, S3A3_SHA, S3A3_BLOB)
+        verify_library(previous, protected)
+        pt, pp, pv = unpack_ap20(previous)
+        ct, cp, cv = unpack_ap20(candidate)
+        assert pt == ct and cv == pv.replace(b'alpha.15', b'alpha.16')
+        assert [i for i,(a,b) in enumerate(zip(pp,cp)) if a!=b] == [142,143]
+        assert len(cp[142]) == len(pp[142]) and len(cp[143]) == len(pp[143])+560
+        assert MAX_UNIT_BYTES-len(cp[143]) == 9752
+        version = b'alpha.16'
+    else:
+        exact(candidate, 244288, S3A3_SHA, S3A3_BLOB)
     exact(protected, 136708, LAST_GOOD_SHA, LAST_GOOD_BLOB)
     from verify_m19_sprite_pointer_delivery import S3A2_CHAIN_SHA, S3A2_CHAIN_BLOB
     parent = historical('dist/AMOSPro_AGA.Lib')
     exact(parent, 180636, S3A2_CHAIN_SHA, S3A2_CHAIN_BLOB)
     old_tokens, _, old_title = unpack_ap20(parent)
     tokens, parts, title = unpack_ap20(candidate)
-    assert title == old_title.replace(b'alpha.14', b'alpha.15')
-    assert b'$VER: AGSP 0.15.0-alpha.15  L2b non-distributed' in title
+    assert title == old_title.replace(b'alpha.14', version)
+    assert b'$VER: AGSP 0.15.0-'+version+b'  L2b non-distributed' in title
     rows = list(walk_tokens(tokens))
     base = list(walk_tokens(old_tokens))
     def signatures(rs):
@@ -104,4 +123,4 @@ if __name__ == '__main__':
     verify_library(candidate, protected)
     verify_asc((ROOT / 'tests/current/SPRITE_PUBLIC.asc').read_bytes(),
                (ROOT / 'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
-    print('S3A3 EXACT ACTIVE PAIR PASS', S3A3_SHA, S3A3_ASC_SHA, S3A3_ABK_SHA)
+    print('S3A3 EXACT ACTIVE PAIR PASS', sha256(candidate).hexdigest(), S3A3_ASC_SHA, S3A3_ABK_SHA)
