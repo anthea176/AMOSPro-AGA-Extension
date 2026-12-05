@@ -1,5 +1,17 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c private retained-pair rearm — checkpoint 05/12/2026
+
+[CI 47519216570](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47519216570) PASS intégral sur `b893b8597aed3984e12ec287adf39586e766233d` : `M19_PUBLIC_MIXED_UPPER_ACQUIRE_PASS 72`, retrait 66, Move 78, Frame 48, AGSP 54, mutations 54, mode 144, low adapter 270, régressions 6690 ; image privée SHA256 `7d67c376b0807912ac59a8fba53a2a1216c063ca831a9533261c73fbacc5be2b`. Six créations hautes réelles via public AGSP, deux basses, puis libération/réacquisition haute simple validées MC68020/modèle OS.
+
+[Delta 9bd4e14](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/9bd4e142702eb8a7faadcb9c99c5ba63dc01e9bc) : `src/native/m19_s3/M19_S3A3_EXCLUSIVE_REARM_MC68020.s`, builder dispatch, banc. **Étape privée préalable au branchement public** : opération interne 8 via le même relais CORE->LIFE, aucun nouveau token ni espace CORE, les autres opérations restent sur l'ancien adaptateur. Authentification du parent exact, labels source supplémentaires, append LIFE assemblé deux fois. Consomme une partie de la réserve LIFE ; test de la réserve restante (plancher 12288), contrôle AP20/PC16. Pas de remplacement de l'ancienne image.
+
+Rearm Pair10, même largeur, V40 progressif, ViewPort unique, sans DB : audit typé retrait op10, contrôle du propriétaire/cursor et des quatre spans CHIP, context/scan off historique, startup P12 et absence des producteurs hauts dans le LOF, DMA actif, front masqué intégralement nul, deux avancées VBlank bornées avec mêmes identités de producteurs/compteur Special. Allocation d'une UCL de 12 octets seulement, contrôles d'étendue/absence alias avec root/banks/neutre, vérification post-allocation. Permute les quatre pointeurs du registre si l'ancien front était B, sans déplacer ni écrire les données CHIP, initialise un nouvel epoch, réutilise Get1, curseur, calibrage, CINIT, fusion, witness, adoption et lease initiale du backend authentifié. En cas d'incertitude après effet : -211 sticky, conservation des reçus, pas de libération des buffers ni du neutre avant CloseScreen positif. Refus propre OOM uniquement si le même contexte off reste démontré.
+
+Banc privé par adaptateur : deux parités du front, trois largeurs/deux implantations, OOM UCL, reprise/Show/Off, stalls VBlank, DBList pending, producteur bas résiduel, front non masqué. [CI intégration 47520876338](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47520876338) en cours ; [politique CPU 47520876362](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47520876362). **Ne pas déclarer PASS avant le résultat effectif.** Couverture à compléter sur incidents après allocation et cycles/Close si nécessaire.
+
+Suite : qualifier ce rearm privé puis relier le vrai public Show après dernier Off (le refus historique reste intact dans ce delta), attached, focus/DB, qualification finale, activation seulement sur accord explicite. Alpha.14, LAST_GOOD et campagne ASC/ABK inchangés. Aucun B/C/D revendiqué.
+
 ### I3c mixed upper Acquire — checkpoint 05/12/2026
 
 [CI 47518133376](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47518133376) PASS intégral sur `0ffee7bb167b839f4b0749c34e51b517626101f6` : `M19_PUBLIC_MIXED_UPPER_RETIRE_PASS 66`, Move 78, Frame 48, AGSP 54, mutations 54, mode 144, low adapter 270, régressions 6690 ; image privée SHA256 `2819db3fc8fd55342b32e6dfc51e355a1b38c1a3189c4234d4ca579a9d2c6667`. Retrait mixte simple validé CPU, pas WinUAE.
