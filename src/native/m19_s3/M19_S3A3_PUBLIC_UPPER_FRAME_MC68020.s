@@ -244,6 +244,8 @@ s3xp_exchange_stage:
     bsr.w s3xp_frame_refs
     cmpi.l #1,d0
     bne.w s3xp_exchange_pending
+    movea.l I_GFX(a2),a6
+    move.l 500(a6),d6
     moveq #1,d7
 s3xp_exchange_fence:
     movea.l I_GFX(a2),a6
@@ -253,6 +255,15 @@ s3xp_exchange_fence:
     bsr.w s3xp_frame_refs
     cmpi.l #1,d0
     bne.w s3xp_exchange_pending
+    ; Exact P12 V40 counter contract: each wait must advance 1..16.
+    movea.l I_GFX(a2),a6
+    move.l 500(a6),d0
+    move.l d0,d1
+    sub.l d6,d1
+    beq.w s3xp_exchange_pending
+    cmpi.l #16,d1
+    bhi.w s3xp_exchange_pending
+    move.l d0,d6
     dbra d7,s3xp_exchange_fence
     movea.l I_REC(a2),a4
     cmpi.l #4,16(a4)

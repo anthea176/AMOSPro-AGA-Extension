@@ -442,7 +442,11 @@ def qualify_upper_moves(view,info):
                     assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
                     assert len(m.upper_moves)==6
                     n+=1
-                assert m.token('aga sprite flip',2,4)!=1
+                # A valid Flip while DB publication is pending must
+                # reach the borrowed guard (invalid mode4 returns before it).
+                m.l(f.GFX+476,1)
+                assert m.token('aga sprite flip',2,1)!=1
+                m.l(f.GFX+476,0)
                 assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
                 n+=1
                 # A DB publication is pending: refuse without moving.
@@ -664,8 +668,9 @@ def qualify_upper_frames(view,info):
                     assert m.low_witness()==low and m.rl(ROOT)==8
                     assert bytes(m.u.mem_read(ROOT+52+228,5*228))==peers
                     n+=1
-                for fault in ('alloc','change','generation'):
+                for fault in ('alloc','change','generation','stall'):
                     m=fresh();low=m.low_witness()
+                    if fault=='stall':m.stall=True
                     old=m.rl(rec+52);m.frame_fault=fault
                     rc=m.token('aga sprite',2,80,100,2)
                     assert rc!=1 and m.low_witness()==low and m.rl(ROOT)==8

@@ -130,6 +130,7 @@ def upper_frame_overlay(s,native):
         's3xp_upper_pair_only:\n    movem.l d1-d7/a0-a6,-(sp)\n'
         '    moveq #0,d6\ns3xp_guard_common:\n')
     native=once(native,'    ; Check the actual upper/low descriptors, cache spans and OS masks.\n',
+        '    movea.l I_STATE(a2),a3\n    adda.l #XP_CACHE_DELTA,a3\n'
         '    tst.l d6\n    beq.s s3xp_guard_pair\n'
         '    ; Check the actual upper/low descriptors, cache spans and OS masks.\n')
     native=once(native,'    ; Strict I2g action1 (no rebind/recovery).',
