@@ -1,6 +1,10 @@
-# M19 S3a.3 — préparation de la campagne alpha.15
+# M19 S3a.3 — campagne alpha.15 active
 
-## État de départ
+**05/12/2026 — M19 S3a.3 0.15.0-alpha.15 : candidate de TEST active sur main (autorisation auteur « GO »).** [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47542253861), source exacte `ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6`. [Reçu exact PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47544516058/job/145750003455) : 160 blocs Lib + 21 ASC recomposés, SHA256 recalculés indépendamment et blobs Git confirmés. Lib 244288o SHA256 `c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb`, blob `97f58878f6531250d540e4e6927e86e30796a8a0` ; ASC unique 31419o SHA256 `1aa3a2e40fb4856dc2fefacd52d7854ed9271ba5c2ba3216215e28c5c68df880`, blob `cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e` ; ABK inchangée 8308o SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`, blob `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`. LAST_GOOD P2d-L2b protégée (136708o SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, blob `2809b4b409eea9e234df1b96bf2b08bd393d8c85`). 119 noms / 120 signatures / 252 AP20, CORE libre 6o, LIFE libre 10312o, MC68020+. Aucun changement des sources natives ni du builder qualifié ; reconstruction depuis la révision source épinglée, pas depuis la paire activée. Campagne native : B Runtime, C vrai Compiler, visuel, D physique, PRG_STATE 0 et benchmark 68020 NON TESTÉS ; focus passif et timing DMA non prouvés, fermeture sticky non résolue. CI post-activation à constater. Aucune promotion LAST_GOOD, archive ou release.
+
+Les identités et le protocole de préparation historiques restent conservés ci-dessous.
+
+## État de départ historique (avant activation)
 
 - Source qualifiée : [ea13ec2](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/ea13ec22f34442b13887e562c66dcc0e99a32ba7), [CI 47532371697 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47532371697).
 - Image en mémoire SHA256 `9cd5fc7f9328fbdbb297a5866053be9f9aecbb8062fc630e46d3d26f9e6b583a`.
@@ -17,7 +21,7 @@
 
 Blobs calculés : Lib `97f58878f6531250d540e4e6927e86e30796a8a0`, ASC `cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e`, ABK `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`. 119 commandes, 120 signatures, 252 entrées ; CORE 6o libres, LIFE 10312o libres. Les deux nouveaux blobs ne sont pas livrés. Aucune activation ni preuve B/C/D.
 
-## Campagne unique prévue après autorisation d'activation
+## Campagne unique active après activation
 
 Le générateur source `tools/m19_s3a3_alpha15_receipt.py` conserve le programme classique exact de l'alpha.14 (rendu, palette, Bob/Sprite, cache après Erase, 6/7 sprites). Il ajoute une phase exclusive après fermeture du premier écran. Il génère les octets du futur `tests/current/SPRITE_PUBLIC.asc` et les vérifie dans un répertoire temporaire ; aucun second ASC n'est livré. L'ABK `AGSP_HOTSPOT_TEST.ABK` est inchangée. Réutiliser les banques 24, 29 et une banque scratch libre. Le marqueur futur est `M19_S3A3_EXCLUSIVE_V1`.
 
@@ -37,6 +41,6 @@ Compteurs supplémentaires attendus : `EX8 3 EX4 3 EX_DB 12 EX_REARM 3 EX_FOCUS 
 
 ## Protocole natif
 
-**Pas de test manuel demandé avant activation autorisée et reçu exact.** Ensuite WinUAE AGA PAL 68030/JIT ON pour B Runtime (PRG_STATE 1) et C vrai exécutable Compiler (-1). Vérifier que la Lib installée a exactement le SHA du reçu, relancer AMOS et réimporter le nouvel ASC unique, recompiler impérativement. Journaux `RAM:M19_S3A3_RUNTIME.TXT` et `RAM:M19_S3A3_COMPILED.TXT`. Noter version graphics.library, CPU/JIT et observations visuelles pour toutes les largeurs. Strict interprété 0 distinct. La fenêtre raster courte, les deux avancées VBL et les modèles CPU ne prouvent pas le DMA physique. Benchmark 68020 sans JIT après B/C, sans confondre cadence et temps CPU. D physique à faire séparément.
+**Activation autorisée et reçu exact PASS :** WinUAE AGA PAL 68030/JIT ON pour B Runtime (PRG_STATE 1) et C vrai exécutable Compiler (-1). Vérifier que la Lib installée a exactement le SHA du reçu, relancer AMOS et réimporter le nouvel ASC unique, recompiler impérativement. Journaux `RAM:M19_S3A3_RUNTIME.TXT` et `RAM:M19_S3A3_COMPILED.TXT`. Noter version graphics.library, CPU/JIT et observations visuelles pour toutes les largeurs. Strict interprété 0 distinct. La fenêtre raster courte, les deux avancées VBL et les modèles CPU ne prouvent pas le DMA physique. Benchmark 68020 sans JIT après B/C, sans confondre cadence et temps CPU. D physique à faire séparément.
 
 La reprise d'un journal sticky après publication incertaine et la fermeture pendant un contexte non prouvé restent volontairement non autorisées : conserver les allocations, ne jamais relancer aveuglément une opération destructive. La campagne prévue teste un retour de focus valide, pas une récupération arbitraire. Ni promotion LAST_GOOD ni publication de release automatique.

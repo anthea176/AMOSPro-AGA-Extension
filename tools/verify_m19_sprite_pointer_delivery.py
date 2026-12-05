@@ -187,12 +187,19 @@ def legacy_hotspot_bank():
     elif digest==S3A2_CHAIN_SHA:
         exact(active,180636,S3A2_CHAIN_SHA,S3A2_CHAIN_BLOB)
     else:
-        return bank
+        from verify_m19_sprite_exclusive_delivery import S3A3_SHA, verify_library as verify_exclusive
+        if digest != S3A3_SHA:
+            return bank
+        verify_exclusive(active, (ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes())
     verify_abk(bank)
     return historical('tests/current/AGSP_HOTSPOT_TEST.ABK')
 
 
 def pre_s3a2_library(candidate,good):
+    from verify_m19_sprite_exclusive_delivery import S3A3_SHA, verify_library as verify_exclusive
+    if sha256(candidate).hexdigest() == S3A3_SHA:
+        verify_exclusive(candidate, good)
+        return historical('dist/AMOSPro_AGA.Lib')
     if sha256(candidate).hexdigest() not in S3A2_ACTIVE_SHAS:
         return candidate
     verify_library(candidate,good)
@@ -201,6 +208,10 @@ def pre_s3a2_library(candidate,good):
 
 def pre_s3a2_pair(original):
     candidate,good,asc,legacy_bank=original
+    from verify_m19_sprite_exclusive_delivery import S3A3_SHA, verify_asc as verify_exclusive_asc
+    if sha256(candidate).hexdigest() == S3A3_SHA:
+        verify_exclusive_asc(asc, (ROOT/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+        return pre_s3a2_library(candidate,good),good,historical('tests/current/SPRITE_PUBLIC.asc'),legacy_bank
     if sha256(candidate).hexdigest() not in S3A2_ACTIVE_SHAS:
         return original
     verify_asc(asc)

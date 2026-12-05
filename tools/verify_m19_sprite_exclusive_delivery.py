@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Exact read-only M19 S3a.3 alpha.15 verification.
+Qualified source ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6, Gate A 47542253861.
+Authorized exact receipt 47544516058, job 145750003455. No B/C/D inferred.
+"""
+from pathlib import Path
+from subprocess import check_output
+from struct import unpack_from
+from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
+from compiler_relocation import unpack_ap20, repack_ap20, GETP, RBSR
+from compiler_bridge_v2_probe import MAX_UNIT_BYTES
+from ap20_v2_island_dispatch import pc16_displacements
+from verify_m19_sprite_channels_delivery import exact
+
+ROOT = Path(__file__).resolve().parents[1]
+QUALIFIED_REF = 'ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6'
+S3A3_SHA = 'c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb'
+S3A3_BLOB = '97f58878f6531250d540e4e6927e86e30796a8a0'
+S3A3_ASC_SHA = '1aa3a2e40fb4856dc2fefacd52d7854ed9271ba5c2ba3216215e28c5c68df880'
+S3A3_ASC_BLOB = 'cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e'
+S3A3_ABK_SHA = 'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'
+S3A3_ABK_BLOB = '5ad12021ff9dda32dd23b1ffe15695dc1abd43b6'
+LAST_GOOD_SHA = 'a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc'
+LAST_GOOD_BLOB = '2809b4b409eea9e234df1b96bf2b08bd393d8c85'
+
+
+def historical(path):
+    return check_output(['git', 'show', QUALIFIED_REF + ':' + path], cwd=ROOT)
+
+
+def verify_library(candidate, protected):
+    exact(candidate, 244288, S3A3_SHA, S3A3_BLOB)
+    exact(protected, 136708, LAST_GOOD_SHA, LAST_GOOD_BLOB)
+    from verify_m19_sprite_pointer_delivery import S3A2_CHAIN_SHA, S3A2_CHAIN_BLOB
+    parent = historical('dist/AMOSPro_AGA.Lib')
+    exact(parent, 180636, S3A2_CHAIN_SHA, S3A2_CHAIN_BLOB)
+    old_tokens, _, old_title = unpack_ap20(parent)
+    tokens, parts, title = unpack_ap20(candidate)
+    assert title == old_title.replace(b'alpha.14', b'alpha.15')
+    assert b'$VER: AGSP 0.15.0-alpha.15  L2b non-distributed' in title
+    rows = list(walk_tokens(tokens))
+    base = list(walk_tokens(old_tokens))
+    def signatures(rs):
+        return [(r['name'], r['signature']) for r in rs]
+    assert signatures(rows) == signatures(base) + [('aga sprite exclusive', '00')]
+    assert len([r for r in rows if r['signature']]) == 120
+    assert len({r['name'] for r in rows if r['signature']}) == 119
+    assert len(parts) == 252 and all(len(p) <= MAX_UNIT_BYTES for p in parts)
+    entry = next(r['function'] for r in rows if r['name'] == 'aga sprite exclusive')
+    stub = parts[entry]
+    assert parts[entry - 1] == GETP and stub[:2] == RBSR
+    core = unpack_from('>H', stub, 2)[0]
+    assert MAX_UNIT_BYTES - len(parts[core]) == 6
+    pc16_displacements(parts)
+    assert repack_ap20(candidate, tokens, parts, title) == candidate
+    audit = inspect(parse(candidate))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    return True
+
+
+def verify_asc(source, bank):
+    exact(source, 31419, S3A3_ASC_SHA, S3A3_ASC_BLOB)
+    exact(bank, 8308, S3A3_ABK_SHA, S3A3_ABK_BLOB)
+    from verify_m19_sprite_pointer_delivery import verify_abk
+    from m19_s3a3_alpha15_receipt import campaign
+    from test_current_ram_log import verify
+    verify_abk(bank)
+    assert source == campaign(historical('tests/current/SPRITE_PUBLIC.asc'))
+    assert b'M19_S3A3_EXCLUSIVE_V1' in source
+    verify(source.decode('ascii'))
+    return True
+
+
+if __name__ == '__main__':
+    candidate = (ROOT / 'dist/AMOSPro_AGA.Lib').read_bytes()
+    protected = (ROOT / 'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes()
+    assert sorted(p.name for p in (ROOT / 'tests/current').glob('*.asc')) == ['SPRITE_PUBLIC.asc']
+    verify_library(candidate, protected)
+    verify_asc((ROOT / 'tests/current/SPRITE_PUBLIC.asc').read_bytes(),
+               (ROOT / 'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes())
+    print('S3A3 EXACT ACTIVE PAIR PASS', S3A3_SHA, S3A3_ASC_SHA, S3A3_ABK_SHA)
