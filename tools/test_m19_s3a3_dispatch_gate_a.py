@@ -39,7 +39,7 @@ class Mutation(query.Query):
         tok,parts,_=unpack_ap20(image)
         for row in walk_tokens(tok):
             name=row['name']
-            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga sprite limit','aga sprite bank free','aga sprite col'):continue
+            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga limit sprite','aga sprite bank free','aga sprite col'):continue
             stub=parts[row['function']]
             if stub[:2]!=RBSR or unpack_from('>H',stub,2)[0]!=info['sprite_group']:continue
             self.entries[name,row['signature']]=SPR+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
@@ -133,7 +133,7 @@ def qualify_mutations(view,info):
                     rc=m.token('aga sprite col',10,11,mode)
                     assert rc==1,('col',width,relay,mode,rc)
                 before=m.bodies()
-                rc=m.token('aga sprite limit',10,0,0,128,128)
+                rc=m.token('aga limit sprite',10,0,0,128,128)
                 assert rc==1,('limit',width,relay,rc,m.calls)
                 assert m.rl(R1+220)==0x80000080 and m.rl(R1+224)==128
                 assert m.bodies()==before
