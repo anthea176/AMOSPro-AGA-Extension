@@ -1,5 +1,11 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c rearm public + attached bas — checkpoint 05/12/2026
+
+À la demande de l'auteur, réduction du découpage et des relances inutiles. [Commit 52d4d86](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/52d4d86d0ba9d2a283cf8966af31834a1a565f8d) : le nouveau test public rearm s'exécute EN PREMIER ; toutes les régressions restent obligatoires, aucune assertion historique retirée. [CI 47522830259](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47522830259) en cours.
+
+[Commit 718756b](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/718756b2480bba332efb6f483766e7eed9f6a8fc) : la même transition de réarmement admet le type 4 uniquement en slot0 (occupation des deux canaux bas). Aucun changement du backend privé qualifié SHA `148e4f46e1c7f203fbba6c4525a7a5ddf27d1f2f8288a4186ae9a5851b21840f`. Nouveau banc public AGSP quatre plans, 15 couleurs distinctes, six reçus hauts simples avec palettes compatibles, créations, animation, flip, refus d'un 8e objet lorsque 0/1 attachés, Off, réarmement, Bank Free, comparaison pixels des deux streams et vérification des reçus hauts et du bank source. 48 contrôles supplémentaires attendus (6 configurations × 8). Allocation cache vérifiée contre les dimensions exactes des images AGSP effectivement parsées, pas un format générique. Test ciblé avant régression complète. [CI 47522986708](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47522986708) en cours ; CPU/chemins 47522986758. Aucun PASS du nouveau code avant résultats. Toujours à couvrir : hauts en Pair10, attached haut, focus/DB, qualification finale. Pas de nouvelle Lib livrée, alpha.14 et LAST_GOOD protégées.
+
 ### I3c public low Show rearm — checkpoint 05/12/2026
 
 [CI privée 47520876338](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47520876338) PASS intégral sur `9bd4e142702eb8a7faadcb9c99c5ba63dc01e9bc`. `M19_PRIVATE_REARM_PASS 84`, `M19_PUBLIC_MIXED_UPPER_ACQUIRE_PASS 72`, retrait 66, Move 78, Frame 48, AGSP 54, mutations 54, Query 702, retired Close 216, mode 144, low adapter 270, autres suites 300/366/744/732/516/474, backend 6690. Image privée SHA256 `148e4f46e1c7f203fbba6c4525a7a5ddf27d1f2f8288a4186ae9a5851b21840f`, ajout LIFE 1346o, réserve 15638o. Identités alpha.14 et campagne ASC/ABK inchangées.
