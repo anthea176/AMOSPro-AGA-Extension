@@ -2213,9 +2213,65 @@ class RasterRetryFixture(RasterRetryMixin,PublicBank):
     pass
 
 
+def captured_palette_moves(source_root):
+    """The P9d capture supplies a full palette-load workload, not V2 RGB."""
+    from pathlib import Path
+    from hashlib import sha256
+    raw=(Path(source_root)/'docs/evidence/M19_S3A3_P9D_COPPER.BIN').read_bytes()
+    assert len(raw)==16640 and sha256(raw).hexdigest()==(
+        '25a67d33924296c3a01522d3b0a9357d28be22e3841e946ea70fff375830bf38')
+    words=unpack_from('>577I',raw,4160+64)
+    assert words[0]==0x0e41fffe and words[5]==0x2201fffe
+    assert words.index(0xfffffffe)==563
+    # Sixteen BPLCON3 bank/LOCT selections followed by 32 COLOR MOVEs.
+    block=words[6:534]
+    for i in range(16):
+        group=block[i*33:(i+1)*33]
+        assert group[0]>>16==0x106
+        assert tuple(v>>16 for v in group[1:])==tuple(range(0x180,0x1c0,2))
+    return pack('>528I',*block)
+
+
 class RasterRetryABK(RasterRetryMixin,FirstLowLate):
     """Observe the real first-low path without modifying the CPU image."""
+
+    def list_image(self):
+        super().list_image()
+        payload=getattr(self,'palette_moves',b'')
+        if not payload:
+            return
+        assert self.rl(f.GFX+50)==f.LOF and self.rl(f.CPR+4)==f.LOF
+        n=self.rw(f.CPR+8)
+        original=bytes(self.u.mem_read(f.LOF,4*n))
+        assert unpack_from('>I',original,0)[0]==0x0e41fffe
+        assert unpack_from('>I',original,20)[0]==0x2201fffe
+        assert original[-4:]==b'\xff\xff\xff\xfe'
+        assert len(original)+len(payload)<=0x1000
+        # The modeled pointer operands and mapping are unchanged.
+        # P9d colors are only a scanner workload; the V2 RGB query
+        # remains the original independent modeled palette.
+        self.u.mem_write(f.LOF,original[:24]+payload+original[24:])
+        self.w(f.CPR+8,n+len(payload)//4)
+
+    def observe_scan_work(self):
+        self.scan_work=[]
+        self.scan_instructions=None
+        life,raw=self.regions[1]
+        self.u.hook_add(UC_HOOK_CODE,self.scan_step,begin=life,end=life+len(raw)-1)
+
+    def scan_step(self,u,address,size,user):
+        if self.mutation and self.scan_instructions is not None:
+            self.scan_instructions+=1
+
     def call(self,u,address,size,user):
+        # Count actual linked LIFE instructions after the last modeled
+        # WaitTOF up to the first VBeamPos. This is NOT a cycle count.
+        if self.mutation and hasattr(self,'scan_work'):
+            if address==f.GFX-270:
+                self.scan_instructions=0
+            elif address==f.GFX-384 and self.scan_instructions is not None:
+                self.scan_work.append((self.rw(f.CPR+8),self.scan_instructions))
+                self.scan_instructions=None
         # Reuse the proven FirstLowRollback palette injection, but
         # on the exact Runtime bank and seventh-sprite arguments.
         if (getattr(self,'trace_palette_fault',False)
@@ -2342,11 +2398,18 @@ def qualify_raster_retry(vasm,source_root,rollback):
         # source-linked observations BEFORE rollback. The six upper
         # receipts remain the existing synthetic bank30 model.
         points=first_low_trace_map(candidate)
+        palette_moves=captured_palette_moves(source_root)
         for relay in (False,True):
+            short_scan=None
             for name,beams,expect in (
-                    ('normal',(0,1),1),('late_once',(7,0,1),1),
+                    ('normal',(0,1),1),('full_palette',(0,1),1),
+                    ('late_once',(7,0,1),1),
                     ('palette',(),-206),('exhausted',(7,7,7),-206)):
                 m=RasterRetryABK(16,relay,image=view,info=info,abk=abk,late=False)
+                if name=='full_palette':
+                    m.palette_moves=palette_moves
+                if name in ('normal','full_palette'):
+                    m.observe_scan_work()
                 m.select_bank();m.set_schedule(beams)
                 upper=m.upper_snapshot()
                 m.trace_first_low(points,name=='palette')
@@ -2356,6 +2419,19 @@ def qualify_raster_retry(vasm,source_root,rollback):
                 print('M19_FIRST_LOW_TRACE_CASE',relay,name,rc,
                       'samples',m.sampled,'events',m.trace_events,flush=True)
                 assert rc==expect and m.sampled==list(beams) and not m.schedule
+                if name in ('normal','full_palette'):
+                    assert len(m.scan_work)==1,m.scan_work
+                    count,instructions=m.scan_work[0]
+                    assert instructions>0
+                    if name=='normal':
+                        short_scan=count,instructions
+                    else:
+                        assert short_scan is not None
+                        assert count==short_scan[0]+528
+                        assert instructions>=short_scan[1]+512
+                        print('M19_FIRST_LOW_SCAN_WORK',relay,'short',short_scan,
+                              'full',(count,instructions),
+                              'LIFE instructions only; no cycle/timing claim',flush=True)
                 assert len(returns)==1 and returns[0][2]==4
                 assert m.upper_snapshot()==upper
                 assert events.count('i3c16_i2h_irq_late')==beams.count(7)
