@@ -25,6 +25,9 @@ MIXED_RETIRE_SHA='2819db3fc8fd55342b32e6dfc51e355a1b38c1a3189c4234d4ca579a9d2c66
 UPPER_ACQUIRE='M19_S3A3_PUBLIC_UPPER_ACQUIRE_MC68020.s'
 MIXED_ACQUIRE_SHA='7d67c376b0807912ac59a8fba53a2a1216c063ca831a9533261c73fbacc5be2b'
 REARM='M19_S3A3_EXCLUSIVE_REARM_MC68020.s'
+PRIVATE_REARM_SHA='148e4f46e1c7f203fbba6c4525a7a5ddf27d1f2f8288a4186ae9a5851b21840f'
+PUBLIC_REARM='M19_S3A3_PUBLIC_REARM_MC68020.s'
+REARM_PUBLIC_LIFE='M19_S3A3_EXCLUSIVE_REARM_PUBLIC_MC68020.s'
 REARM_LABELS=('s3x_up_audit','s3x_ow_owner','s3x_ow_cursor','s3x_ow_new_span',
               's3x_ow_disjoint','s3x_ow_pair_call','s3x_ow_context_call','s3x_ow_swap_call',
               's3x_le_banks','s3x_le_startup','s3x_le_other_ptrs','AGSP_S3A3_LEASE',
@@ -45,7 +48,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -117,8 +120,15 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,uppe
     if upper_acquire:
         assert upper_retire
         s,native=upper_acquire_overlay(s,native,source_root)
+    if public_rearm:
+        assert upper_acquire
+        s=once(s,'    jsr (a6)\n    cmpi.l #1,d0\n    bne.s s3xp_query_no',
+               '    bsr.l s3xp_rp_audit\n    cmpi.l #1,d0\n    bne.s s3xp_query_no')
+        native=once(native,'    jsr (a6)\n    cmpi.l #1,d0\n    bne.s s3xp_submit_pending',
+                    '    bra.l s3xp_rp_submit\ns3xp_submit_result:\n'
+                    '    cmpi.l #1,d0\n    bne.s s3xp_submit_pending')
+        native+='\n'+(source_root/'src/native/m19_s3'/PUBLIC_REARM).read_text(encoding='ascii')
     return s+'\n'+native+'\n'
-
 
 
 def upper_frame_overlay(s,native):
@@ -196,7 +206,7 @@ def upper_acquire_overlay(s,native,source_root):
     return s,native+'\n'+(source_root/'src/native/m19_s3'/UPPER_ACQUIRE).read_text(encoding='ascii')
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False):
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -224,7 +234,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
             s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
             p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -275,7 +285,15 @@ def build(vasm,alpha10,exact,source_root,cache):
     assert sha256(acquired[0]).hexdigest()==MIXED_ACQUIRE_SHA
     result=link_rearm(vasm,source_root,*acquired)
     assert result==link_rearm(vasm,source_root,*acquired)
-    return result
+    assert sha256(result[0]).hexdigest()==PRIVATE_REARM_SHA
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True,
+            upper_retire=True,upper_acquire=True,public_rearm=True))
+    sprite=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert sprite==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    out=link_public_rearm(vasm,source_root,acquired,result,sprite)
+    assert out==link_public_rearm(vasm,source_root,acquired,result,sprite)
+    return out
 
 
 def link_rearm(vasm,source_root,image,meta,view,info):
@@ -334,4 +352,73 @@ def link_rearm(vasm,source_root,image,meta,view,info):
     newimage,newmeta=repack(image,meta)
     newview,newinfo=repack(view,info)
     print('M19_PRIVATE_REARM_LINK',newmeta['sha256'],len(code),newmeta['rearm_reserve'],flush=True)
+    return newimage,newmeta,newview,newinfo
+
+
+def link_public_rearm(vasm,source_root,acquired,private,sprite):
+    """Combine the independently source-assembled Sprite delta with the
+    exact private rearm LIFE and a source-linked op9/10 bridge."""
+    from compiler_relocation import unpack_ap20,repack_ap20
+    from compiler_bridge_v2_probe import MAX_UNIT_BYTES
+    from ap20_v2_island_dispatch import pc16_displacements
+    from audit_ap20 import inspect,parse,token_role_issues
+    from m19_s2k_gate_identity import identity
+    assert sha256(acquired[0]).hexdigest()==MIXED_ACQUIRE_SHA
+    assert sha256(private[0]).hexdigest()==PRIVATE_REARM_SHA
+    d=len(DISPATCH_V2)
+    pi=private[3]
+    size=len(unpack_ap20(private[2])[1][143])
+    labels=pi['session_labels']
+    eq={k:d+labels[k]-size for k in ('s3x_up_audit','s3x_le_guard',
+        'i3c16_s3f_lock','i3c16_s3f_unlock','AGSP_S3A3_OWNER')}
+    eq['RP_OLD_REARM']=d+pi['public_low_offset']-size
+    code,off=query.public.tail(vasm,Path(source_root)/'src/native/m19_s3'/REARM_PUBLIC_LIFE,
+                               eq,('s3x_rp_entry',))
+    assert off['s3x_rp_entry']==0
+    target=size-d
+    def repack(parent,m,priv,pm,rev,rm):
+        tok,old,title=unpack_ap20(parent)
+        pt,pp,pz=unpack_ap20(priv)
+        rt,rp,rz=unpack_ap20(rev)
+        assert tok==pt==rt and title==pz==rz and len(old)==len(pp)==len(rp)
+        c=m.get('core_group',142);l=m.get('lifecycle_group',143);g=m['sprite_group']
+        assert [i for i,(a,b) in enumerate(zip(old,pp)) if a!=b]==[c,l]
+        for i,(a,b) in enumerate(zip(old,rp)):
+            if a==b or i==g:continue
+            assert a[:2]==b[:2]==RBSR and unpack_from('>H',a,2)[0]==g
+            assert a[:4]==b[:4] and a[6:]==b[6:]
+        assert old[c]==rp[c] and old[l]==rp[l] and old[g]!=rp[g]
+        site=pm['public_low_site'];oldoff=pm['public_low_offset']
+        marker=RBSR+pack('>HH',l,oldoff)+b'\x4e\x75'
+        assert len(pp[l])==size and pp[c][site:site+8]==marker
+        out=list(rp)
+        out[c]=pp[c][:site]+RBSR+pack('>HH',l,target)+b'\x4e\x75'+pp[c][site+8:]
+        out[l]=pp[l]+code
+        assert out[l][:size]==pp[l] and len(out[c])==len(pp[c])
+        assert all(len(p)<=MAX_UNIT_BYTES for p in out)
+        links=pc16_displacements(out)
+        reserve=min(query.public.RESERVE,MAX_UNIT_BYTES-len(out[l]))&~1
+        assert reserve>=12288
+        trial=list(out)
+        for k in (l,m['geometry_group'],g):
+            trial[k]+=bytes(reserve)
+            assert len(trial[k])<=MAX_UNIT_BYTES
+        pc16_displacements(trial)
+        for ps in (out,trial):
+            assert all(0<len(ps[l])-s-2<32766 for s in m['geometry_sites'])
+            delta=sum(map(len,ps[g:m['bob_group']]))-rm['mixed_site']-2
+            assert -32766<delta<32766 and not delta&1
+        result=repack_ap20(priv,tok,out,title)
+        audit=inspect(parse(result))
+        assert not audit['issues'] and not token_role_issues(audit['tokens'])
+        n=dict(rm)
+        n.update(identity(result),public_low_offset=target,private_rearm=True,
+                 lifecycle_bytes=len(out[l]),lifecycle_free=MAX_UNIT_BYTES-len(out[l]),
+                 geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
+                 pc16_max=max(map(abs,links.values())),rearm_reserve=reserve,
+                 public_rearm=True,installable=False)
+        return result,n
+    newimage,newmeta=repack(*acquired[:2],*private[:2],*sprite[:2])
+    newview,newinfo=repack(*acquired[2:],*private[2:],*sprite[2:])
+    print('M19_PUBLIC_REARM_LINK',newmeta['sha256'],len(code),newmeta['rearm_reserve'],flush=True)
     return newimage,newmeta,newview,newinfo

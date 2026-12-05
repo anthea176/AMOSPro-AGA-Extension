@@ -1139,6 +1139,125 @@ def qualify_rearm(view,info):
     print('M19_PRIVATE_REARM_PASS',n,flush=True)
 
 
+
+class PublicRearm(PublicBank,RetainedRearm):
+    """Actual AMOS Show, bank/cache, retained rearm and publish path."""
+    def __init__(self,width,relay,**kw):
+        super().__init__(width,relay,**kw)
+        self.raster_refusal=False
+
+    def token(self,name,*args):
+        self.rearming=name=='aga sprite' and self.rl(prior.PAIR)==10
+        try:return super().token(name,*args)
+        finally:self.rearming=False
+
+    def call(self,u,address,size,user):
+        if getattr(self,'rearming',False):
+            if self.raster_refusal and address==f.GFX-384:
+                self.beams=[7]   # qualified clean pre-write beam refusal
+            if address==f.INT-378 and self.rl(prior.PAIR)==7:
+                # The actual op10 cancel has detached its own UCL;
+                # use the existing independent OS retirement model.
+                self.retiring=True
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if (getattr(self,'rearming',False) and self.rl(prior.PAIR)==4 and
+                self.rl(logic.JOURNAL)==self.width):
+            # Private rearm is complete; subsequent writes must obey
+            # the ordinary frame lease and the actual renamed bank map.
+            self.rearming=False
+            try:return super().write(u,access,address,size,value,user)
+            finally:self.rearming=True
+        return super().write(u,access,address,size,value,user)
+
+    def front_bodies(self):
+        front=self.rl(logic.CTL+24)
+        return tuple(bytes(self.u.mem_read(self.rl(logic.CTL+8+front*8+4*j),self.alloc))
+                     for j in (0,1))
+
+
+def qualify_public_rearm(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for odd in (False,True):
+                    def fresh():
+                        m=PublicRearm(width,relay,image=view,info=info)
+                        m.select_bank()
+                        assert m.token('aga sprite',10,70,80,1)==1
+                        assert m.token('aga sprite',11,90,100,1)==1
+                        if odd:assert m.token('aga sprite',10,71,81,1)==1
+                        assert m.token('aga sprite off',10)==1
+                        assert m.token('aga sprite off',11)==1
+                        assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                        assert m.rl(logic.CTL+24)==int(odd)
+                        assert len(m.live)==6
+                        return m
+                    m=fresh()
+                    saved=m.snapshot();bodies=m.bodies()
+                    upper=m.upper_snapshot();live=dict(m.live);oldc=len(m.new_caches)
+                    assert m.getter(query.source.NAMES[0],2)==m.rl(ROOT+52+188)
+                    assert m.getter(query.source.NAMES[0],10)==-32769
+                    assert m.snapshot()==saved
+                    assert m.token('aga sprite',12,88,105,99)!=1
+                    m.fail_cache=True
+                    assert m.token('aga sprite',12,88,105,1)!=1
+                    m.fail_cache=False
+                    assert not m.rearm_allocs and len(m.new_caches)==oldc
+                    assert m.snapshot()==saved and m.bodies()==bodies and m.live==live
+                    m.rearm_oom=True
+                    assert m.token('aga sprite',12,88,105,1)!=1
+                    assert m.rearm_allocs==1 and m.snapshot()==saved
+                    assert m.bodies()==bodies and m.live==live
+                    assert m.new_caches[-1] in m.freed_caches and m.new_caches[-1] not in m.extra
+                    m.rearm_oom=False
+                    rc=m.token('aga sprite',12,88,105,2)
+                    assert rc==1,('public rearm',width,relay,odd,rc,m.calls,m.rl(prior.PAIR),m.rl(logic.JOURNAL))
+                    p=m.check_cache(R1,2)
+                    assert m.rl(R1+96)==12 and m.rl(ROOT)==7
+                    assert m.rl(prior.PAIR)==4 and m.rl(logic.READY)==2
+                    assert m.front_bodies()==m.want(((0,)*8,logic.item(12,p,88,105)))
+                    assert all(m.live[a]==v for a,v in live.items())
+                    assert len(m.live)==7 and m.rearm_allocs==2 and m.upper_snapshot()==upper
+                    rc=m.token('aga sprite',13,99,106,1)
+                    assert rc==1,('public rearm second',width,relay,odd,rc,m.calls)
+                    q=m.check_cache(R0,1)
+                    assert m.rl(R0+96)==13 and m.rl(ROOT)==8
+                    assert m.front_bodies()==m.want((logic.item(13,q,99,106),logic.item(12,p,88,105)))
+                    assert m.token('aga sprite off',12)==1
+                    assert m.token('aga sprite off',13)==1
+                    assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                    assert m.live==live and m.upper_snapshot()==upper
+                    assert p in m.freed_caches and q in m.freed_caches
+                    m.check_source();n+=8
+                    # Clean post-rearm raster refusal must not strand
+                    # a hidden reserved pair or transfer the new cache.
+                    m=fresh();upper=m.upper_snapshot();live=dict(m.live)
+                    m.raster_refusal=True
+                    rc=m.token('aga sprite',12,88,105,1)
+                    assert rc!=1 and rc!=-211,('rearm clean refusal',width,relay,odd,rc,m.calls)
+                    assert m.rl(prior.PAIR)==10 and m.rl(logic.JOURNAL)==width
+                    assert m.rl(ROOT)==6 and m.live==live and m.upper_snapshot()==upper
+                    assert m.new_caches[-1] in m.freed_caches
+                    m.raster_refusal=False
+                    assert m.token('aga sprite',12,88,105,1)==1
+                    assert m.token('aga sprite off',12)==1 and m.rl(prior.PAIR)==10
+                    assert m.live==live and m.upper_snapshot()==upper
+                    m.check_source();n+=3
+                    # Get failed after starting a new epoch: sticky
+                    # receipt retained, but Show never received cache.
+                    m=fresh();upper=m.upper_snapshot();m.fail='getfail'
+                    rc=m.token('aga sprite',12,88,105,1)
+                    assert rc==-211,('public rearm Get',width,relay,odd,rc,m.calls)
+                    assert m.rl(logic.JOURNAL)==0x80000000|width and m.rl(ROOT)==6
+                    assert len(m.live)==7 and m.upper_snapshot()==upper
+                    assert m.new_caches[-1] in m.freed_caches and m.new_caches[-1] not in m.extra
+                    m.check_source();n+=1
+    print('M19_PUBLIC_REARM_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -1149,6 +1268,7 @@ def build(*args):
     qualify_upper_retire(view,info)
     qualify_upper_acquire(view,info)
     qualify_rearm(view,info)
+    qualify_public_rearm(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
