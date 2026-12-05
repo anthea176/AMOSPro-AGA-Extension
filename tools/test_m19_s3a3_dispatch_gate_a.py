@@ -1692,7 +1692,7 @@ class PublicDB(Mutation):
         return super().write(u,access,address,size,value,user)
 
     def public_db(self,name):
-        u=self.u;self.db_mode=True;self.query_mode=True
+        u=self.u;self.db_mode=True;self.query_mode=True;self.lease_mode=True
         self.db_calls=[];self.db_replies=[];self.sem_calls=[]
         self.depth=0;self.locked=False;self.waits=0
         self.l(f.STACK,f.STOP)
@@ -1711,7 +1711,7 @@ class PublicDB(Mutation):
             assert self.sem_calls==['enter','leave']
             rc=u.reg_read(D[3])
             return rc if rc<0x80000000 else rc-0x100000000
-        finally:self.db_mode=False;self.query_mode=False
+        finally:self.db_mode=False;self.query_mode=False;self.lease_mode=False
 
 def qualify_public_db(view,info):
     n=0

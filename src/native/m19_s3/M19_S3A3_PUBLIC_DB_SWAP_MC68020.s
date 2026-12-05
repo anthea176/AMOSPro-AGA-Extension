@@ -170,9 +170,9 @@ s3x_db_ready:
     beq.w s3x_db_finish
     bsr.w s3x_db_legacy
     cmpi.l #1,DB_RESULT(a2)
-    bne.s s3x_db_unchanged
+    bne.w s3x_db_unchanged
     cmpi.l #13,DB_ACT(a2)
-    beq.s s3x_db_unchanged
+    beq.w s3x_db_unchanged
     eori.l #1,DB_INDEX(a2)
     moveq #8,d0
     move.l d0,DB_TRIES(a2)
@@ -295,48 +295,48 @@ s3x_db_same:
     moveq #40,d1
     bsr.l i3c16_s3f_type
     tst.l d0
-    beq.s s3x_db_same_no
+    beq.w s3x_db_same_no
     move.l (a0),d0
     cmp.l 1660(a4),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l 4(a0),d0
     cmp.l 1668(a4),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l 8(a0),d0
     cmp.l 1840(a4),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l 36(a0),d0
     cmp.l 1664(a4),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l 32(a0),d0
     cmp.l DB_PTR(a2),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     movea.l d0,a0
     moveq #48,d1
     bsr.l i3c16_s3f_type
     tst.l d0
-    beq.s s3x_db_same_no
+    beq.w s3x_db_same_no
     move.l DB_SB0(a2),d0
     cmp.l (a0),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l DB_SB1(a2),d0
     cmp.l 4(a0),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l DB_SAFE(a2),d0
     cmp.l 12(a0),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l DB_DISP(a2),d0
     cmp.l 16(a0),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     move.l DB_INDEX(a2),d0
     cmp.l 8(a0),d0
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     cmpi.l #3,20(a0)
-    bhi.s s3x_db_same_no
+    bhi.w s3x_db_same_no
     cmp.l 1844(a4),d7
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     cmpi.l #4,1676(a4)
-    bne.s s3x_db_same_no
+    bne.w s3x_db_same_no
     moveq #1,d0
     rts
 s3x_db_same_no:
