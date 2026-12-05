@@ -424,9 +424,12 @@ def build(vasm,alpha10,exact,source_root,cache):
     assert final_db==db.link_db(vasm,source_root,retained,retired_db=True)
     ot,op,oz=unpack_ap20(linked_db[0]);nt,np,nz=unpack_ap20(final_db[0])
     assert (ot,oz)==(nt,nz) and len(op)==len(np)
+    c=final_db[1]['core_group']
+    l=final_db[1]['lifecycle_group']
     g=final_db[1]['sprite_group']
+    assert (c,l,g)==tuple(linked_db[1][k] for k in ('core_group','lifecycle_group','sprite_group'))
     for i,(a,b) in enumerate(zip(op,np)):
-        if a==b or i in (142,143,g):continue
+        if a==b or i in (c,l,g):continue
         assert a[:2]==b[:2]==RBSR and unpack_from('>H',a,2)[0]==g
         assert a[:4]==b[:4] and a[6:]==b[6:]
     return final_db
