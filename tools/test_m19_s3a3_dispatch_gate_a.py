@@ -2021,6 +2021,10 @@ def qualify_focus_return(view,info):
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
+    # Audit the exact source-only parent and prospective single campaign
+    # before the long CPU regression suites. No binary/ASC export here.
+    import m19_s3a3_alpha15_receipt as alpha15
+    alpha15.preview(image,meta,args[3])
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_focus_return(view,info)
