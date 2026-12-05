@@ -4,6 +4,78 @@
 
 ## Charge du scan et correction ViewPort — résultats CPU
 
+**06/12/2026 — alpha.17 prospective, Gate A intégrale PASS, NON ACTIVÉE.** [Run 47583245897 / job 145872298550](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47583245897/job/145872298550), source exacte `8b8ef1bb0c7a5b9f9605c6f246aecd714edcec9a`. Reçu en mémoire : 245660o, SHA256 `5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94`, blob calculé `485356fd41953b158ded197bcb79280a0a01ca87` (objet Git non livré). Image source SHA256 `8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458`, seul groupe AP20 production145 différent, 119 noms / 120 signatures / 252 entrées, CORE libre6o, LIFE libre8938o. LOF538 : 30519 → 6693 instructions (-78,1 %) ; LOF10 : 3255 → 3317 (+1,9 %). 50 raster/trace, 194 helper + 4 publics, 36 nettoyage, 54 acquisitions, 54 mutations, 72 upper retirés, 120 DB retirés, 108 focus, 42 Bob+swap, 72 DB, 144 rearm, 6690 backend et régressions privées/publiques PASS sur la même image combinée. Palette complète avec premier retard : RC1 après [7,0,1] ; trois retards : RC-206, rollback propre, sur les deux relocations. Politique CPU et chemins PASS sur la source et sur `bd0f93ebf489dc686b678acc9067ba8cf96e2af0`. Aucun binaire alpha.17 exporté ni livré ; aucune autorisation de bascule. Alpha.16 reste active, B FAIL historique ; B/C/D alpha.17 NON TESTÉES. La mesure d'instructions ne prouve pas la cause du refus WinUAE. Prochaine étape sur autorisation explicite : reconstruire/exporter uniquement les octets du reçu exact, vérifier indépendamment leur SHA/blob, puis basculer le seul binaire actif avec ASC V2/ABK inchangés. LAST_GOOD intangible.
+
+Reçu original `M19_COMBINED_IN_MEMORY_RECEIPT` (CI, avant export historique alpha.16) :
+
+```json
+{
+  "active": false,
+  "candidate": {
+    "bytes": 245660,
+    "git_blob": "485356fd41953b158ded197bcb79280a0a01ca87",
+    "sha256": "5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94"
+  },
+  "changed_groups": [
+    145
+  ],
+  "commands": 119,
+  "compiler_tested": false,
+  "entries": 252,
+  "gate_a": true,
+  "installable": false,
+  "lifecycle_free": 8938,
+  "parent": {
+    "bytes": 244848,
+    "git_blob": "4105f0aee8220a3985ab02154ff36e1f1e365529",
+    "sha256": "c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78"
+  },
+  "physical_tested": false,
+  "promoted": false,
+  "protected": {
+    "dist/AMOSPro_AGA.Lib": {
+      "bytes": 244848,
+      "git_blob": "4105f0aee8220a3985ab02154ff36e1f1e365529",
+      "sha256": "c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78"
+    },
+    "dist/AMOSPro_AGA_LAST_GOOD.Lib": {
+      "bytes": 136708,
+      "git_blob": "2809b4b409eea9e234df1b96bf2b08bd393d8c85",
+      "sha256": "a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc"
+    },
+    "tests/current/AGSP_HOTSPOT_TEST.ABK": {
+      "bytes": 8308,
+      "git_blob": "5ad12021ff9dda32dd23b1ffe15695dc1abd43b6",
+      "sha256": "b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0"
+    },
+    "tests/current/SPRITE_PUBLIC.asc": {
+      "bytes": 19942,
+      "git_blob": "a38997d5ae9c03374bca2fda833983a9f7e7701e",
+      "sha256": "acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f"
+    }
+  },
+  "retired_hook": 51662,
+  "runtime_tested": false,
+  "scan_hooks": [
+    7960,
+    10864,
+    18236,
+    21214,
+    28608,
+    31582
+  ],
+  "signatures": 120,
+  "source_image": {
+    "bytes": 245660,
+    "git_blob": "fe0230904b302efe9077c30345634e6bb4be9f26",
+    "sha256": "8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458"
+  },
+  "source_ref": "8b8ef1bb0c7a5b9f9605c6f246aecd714edcec9a",
+  "stage": "alpha.17-preview-in-memory",
+  "unit142_free": 6
+}
+```
+
 [CI ciblée 47573714433 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47573714433/job/145842145734) sur `5b8527e0b5405c99bd1b9eadf9f6cf8a2a2262fa` : source combinée SHA256 `8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458`, LIFE56596o (8938o libres). 6693 instructions LIFE pour LOF538 contre 30519 (-78,1 %) sur chacune des deux relocations ; 194 helper / 4 publics, 36 nettoyage et régressions ciblées PASS. Aucun changement de seuil raster. La qualification intégrale de l'image combinée est engagée, les suites antérieures étaient réparties entre l'image combinée et ses parents. Le nouveau reçu prospectif alpha.17 est calculé uniquement en mémoire après ces suites. Aucun remplacement de la Lib active autorisé ; le motif exact du refus natif reste inconnu.
 
 [CI 47567885815 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47567885815/job/145823705820) sur `4b4b4c2ed3ac05836bae2f421a3b9403b0a76d70`. Deux relocations identiques : LOF10 = 3255 instructions LIFE, LOF538 = 30519, entre dernier WaitTOF et premier VBeamPos. 46 raster/trace, 36 nettoyage ViewPort et 6 rollback PASS. Delta ViewPort source SHA256 `d8f06f914cdd9171d5c360d4fe1c4cea7fc7932092038c7ebaab64828cc56f33`, LIFE libre9672o. Ces valeurs ne sont pas un temps machine. La charge du scan est démontrée ; le motif natif initial reste non mesuré. Le nouveau delta de scan dans le builder existant est distinct, non installable et en attente de qualification.
