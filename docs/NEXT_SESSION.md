@@ -2566,3 +2566,8 @@ Les sections R83 et antérieures ci-dessous sont **historiques**.
 - P1a : 114 cas, Gate A complète [46071110206](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46071110206) PASS ; correctif hauteur 1.
 - P1b : 75 scénarios de registre v5, [46071530949](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46071530949) PASS.
 - P1c : [intégration publique et Close/End](M19_S2C_P1C_PUBLIC_MIXED_2026-11-27.md), Gate A en attente. S2r active et LAST_GOOD protégée.
+
+
+### M19 S3a.3 public mutation integration — work in progress, NOT a release
+
+Exact qualified query parent: `c4dc1f3b462bd81b1d00dbab069e7e91e356ee615d47e66f951cc06b54edca78` (CI 47501830828). New source dispatch connects existing Sprite/Off/Flip/Limit/Bank Free and typed collision lookup to the lower adapter; the source-linked gate executes actual public Off/Bank Free against native seeded receipts and replays prior suites. No native AMOS evidence yet. Upper mutation while overlay is live, pair rearm, focus/DB and full public acquisition/render/collision regression remain release blockers. `installable=False`; no modification of the active or LAST_GOOD binaries or campaign. Do not label or activate this image as alpha.15.

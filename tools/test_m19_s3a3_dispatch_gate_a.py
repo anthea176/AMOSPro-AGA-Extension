@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Exercise actual AMOS function dispatch, not a second low service.
+
+The fixture prepares genuine native receipts and immutable caches using
+the already qualified owner. New public bank acquisition and full mixed
+lifecycle remain separate release blockers. No Runtime/Compiler claim.
+"""
+from struct import pack,unpack_from
+from unicorn import UC_HOOK_CODE
+from unicorn.m68k_const import *
+from compiler_relocation import unpack_ap20,RBSR
+from compiler_bridge_v2_probe import DISPATCH_V2
+from audit_ap20 import walk_tokens
+import m19_s3a3_dispatch_source as dispatch
+import test_m19_s3a3_query_gate_a as query
+
+public,prior,logic=query.public,query.prior,query.logic
+f,w,D,A=query.f,query.w,query.D,query.A
+ROOT,R0,R1,CORE,SPR,ANCHOR=query.ROOT,query.R0,query.R1,query.CORE,query.SPR,query.ANCHOR
+WORK=public.WORK
+
+class Mutation(query.Query):
+    def __init__(self,width,relay,*,image,info,**kw):
+        super().__init__(width,relay,image=image,info=info,**kw)
+        self.mutation=False
+        self.entries={}
+        tok,parts,_=unpack_ap20(image)
+        for row in walk_tokens(tok):
+            name=row['name']
+            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga sprite limit','aga sprite bank free'):continue
+            stub=parts[row['function']]
+            if stub[:2]!=RBSR or unpack_from('>H',stub,2)[0]!=info['sprite_group']:continue
+            self.entries[name,row['signature']]=SPR+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
+        public.close.relay_core(self,image,info,CORE,[info['public_low_site']],[info['public_low_offset']])
+        public.close.relay_core(self,image,info,CORE,info['slot0_sites'],info['slot0_offsets'])
+        self.regions[0]=(CORE,bytes(self.u.mem_read(CORE,len(parts[142]))))
+        at=prior.EX-684
+        self.u.mem_write(at,b'\x4e\x75')
+        self.u.hook_add(UC_HOOK_CODE,self.call,begin=at,end=at)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'mutation',False):
+            if address==prior.EX-684:
+                assert not self.depth and not self.disabled
+                assert u.reg_read(D[0])==16384 and u.reg_read(D[1])==1
+                assert WORK not in self.extra
+                self.extra[WORK]=16384
+                self.clobber(u,WORK);return
+            if address==prior.EX-690 and u.reg_read(A[1])==WORK:
+                assert not self.depth and not self.disabled and WORK in self.extra
+                del self.extra[WORK]
+                self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def token(self,name,*args):
+        choices=[v for (k,s),v in self.entries.items() if k==name and len(s.split(','))==len(args)]
+        assert len(choices)==1,(name,args,self.entries)
+        u=self.u
+        p=f.STACK+64
+        if len(args)>1:u.mem_write(p,pack('>'+str(len(args)-1)+'I',*(k&0xffffffff for k in reversed(args[:-1]))))
+        self.extra.pop(WORK,None)
+        self.query_mode=self.mutation=self.low_mode=self.logical_mode=True
+        self.lease_mode=self.framing=self.publication=self.swapping=True
+        self.retiring=name in ('aga sprite off','aga sprite bank free')
+        self.depth=0;self.locked=False;self.waits=0;self.beams=[0,1]
+        self.injection=None;self.calls=[];self.sem_calls=[];self.irq_events=[]
+        self.pack_writes=[];self.patch_writes=[]
+        self.rgb_calls=0
+        self.l(f.STACK,f.STOP)
+        u.reg_write(UC_M68K_REG_SR,0x2000)
+        u.reg_write(UC_M68K_REG_A7,f.STACK)
+        for i,reg in enumerate(D+A):u.reg_write(reg,0x12340000+4*i)
+        u.reg_write(A[5],prior.AMOS);u.reg_write(A[3],p)
+        u.reg_write(D[3],args[-1]&0xffffffff)
+        keep={reg:u.reg_read(reg) for reg in D+A if reg not in (D[2],D[3],A[3])}
+        try:
+            u.emu_start(choices[0],f.STOP,count=2000000)
+            assert u.reg_read(UC_M68K_REG_PC)==f.STOP
+            assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
+            assert u.reg_read(A[3])==p+4*(len(args)-1)
+            assert all(u.reg_read(reg)==v for reg,v in keep.items())
+            assert u.reg_read(D[2])==0 and not self.depth and not self.disabled
+            assert not self.rl(ROOT+16) and not self.rl(ANCHOR+40)
+            assert WORK not in self.extra
+            assert self.sem_calls==['enter','leave']
+            v=u.reg_read(D[3]);return v if v<0x80000000 else v-0x100000000
+        finally:
+            self.query_mode=self.mutation=self.low_mode=self.logical_mode=False
+            self.lease_mode=self.framing=self.publication=self.swapping=False
+            self.retiring=False
+
+def qualify_mutations(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                m=Mutation(width,relay,image=view,info=info,layout=())
+                p=m.cache(0,2);q=m.cache(1,2)
+                assert m.low(0,10,cache=p,x=70,y=80,channel=1)==1
+                assert m.low(0,11,cache=q,x=90,y=100,channel=0)==1
+                m.start_queries()
+                # Exact public Off ABI, actual named borrow, real
+                # transaction, receipt reclamation and second Off.
+                assert m.token('aga sprite off',10)==1
+                assert m.rl(R1+96)==0 and m.rl(R0+96)==11
+                assert m.freed_caches==[p]
+                assert m.token('aga sprite off',10)==1
+                assert m.token('aga sprite bank free',29)==1
+                assert m.rl(ROOT)==0 and m.rl(public.close.PAIR)==10
+                assert m.freed_caches==[p,q]
+                n+=3
+    print('M19_PUBLIC_MUTATION_OFF_BANK_FREE_PASS',n,flush=True)
+
+def build(*args):
+    image,meta,view,info=dispatch.build(*args)
+    assert not meta['installable'] and not meta['public_sprite_dispatch']
+    qualify_mutations(view,info)
+    return image,meta,view,info
+
+if __name__=='__main__':
+    query.source.build=build
+    query.main()

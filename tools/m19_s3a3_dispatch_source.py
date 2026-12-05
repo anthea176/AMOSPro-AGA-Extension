@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Source-linked public mutation dispatch from the exact typed-query parent.
+
+No installation/activation. Both eight-channel public allocation and
+remaining live mixed/rearm obligations must be proved before release.
+"""
+import json,re,shutil,tempfile
+from pathlib import Path
+from struct import pack
+from hashlib import sha256
+from m19_s2f_clip_source import once
+import m19_s3a3_query_source as query
+from compiler_relocation import RBSR
+from compiler_bridge_v2_probe import DISPATCH_V2
+from m19_s3a3_v14_checkpoint import with_schema
+
+QUALIFIED='c4dc1f3b462bd81b1d00dbab069e7e91e356ee615d47e66f951cc06b54edca78'
+SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
+STAMP='M19_S3A3_PUBLIC_MUTATION_STAMP_MC68020.s'
+MARKER=bytes.fromhex('a55a53b3000d4e75')
+
+
+def core_tail(vasm,source_root,info,core):
+    code,labels=query.public.tail(vasm,source_root/'src/native/m19_s3'/STAMP,
+        {'XP_COORDINATE_ORIGIN':-2},('s3xp_query_stamp','s3xp_low_entry'))
+    assert code==b'S3Q1'+MARKER and labels=={'s3xp_query_stamp':0,'s3xp_low_entry':4}
+    marker=RBSR+pack('>HH',143,info['public_low_offset'])+b'\x4e\x75'
+    return code.replace(MARKER,marker),{'XP_LOW_DELTA':len(core)+4-info['session_labels']['L_UNIT142_001C2'],
+        'XP_PLAN_DELTA':info['session_labels']['s3x_plan_entry']-info['session_labels']['L_UNIT142_001C2']}
+
+
+def overlay(s,ergo,body,equates,source_root):
+    s=query.overlay(s,ergo,body,equates)
+    n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
+    s=once(s,'I_FRAME equ '+str(n),
+           f'XP_MODE equ {n}\nXP_WIDTH equ {n+4}\nXP_MASK equ {n+8}\n'
+           f'XP_OP equ {n+12}\nXP_TARGET equ {n+16}\nXP_REQ equ {n+20}\nI_FRAME equ {n+64}')
+    s=once(s,'p2i_zero:\n    clr.l XP_TYPED(a2)\n',
+           'p2i_zero:\n    clr.l XP_TYPED(a2)\n    clr.l XP_MODE(a2)\n'
+           '    clr.l XP_TARGET(a2)\n    clr.l XP_WIDTH(a2)\n    clr.l XP_MASK(a2)\n')
+    # All p2i_init clients use ID lookup; bank editing uses p2i_zero.
+    s=once(s,'p2i_init:\n    bsr.w p2i_zero\n','p2i_init:\n    bsr.w p2i_zero\n    move.l #1,XP_TYPED(a2)\n')
+    s=once(s,'p2i_live:\n','p2i_live:\n    tst.l XP_MODE(a2)\n    beq.s s3xp_enter_legacy\n    moveq #1,d0\n    rts\ns3xp_enter_legacy:\n')
+    s=once(s,'    ; Only the successful typed audit permits these record reads.\n',
+           '    move.l #1,XP_MODE(a2)\n    move.l d7,XP_WIDTH(a2)\n    move.l d5,XP_MASK(a2)\n'
+           '    ; Only the successful typed audit permits these record reads.\n')
+    # Zero ID requests are global/Bank Free, not an empty-slot lookup.
+    s=once(s,'    move.l I_ID(a2),d0\n    lea 52(a4),a0\n    moveq #6,d6\ns3xp_query_find:',
+           '    move.l I_ID(a2),d0\n    bne.s s3xp_query_find_start\n'
+           '    suba.l a0,a0\n    bra.s s3xp_query_found\ns3xp_query_find_start:\n'
+           '    lea 52(a4),a0\n    moveq #6,d6\ns3xp_query_find:')
+    # Only the typed borrowed UCL exception; all foreign UCL still refused.
+    s=once(s,'    tst.l 20(a0)             ; no user Copper list in S1\n    bne.w p2i_no',
+           '    bsr.l s3xp_ucl\n    tst.l d0\n    beq.w p2i_no')
+    s=once(s,'    tst.l 20(a0)\n    bne.w p2i_no\n    move.l I_CM(a2),d0',
+           '    bsr.l s3xp_ucl\n    tst.l d0\n    beq.w p2i_no\n    move.l I_CM(a2),d0')
+    s=once(s,'s2d_pub_new:\n    move.l #-120,I_PHASE(a2)\n    bsr.w s2d_pub_bank\n    tst.l d0\n    beq.w p2i_end\n',
+           's2d_pub_new:\n    move.l #-120,I_PHASE(a2)\n    bsr.w s2d_pub_bank\n    tst.l d0\n    beq.w p2i_end\n'
+           '    tst.l XP_MODE(a2)\n    beq.s s3xp_new_legacy\n'
+           '    move.l #-206,I_PHASE(a2)\n    bsr.l s3xp_pick_new\n    tst.l d0\n    beq.w p2i_end\n'
+           '    cmpi.l #2,W_CH(a2)\n    bcs.l s3xp_new_low\ns3xp_new_legacy:\n')
+    s=once(s,'    move.l #-206,I_PHASE(a2)\n    bsr.w s2d_pub_pick\n    tst.l d0\n    beq.w p2i_end\n',
+           '    tst.l XP_MODE(a2)\n    bne.s s3xp_pick_done\n'
+           '    move.l #-206,I_PHASE(a2)\n    bsr.w s2d_pub_pick\n    tst.l d0\n    beq.w p2i_end\ns3xp_pick_done:\n')
+    s=once(s,'s2d_pub_active:\n    movea.l I_REC(a2),a4\n',
+           's2d_pub_active:\n    movea.l I_REC(a2),a4\n'
+           '    tst.l XP_MODE(a2)\n    beq.s s3xp_active_legacy\n'
+           '    cmpi.l #$43505230,32(a4)\n    beq.l s3xp_active_low\n'
+           '    movea.l I_ROOT(a2),a0\n    tst.l 1844(a0)\n    bne.w p2i_end\ns3xp_active_legacy:\n')
+    s=once(s,'    bsr.w AGSP_S3A2_PALETTE_BASE\n','    bsr.l s3xp_palette_base\n')
+    s=once(s,'    ; Lookup of an absent ID is a valid idempotent Off.\n',
+           '    tst.l XP_MODE(a2)\n    bne.l s3xp_off\n'
+           '    ; Lookup of an absent ID is a valid idempotent Off.\n')
+    s=once(s,'p2i_bank_free:\n','p2i_bank_free:\n')
+    s=once(s,'    clr.l I_ID(a2)\n    bsr.w p2i_zero\n    cmpi.l #5,I_BANK(a2)',
+           '    clr.l I_ID(a2)\n    bsr.w p2i_zero\n    move.l #1,XP_TYPED(a2)\n    cmpi.l #5,I_BANK(a2)')
+    s=once(s,'    moveq #3,d0\n    move.l I_BANK(a2),d1\n    bsr.w AGSP_S2B_DRAIN',
+           '    tst.l XP_MODE(a2)\n    bne.l s3xp_free_bank\n'
+           '    moveq #3,d0\n    move.l I_BANK(a2),d1\n    bsr.w AGSP_S2B_DRAIN')
+    # Existing OS error cleanup must never use the classical drain on
+    # a borrowed exclusive root, or clear the lifetime cell.
+    s=once(s,'p2m_release_record:\n',
+           'p2m_release_record:\n    tst.l XP_MODE(a2)\n    beq.s s3xp_release_legacy\n'
+           '    movea.l I_REC(a2),a0\n    move.l a0,d0\n    beq.w p2i_no\n'
+           '    bra.l s3xp_retire_upper\ns3xp_release_legacy:\n')
+    return s+'\n'+(source_root/'src/native/m19_s3'/SOURCE).read_text(encoding='ascii')+'\n'
+
+
+def revise_sprite(vasm,source_root,cache,parts,meta,equates):
+    import build_m19_s3a2_in_memory as parent
+    cache,source_root=Path(cache),Path(source_root)
+    sp=json.loads((cache/'sprite.json').read_text())
+    folder=cache/'sprite';master=folder/sp['master']
+    native=(cache/'sprite.raw').read_bytes()
+    sg=meta['sprite_group']
+    def build():
+        raw,offsets=parent.sprite_source(vasm,folder,master,native,sp['meta'])
+        assert raw[:-len(parent.SLOT)]==parts[sg][:-len(parent.SLOT)]
+        assert all(offsets[k]==meta[k] for k in offsets)
+        old,geometry=parent.public,parent.geometry_public
+        ergo=(folder/query.ERGO).read_text(encoding='ascii')
+        body=(source_root/'src/native/m19_s3'/query.QUERY).read_text(encoding='ascii')
+        def geom(s):
+            s=geometry(s)
+            s=once(s,'    bsr.w p2i_zero\n    cmpi.l #64,I_ID(a2)',
+                   '    bsr.w p2i_zero\n    move.l #1,XP_TYPED(a2)\n    cmpi.l #64,I_ID(a2)')
+            s=once(s,'s2j_limit_linked:\n    bsr.w p2i_live\n    tst.l d0\n    beq.w p2i_end\n',
+                   's2j_limit_linked:\n    bsr.w p2i_live\n    tst.l d0\n    beq.w p2i_end\n'
+                   '    tst.l XP_MODE(a2)\n    bne.l s3xp_limit_public\n')
+            return s
+        with tempfile.TemporaryDirectory(prefix='m19_public_dispatch_') as tmp:
+            work=Path(tmp)/'sprite';shutil.copytree(folder,work)
+            p=work/'M19_S2K_SPRITE_PUBLIC_MC68020.s'
+            s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
+            p.write_text(s,encoding='ascii')
+            try:
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root)
+                parent.geometry_public=geom
+                return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
+            finally:parent.public,parent.geometry_public=old,geometry
+    raw,offsets=with_schema(parent,source_root,build)
+    assert raw.endswith(parent.SLOT) and raw.count(parent.SLOT)==1
+    return raw,offsets
+
+
+def build(vasm,alpha10,exact,source_root,cache):
+    import sys
+    _,_,(image,meta,view,info)=query.retired.build(vasm,alpha10,exact,source_root,cache)
+    old=query.link_query(vasm,source_root,cache,image,meta,view,info)
+    assert sha256(old[0]).hexdigest()==QUALIFIED
+    result=query.link_query(vasm,source_root,cache,image,meta,view,info,
+                            variant=sys.modules[__name__])
+    assert result==query.link_query(vasm,source_root,cache,image,meta,view,info,
+                                    variant=sys.modules[__name__])
+    print('M19_PUBLIC_MUTATION_LINK',result[1]['sha256'],flush=True)
+    return result

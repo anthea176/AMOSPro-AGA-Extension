@@ -80,7 +80,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates):
     return raw,offsets
 
 
-def link_query(vasm,source_root,cache,image,meta,view,info):
+def link_query(vasm,source_root,cache,image,meta,view,info,*,variant=None):
     tok,old,title=unpack_ap20(view)
     rt,rp,rz=unpack_ap20(image)
     sg=info['sprite_group'];core=old[142]
@@ -93,8 +93,13 @@ def link_query(vasm,source_root,cache,image,meta,view,info):
         ('XP_STAMP_DELTA',len(core)-state),
         ('XP_CACHE_DELTA',labels['L_UNIT142_0666C']-state),
         ('XP_CHECK_DELTA',info['checked_site']-state)))
-    raw,offsets=revise_sprite(vasm,source_root,cache,old,info,eq)
-    assert (raw,offsets)==revise_sprite(vasm,source_root,cache,old,info,eq)
+    revise=revise_sprite
+    if variant:
+        stamp,more=variant.core_tail(vasm,Path(source_root),info,core)
+        eq+='\n'+'\n'.join(f'{name} equ {delta}' for name,delta in more.items())
+        revise=variant.revise_sprite
+    raw,offsets=revise(vasm,source_root,cache,old,info,eq)
+    assert (raw,offsets)==revise(vasm,source_root,cache,old,info,eq)
     # First nine historical entries keep their exact branch positions;
     # every downstream public stub is moved by a witnessed source label.
     move={}
@@ -102,7 +107,12 @@ def link_query(vasm,source_root,cache,image,meta,view,info):
         for i in range(count):move[info[key]+4*i]=offsets[key]+4*i
     def repack(parent,parts,tokens,z,m):
         out=list(parts);g=m['sprite_group'];c=m.get('core_group',142)
-        out[c]=parts[c]+stamp
+        extra=stamp
+        if variant:
+            # Same source marker, remapped into the real AP20 group.
+            assert extra[4:]==RBSR+pack('>HH',143,info['public_low_offset'])+b'\x4e\x75'
+            extra=extra[:4]+RBSR+pack('>HH',m.get('lifecycle_group',143),m['public_low_offset'])+b'\x4e\x75'
+        out[c]=parts[c]+extra
         assert len(out[c])<=MAX_UNIT_BYTES
         oldsite=m['mixed_site'];site=len(raw)-8
         out[g]=raw[:-8]+parts[g][oldsite:oldsite+8]
@@ -140,6 +150,10 @@ def link_query(vasm,source_root,cache,image,meta,view,info):
         for k in ('session','backend','owner','lease','frame','checked'):
             n[k+'_pc16']=len(out[c])-m[k+'_site']-2
         n['query_stamp_offset']=len(core)
+        if variant:
+            n.update(public_low_site=len(core)+4,
+                     public_low_pc16=len(out[c])-len(core)-6,
+                     public_mutation_source=True)
         return result,n
     newview,newinfo=repack(view,old,tok,title,info)
     newimage,newmeta=repack(image,rp,rt,rz,meta)
