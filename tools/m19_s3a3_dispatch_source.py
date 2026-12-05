@@ -326,11 +326,16 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
 
 def build(vasm,alpha10,exact,source_root,cache):
     import sys
+    import m19_s3a3_public_db_source as db
     labels=query.retired.LIFE_LABELS
+    core_labels=query.retired.CORE_LABELS
     query.retired.LIFE_LABELS=labels+tuple(k for k in REARM_LABELS if k not in labels)
+    query.retired.CORE_LABELS=core_labels+tuple(k for k in db.CORE_LABELS if k not in core_labels)
     try:
         _,_,(image,meta,view,info)=query.retired.build(vasm,alpha10,exact,source_root,cache)
-    finally:query.retired.LIFE_LABELS=labels
+    finally:
+        query.retired.LIFE_LABELS=labels
+        query.retired.CORE_LABELS=core_labels
     old=query.link_query(vasm,source_root,cache,image,meta,view,info)
     assert sha256(old[0]).hexdigest()==QUALIFIED
     result=query.link_query(vasm,source_root,cache,image,meta,view,info,
@@ -397,7 +402,9 @@ def build(vasm,alpha10,exact,source_root,cache):
     after=unpack_ap20(candidate[0])[1]
     assert before[142:144]==after[142:144]
     print('M19_PUBLIC_UPPER_ATTACHED_LINK',candidate[1]['sha256'],flush=True)
-    return candidate
+    linked_db=db.link_db(vasm,source_root,candidate)
+    assert linked_db==db.link_db(vasm,source_root,candidate)
+    return linked_db
 
 
 def link_rearm(vasm,source_root,image,meta,view,info):

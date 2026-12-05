@@ -1620,11 +1620,160 @@ def qualify_upper_attached(view,info):
     print('M19_PUBLIC_UPPER_ATTACHED_PASS',n,flush=True)
 
 
+
+class PublicDB(Mutation):
+    """Actual zero-argument AMOS Swap/DB entries, modeled OS replies only."""
+    def __init__(self,width,relay,*,image,info,db=True):
+        super().__init__(width,relay,image=image,info=info,layout=(),db=db)
+        self.db_mode=False
+        self.db_fault=None
+        self.db_calls=[]
+        self.db_ready=(0,0)
+        self.db_replies=[]
+        self.db_entries={}
+        tok,parts,_=unpack_ap20(image)
+        for row in walk_tokens(tok):
+            if row['name'] not in ('aga swap','aga double buffer'):continue
+            stub=parts[row['function']]
+            assert stub[:4]==RBSR+pack('>H',142)
+            self.db_entries[row['name']]=CORE+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
+        assert set(self.db_entries)=={'aga swap','aga double buffer'}
+        self.w(f.INT+16,780)
+        for at in (f.GFX-228,f.INT-780,prior.EX-372):
+            self.u.mem_write(at,b'\x4e\x75')
+            self.u.hook_add(UC_HOOK_CODE,self.call,begin=at,end=at)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'db_mode',False):
+            a0,a1=u.reg_read(A[0]),u.reg_read(A[1])
+            if address==f.GFX-228:
+                assert not self.depth and not self.disabled and u.reg_read(A[6])==f.GFX
+                self.db_calls.append('waitblit');self.clobber(u,0);return
+            if address==f.INT-780:
+                assert not self.depth and not self.disabled and u.reg_read(A[6])==f.INT
+                assert a0==f.SCR and not self.rl(w.DB+20)
+                idx=1-self.rl(w.DB+8)
+                assert a1==(w.SB1 if idx else w.SB0)
+                self.db_calls.append('change')
+                if self.db_fault=='refused':self.clobber(u,0);return
+                self.l(w.RI+4,w.BM1 if idx else w.BM0)
+                self.l(f.GFX+472,self.rl(f.GFX+472)+1)
+                # Reuse an independent relocated progressive merged list
+                # with identical producers, not a byte-patched witness.
+                old=self.rl(f.GFX+50);cpr=self.rl(f.VIEW+4)
+                new=f.LOF+0x100 if old==f.LOF else f.LOF
+                nxt=f.CPR+0x20 if cpr==f.CPR else f.CPR
+                self.u.mem_write(new,bytes(u.mem_read(old,4*self.rw(cpr+8))))
+                self.u.mem_write(nxt,bytes(u.mem_read(cpr,10)))
+                self.l(nxt+4,new);self.l(f.VIEW+4,nxt);self.l(f.GFX+50,new)
+                if self.db_fault=='focus':self.l(w.WIN+24,0)
+                if self.db_fault=='producer':self.l(new+4,0x1280000)
+                self.clobber(u,1);return
+            if address==prior.EX-372:
+                assert not self.depth and not self.disabled and u.reg_read(A[6])==prior.EX
+                ports=(self.rl(w.DB+12),self.rl(w.DB+16))
+                assert a0 in ports
+                i=ports.index(a0)
+                assert self.rl(w.DB+20)&(1<<i) and i not in self.db_replies
+                self.db_calls.append(('getmsg',i))
+                rc=0
+                if self.db_fault!='timeout' and self.waits>=self.db_ready[i]:
+                    self.db_replies.append(i)
+                    rc=0x4c000+32*i
+                self.clobber(u,rc);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'db_mode',False):
+            if address in (w.DB+8,w.DB+20):
+                assert size==4 and not self.depth and not self.disabled
+                return
+            assert not any(p<=address<p+self.alloc for bank in prior.BANKS for p in bank)
+        return super().write(u,access,address,size,value,user)
+
+    def public_db(self,name):
+        u=self.u;self.db_mode=True;self.query_mode=True
+        self.db_calls=[];self.db_replies=[];self.sem_calls=[]
+        self.depth=0;self.locked=False;self.waits=0
+        self.l(f.STACK,f.STOP)
+        u.reg_write(UC_M68K_REG_SR,0x2000)
+        u.reg_write(UC_M68K_REG_A7,f.STACK)
+        for i,reg in enumerate(D+A):u.reg_write(reg,0x12340000+4*i)
+        u.reg_write(A[5],prior.AMOS)
+        keep={reg:u.reg_read(reg) for reg in D+A if reg not in (D[2],D[3])}
+        try:
+            u.emu_start(self.db_entries[name],f.STOP,count=2000000)
+            assert u.reg_read(UC_M68K_REG_PC)==f.STOP
+            assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
+            assert all(u.reg_read(reg)==v for reg,v in keep.items())
+            assert u.reg_read(D[2])==0 and not self.depth and not self.disabled
+            assert not self.rl(ROOT+16) and not self.rl(ANCHOR+40)
+            assert self.sem_calls==['enter','leave']
+            rc=u.reg_read(D[3])
+            return rc if rc<0x80000000 else rc-0x100000000
+        finally:self.db_mode=False;self.query_mode=False
+
+def qualify_public_db(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh(db=True):
+                    m=PublicDB(width,relay,image=view,info=info,db=db)
+                    p=m.cache(0,2);q=m.cache(1,2)
+                    assert m.low(0,10,cache=p,x=70,y=80,channel=1)==1
+                    assert m.low(0,11,cache=q,x=90,y=100,channel=0)==1
+                    m.start_queries()
+                    return m
+                m=fresh();bodies=m.bodies();records=m.records()
+                ctl=bytes(m.u.mem_read(logic.CTL,32))
+                assert m.public_db('aga double buffer')==1
+                assert not m.db_calls
+                for delays in ((0,0),(1,3),(3,1)):
+                    before=m.rl(w.DB+8);m.db_ready=delays
+                    rc=m.public_db('aga swap')
+                    assert rc==1,(width,relay,rc,m.db_calls,m.rl(logic.JOURNAL))
+                    assert m.rl(w.DB+8)==1-before and not m.rl(w.DB+20)
+                    assert set(m.db_replies)=={0,1} and m.db_calls.count('change')==1
+                    assert m.rl(prior.WITNESS+40)==m.rl(w.RI+4)
+                    assert m.rl(prior.WITNESS+44)==m.rl(w.DB+8)
+                    assert m.rl(prior.WITNESS+24)==m.rl(f.GFX+50)
+                    assert m.rl(ROOT+1828)==m.rl(f.GFX+472)
+                    assert m.records()==records and m.bodies()==bodies
+                    assert bytes(m.u.mem_read(logic.CTL,32))==ctl
+                    n+=1
+                # The public sprite transaction must work after a real
+                # swap and new selected-list witness.
+                assert m.token('aga sprite',10,71,81,1)==1
+                n+=2
+                for fault in ('refused','timeout','focus','producer','pending','lost'):
+                    m=fresh();m.db_fault=fault
+                    old=m.rl(w.DB+8);saved=m.bodies(),m.records(),dict(m.live)
+                    if fault=='pending':m.l(w.DB+20,3)
+                    if fault=='lost':m.l(w.WIN+24,0)
+                    rc=m.public_db('aga swap')
+                    assert rc!=1,(width,relay,fault,rc,m.db_calls)
+                    assert (m.bodies(),m.records(),m.live)==saved
+                    if fault in ('timeout','focus','producer'):
+                        assert rc==-211 and m.rl(logic.JOURNAL)==0x80000000|width
+                        assert m.db_calls.count('change')==1 and m.rl(w.DB+8)==1-old
+                    else:
+                        assert m.rl(w.DB+8)==old
+                        assert m.db_calls.count('change')==(1 if fault=='refused' else 0)
+                    n+=1
+                m=fresh(db=False)
+                assert m.public_db('aga double buffer')==0 and not m.db_calls
+                assert not m.rl(m.state+32) and m.rl(logic.JOURNAL)==width
+                n+=1
+    print('M19_PUBLIC_DB_SWAP_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_public_db(view,info)
     qualify_upper_attached(view,info)
     qualify_retired_upper(view,info)
     qualify_public_attached(view,info)
