@@ -99,8 +99,12 @@ class Mutation(query.Query):
         u.reg_write(D[3],args[-1]&0xffffffff)
         keep={reg:u.reg_read(reg) for reg in D+A if reg not in (D[2],D[3],A[3])}
         try:
-            u.emu_start(choices[0],f.STOP,count=2000000)
-            assert u.reg_read(UC_M68K_REG_PC)==f.STOP
+            budget=getattr(self,'token_budget',2000000)
+            u.emu_start(choices[0],f.STOP,count=budget)
+            assert u.reg_read(UC_M68K_REG_PC)==f.STOP,(
+                'token did not return within CPU instruction budget',
+                name,args,budget,hex(u.reg_read(UC_M68K_REG_PC)),
+                'bank_lookups',getattr(self,'bank_lookups',None))
             assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
             assert u.reg_read(A[3])==p+4*(len(args)-1)
             assert all(u.reg_read(reg)==v for reg,v in keep.items())
@@ -2043,6 +2047,11 @@ class FirstLowLate(PublicBank):
         self.node_bytes=pack('>IIIHH',0,len(self.payload)+16,29,1,0)+b'AGASPRT '+self.payload
         self.extra[self.NODE]=len(self.node_bytes)
         self.u.mem_write(self.NODE,self.node_bytes)
+        # The full 30-image fixture is much larger than the normal
+        # two-image model. The real validator scans every planar pixel;
+        # use a separate finite instruction budget for this case only.
+        # This is a CPU-model limit, not a hardware timing assertion.
+        self.token_budget=20000000
         self.first_late=late
         self.late_reads=0
 
