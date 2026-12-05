@@ -1,5 +1,15 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c mixed upper Off / Bank Free — checkpoint 05/12/2026
+
+[CI 47517064803](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517064803) sur `2dc7227faf2f4c6757927643b015946cfd932765` PASS intégral : `M19_PUBLIC_MIXED_UPPER_FRAME_PASS 48`, Move 78, AGSP 54, mutations 54, getters 702 et régressions 6690 ; image privée SHA256 `827d9ceceeaf9117b4f5264a5fc70ca863a20dfea612e2e1a9966d672eb2b4e1`. Les cas publics frame de cette preuve sont simples, pas attached.
+
+[Delta 9fd7914](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/9fd7914a357a0eba5b4362b6b080d377f2f3704c) : source `src/native/m19_s3/M19_S3A3_PUBLIC_UPPER_RETIRE_MC68020.s`, builder dispatch et banc. Off et Bank Free mixtes sous emprunt v14 avec paire4 : audit typé complet avant effet, journal de retrait par reçu (odd puis even en attached), masque attendu dérivé du reçu avant appel FreeSprite, contrôle exact mask/slots OS avant mise à jour du masque pair+28, I2g strict et scanners producteurs P12 réutilisés depuis la source lease, absence de références des étendues de la cible, deux WaitTOF avec progression VBCounter 1..16 chacune, reclaim historique seulement après phase20. Pas de nouveau stub CORE, de patch Copper, d'Erase de la banque ni de libération des quatre buffers de la paire. Bank Free mixte traite les hauts avant le service bas pour éviter un détachement prématuré ; refus après effet partiel = -211 sticky, aucune restauration spéculative. La sélection de banque conserve son comportement historique.
+
+[CI 47517714959](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517714959) arrêt VASM sur portée BRA/Bcc courte dans le nouveau garde, après reconstruction exacte du parent. [Correctif e2a6cfd](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/e2a6cfdfc7cbe496ecd158a66f313dfde5541129) : branches WORD, propagation -211 pré-effet et test de producteur haut indépendant en LOF. [CI CPU/chemins 47517806456](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517806456) PASS ; [CI intégration 47517806395](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517806395) lancée, résultat à constater. Banc simple : Off après stage, idempotence, Move bas, Bank Free haut seul et mixte, stale/génération/stall, DB pending, LOF producteur concurrent, OOM scratch après retrait des hauts ; trois largeurs/deux implantations. Pas encore de PASS Off/Bank Free haut revendiqué.
+
+Restent acquisition réelle des hauts, nouveaux hauts sous overlay, rearm pair10, focus/DB, attached, qualification finale et activation explicitement autorisée. Alpha.14, LAST_GOOD, ASC/ABK inchangés. Aucun B/C/D revendiqué.
+
 ### I3c mixed upper Frame / Flip / Clip — checkpoint 05/12/2026
 
 [CI 47516220779](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47516220779) PASS complet sur le delta Move : `M19_PUBLIC_MIXED_UPPER_MOVE_PASS 78`, mutations basses 54, acquisitions AGSP 54 et régressions. Parent exact SHA256 `82377ab37d2990c39c50d75a6d8590f85b38a1d1fca0a9fd1c531ddc7592630e`.
