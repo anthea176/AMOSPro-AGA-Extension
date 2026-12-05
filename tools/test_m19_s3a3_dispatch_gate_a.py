@@ -3,8 +3,9 @@
 """Exercise actual AMOS function dispatch, not a second low service.
 
 The fixture prepares genuine native receipts and immutable caches using
-the already qualified owner. New public bank acquisition and full mixed
-lifecycle remain separate release blockers. No Runtime/Compiler claim.
+the already qualified owner. A separate public AGSP acquisition suite
+starts with six upper receipts and no low pair. Full mixed lifecycle
+remains a release blocker. No Runtime/Compiler claim.
 """
 from struct import pack,unpack_from
 from unicorn import UC_HOOK_CODE
@@ -12,6 +13,7 @@ from unicorn.m68k_const import *
 from compiler_relocation import unpack_ap20,RBSR
 from compiler_bridge_v2_probe import DISPATCH_V2
 from audit_ap20 import walk_tokens
+from m19_s1_agsp_bank import empty_bank, put_capture, parse_payload
 import m19_s3a3_dispatch_source as dispatch
 import test_m19_s3a3_query_gate_a as query
 
@@ -39,7 +41,7 @@ class Mutation(query.Query):
         tok,parts,_=unpack_ap20(image)
         for row in walk_tokens(tok):
             name=row['name']
-            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga limit sprite','aga sprite bank free','aga sprite col'):continue
+            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga limit sprite','aga sprite bank free','aga sprite col','aga sprite bank'):continue
             stub=parts[row['function']]
             if stub[:2]!=RBSR or unpack_from('>H',stub,2)[0]!=info['sprite_group']:continue
             self.entries[name,row['signature']]=SPR+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
@@ -98,7 +100,7 @@ class Mutation(query.Query):
             assert u.reg_read(D[2])==0 and not self.depth and not self.disabled
             assert not self.rl(ROOT+16) and not self.rl(ANCHOR+40)
             assert WORK not in self.extra
-            assert self.sem_calls==['enter','leave']
+            assert self.sem_calls==([] if name=='aga sprite bank' else ['enter','leave'])
             v=u.reg_read(D[3]);return v if v<0x80000000 else v-0x100000000
         finally:
             self.query_mode=self.mutation=self.low_mode=self.logical_mode=False
@@ -160,10 +162,192 @@ def qualify_mutations(view,info):
                 n+=9
     print('M19_PUBLIC_MUTATION_TOKEN_PASS',n,flush=True)
 
+
+class PublicBank(Mutation):
+    """Real AGSP selection, validation and cache creation; only OS/Main modeled.
+
+    Upper receipts use the qualified six-channel fixture. No low cache,
+    record or Copper pair is installed by the fixture.
+    """
+    CELL=logic.REQUEST+0x100
+    NODE=0x31c000
+
+    def __init__(self,width,relay,*,image,info):
+        super().__init__(width,relay,image=image,info=info,
+                         layout=tuple((ch,2) for ch in range(2,8)))
+        self.bank_mode=True
+        self.selecting=False
+        self.selection_writes=[]
+        self.bank_lookups=0
+        self.new_caches=[]
+        self.fail_cache=False
+        # The upper receipts deliberately belong to a different bank.
+        # Pair zero has its own three distinct opaque RGB24 entries.
+        for ch in range(2,8):
+            self.l(ROOT+52+228*(ch-2)+100,30)
+        rgb=bytes([0x31]*3+[0x32]*3+[0x33]*3)
+        self.palette=rgb+bytes([0x45])*36
+        cmap=bytes(3)+rgb
+        payload=empty_bank()
+        for ident in (1,2):
+            pixels=bytes((x+(0 if y==0 else (ident-1)*y))%4
+                         for y in range(16) for x in range(width))
+            payload=put_capture(payload,ident,pixels,width,16,
+                                0,0,width,16,cmap,0,mode='s2')
+        self.payload=payload
+        self.parsed=parse_payload(payload)
+        self.node_bytes=pack('>IIIHH',0,len(payload)+16,29,1,0)+b'AGASPRT '+payload
+        self.extra[self.CELL]=4
+        self.extra[self.NODE]=len(self.node_bytes)
+        self.l(prior.AMOS+0x5ea,self.CELL)
+        self.l(self.CELL,self.NODE)
+        self.u.mem_write(self.NODE,self.node_bytes)
+        # Exact inherited AMOS Main pseudo-call, not a bypass of AGSP_I_LIVE
+        # or the production cache builder. Only Bnk.GetAdr(29) is modeled.
+        pseudo=bytes.fromhex('fe11f700031d')
+        sites=[SPR+i for i in range(0,len(self.sprite_bytes)-5,2)
+               if self.sprite_bytes[i:i+6]==pseudo]
+        assert sites
+        for at in sites:
+            self.u.hook_add(UC_HOOK_CODE,self.bank_lookup,begin=at,end=at)
+
+    def bank_lookup(self,u,address,size,user):
+        assert self.bank_mode and not self.disabled and not self.depth
+        assert u.reg_read(A[5])==prior.AMOS
+        assert u.reg_read(D[0])==29
+        assert self.rl(prior.AMOS+0x5ea)==self.CELL
+        assert self.rl(self.CELL)==self.NODE
+        self.bank_lookups+=1
+        u.reg_write(A[0],self.NODE+24)
+        u.reg_write(UC_M68K_REG_PC,address+6)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'bank_mode',False) and self.mutation:
+            if address==logic.RGB:
+                assert not self.depth and not self.disabled
+                assert u.reg_read(A[6])==f.GFX and u.reg_read(A[0])==logic.CM
+                first,count=u.reg_read(D[0]),u.reg_read(D[1])
+                assert 17<=first<=31 and 1<=count<=32-first
+                i=3*(first-17)
+                rgb=self.palette[i:i+3*count]
+                self.u.mem_write(u.reg_read(A[1]),b''.join(
+                    pack('>I',v*0x01010101) for v in rgb))
+                self.rgb_calls+=1
+                self.clobber(u,0);return
+            if address==prior.EX-684 and u.reg_read(D[0])!=16384:
+                n=u.reg_read(D[0])
+                assert not self.depth and not self.disabled
+                assert u.reg_read(D[1])==1
+                assert n==84+self.width//8*16*2
+                if self.fail_cache:
+                    self.clobber(u,0);return
+                ptr=logic.CACHE+0x3000*len(self.new_caches)
+                assert ptr+n+8<self.NODE and ptr not in self.extra
+                self.new_caches.append(ptr)
+                self.extra[ptr]=n
+                self.u.mem_write(ptr-8,logic.GUARD+bytes([0xcd])*n+logic.GUARD)
+                self.clobber(u,ptr);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'bank_mode',False):
+            if SPR<=address and address+size<=SPR+len(self.sprite_bytes):
+                assert self.selecting and size==4 and not self.disabled
+                self.selection_writes.append(address)
+                return
+            for p in self.new_caches:
+                if p in self.extra and p<=address and address+size<=p+self.extra[p]:
+                    assert not self.depth and not self.disabled
+                    return
+            if self.NODE<=address<self.NODE+len(self.node_bytes):
+                raise AssertionError('public mutation wrote source AGSP')
+        return super().write(u,access,address,size,value,user)
+
+    def select_bank(self):
+        self.start_queries()
+        before=bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))
+        self.selecting=True
+        try:assert self.token('aga sprite bank',29)==1
+        finally:self.selecting=False
+        assert self.bank_lookups
+        at=min(self.selection_writes)
+        assert set(self.selection_writes)=={at,at+4,at+8}
+        assert before[at-SPR:at-SPR+12]==bytes(12)
+        expected=before[:at-SPR]+pack('>3I',prior.AMOS,29,self.CELL)+before[at-SPR+12:]
+        assert bytes(self.u.mem_read(SPR,len(expected)))==expected
+        self.sprite_bytes=expected
+
+    def check_cache(self,rec,ident):
+        p=self.rl(rec+172)
+        im=self.parsed.image(ident)
+        n=84+len(im.planes)
+        raw=pack('>8I2H',0x53324643,n,im.width,im.height,im.depth,
+                 ident,self.parsed.generation,0,im.opaque_count,
+                 im.source_transparent_pen)+im.palette+im.planes
+        assert p in self.new_caches and self.extra[p]==n
+        assert bytes(self.u.mem_read(p-8,n+16))==logic.GUARD+raw+logic.GUARD
+        self.cache_info[p]=(im.depth,im.height,im.hotspot_x,im.hotspot_y,im.planes)
+        return p
+
+    def check_source(self):
+        assert bytes(self.u.mem_read(self.NODE,len(self.node_bytes)))==self.node_bytes
+        assert self.rl(self.CELL)==self.NODE
+        assert bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))==self.sprite_bytes
+
+
+def qualify_public_bank(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                m=PublicBank(width,relay,image=view,info=info)
+                m.select_bank()
+                upper=m.upper_snapshot()
+                saved=m.snapshot()
+                assert m.token('aga sprite',10,70,80,99)!=1
+                assert m.snapshot()==saved and not m.new_caches and not m.alloc_events
+                m.fail_cache=True
+                assert m.token('aga sprite',10,70,80,1)!=1
+                assert m.snapshot()==saved and not m.new_caches and not m.alloc_events
+                m.fail_cache=False
+                # Six upper records are genuine checked receipts. Both
+                # lower acquisitions must start from the public bank.
+                rc=m.token('aga sprite',10,70,80,1)
+                assert rc==1,('first public AGSP',width,relay,rc,m.calls)
+                assert m.rl(ROOT)==7 and m.rl(R1+96)==10
+                p=m.check_cache(R1,1)
+                rc=m.token('aga sprite',11,90,100,1)
+                assert rc==1,('second public AGSP',width,relay,rc,m.calls)
+                assert m.rl(ROOT)==8 and m.rl(R0+96)==11
+                q=m.check_cache(R0,1)
+                assert p!=q and m.upper_snapshot()==upper
+                front=m.rl(logic.CTL+24)
+                assert m.bodies()[2*front:2*front+2]==m.want((
+                    logic.item(11,q,90,100),logic.item(10,p,70,80)))
+                saved=m.snapshot(),m.bodies()
+                assert m.token('aga sprite',12,120,100,1)!=1
+                assert (m.snapshot(),m.bodies())==saved and len(m.new_caches)==2
+                rc=m.token('aga sprite',10,71,81,2)
+                assert rc==1,('public frame replacement',width,relay,rc,m.calls)
+                t=m.check_cache(R1,2)
+                assert t!=p and m.freed_caches==[p]
+                front=m.rl(logic.CTL+24)
+                assert m.bodies()[2*front:2*front+2]==m.want((
+                    logic.item(11,q,90,100),logic.item(10,t,71,81)))
+                assert m.token('aga sprite off',10)==1
+                assert m.token('aga sprite off',11)==1
+                assert m.rl(ROOT)==6 and m.rl(public.close.PAIR)==10
+                assert m.freed_caches==[p,t,q] and m.upper_snapshot()==upper
+                m.check_source()
+                n+=9
+    print('M19_PUBLIC_AGSP_ACQUIRE_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     qualify_mutations(view,info)
+    qualify_public_bank(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
