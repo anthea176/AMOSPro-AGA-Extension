@@ -2287,6 +2287,72 @@ def qualify_raster_retry(vasm,source_root,rollback):
     return candidate
 
 
+
+class RuntimeRetiredCleanup(RasterRetryMixin, UpperAcquire):
+    """Same-bank upper receipts; first low refuses before any write."""
+    pass
+
+
+def characterize_runtime_retired_cleanup(view,info):
+    # Previous first-low tests used different upper/lower source banks
+    # and stopped at Pair10. Exercise the missing Bank Free continuation.
+    # A linked ViewPort is injected AFTER rollback to match the snapshot
+    # observed in the Runtime log. This is a characterization of the
+    # cleanup guard, NOT a proof of what caused the initial -206.
+    n=0
+    with prior.v14_addresses():
+        for relay in (False,True):
+            for linked in (False,True):
+                m=RuntimeRetiredCleanup(16,relay,image=view,info=info,db=True)
+                m.select_bank()
+                assert all(m.rl(ROOT+52+228*(ch-2)+100)==29 for ch in range(2,8))
+                m.set_schedule((7,7,7))
+                m.token_budget=4000000
+                rc=m.token('aga sprite',10,16,200,1)
+                assert rc==-206 and m.sampled==[7,7,7]
+                assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                assert m.rl(logic.JOURNAL)==16 and m.rl(logic.READY)==0
+                assert m.rb(f.GFX+166)==0xfd and not m.rl(f.VP+20)
+                assert m.new_caches[-1] in m.freed_caches
+                del m.schedule
+                m.frame_model=True
+                assert not m.rl(f.VP)
+                if linked:
+                    # Independent mapped 40-byte descriptor with no
+                    # producer. Same spare ViewPort as the focus model.
+                    second=f.VP+0x100
+                    m.u.mem_write(second,bytes(40))
+                    m.l(f.VP,second)
+                records=m.upper_snapshot()
+                live=dict(m.live);upper=dict(m.upper)
+                before=bytes(m.u.mem_read(SPR,len(m.sprite_bytes)))
+                at=min(m.selection_writes)-SPR
+                # UpperRetire.token expects Bank Free to clear selection;
+                # here explicitly characterize the clean refusal too.
+                m.selecting=True
+                try:rc=Mutation.token(m,'aga sprite bank free',29)
+                finally:m.selecting=False
+                after=bytes(m.u.mem_read(SPR,len(m.sprite_bytes)))
+                print('M19_RUNTIME_RETIRED_CLEANUP_CASE',relay,linked,rc,
+                      'root',m.rl(ROOT),'pair',m.rl(prior.PAIR),
+                      'mask',m.rb(f.GFX+166),'next_vp',m.rl(f.VP),
+                      'released',m.released_upper,flush=True)
+                assert m.live==live and m.rl(prior.PAIR)==10
+                assert m.rl(logic.JOURNAL)==16 and not m.rl(f.VP+20)
+                if linked:
+                    assert rc==0 and m.rl(ROOT)==6
+                    assert m.upper_snapshot()==records and m.upper==upper
+                    assert m.rb(f.GFX+166)==0xfd and not m.released_upper
+                    assert after==before
+                else:
+                    assert rc==1 and m.rl(ROOT)==0 and not m.upper
+                    assert m.rb(f.GFX+166)==1 and set(m.released_upper)==set(range(2,8))
+                    assert after==before[:at]+bytes(12)+before[at+12:]
+                m.sprite_bytes=after
+                m.check_source();n+=1
+    print('M19_RUNTIME_RETIRED_CLEANUP_CHARACTERIZED',n,flush=True)
+
+
 FINAL_CANDIDATE=None
 
 
@@ -2302,6 +2368,7 @@ def build(*args):
     FINAL_CANDIDATE=qualify_raster_retry(args[0],args[3],rollback)
     characterize_first_low_late(view,info,args[3])
     _,_,fixed_view,fixed_info=FINAL_CANDIDATE
+    characterize_runtime_retired_cleanup(fixed_view,fixed_info)
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_focus_return(fixed_view,fixed_info)

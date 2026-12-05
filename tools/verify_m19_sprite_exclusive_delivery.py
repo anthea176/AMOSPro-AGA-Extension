@@ -46,9 +46,12 @@ def verify_library(candidate, protected):
         pt, pp, pv = unpack_ap20(previous)
         ct, cp, cv = unpack_ap20(candidate)
         assert pt == ct and cv == pv.replace(b'alpha.15', b'alpha.16')
-        assert [i for i,(a,b) in enumerate(zip(pp,cp)) if a!=b] == [142,143]
-        assert len(cp[142]) == len(pp[142]) and len(cp[143]) == len(pp[143])+560
-        assert MAX_UNIT_BYTES-len(cp[143]) == 9752
+        # Production AP20 has two extra token entries relative to CPU view.
+        # Exact native units in the delivered image: CORE144 / LIFE145.
+        assert [i for i,(a,b) in enumerate(zip(pp,cp)) if a!=b] == [144,145]
+        assert len(cp[144]) == len(pp[144]) == 65528
+        assert len(cp[145]) == len(pp[145])+560 == 55782
+        assert MAX_UNIT_BYTES-len(cp[145]) == 9752
         version = b'alpha.16'
     else:
         exact(candidate, 244288, S3A3_SHA, S3A3_BLOB)
