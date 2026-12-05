@@ -812,12 +812,28 @@ def qualify_upper_retire(view,info):
                 m=fresh();low=m.low_witness()
                 # A clean lower allocation refusal after upper
                 # retirement is a partial bank operation, not success.
+                # Pair4 still owns all seven allocations (including
+                # the UCL); six is the retained Pair10 allocation set.
+                live=dict(m.live)
+                frees=list(m.free_events)
+                retained=set(m.freed)
+                lower={p:bytes(m.u.mem_read(p,n))
+                       for p,n in m.extra.items() if p in m.new_caches}
+                assert len(live)==7 and f.UCL in live
+                assert m.rl(prior.PAIR)==4 and len(lower)==2
                 m.fail_work=True
                 rc=m.token('aga sprite bank free',29)
-                assert rc==-211 and m.rl(logic.JOURNAL)&0x80000000
+                assert rc==-211 and m.rl(logic.JOURNAL)==(0x80000000|width)
                 assert m.rl(ROOT)==2 and not m.upper
                 assert m.released_upper==list(range(2,8))
-                assert m.low_witness()==low and len(m.live)==6
+                assert m.rl(prior.PAIR)==4 and m.rl(prior.PAIR+28)==0
+                assert m.rb(f.GFX+166)==3
+                assert m.rl(f.VP+20)==f.UCL
+                assert m.low_witness()==low
+                assert m.live==live and m.free_events==frees and m.freed==retained
+                assert all(p in m.extra and m.extra[p]==len(raw) and
+                           bytes(m.u.mem_read(p,len(raw)))==raw
+                           and p not in m.freed_caches for p,raw in lower.items())
                 n+=1
     print('M19_PUBLIC_MIXED_UPPER_RETIRE_PASS',n,flush=True)
 
