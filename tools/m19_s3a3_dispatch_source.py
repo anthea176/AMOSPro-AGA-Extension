@@ -7,7 +7,7 @@ remaining live mixed/rearm obligations must be proved before release.
 """
 import json,re,shutil,tempfile
 from pathlib import Path
-from struct import pack
+from struct import pack,unpack_from
 from hashlib import sha256
 from m19_s2f_clip_source import once
 import m19_s3a3_query_source as query
