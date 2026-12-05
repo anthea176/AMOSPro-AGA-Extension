@@ -1,5 +1,13 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c mixed upper Off / Bank Free — correction du banc OOM, 05/12/2026
+
+[CI 47517806395](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517806395) FAIL : assemblage déterministe privé SHA256 `2819db3fc8fd55342b32e6dfc51e355a1b38c1a3189c4234d4ca579a9d2c6667`, mutations 54, AGSP 54, Move 78, Frame 48 PASS. Arrêt dans `qualify_upper_retire`, ligne 820, premier scénario largeur16/direct, injection OOM scratch après les six retraits hauts. Les assertions précédentes (RC -211 sticky, deux records bas restants, six hauts libérés) passent. L'assertion combinée exigeait six allocations privées alors que Pair4 non retirée en possède sept : quatre flux CHIP, UCL, descripteur neutre et données neutres. Les six allocations correspondent à Pair10 après retrait UCL, comme le prouve le modèle owner `adopted()` et le scénario Close.
+
+[Correction 0ffee7b](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/0ffee7bb167b839f4b0749c34e51b517626101f6) **banc uniquement**, sans modifier les sources natives ni desserrer les gardes. Vérification plus stricte : égalité des sept allocations exactes avant/après, aucune libération de la paire, Pair4, UCL attachée, masque OS 3, journal exact width|sticky, témoins bas intacts et octets des deux caches bas conservés. [CI corrective 47518133376](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47518133376) lancée, résultat à constater ; [CPU/chemins 47518133293](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47518133293). Aucun PASS global du retrait mixte revendiqué. La qualification des autres largeurs et de la liaison relais reste à constater.
+
+Alpha.14, LAST_GOOD et campagne ASC/ABK inchangés. Aucun B/C/D ni nouvelle Lib installable.
+
 ### I3c mixed upper Off / Bank Free — checkpoint 05/12/2026
 
 [CI 47517064803](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47517064803) sur `2dc7227faf2f4c6757927643b015946cfd932765` PASS intégral : `M19_PUBLIC_MIXED_UPPER_FRAME_PASS 48`, Move 78, AGSP 54, mutations 54, getters 702 et régressions 6690 ; image privée SHA256 `827d9ceceeaf9117b4f5264a5fc70ca863a20dfea612e2e1a9966d672eb2b4e1`. Les cas publics frame de cette preuve sont simples, pas attached.
