@@ -1148,8 +1148,22 @@ class PublicRearm(PublicBank,RetainedRearm):
 
     def token(self,name,*args):
         self.rearming=name=='aga sprite' and self.rl(prior.PAIR)==10
+        clearing=name=='aga sprite bank free'
+        if clearing:
+            before=bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))
+            at=min(self.selection_writes)
+            self.selecting=True
         try:return super().token(name,*args)
-        finally:self.rearming=False
+        finally:
+            self.rearming=False
+            if clearing:
+                self.selecting=False
+                after=bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))
+                assert after[:at-SPR]==before[:at-SPR]
+                assert after[at-SPR+12:]==before[at-SPR+12:]
+                expected=bytes(12) if args[0]==29 else before[at-SPR:at-SPR+12]
+                assert after[at-SPR:at-SPR+12]==expected
+                self.sprite_bytes=after
 
     def call(self,u,address,size,user):
         if getattr(self,'rearming',False):
@@ -1328,7 +1342,8 @@ def qualify_public_attached(view,info):
                 assert m.live==live and m.freed_caches==[p,q,t]
                 assert m.upper_snapshot()==upper
                 # Bank Free clears selection; source bank itself remains.
-                assert bytes(m.u.mem_read(m.NODE,len(m.node_bytes)))==m.node_bytes
+                m.check_source()
+                assert not any(m.rl(at) for at in sorted(set(m.selection_writes)))
                 n+=8
     print('M19_PUBLIC_LOW_ATTACHED_PASS',n,flush=True)
 
@@ -1338,8 +1353,8 @@ def build(*args):
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
-    qualify_public_rearm(view,info)
     qualify_public_attached(view,info)
+    qualify_public_rearm(view,info)
     qualify_rearm(view,info)
     qualify_mutations(view,info)
     qualify_public_bank(view,info)
