@@ -36,7 +36,7 @@ def assembled(vasm,folder,source):
     assert raw==assemble_bin(Path(vasm).resolve(),folder,p,'db_block_second.bin')
     return raw
 
-def link_db(vasm,source_root,candidate):
+def link_db(vasm,source_root,candidate,*,retired_db=False):
     image,meta,view,info=candidate
     source=Path(source_root)/'src/native'
     assert sha256(image).hexdigest()==meta['sha256']
@@ -54,6 +54,10 @@ def link_db(vasm,source_root,candidate):
         'DB_LEAVE_DELTA':labels['s2b_p2h_leave']-state,
     }
     prefix=''.join(f'{k} equ {v}\n' for k,v in constants.items())
+    if retired_db:
+        assert info['retired_db_page']
+        eq['s3x_ru_entry']=d+info['retired_db_entry']-size
+        prefix+='I3C_RETIRED_DB equ 1\n'
     legacy=[];hooks=[]
     with TemporaryDirectory(prefix='m19_public_db_') as tmp:
         folder=Path(tmp)

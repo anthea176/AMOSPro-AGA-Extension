@@ -23,7 +23,14 @@ DB_DISP equ 32
 DB_INDEX equ 36
 DB_TRIES equ 40
 DB_RESULT equ 44
+    ifd I3C_RETIRED_DB
+DB_KIND equ 48
+DB_FIRST equ 52
+DB_SECOND equ 124
+DB_SIZE equ 196
+    else
 DB_SIZE equ 48
+    endc
 
 s3x_db_entry:
     cmpi.l #12,d0
@@ -115,8 +122,20 @@ s3x_db_borrowed:
 s3x_db_live:
     cmpi.l #2,1656(a4)
     bne.w s3x_db_finish
+    ifd I3C_RETIRED_DB
+    move.l 1676(a4),d0
+    move.l d0,DB_KIND(a2)
+    cmpi.l #4,d0
+    beq.s s3x_db_kind_ok
+    cmpi.l #10,d0
+    bne.w s3x_db_finish
+s3x_db_kind_ok:
+    clr.l DB_FIRST(a2)
+    clr.l DB_SECOND(a2)
+    else
     cmpi.l #4,1676(a4)
     bne.w s3x_db_finish
+    endc
     move.l 1844(a4),d7
     move.l 1704(a4),d5
     move.l DB_STATE(a2),d0
@@ -133,6 +152,10 @@ s3x_db_live:
     bsr.w s3x_db_strict
     cmpi.l #1,d0
     bne.w s3x_db_checked
+    ifd I3C_RETIRED_DB
+    cmpi.l #10,DB_KIND(a2)
+    beq.w s3x_db_snapshot
+    endc
     ; A valid lease is either unconsumed or exactly one published bank
     ; ahead of the safe generation. Swap cannot grant another lease.
     move.l 1796(a4),d0
@@ -148,6 +171,9 @@ s3x_db_ready:
     bcs.w s3x_db_finish
     cmp.l 1824(a4),d0
     bne.w s3x_db_finish
+    ifd I3C_RETIRED_DB
+s3x_db_snapshot:
+    endc
     movea.l DB_STATE(a2),a0
     move.l 32(a0),DB_PTR(a2)
     move.l DB_PTR(a2),d0
@@ -196,6 +222,10 @@ s3x_db_wait:
     jsr -270(a6)
     bra.s s3x_db_drain
 s3x_db_rebind:
+    ifd I3C_RETIRED_DB
+    cmpi.l #10,DB_KIND(a2)
+    beq.l s3x_db_retired_rebind
+    endc
     bsr.l i3c16_s3f_lock
     move.l a2,-(sp)
     moveq #2,d0
@@ -281,11 +311,24 @@ s3x_db_legacy_save:
 s3x_db_audit:
     movea.l a4,a0
     moveq #0,d0
+    ifd I3C_RETIRED_DB
+    cmpi.l #10,DB_KIND(a2)
+    bne.s s3x_db_audit_kind
+    moveq #10,d0
+s3x_db_audit_kind:
+    endc
     move.l d7,d1
     moveq #1,d2
     move.l d5,d3
     bra.l s3x_up_audit
 s3x_db_strict:
+    ifd I3C_RETIRED_DB
+    cmpi.l #10,DB_KIND(a2)
+    bne.s s3x_db_strict_live
+    lea DB_FIRST(a2),a1
+    bra.l s3x_db_retired
+s3x_db_strict_live:
+    endc
     bsr.l i3c16_s3f_lock
     moveq #2,d4
     bsr.l s3x_le_guard
@@ -341,11 +384,65 @@ s3x_db_same:
     bhi.w s3x_db_same_no
     cmp.l 1844(a4),d7
     bne.w s3x_db_same_no
+    ifd I3C_RETIRED_DB
+    move.l DB_KIND(a2),d0
+    cmp.l 1676(a4),d0
+    bne.w s3x_db_same_no
+    else
     cmpi.l #4,1676(a4)
     bne.w s3x_db_same_no
+    endc
     moveq #1,d0
     rts
 s3x_db_same_no:
     moveq #0,d0
     rts
+
+    ifd I3C_RETIRED_DB
+; Fresh read-only retired producer and exact page snapshot. The
+; complete typed audit and raw off scan run on both sides of Swap.
+s3x_db_retired:
+    movea.l a4,a0
+    move.l d7,d1
+    moveq #1,d2
+    move.l d5,d3
+    moveq #1,d4
+    bra.l s3x_ru_entry
+s3x_db_retired_rebind:
+    lea DB_SECOND(a2),a1
+    bsr.w s3x_db_retired
+    cmpi.l #1,d0
+    bne.w s3x_db_pending
+    ; Only the selected CPR/LOF/count and generation may change.
+    ; The View, CopInit and sprite table remain the same producers.
+    move.l DB_FIRST+8(a2),d0
+    cmp.l DB_SECOND+8(a2),d0
+    bne.w s3x_db_pending
+    move.l DB_FIRST+12(a2),d0
+    cmp.l DB_SECOND+12(a2),d0
+    bne.w s3x_db_pending
+    move.l DB_FIRST+20(a2),d0
+    cmp.l DB_SECOND+20(a2),d0
+    bne.w s3x_db_pending
+    lea DB_FIRST+32(a2),a0
+    lea DB_SECOND+32(a2),a1
+    moveq #4,d0
+s3x_db_retired_identity:
+    cmpm.l (a0)+,(a1)+
+    bne.w s3x_db_pending
+    dbra d0,s3x_db_retired_identity
+    move.l (a0)+,d0
+    eori.l #1,d0
+    cmp.l (a1)+,d0
+    bne.w s3x_db_pending
+    moveq #3,d0
+s3x_db_retired_bitmaps:
+    cmpm.l (a0)+,(a1)+
+    bne.w s3x_db_pending
+    dbra d0,s3x_db_retired_bitmaps
+    bsr.w s3x_db_audit
+    cmpi.l #1,d0
+    bne.w s3x_db_pending
+    bra.w s3x_db_finish
+    endc
     even

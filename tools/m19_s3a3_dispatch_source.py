@@ -54,7 +54,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -136,7 +136,7 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,uppe
         native+='\n'+(source_root/'src/native/m19_s3'/PUBLIC_REARM).read_text(encoding='ascii')
     if retired_upper:
         assert public_rearm
-        s=once(s,f'I_FRAME equ {n+64}',f'XP_RU equ {n+64}\nI_FRAME equ {n+96}')
+        s=once(s,f'I_FRAME equ {n+64}',f'XP_RU equ {n+64}\nI_FRAME equ {n+96+(40 if retired_db else 0)}')
         s=once(s,'p2i_zero:\n    clr.l XP_TYPED(a2)\n',
                'p2i_zero:\n    clr.l XP_TYPED(a2)\n    clr.l XP_RU(a2)\n')
         native=retired_upper_overlay(native,source_root)
@@ -277,7 +277,7 @@ def upper_acquire_overlay(s,native,source_root):
     return s,native+'\n'+(source_root/'src/native/m19_s3'/UPPER_ACQUIRE).read_text(encoding='ascii')
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False):
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -315,7 +315,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
                     s=s.replace(call,'    bsr.l '+target+'\n')
                 p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached,retired_db=retired_db)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -404,10 +404,35 @@ def build(vasm,alpha10,exact,source_root,cache):
     print('M19_PUBLIC_UPPER_ATTACHED_LINK',candidate[1]['sha256'],flush=True)
     linked_db=db.link_db(vasm,source_root,candidate)
     assert linked_db==db.link_db(vasm,source_root,candidate)
-    return linked_db
+    assert sha256(linked_db[0]).hexdigest()=='fa7d38ef00035d648a4088c3a4182cd98530a152d7bb76c70bea481a7a0454fa'
+    # Qualify the exact former image first. The retained-DB variant
+    # changes only the new source-composed rearm/context/Swap services
+    # and the private public-Sprite stack frame, never old releases.
+    private_db=link_rearm(vasm,source_root,*acquired,retired_db=True)
+    assert private_db==link_rearm(vasm,source_root,*acquired,retired_db=True)
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True,
+            upper_retire=True,upper_acquire=True,public_rearm=True,retired_upper=True,
+            upper_attached=True,retired_db=True))
+    sprite_db=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert sprite_db==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    retained=link_public_rearm(vasm,source_root,acquired,private_db,sprite_db,
+                               retired_upper=True,retired_db=True)
+    assert retained==link_public_rearm(vasm,source_root,acquired,private_db,sprite_db,
+                                         retired_upper=True,retired_db=True)
+    final_db=db.link_db(vasm,source_root,retained,retired_db=True)
+    assert final_db==db.link_db(vasm,source_root,retained,retired_db=True)
+    ot,op,oz=unpack_ap20(linked_db[0]);nt,np,nz=unpack_ap20(final_db[0])
+    assert (ot,oz)==(nt,nz) and len(op)==len(np)
+    g=final_db[1]['sprite_group']
+    for i,(a,b) in enumerate(zip(op,np)):
+        if a==b or i in (142,143,g):continue
+        assert a[:2]==b[:2]==RBSR and unpack_from('>H',a,2)[0]==g
+        assert a[:4]==b[:4] and a[6:]==b[6:]
+    return final_db
 
 
-def link_rearm(vasm,source_root,image,meta,view,info):
+def link_rearm(vasm,source_root,image,meta,view,info,*,retired_db=False):
     """Append a private op8 only; no new token or CORE allocation."""
     from compiler_relocation import unpack_ap20,repack_ap20
     from compiler_bridge_v2_probe import MAX_UNIT_BYTES
@@ -420,8 +445,14 @@ def link_rearm(vasm,source_root,image,meta,view,info):
     size=len(parts[143])
     eq={k:d+info['session_labels'][k]-size for k in REARM_LABELS}
     eq['RR_OLD_LOW']=d+info['public_low_offset']-size
-    code,off=query.public.tail(vasm,Path(source_root)/'src/native/m19_s3'/REARM,
-                              eq,('s3x_rr_entry',))
+    source=Path(source_root)/'src/native/m19_s3'
+    if retired_db:
+        with tempfile.TemporaryDirectory(prefix='m19_rearm_db_') as tmp:
+            p=Path(tmp)/REARM
+            p.write_text(rearm_db_source((source/REARM).read_text(encoding='ascii'),source),encoding='ascii')
+            code,off=query.public.tail(vasm,p,eq,('s3x_rr_entry',))
+    else:
+        code,off=query.public.tail(vasm,source/REARM,eq,('s3x_rr_entry',))
     assert off['s3x_rr_entry']==0
     target=size-d
     def repack(parent,m):
@@ -459,6 +490,7 @@ def link_rearm(vasm,source_root,image,meta,view,info):
                  geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
                  pc16_max=max(map(abs,links.values())),rearm_reserve=reserve,
                  public_rearm=False,installable=False)
+        if retired_db:n['retired_db_page']=True
         return result,n
     newimage,newmeta=repack(image,meta)
     newview,newinfo=repack(view,info)
@@ -466,7 +498,7 @@ def link_rearm(vasm,source_root,image,meta,view,info):
     return newimage,newmeta,newview,newinfo
 
 
-def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=False):
+def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=False,retired_db=False):
     """Combine the independently source-assembled Sprite delta with the
     exact private rearm LIFE and a source-linked op9/10 bridge."""
     from compiler_relocation import unpack_ap20,repack_ap20
@@ -475,7 +507,11 @@ def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=F
     from audit_ap20 import inspect,parse,token_role_issues
     from m19_s2k_gate_identity import identity
     assert sha256(acquired[0]).hexdigest()==MIXED_ACQUIRE_SHA
-    assert sha256(private[0]).hexdigest()==PRIVATE_REARM_SHA
+    if retired_db:
+        assert retired_upper and private[1]['retired_db_page']
+        assert sha256(private[0]).hexdigest()==private[1]['sha256']
+    else:
+        assert sha256(private[0]).hexdigest()==PRIVATE_REARM_SHA
     d=len(DISPATCH_V2)
     pi=private[3]
     size=len(unpack_ap20(private[2])[1][143])
@@ -489,8 +525,9 @@ def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=F
             eq[k]=d+labels[k]-size
         with tempfile.TemporaryDirectory(prefix='m19_retired_upper_') as tmp:
             p=Path(tmp)/REARM_PUBLIC_LIFE
-            p.write_text(retired_upper_life_source(source),encoding='ascii')
-            code,off=query.public.tail(vasm,p,eq,('s3x_rp_entry',))
+            p.write_text(retired_upper_life_source(source,retired_db=retired_db),encoding='ascii')
+            names=('s3x_rp_entry','s3x_ru_entry') if retired_db else ('s3x_rp_entry',)
+            code,off=query.public.tail(vasm,p,eq,names)
     else:
         code,off=query.public.tail(vasm,source/REARM_PUBLIC_LIFE,eq,('s3x_rp_entry',))
     assert off['s3x_rp_entry']==0
@@ -536,6 +573,9 @@ def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=F
                  geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
                  pc16_max=max(map(abs,links.values())),rearm_reserve=reserve,
                  public_rearm=True,retired_upper=retired_upper,installable=False)
+        if retired_db:
+            n['retired_db_page']=True
+            n['retired_db_entry']=target+off['s3x_ru_entry']
         return result,n
     newimage,newmeta=repack(*acquired[:2],*private[:2],*sprite[:2])
     newview,newinfo=repack(*acquired[2:],*private[2:],*sprite[2:])
@@ -544,7 +584,25 @@ def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=F
     return newimage,newmeta,newview,newinfo
 
 
-def retired_upper_life_source(source):
+def rearm_db_source(s,source):
+    # The former no-DB guard is replaced only in the new variant.
+    # Both raw callers must capture/compare the page receipt before
+    # any effect, after the complete existing off-list scan.
+    s=once(s,'    tst.l 32(a2)\n    bne.w s3x_rr_raw_no\n','')
+    s=once(s,'    lea -28(sp),sp\n','    lea -68(sp),sp\n')
+    s=once(s,'    lea 28(sp),sp\n','    lea 68(sp),sp\n')
+    s=once(s,'    move.l d0,24(a2)\n    bsr.l i3c16_s3f_unlock\n',
+        '    move.l d0,24(a2)\n    movea.l 456(a5),a0\n    lea 28(a2),a1\n'
+        '    moveq #0,d0\n    bsr.l s3x_rr_page\n    cmpi.l #1,d0\n'
+        '    bne.w s3x_rr_unlock_no\n    bsr.l i3c16_s3f_unlock\n')
+    s=once(s,'    cmp.w 8(a0),d0\n    bne.s s3x_rr_same_no\n    moveq #1,d0\n',
+        '    cmp.w 8(a0),d0\n    bne.s s3x_rr_same_no\n'
+        '    movea.l 456(a5),a0\n    lea 28(a2),a1\n'
+        '    moveq #1,d0\n    bsr.l s3x_rr_page\n')
+    return s+'\n'+(source/'M19_S3A3_RETIRED_DB_PAGE_MC68020.s').read_text(encoding='ascii')
+
+
+def retired_upper_life_source(source,*,retired_db=False):
     # Source-exact context prefix from the qualified owner. Its later
     # receipt scan requires state31 and is intentionally not called
     # during a state15/state4/5 target transition. Full audit at entry
@@ -557,6 +615,7 @@ def retired_upper_life_source(source):
         'S3X_ANCHOR_BYTES','S3X_SESSION','S3X_RESERVED'}
     prefix=prefix.replace('s3x_ow_','s3x_ru_')+'    moveq #1,d0\n    rts\ns3x_ru_guard_no:\n    moveq #0,d0\n    rts\n'
     rearm=(source/REARM).read_text(encoding='ascii')
+    if retired_db:rearm=rearm_db_source(rearm,source)
     eqs='\n'.join(re.findall(r'(?m)^RR_[A-Z]+ equ [0-9]+$',rearm))
     assert len(eqs.splitlines())==8
     raw=rearm[rearm.index('s3x_rr_same:\n'):]
@@ -574,6 +633,12 @@ def retired_upper_life_source(source):
     life=(source/REARM_PUBLIC_LIFE).read_text(encoding='ascii')
     life=once(life,'    bra.l RP_OLD_REARM\n',
         '    cmpi.l #11,d0\n    beq.l s3x_ru_entry\n    bra.l RP_OLD_REARM\n')
-    return (life+'\n'+(source/RETIRED_UPPER_LIFE).read_text(encoding='ascii')+
+    upper=(source/RETIRED_UPPER_LIFE).read_text(encoding='ascii')
+    if retired_db:
+        upper=once(upper,'    move.l d0,24(a2)\n    move.l #1,-4(a2)\n',
+            '    move.l d0,24(a2)\n    movea.l 456(a5),a0\n    lea 28(a2),a1\n'
+            '    moveq #0,d0\n    bsr.l s3x_ru_page\n    cmpi.l #1,d0\n'
+            '    bne.w s3x_ru_unlock\n    move.l #1,-4(a2)\n')
+    return (life+'\n'+upper+
         '\nS3X_ANCHOR_BYTES equ 2132\nS3X_SESSION equ 1656\nS3X_RESERVED equ 1840\n'+
         eqs+'\n'+prefix+'\n'+raw)

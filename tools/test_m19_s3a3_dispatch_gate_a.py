@@ -179,9 +179,9 @@ class PublicBank(Mutation):
     CELL=logic.REQUEST+0x100
     NODE=0x31c000
 
-    def __init__(self,width,relay,*,image,info):
+    def __init__(self,width,relay,*,image,info,db=False):
         super().__init__(width,relay,image=image,info=info,
-                         layout=tuple((ch,2) for ch in range(2,8)))
+                         layout=tuple((ch,2) for ch in range(2,8)),db=db)
         self.bank_mode=True
         self.selecting=False
         self.selection_writes=[]
@@ -353,8 +353,8 @@ def qualify_public_bank(view,info):
 
 class UpperMoves(PublicBank):
     """Model the real OS MoveSprite vector only; no modeled native guard."""
-    def __init__(self,width,relay,*,image,info):
-        super().__init__(width,relay,image=image,info=info)
+    def __init__(self,width,relay,*,image,info,db=False):
+        super().__init__(width,relay,image=image,info=info,db=db)
         self.upper_moves=[]
         self.upper_fault=None
         for ch in range(2,8):
@@ -479,8 +479,8 @@ class UpperFrames(UpperMoves):
     """
     SCRATCH=0x31e000
 
-    def __init__(self,width,relay,*,image,info):
-        super().__init__(width,relay,image=image,info=info)
+    def __init__(self,width,relay,*,image,info,db=False):
+        super().__init__(width,relay,image=image,info=info,db=db)
         self.frame_model=False
         self.frame_events=[]
         self.stage_allocs=0
@@ -692,8 +692,8 @@ def qualify_upper_frames(view,info):
 
 class UpperRetire(UpperFrames):
     """Real public mixed retirement, exact OS release/failure model."""
-    def __init__(self,width,relay,*,image,info):
-        super().__init__(width,relay,image=image,info=info)
+    def __init__(self,width,relay,*,image,info,db=False):
+        super().__init__(width,relay,image=image,info=info,db=db)
         self.release_fault=None
         self.fail_work=False
         self.off_target=None
@@ -847,8 +847,8 @@ class UpperAcquire(UpperRetire):
     The initial empty OS/record fixture contains no pre-made receipts.
     The only modeled effects are the existing Exec/graphics vectors.
     """
-    def __init__(self,width,relay,*,image,info,empty=False):
-        super().__init__(width,relay,image=image,info=info)
+    def __init__(self,width,relay,*,image,info,empty=False,db=False):
+        super().__init__(width,relay,image=image,info=info,db=db)
         self.acquire_fault=None
         self.acquiring=None
         self.gets=[]
@@ -1624,10 +1624,10 @@ def qualify_upper_attached(view,info):
 
 
 
-class PublicDB(Mutation):
-    """Actual CORE Swap/DB entries behind unchanged public BOBS barrier."""
-    def __init__(self,width,relay,*,image,info,db=True):
-        super().__init__(width,relay,image=image,info=info,layout=(),db=db)
+class PublicDBMixin:
+    """Actual CORE and public BOBS Swap entries, shared with retired fixtures."""
+    def __init__(self,width,relay,*,image,info,db=True,**kw):
+        super().__init__(width,relay,image=image,info=info,db=db,**kw)
         self.db_mode=False
         self.db_fault=None
         self.db_calls=[]
@@ -1753,6 +1753,19 @@ class PublicDB(Mutation):
             return rc if rc<0x80000000 else rc-0x100000000
         finally:self.db_mode=False;self.query_mode=False;self.lease_mode=False
 
+class PublicDB(PublicDBMixin,Mutation):
+    def __init__(self,width,relay,**kw):
+        super().__init__(width,relay,layout=(),**kw)
+
+
+class PublicRetiredDB(PublicDBMixin,PublicRearm):
+    pass
+
+
+class UpperRetiredDB(PublicDBMixin,UpperAcquire):
+    pass
+
+
 def qualify_public_db(view,info):
     n=0
     with prior.v14_addresses():
@@ -1855,11 +1868,87 @@ def qualify_bob_swap(view,info):
     print('M19_PUBLIC_BOB_SWAP_PASS',n,flush=True)
 
 
+def qualify_retired_db(view,info):
+    assert info['retired_db_page']
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh(cls=PublicRetiredDB):
+                    m=cls(width,relay,image=view,info=info,db=True)
+                    if cls is UpperRetiredDB:m.eight()
+                    else:
+                        m.select_bank()
+                        assert m.token('aga sprite',10,70,80,1)==1
+                        assert m.token('aga sprite',11,90,100,1)==1
+                    m.start_queries()
+                    assert m.public_db('aga swap',through_bobs=True)==1
+                    assert m.token('aga sprite off',10)==1
+                    assert m.token('aga sprite off',11)==1
+                    assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6 and len(m.live)==6
+                    return m
+                m=fresh();bodies=m.bodies();live=dict(m.live);upper=m.upper_snapshot()
+                for delays in ((0,0),(1,3),(3,1)):
+                    before=m.rl(w.DB+8);m.db_ready=delays;m.seed_bob_guard(READY)
+                    assert m.public_db('aga swap',through_bobs=True)==1
+                    assert m.rl(w.DB+8)==1-before and not m.rl(w.DB+20)
+                    assert set(m.db_replies)=={0,1} and m.db_calls.count('change')==1
+                    assert m.rl(m.bob_guard)==0 and m.bodies()==bodies and m.live==live
+                    assert m.upper_snapshot()==upper and m.rl(prior.PAIR)==10
+                    n+=1
+                assert m.public_db('aga double buffer')==1 and not m.db_calls
+                assert m.token('aga sprite',12,88,105,1)==1
+                assert m.rl(prior.PAIR)==4 and m.rl(ROOT)==7
+                assert m.rearm_allocs==1 and len(m.live)==7
+                assert all(m.live[a]==v for a,v in live.items())
+                assert m.public_db('aga swap',through_bobs=True)==1
+                assert m.token('aga sprite off',12)==1
+                assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6 and m.live==live
+                assert m.upper_snapshot()==upper
+                n+=3
+                m=fresh(UpperRetiredDB);bodies=m.bodies();live=dict(m.live)
+                assert m.token('aga sprite',2,80,100,2)==1
+                m.raster(2,2,80,100)
+                assert m.public_db('aga swap',through_bobs=True)==1
+                assert m.token('aga sprite flip',2,1)==1
+                m.raster(2,2,80,100,1)
+                assert m.token('aga sprite off',2)==1
+                assert m.new(12,2,82,108,2)==1
+                m.first_frame(2,12,82,108,2)
+                assert m.bodies()==bodies and m.live==live and m.rl(prior.PAIR)==10
+                n+=4
+                for fault in ('pending','index','ports','bitmap','dbinfo','focus_before',
+                              'refused','timeout','focus','producer'):
+                    m=fresh();m.seed_bob_guard(READY);m.db_fault=fault
+                    old=m.rl(w.DB+8);saved=m.records(),m.bodies(),dict(m.live)
+                    guard=bytes(m.u.mem_read(m.bob_guard,24))
+                    if fault=='pending':m.l(w.DB+20,3)
+                    elif fault=='index':m.l(w.DB+8,2)
+                    elif fault=='ports':m.l(w.DB+16,m.rl(w.DB+12))
+                    elif fault=='bitmap':m.l(w.RI+4,w.BM1 if old==0 else w.BM0)
+                    elif fault=='dbinfo':m.l(w.SB1+4,m.rl(w.SB0+4))
+                    elif fault=='focus_before':m.l(w.WIN+24,0)
+                    # Invalid index is refused by the existing BOBS
+                    # context before the CORE borrow.
+                    borrow=fault!='index'
+                    assert m.public_db('aga swap',through_bobs=True,borrow=borrow)==0
+                    assert bytes(m.u.mem_read(m.bob_guard,24))==guard
+                    assert (m.records(),m.bodies(),m.live)==saved
+                    if fault in ('timeout','focus','producer'):
+                        assert m.rl(logic.JOURNAL)==0x80000000|width
+                        assert m.db_calls.count('change')==1 and m.rl(w.DB+8)==1-old
+                    else:
+                        assert m.db_calls.count('change')==(1 if fault=='refused' else 0)
+                    n+=1
+    print('M19_PUBLIC_RETIRED_DB_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_retired_db(view,info)
     qualify_bob_swap(view,info)
     qualify_public_db(view,info)
     qualify_upper_attached(view,info)
