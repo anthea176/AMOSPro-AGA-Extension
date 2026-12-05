@@ -1261,14 +1261,16 @@ def qualify_public_rearm(view,info):
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
+    # Fail fast on the newest public path, before spending minutes
+    # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_public_rearm(view,info)
+    qualify_rearm(view,info)
     qualify_mutations(view,info)
     qualify_public_bank(view,info)
     qualify_upper_moves(view,info)
     qualify_upper_frames(view,info)
     qualify_upper_retire(view,info)
     qualify_upper_acquire(view,info)
-    qualify_rearm(view,info)
-    qualify_public_rearm(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
