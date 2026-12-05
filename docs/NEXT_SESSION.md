@@ -1,5 +1,9 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c : contrat Swap public BOBS/Sprites — 05/12/2026
+
+[Gate A DB 47526787804](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47526787804) intégrale PASS sur `9fd36bc8e95d9864615b673c40ed490bd02d30a9` : image `9c64e497550cde2da44c06eb70bcda5f550ccca81a1df91dc37e748dc9003bff`, 72 contrôles DB, 96 ATTACH haut et régressions ; ajout LIFE 1666o, réserve 12496o. Le banc DB précédent exécutait CORE derrière la barrière BOBS, pas le véritable token BOBS. Risque source confirmé : `guarded_swap_entry` de `tools/m19_p0j_swap_barrier_emit.py` valide tout D3 non nul, alors que le nouveau CORE peut renvoyer -211 après présentation incertaine ; le README définit Swap en 1/0. Correction ciblée : convertir les erreurs négatives en 0 uniquement à la frontière publique DB, conserver le journal propriétaire sticky et les allocations, ne pas modifier la barrière historique. Extension du banc sur le vrai target BOBS issu du token et du source P2d authentifié, 3 largeurs/2 implantations, CLEAN/READY/DIRTY, refus/retry, focus/timeout/producteur incertain et conservation du reçu READY. **42 cas ciblés prévus**, pas de PASS avant CI ; les 72 précédents et toutes régressions restent. Le reçu READY est initialisé comme fixture, pas de prétention à un dessin Bob/DMA réel. Reste focus et Pair10+DB, audit alpha.15 et qualification native. Alpha.14, LAST_GOOD, ASC, ABK inchangés.
+
 ### I3c : ATTACH haut et raccordement DB — 05/12/2026
 
 **Dernier parent entièrement qualifié :** [Gate A 47524731097](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47524731097) PASS, image SHA256 `14340a9cafe1bf94389be8a997e838d5369dd9d5bba9030fef1a8e44540b0316`. Cycle haut Pair10 72 contrôles, ATTACH bas 48, réarmement public 144, mutations 54, AGSP 54, Move 78, Frame 48, retrait 66, Acquire 72, mode 144, low 270 et régressions historiques. Réserve LIFE 14162o.

@@ -257,7 +257,13 @@ s3x_db_finish:
 s3x_db_leave_bad:
     move.l #-211,DB_RESULT(a2)
 s3x_db_return:
+    ; Public Swap and Double Buffer have a 1/0 contract. In particular
+    ; the historical BOBS barrier treats any nonzero D3 as committed.
+    ; Keep the sticky -211 diagnosis in the private receipt, not D3.
     move.l DB_RESULT(a2),d3
+    bpl.s s3x_db_public_status
+    moveq #0,d3
+s3x_db_public_status:
     lea DB_SIZE(sp),sp
     movem.l (sp)+,d0-d2/d4-d7/a0-a6
     rts

@@ -13,6 +13,9 @@ from unicorn.m68k_const import *
 from compiler_relocation import unpack_ap20,RBSR
 from compiler_bridge_v2_probe import DISPATCH_V2
 from audit_ap20 import walk_tokens
+from m19_p2d_bob_auto_update_emit import emit_bob_auto_update
+from m19_p0j_swap_barrier_emit import DIRTY,READY
+from build_m19_p2d_l2_first_bind_in_memory import GROUP_SIZE
 from m19_s1_agsp_bank import empty_bank, put_capture, parse_payload
 import m19_s3a3_dispatch_source as dispatch
 import test_m19_s3a3_query_gate_a as query
@@ -1643,6 +1646,23 @@ class PublicDB(Mutation):
                 # barrier; its token and native bytes are unchanged.
                 self.db_entries[row['name']]=CORE+0xba2
                 assert parts[142][0xba2:0xbac]==bytes.fromhex('48e7effe7600246d01c8')
+                # Locate the real BOBS entry and guard from the frozen
+                # production emitter, not a disassembly or synthetic shim.
+                native,labels,_=emit_bob_auto_update(0xef08)
+                prefix=GROUP_SIZE-len(native)
+                assert prefix>=len(DISPATCH_V2)
+                assert len(DISPATCH_V2)+offset==prefix+labels['p2d_public_swap']
+                for lo,hi in (('guarded_swap_entry','guarded_close_entry'),
+                              ('p2d_public_swap','p2d_close')):
+                    start,end=labels[lo],labels[hi]
+                    assert parts[group][prefix+start:prefix+end]==native[start:end]
+                self.bob_base=0x44000000 if relay else 0x600000
+                self.u.mem_map(self.bob_base,0x10000)
+                self.u.mem_write(self.bob_base,parts[group])
+                self.bob_entry=self.bob_base+len(DISPATCH_V2)+offset
+                self.bob_guard=self.bob_base+prefix+labels['frame_guard_state']
+                assert bytes(self.u.mem_read(self.bob_guard,24))==bytes(24)
+                self.w(prior.EX+0x128,2)  # AFF_68020 for real BOBS CPU guard
             else:
                 assert group==142
                 self.db_entries[row['name']]=CORE+len(DISPATCH_V2)+offset
@@ -1694,13 +1714,22 @@ class PublicDB(Mutation):
 
     def write(self,u,access,address,size,value,user):
         if getattr(self,'db_mode',False):
+            if address==self.bob_guard and size==4:
+                assert value==0 and not self.depth and not self.disabled
+                return
             if address in (w.DB+8,w.DB+20):
                 assert size==4 and not self.depth and not self.disabled
                 return
             assert not any(p<=address<p+self.alloc for bank in prior.BANKS for p in bank)
         return super().write(u,access,address,size,value,user)
 
-    def public_db(self,name):
+    def seed_bob_guard(self,status):
+        # Seed the exact guard receipt as produced by a Bob frame; this
+        # does not pretend to execute the Bob draw/DMA itself.
+        self.u.mem_write(self.bob_guard,pack('>6I',status,prior.AMOS,
+            self.state,w.DB,self.rl(w.DB+8),f.SCR))
+
+    def public_db(self,name,*,through_bobs=False,borrow=True):
         u=self.u;self.db_mode=True;self.query_mode=True;self.lease_mode=True
         self.db_calls=[];self.db_replies=[];self.sem_calls=[]
         self.depth=0;self.locked=False;self.waits=0
@@ -1711,13 +1740,15 @@ class PublicDB(Mutation):
         u.reg_write(A[5],prior.AMOS)
         keep={reg:u.reg_read(reg) for reg in D+A if reg not in (D[2],D[3])}
         try:
-            u.emu_start(self.db_entries[name],f.STOP,count=2000000)
+            entry=self.bob_entry if through_bobs else self.db_entries[name]
+            assert not through_bobs or name=='aga swap'
+            u.emu_start(entry,f.STOP,count=2000000)
             assert u.reg_read(UC_M68K_REG_PC)==f.STOP
             assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
             assert all(u.reg_read(reg)==v for reg,v in keep.items())
             assert u.reg_read(D[2])==0 and not self.depth and not self.disabled
             assert not self.rl(ROOT+16) and not self.rl(ANCHOR+40)
-            assert self.sem_calls==['enter','leave']
+            assert self.sem_calls==(['enter','leave'] if borrow else [])
             rc=u.reg_read(D[3])
             return rc if rc<0x80000000 else rc-0x100000000
         finally:self.db_mode=False;self.query_mode=False;self.lease_mode=False
@@ -1764,7 +1795,7 @@ def qualify_public_db(view,info):
                     assert rc!=1,(width,relay,fault,rc,m.db_calls)
                     assert (m.bodies(),m.records(),m.live)==saved
                     if fault in ('timeout','focus','producer'):
-                        assert rc==-211 and m.rl(logic.JOURNAL)==0x80000000|width
+                        assert rc==0 and m.rl(logic.JOURNAL)==0x80000000|width
                         assert m.db_calls.count('change')==1 and m.rl(w.DB+8)==1-old
                     else:
                         assert m.rl(w.DB+8)==old
@@ -1777,11 +1808,59 @@ def qualify_public_db(view,info):
     print('M19_PUBLIC_DB_SWAP_PASS',n,flush=True)
 
 
+def qualify_bob_swap(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh():
+                    m=PublicDB(width,relay,image=view,info=info,db=True)
+                    assert m.low(0,10,cache=m.cache(0,2),x=70,y=80,channel=1)==1
+                    assert m.low(0,11,cache=m.cache(1,2),x=90,y=100,channel=0)==1
+                    m.start_queries()
+                    return m
+                # Execute the real remapped BOBS token target (not its
+                # CORE callee). A READY guard commits only on public 1.
+                for status in (0,READY,DIRTY):
+                    m=fresh();m.seed_bob_guard(status)
+                    before=m.rl(w.DB+8);saved=m.records(),m.bodies()
+                    rc=m.public_db('aga swap',through_bobs=True,borrow=status!=DIRTY)
+                    assert rc==(0 if status==DIRTY else 1)
+                    assert m.rl(m.bob_guard)==(DIRTY if status==DIRTY else 0)
+                    assert m.db_calls.count('change')==(0 if status==DIRTY else 1)
+                    assert m.rl(w.DB+8)==(before if status==DIRTY else 1-before)
+                    assert (m.records(),m.bodies())==saved
+                    n+=1
+                for fault in ('refused','timeout','focus','producer'):
+                    m=fresh();m.seed_bob_guard(READY);m.db_fault=fault
+                    before=m.rl(w.DB+8);saved=m.records(),m.bodies(),dict(m.live)
+                    guard=bytes(m.u.mem_read(m.bob_guard,24))
+                    assert m.public_db('aga swap',through_bobs=True)==0
+                    assert bytes(m.u.mem_read(m.bob_guard,24))==guard
+                    assert m.db_calls.count('change')==1
+                    assert (m.records(),m.bodies(),m.live)==saved
+                    if fault=='refused':
+                        assert m.rl(w.DB+8)==before and m.rl(logic.JOURNAL)==width
+                        m.db_fault=None
+                        assert m.public_db('aga swap',through_bobs=True)==1
+                        assert m.rl(m.bob_guard)==0 and m.db_calls.count('change')==1
+                    else:
+                        assert m.rl(w.DB+8)==1-before
+                        assert m.rl(logic.JOURNAL)==0x80000000|width
+                        # READY still names the former front: a repeat
+                        # must not accidentally present another page.
+                        assert m.public_db('aga swap',through_bobs=True,borrow=False)==0
+                        assert not m.db_calls and bytes(m.u.mem_read(m.bob_guard,24))==guard
+                    n+=1
+    print('M19_PUBLIC_BOB_SWAP_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_bob_swap(view,info)
     qualify_public_db(view,info)
     qualify_upper_attached(view,info)
     qualify_retired_upper(view,info)
