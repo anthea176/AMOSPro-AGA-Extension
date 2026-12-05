@@ -1,5 +1,10 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c public mode and lower command adapter — source integration, qualification pending
+
+Exact Close/End parent `c4cea2180bf1ae84f8cb47e8f5d394417d4520bc59d5269c80f0be724227ad67` passed [CI 47451068728](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47451068728): 300 close, 366 logical, 744 checked, 732 frame, 516 lease, 474 owner, 6690 backend cases and prior lifetime/planner suites. Public selector and public Open wrapper now source-assembled on this parent, preserving exact old native prefixes. The in-memory link adds one `Aga Sprite Exclusive(mode)` integer signature, auto-arms the cursor after the genuine exclusive Open, and uses the existing private cursor service for live toggles. New lower adapter constructs the two-slot transaction for Show, Off, Flip, Bank Free, local Limit and Layer, consumes old cache receipts only after publication, delegates upper-owned IDs and mixed bank drains, detaches the last lower pair and retains the CHIP banks until positive CloseScreen. It does not yet connect the AMOS Sprite-family token entries to the bank/borrow/plan adapter; upper public routing, rearm after live retirement, focus/DB and full public collision integration remain required. Do not install or activate this intermediate image. Active alpha.14, LAST_GOOD and the current ASC/ABK remain unchanged. CPU qualification is pending; no B/C/D claim.
+
+
 ### I3c Close/End - integration source, qualification pending
 
 The exact logical image `1c40b12ecd600381bee5329dfbcc7b4d5fb44439ea1c74d336f53429597b6dda` passed CI [47447877153](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47447877153): 366 targeted logical cases, 744 checked, 732 frame, 516 lease, 474 owner, earlier lifetime/planner/backend suites. CORE free 18 bytes; LIFE free 17084 bytes.
