@@ -179,9 +179,9 @@ def upper_acquire_overlay(s,native,source_root):
     for a,b in (
         ('    clr.l XP_TARGET(a2)\n    clr.l XP_WIDTH(a2)',
          '    clr.l XP_OP(a2)\n    clr.l XP_TARGET(a2)\n    clr.l XP_WIDTH(a2)'),
-        ('    movea.l I_ROOT(a2),a0\n    tst.l (a0)\n    bne.s s2d_pub_owner',
+        ('    movea.l I_ROOT(a2),a0\n    tst.l (a0)\n    bne.w s2d_pub_owner',
          '    bsr.l s3xp_acq_before_record\n    tst.l d0\n    beq.w s2d_pub_private\n'
-         '    movea.l I_ROOT(a2),a0\n    tst.l (a0)\n    bne.s s2d_pub_owner'),
+         '    movea.l I_ROOT(a2),a0\n    tst.l (a0)\n    bne.w s2d_pub_owner'),
         ('    bsr.w s2d_pub_preget\n','    bsr.l s3xp_acq_preget\n'),
         ('    bsr.w AGSP_S2D_ACQUIRE_BLANK_PAIR\n','    bsr.l s3xp_acq_get\n'),
         ('    bsr.w AGSP_S2D_EXT_FIRST_SHOW\n','    bsr.l s3xp_acq_show\n'),

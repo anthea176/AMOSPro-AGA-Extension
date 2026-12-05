@@ -858,6 +858,15 @@ class UpperAcquire(UpperRetire):
             self.b(f.GFX+166,1)
             for ch in range(2,8):
                 self.l(f.TABLE+4*ch,0);self.copper(ch,f.CI+176)
+            # Before the first overlay MakeScreen/RethinkDisplay the
+            # classic preget needs a genuine mapped progressive LOF.
+            # Same four words as the qualified v12 public fixture,
+            # without a lower producer or active SHF.
+            self.u.mem_write(f.LOF,pack('>4I',0x0104000c,0x010c0011,
+                0x01fc0000|self.mode,0xfffffffe))
+            self.l(f.CPR+4,f.LOF);self.w(f.CPR+8,4)
+            self.l(f.VIEW+4,f.CPR);self.l(f.GFX+50,f.LOF)
+            self.l(f.VIEW+8,0);self.l(f.GFX+54,0)
             self.frame_model=True
 
     def new(self,ident,ch,x=80,y=100,image=1):
