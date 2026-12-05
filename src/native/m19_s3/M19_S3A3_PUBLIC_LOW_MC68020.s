@@ -199,7 +199,7 @@ s3xp_have_pair:
     bsr.w s3xp_free
     move.l S3XP_REQ(a2),d0
     or.l 32(a2),d0
-    bne.s s3xp_low_yes
+    bne.w s3xp_low_yes
     ; Last lower object: detach only the owned pair. CHIP streams
     ; stay pinned until the actual positive CloseScreen receipt.
     moveq #1,d0
@@ -209,11 +209,11 @@ s3xp_have_pair:
     move.l S3XP_MASK(a2),d3
     bsr.l S3XP_OWNER
     cmpi.l #1,d0
-    beq.s s3xp_low_yes
+    beq.w s3xp_low_yes
     ; The logical commit happened; a failed detach is not clean refusal.
     bset #7,S3XP_J(a4)
     move.l #-211,d0
-    bra.s s3xp_low_out
+    bra.w s3xp_low_out
 
 s3xp_limit:
     ; Store the already normalized desired local rectangle, just as
@@ -258,10 +258,10 @@ s3xp_limit_store:
     move.l 28(a1),224(a0)
 s3xp_low_yes:
     moveq #1,d0
-    bra.s s3xp_low_out
+    bra.w s3xp_low_out
 s3xp_low_delegate:
     moveq #2,d0
-    bra.s s3xp_low_out
+    bra.w s3xp_low_out
 s3xp_low_no:
     moveq #0,d0
 s3xp_low_out:
