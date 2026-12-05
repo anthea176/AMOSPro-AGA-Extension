@@ -2185,7 +2185,24 @@ class RasterRetryMixin:
                     self.injection='focus_tof'
         return super().call(u,address,size,user)
 
+    def write(self,u,access,address,size,value,user):
+        # The public submit_pending path records a possibly published
+        # cache in the exact vacant slot's +180 quarantine receipt,
+        # under the named borrow (not a logical record commit).
+        # The general locked-commit assertion must remain strict.
+        if (getattr(self,'mutation',False) and hasattr(self,'schedule')
+                and address==R1+180 and size==4 and not self.depth):
+            assert not self.disabled and self.sem_calls==['enter']
+            assert self.rl(logic.JOURNAL)==(0x80000000|self.width)
+            assert self.rl(ROOT)==6 and not self.rl(R1+96) and not self.rl(R1+172)
+            assert not self.rl(R1+180) and value==self.new_caches[-1]
+            assert value in self.extra and value not in self.freed_caches
+            self.quarantine_cache_writes.append(value)
+            return
+        return super().write(u,access,address,size,value,user)
+
     def set_schedule(self,values,lose_context=False):
+        self.quarantine_cache_writes=[]
         self.schedule=list(values)
         self.sampled=[]
         self.packed=None
@@ -2241,6 +2258,10 @@ def qualify_raster_retry(vasm,source_root,rollback):
                         assert m.rl(logic.JOURNAL)==(0x80000000|width)
                         assert m.rl(ROOT)==6 and not m.rl(R1+96)
                         assert m.new_caches[-1] not in m.freed_caches
+                        assert m.rl(R1+180)==m.new_caches[-1]
+                        assert m.quarantine_cache_writes==[m.new_caches[-1]]
+                    if expect!=-211:
+                        assert not m.quarantine_cache_writes
                     m.check_source()
                     n+=1
                 # Context changes between attempts: no second beam and
@@ -2251,6 +2272,8 @@ def qualify_raster_retry(vasm,source_root,rollback):
                 rc=m.token('aga sprite',10,70,80,1)
                 assert rc==-211 and m.sampled==[7] and m.rl(ROOT)==6
                 assert m.rl(logic.JOURNAL)==(0x80000000|width)
+                assert m.rl(R1+180)==m.new_caches[-1]
+                assert m.quarantine_cache_writes==[m.new_caches[-1]]
                 m.check_source();n+=1
         # The exact Runtime ABK and actual seventh-sprite arguments,
         # not just the two-image fixture, with a missed first window.
