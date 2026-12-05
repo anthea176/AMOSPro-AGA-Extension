@@ -88,8 +88,10 @@ def internal_sites(parts,info):
     return known
 
 
-def link_public(vasm, parent, info, source_root):
-    assert sha256(parent).hexdigest()==PARENT_SHA==info['sha256']
+def link_public(vasm, parent, info, source_root, *, expected_parent_sha=PARENT_SHA):
+    # The default still authenticates the exact historical Close parent.
+    # A source-overlay caller must authenticate its own parent first.
+    assert sha256(parent).hexdigest()==expected_parent_sha==info['sha256']
     tok,old,title=unpack_ap20(parent)
     assert len(old)==250 and info['geometry_group']==GEO
     rows=list(walk_tokens(tok))
