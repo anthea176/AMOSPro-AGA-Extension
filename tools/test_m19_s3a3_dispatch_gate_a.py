@@ -102,7 +102,8 @@ def qualify_mutations(view,info):
                 m.start_queries()
                 # Exact public Off ABI, actual named borrow, real
                 # transaction, receipt reclamation and second Off.
-                assert m.token('aga sprite off',10)==1
+                rc=m.token('aga sprite off',10)
+                assert rc==1,(width,relay,rc,m.rl(R0+96),m.rl(R1+96),m.rl(logic.JOURNAL),m.rl(logic.READY),m.calls,m.sem_calls,m.freed_caches)
                 assert m.rl(R1+96)==0 and m.rl(R0+96)==11
                 assert m.freed_caches==[p]
                 assert m.token('aga sprite off',10)==1
