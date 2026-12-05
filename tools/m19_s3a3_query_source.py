@@ -20,7 +20,7 @@ from m19_s3a3_v14_checkpoint import with_schema
 import m19_s3a3_public_mode_source as public
 import m19_s3a3_retired_close_source as retired
 
-NAMES=('aga sprite x','aga sprite y','aga sprite image','aga sprite layer')
+NAMES=('aga x sprite','aga y sprite','aga i sprite','aga sprite layer')
 STAMP='M19_S3A3_PUBLIC_QUERY_STAMP_MC68020.s'
 QUERY='M19_S3A3_PUBLIC_QUERY_MC68020.s'
 ERGO='M19_S2H_ERGONOMICS_MC68020.s'
