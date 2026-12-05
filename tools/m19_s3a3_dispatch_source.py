@@ -309,8 +309,10 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
                 # PC16. MC68020 supports PC32; no AP20 island move.
                 p=work/'s2i_guarded_commit.s'
                 s=p.read_text(encoding='ascii')
-                for target in ('AGSP_P1C_VALIDATE','AGSP_I_SPAN'):
-                    s=once(s,'    bsr.w '+target+'\n','    bsr.l '+target+'\n')
+                for target,count in (('AGSP_P1C_VALIDATE',1),('AGSP_I_SPAN',4)):
+                    old='    bsr.w '+target+'\n'
+                    assert s.count(old)==count
+                    s=s.replace(old,'    bsr.l '+target+'\n')
                 p.write_text(s,encoding='ascii')
             try:
                 parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached)
