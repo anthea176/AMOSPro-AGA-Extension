@@ -2097,6 +2097,73 @@ def characterize_first_low_late(view,info,source_root):
     print('M19_FIRST_LOW_BEAM_CHARACTERIZED',flush=True)
 
 
+
+class FirstLowRollback(PublicBank):
+    """Inject refusals after real owner acquisition, before first commit.
+
+    Use the established two-image CPU fixture, not a second full-bank
+    validation loop. The Runtime ABK characterization remains separate.
+    No OS or native guard is bypassed.
+    """
+    def __init__(self,width,relay,*,image,info,fault):
+        super().__init__(width,relay,image=image,info=info,db=True)
+        self.first_fault=fault
+        self.fault_seen=None
+
+    def call(self,u,address,size,user):
+        if getattr(self,'mutation',False):
+            if (address==f.INT-378 and self.rl(prior.PAIR)==7):
+                # Same actual detach and OS retirement model as PublicRearm.
+                self.retiring=True
+            if (self.first_fault=='palette' and self.fault_seen is None
+                    and address==logic.RGB and self.rl(prior.PAIR)==4
+                    and self.rl(logic.READY)==0):
+                self.fault_seen=0
+                old=self.palette
+                self.palette=bytes([old[0]^1])+old[1:]
+                try:return super().call(u,address,size,user)
+                finally:self.palette=old
+            if (self.first_fault=='beam' and self.fault_seen is None
+                    and address==f.GFX-384 and self.rl(prior.PAIR)==4
+                    and self.rl(logic.READY)==3):
+                self.fault_seen=3
+                self.beams=[7]
+        return super().call(u,address,size,user)
+
+
+def qualify_first_low_rollback(vasm,source_root,candidate):
+    from m19_s3a3_first_low_fix_source import link_first_low_rollback
+    fixed=link_first_low_rollback(vasm,source_root,candidate)
+    _,_,view,info=fixed
+    n=0
+    with prior.v14_addresses():
+        for relay in (False,True):
+            for fault in ('control','palette','beam'):
+                m=FirstLowRollback(16,relay,image=view,info=info,fault=fault)
+                m.select_bank()
+                upper=m.upper_snapshot()
+                rc=m.token('aga sprite',10,70,80,1)
+                print('M19_FIRST_LOW_ROLLBACK_CASE',fault,relay,rc,
+                      'injected_ready',m.fault_seen,'pair',m.rl(prior.PAIR),
+                      'journal',m.rl(logic.JOURNAL),'ready',m.rl(logic.READY),
+                      'root',m.rl(ROOT),'live',len(m.live),flush=True)
+                assert m.upper_snapshot()==upper
+                if fault=='control':
+                    assert rc==1 and m.rl(ROOT)==7 and m.rl(R1+96)==10
+                    m.check_cache(R1,1)
+                else:
+                    assert m.fault_seen==(0 if fault=='palette' else 3)
+                    assert rc not in (1,-211),('initial refusal did not retire cleanly',fault,rc)
+                    assert m.rl(ROOT)==6 and m.rl(prior.PAIR)==10
+                    assert m.rl(logic.JOURNAL)==16 and not m.rl(logic.READY)
+                    assert not m.rl(R0+96) and not m.rl(R1+96)
+                    assert not m.patch_writes and len(m.live)==6 and f.UCL not in m.live
+                    assert m.new_caches[-1] in m.freed_caches
+                m.check_source()
+                n+=1
+    print('M19_FIRST_LOW_ROLLBACK_GATE_A_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -2104,6 +2171,7 @@ def build(*args):
     # before the long CPU regression suites. No binary/ASC export here.
     import m19_s3a3_alpha15_receipt as alpha15
     alpha15.preview(image,meta,args[3])
+    qualify_first_low_rollback(args[0],args[3],(image,meta,view,info))
     characterize_first_low_late(view,info,args[3])
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
