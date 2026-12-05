@@ -148,3 +148,202 @@ def link_raster_retry(vasm, source_root, candidate):
     print('M19_RASTER_RETRY_LINK',newmeta['sha256'],len(extra),newmeta['lifecycle_free'],
           'SOURCE_ONLY',flush=True)
     return newimage,newmeta,newview,newinfo
+
+
+# Exact source-linked palette scan acceleration. The existing alpha.16
+# builder and the separately qualified hidden-tail delta remain immutable.
+SCAN_PARENT_SHA='d8f06f914cdd9171d5c360d4fe1c4cea7fc7932092038c7ebaab64828cc56f33'
+SCAN_SITES=(('s3f_scan','a3','d6','s3f_scan_no'),
+            ('i2f_scan','a1','d7','i2f_scan_missing'))
+
+
+def palette_group_source():
+    """Only canonical COLOR00..31 register words; ignore their data words.
+
+    No cache, checksum or assumed palette content. All 32 register words
+    are compared in order, and any mismatch returns 0 before any skip.
+    Caller has checked that 32 complete instructions remain in the span.
+    D1 is scratch/result, all other registers preserved.
+    """
+    lines=['palette32_check:']
+    for i in range(32):
+        operand='(a0)' if not i else f'{4*i}(a0)'
+        lines.append(f'    cmpi.w #${0x180+2*i:04x},{operand}')
+        lines.append('    bne.w palette32_no')
+    return '\n'.join(lines+['    moveq #1,d1','    rts',
+        'palette32_no:','    moveq #0,d1','    rts','palette32_end:',''])
+
+
+def scan_variant_delta(vasm,folder,source,flat,width,old_life,life,start,size,
+                       retry_end,extra):
+    """Prove both historical and retried width kernels before editing.
+
+    Assemble new hooks from original source, not a byte decoder. The
+    original retry hook is retained exactly. The common helper is
+    appended only once, followed by two independent bounded loops per
+    width. All other source coordinates and bytes are unchanged.
+    """
+    prefix='i3c'+str(width)+'_'
+    origin='s3x_backend'+str(width)
+    original=backend.variant(flat,width)
+    retry,helper=variant_delta(vasm,folder,source,flat,width,old_life,
+                               start,size,retry_end)
+    assert retry==life[start:start+size]
+    assert life[retry_end:retry_end+len(helper)]==helper
+    labeled=original
+    anchors=[]
+    names=[]
+    for scan,ptr,count,missing in SCAN_SITES:
+        loop=prefix+scan+'_loop'
+        end=prefix+scan+'_end'
+        cont=prefix+scan+'_fast_continue'
+        hook=prefix+scan+'_fast_gate'
+        anchor=(loop+':\n    move.l ('+ptr+')+,d0\n'
+                '    cmpi.l #$fffffffe,d0\n    beq.w '+end+'\n')
+        labeled=once(labeled,anchor,anchor+cont+':\n')
+        anchors.append((anchor,loop,end,cont,hook,ptr,count,prefix+missing))
+        names.extend((loop,cont))
+    trailer='\n    dc.l '+','.join(n+'-'+origin for n in names)+'\n'
+    old=assembled(vasm,folder,original,'scan-old'+str(width))
+    labeled_raw=assembled(vasm,folder,labeled+trailer,'scan-labels'+str(width))
+    assert old==old_life[start:start+size] and len(old)==size
+    assert labeled_raw[:size]==old and len(labeled_raw)==size+4*len(names)
+    offsets=dict(zip(names,unpack_from('>'+str(len(names))+'I',labeled_raw,size)))
+    changed=labeled
+    tails=[]
+    for anchor,loop,end,cont,hook,ptr,count,missing in anchors:
+        assert offsets[cont]==offsets[loop]+12
+        changed=once(changed,anchor,loop+':\n    bra.l '+hook+'\n    nop\n    nop\n    nop\n')
+        # A partial/noncanonical group is processed by the original path.
+        tails.append(f"""
+{hook}:
+    cmpi.l #32,{count}
+    bcs.s {hook}_slow
+    cmpi.w #$0180,({ptr})
+    bne.s {hook}_slow
+    move.l a0,-(sp)
+    movea.l {ptr},a0
+    bsr.l palette32_check
+    movea.l (sp)+,a0
+    tst.l d1
+    beq.s {hook}_slow
+    lea 128({ptr}),{ptr}
+    subi.l #32,{count}
+    bne.s {hook}
+    bra.l {missing}
+{hook}_slow:
+    move.l ({ptr})+,d0
+    cmpi.l #$fffffffe,d0
+    beq.l {end}
+    bra.l {cont}
+""")
+    common=len(life)-start
+    target=common+len(extra)
+    suffix=('\npalette_scan_scaffold:\n    dcb.b '+str(common)+
+            '-(palette_scan_scaffold-'+origin+'),0\n'+palette_group_source())
+    if extra:
+        suffix+=('palette_scan_pad:\n    dcb.b '+str(target)+
+                 '-(palette_scan_pad-'+origin+'),0\n')
+    names+=['palette32_check','palette32_end']+[a[4] for a in anchors]
+    trailer='\n    dc.l '+','.join(n+'-'+origin for n in names)+'\n'
+    full=assembled(vasm,folder,changed+suffix+''.join(tails)+trailer,
+                   'scan-fast'+str(width))
+    body=full[:-4*len(names)]
+    newoff=dict(zip(names,unpack_from('>'+str(len(names))+'I',full,len(body))))
+    assert all(newoff[k]==v for k,v in offsets.items())
+    assert newoff['palette32_check']==common
+    assert body[size:common]==bytes(common-size)
+    shared_end=newoff['palette32_end']
+    assert common<shared_end<=len(body)
+    if extra:
+        assert shared_end<=target
+        assert body[common:shared_end]==extra[:shared_end-common]
+        assert body[shared_end:target]==bytes(target-shared_end)
+        assert newoff[anchors[0][4]]==target
+    else:
+        assert newoff[anchors[0][4]]==shared_end
+    verify=bytearray(old)
+    out=bytearray(retry)
+    for _,loop,_,cont,_,_,_,_ in anchors:
+        a,b=offsets[loop],offsets[cont]
+        assert retry[a:b]==old[a:b]
+        verify[a:b]=out[a:b]=body[a:b]
+    assert bytes(verify)==body[:size]
+    assert len(out)==size
+    print('M19_PALETTE_SCAN_SOURCE_HOOKS',width,
+          [start+offsets[a[1]] for a in anchors],len(body)-target,flush=True)
+    return bytes(out),body[target:],len(helper)
+
+
+def link_palette_scan(vasm,source_root,rollback,candidate):
+    """Source only: combine exact hidden-tail parent with faster scans."""
+    image,meta,view,info=candidate
+    assert sha256(image).hexdigest()==meta['sha256']==SCAN_PARENT_SHA
+    assert meta['hidden_retired_tail'] and meta['raster_retry'] and not meta['installable']
+    oldimage,oldmeta,oldview,oldinfo=rollback
+    assert sha256(oldimage).hexdigest()==oldmeta['sha256']==ROLLBACK_SHA
+    source=Path(source_root)/'src/native/m19_s3'
+    life=unpack_ap20(view)[1][143]
+    old_life=unpack_ap20(oldview)[1][143]
+    flat=backend.flatten(source)
+    d=len(DISPATCH_V2)
+    extra=b''
+    patches=[]
+    retry_end=len(old_life)
+    with TemporaryDirectory(prefix='m19_palette_scan_') as tmp:
+        folder=Path(tmp)
+        for width in backend.WIDTHS:
+            key='s3x_backend'+str(width)
+            nextkey='s3x_backend'+str(width*2) if width!=64 else 's3x_backend_end'
+            start=d+info['session_labels'][key]
+            size=info['session_labels'][nextkey]-info['session_labels'][key]
+            assert start==d+oldinfo['session_labels'][key]
+            assert size==oldinfo['session_labels'][nextkey]-oldinfo['session_labels'][key]
+            new,addition,retry_size=scan_variant_delta(
+                vasm,folder,source,flat,width,old_life,life,start,size,retry_end,extra)
+            patches.append((start,size,new))
+            extra+=addition
+            retry_end+=retry_size
+    # The previously qualified hidden ViewPort helper is retained.
+    assert retry_end+80==len(life) and extra
+
+    def repack(parent,m):
+        tok,old,title=unpack_ap20(parent)
+        l=m.get('lifecycle_group',143);g=m['sprite_group']
+        prior=old[l]
+        assert len(prior)==len(life)
+        updated=bytearray(prior)
+        for start,size,new in patches:
+            assert prior[start:start+size]==life[start:start+size]
+            updated[start:start+size]=new
+        out=list(old);out[l]=bytes(updated)+extra
+        assert [i for i,(a,b) in enumerate(zip(old,out)) if a!=b]==[l]
+        assert all(len(p)<=MAX_UNIT_BYTES for p in out)
+        links=pc16_displacements(out)
+        reserve=min(RESERVE,MAX_UNIT_BYTES-len(out[l]),MAX_UNIT_BYTES-len(out[g]))&~1
+        assert reserve>=8192
+        trial=list(out)
+        for k in (l,m['geometry_group'],g):
+            trial[k]+=bytes(reserve)
+            assert len(trial[k])<=MAX_UNIT_BYTES
+        pc16_displacements(trial)
+        for ps in (out,trial):
+            assert all(0<len(ps[l])-s-2<32766 for s in m['geometry_sites'])
+            gap=sum(map(len,ps[g:m['bob_group']]))-m['mixed_site']-2
+            assert -32766<gap<32766 and not gap&1
+        result=repack_ap20(parent,tok,out,title)
+        audit=inspect(parse(result))
+        assert not audit['issues'] and not token_role_issues(audit['tokens'])
+        n=dict(m)
+        n.update(identity(result),installable=False,palette_scan_fast=True,
+                 palette_group_offset=len(life),lifecycle_bytes=len(out[l]),
+                 lifecycle_free=MAX_UNIT_BYTES-len(out[l]),
+                 geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
+                 pc16_max=max(map(abs,links.values())),rearm_reserve=reserve)
+        return result,n
+
+    newimage,newmeta=repack(image,meta)
+    newview,newinfo=repack(view,info)
+    print('M19_PALETTE_SCAN_LINK',newmeta['sha256'],len(extra),
+          newmeta['lifecycle_free'],'SOURCE_ONLY',flush=True)
+    return newimage,newmeta,newview,newinfo

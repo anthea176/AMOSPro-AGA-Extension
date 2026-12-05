@@ -2,6 +2,10 @@
 
 05/12/2026. [Gate A intégrale PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47563492757/job/145809897713), source exacte `9fb2d2c1a4cde68a0225cf8cfc6d1350242c7a7a`. 6 rollback, 44 raster/trace, 4 nettoyage caractérisés, suites restantes et reçu final PASS. Source SHA256 `7c57385a831b79ffacbcbb0aeb7e2e1c7368326d1c45ee6114c854937e7263d7`, Lib installable active 244848o SHA256 `c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78`, ABK/ASC/LAST_GOOD inchangés.
 
+## Charge du scan et correction ViewPort — résultats CPU
+
+[CI 47567885815 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47567885815/job/145823705820) sur `4b4b4c2ed3ac05836bae2f421a3b9403b0a76d70`. Deux relocations identiques : LOF10 = 3255 instructions LIFE, LOF538 = 30519, entre dernier WaitTOF et premier VBeamPos. 46 raster/trace, 36 nettoyage ViewPort et 6 rollback PASS. Delta ViewPort source SHA256 `d8f06f914cdd9171d5c360d4fe1c4cea7fc7932092038c7ebaab64828cc56f33`, LIFE libre9672o. Ces valeurs ne sont pas un temps machine. La charge du scan est démontrée ; le motif natif initial reste non mesuré. Le nouveau delta de scan dans le builder existant est distinct, non installable et en attente de qualification.
+
 ## Contrat palette réel (lecture des octets)
 
 Blob ABK `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`, 8308o / 30 entrées AGSP. Lecture du répertoire conforme à HEADER32/ENTRY48 dans `tools/m19_s1_agsp_bank.py`. Comparaison à l'ASC V2 exact, lignes 551–630 et 406–421 :

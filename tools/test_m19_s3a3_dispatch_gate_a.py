@@ -2566,14 +2566,15 @@ def check_runtime_palette_contract(source_root):
     print('M19_RUNTIME_PALETTE_CONTRACT_PASS',4,flush=True)
 
 
-def qualify_hidden_retired_cleanup(vasm,source_root,candidate):
+def qualify_hidden_retired_cleanup(vasm,source_root,candidate,*,fixed=None):
     """Use a separate non-installable delta, never the active alpha.16.
 
     Verify the real public same-bank cleanup after the first refusal.
     Only OS/beam are modeled. Hidden successor descriptors are foreign
     memory, never writable by the extension.
     """
-    fixed=dispatch.link_hidden_retired_tail(vasm,source_root,candidate)
+    if fixed is None:
+        fixed=dispatch.link_hidden_retired_tail(vasm,source_root,candidate)
     _,_,view,info=fixed
     n=0
     cases=('none','hidden1','hidden16','visible','late_visible',
@@ -2657,6 +2658,91 @@ def qualify_hidden_retired_cleanup(vasm,source_root,candidate):
     qualify_retired_db(view,info)
 
 
+
+class PaletteScanFault(RasterRetryABK):
+    """Inject a forbidden MOVE after the last pre-publication wait."""
+    def call(self,u,address,size,user):
+        result=super().call(u,address,size,user)
+        if (getattr(self,'scan_fault',False) and self.mutation
+                and address==f.GFX-270 and self.rl(prior.PAIR)==4
+                and self.rl(logic.READY)==3 and not self.scan_fault_seen):
+            # Last register in the first full group; the fast helper
+            # must refuse the group and the original DMA guard must run.
+            lof=self.rl(f.GFX+50)
+            at=lof+4*(6+1+31)
+            assert self.rl(at)>>16==0x1be
+            self.l(at,0x00960020)
+            self.scan_fault_seen=True
+        return result
+
+
+def qualify_palette_scan(source_root,candidate):
+    """Actual linked helper and full public first-low path on MC68020."""
+    from pathlib import Path
+    _,_,view,info=candidate
+    assert info['palette_scan_fast'] and info['hidden_retired_tail']
+    abk=(Path(source_root)/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+    palette=captured_palette_moves(source_root)
+    helper_cases=0
+    with prior.v14_addresses():
+        for relay in (False,True):
+            m=PaletteScanFault(16,relay,image=view,info=info,abk=abk,late=False)
+            m.palette_moves=palette
+            m.scan_fault=False
+            m.observe_scan_work()
+            m.select_bank()
+            m.set_schedule((0,1))
+            upper=m.upper_snapshot()
+            assert m.token('aga sprite',7,16,200,25)==1
+            assert m.sampled==[0,1] and not m.schedule
+            assert m.upper_snapshot()==upper and m.rl(R1+96)==7
+            m.check_cache(R1,25)
+            assert len(m.scan_work)==1,m.scan_work
+            count,instructions=m.scan_work[0]
+            print('M19_PALETTE_SCAN_WORK',relay,'parent',30519,
+                  'optimized',(count,instructions),flush=True)
+            assert count==538 and 0<instructions<30519//2
+            m.check_source()
+            # Call the exact appended helper at its linked LIFE offset.
+            # Every one of the 32 register positions must reject a
+            # foreign pointer, odd WAIT/SKIP opcode or DMA clear.
+            u=m.u
+            entry=m.regions[1][0]+info['palette_group_offset']
+            good=[((0x180+2*i)<<16)|(i*199&65535) for i in range(32)]
+            def run(words,expected):
+                u.mem_write(logic.WORK,pack('>32I',*words))
+                m.l(f.STACK,f.STOP)
+                u.reg_write(UC_M68K_REG_SR,0x2000)
+                u.reg_write(UC_M68K_REG_A7,f.STACK)
+                u.reg_write(A[0],logic.WORK)
+                keep={reg:u.reg_read(reg) for reg in D+A if reg!=D[1]}
+                u.emu_start(entry,f.STOP,count=150)
+                assert u.reg_read(UC_M68K_REG_PC)==f.STOP
+                assert u.reg_read(UC_M68K_REG_A7)==f.STACK+4
+                assert u.reg_read(D[1])==expected
+                assert all(u.reg_read(reg)==v for reg,v in keep.items())
+            run(good,1);helper_cases+=1
+            for i in range(32):
+                for invalid in (0x01200000,0x01810001,0x00960020):
+                    words=list(good);words[i]=invalid
+                    run(words,0);helper_cases+=1
+            m=PaletteScanFault(16,relay,image=view,info=info,abk=abk,late=False)
+            m.palette_moves=palette
+            m.scan_fault=True;m.scan_fault_seen=False
+            m.select_bank();m.set_schedule(())
+            upper=m.upper_snapshot()
+            rc=m.token('aga sprite',7,16,200,25)
+            assert m.scan_fault_seen and rc==-211
+            assert not m.sampled and not m.patch_writes
+            assert m.rl(ROOT)==6 and m.upper_snapshot()==upper
+            m.check_source()
+    print('M19_PALETTE_SCAN_TARGETED_PASS',helper_cases,4,flush=True)
+    # All public acquisition/mutation widths, two AP20 relocations,
+    # including short lists and original release paths on the delta.
+    qualify_public_bank(view,info)
+    qualify_mutations(view,info)
+
+
 FINAL_CANDIDATE=None
 
 
@@ -2678,7 +2764,11 @@ def build(*args):
     characterize_first_low_late(view,info,args[3])
     _,_,fixed_view,fixed_info=FINAL_CANDIDATE
     characterize_runtime_retired_cleanup(fixed_view,fixed_info)
-    qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE)
+    hidden=dispatch.link_hidden_retired_tail(args[0],args[3],FINAL_CANDIDATE)
+    from m19_s3a3_raster_retry_source import link_palette_scan
+    optimized=link_palette_scan(args[0],args[3],rollback,hidden)
+    qualify_palette_scan(args[3],optimized)
+    qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE,fixed=optimized)
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_focus_return(fixed_view,fixed_info)
