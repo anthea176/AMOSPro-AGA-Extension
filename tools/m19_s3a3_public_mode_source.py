@@ -28,12 +28,23 @@ TOKEN = 'aga sprite exclusive'
 
 
 def tail(vasm, path, equates, names):
-    # This is the same relative callback technique as the qualified
-    # S2k Bob tail builder: source offsets, not runtime/code pointers.
-    # All equates are relative to the origin of the appended source.
-    src = ('; AGA_NATIVE_MIN_CPU: MC68020\n' +
-           ''.join(f'{name} equ {value}\n' for name,value in equates.items()) +
-           's3xp_origin:\n' + path.read_text(encoding='ascii') + '\n')
+    # VASM -no-opt requires a relocatable label on BSR. Construct
+    # a temporary zero-only coordinate scaffold with real labels at
+    # the exact source-witnessed addresses. The scaffold is NEVER
+    # included in the candidate; only its independently assembled
+    # tail is used. No guessed instruction bytes or disassembly.
+    assert equates and all(v<0 and not v&1 for v in equates.values())
+    origin=-min(equates.values())
+    lines=['; AGA_NATIVE_MIN_CPU: MC68020']
+    pos=0
+    for name,value in sorted(equates.items(),key=lambda x:x[1]):
+        target=origin+value
+        if target>pos:lines.append(f'    dcb.b {target-pos},0')
+        lines.append(name+':')
+        pos=target
+    if origin>pos:lines.append(f'    dcb.b {origin-pos},0')
+    lines.append('s3xp_origin:')
+    src='\n'.join(lines)+'\n'+path.read_text(encoding='ascii')+'\n'
     trailer = '    dc.l ' + ','.join(n+'-s3xp_origin' for n in names) + '\n'
     with TemporaryDirectory(prefix='m19_public_tail_') as tmp:
         folder=Path(tmp); master=folder/'tail.s'
@@ -42,9 +53,11 @@ def tail(vasm, path, equates, names):
         count=4*len(names)
         off=dict(zip(names,unpack_from('>'+str(len(names))+'I',raw,len(raw)-count)))
         master.write_text(src,encoding='ascii')
-        code=assemble_bin(Path(vasm).resolve(),folder,master,'tail.bin')
-        assert code==raw[:-count]
-        assert code==assemble_bin(Path(vasm).resolve(),folder,master,'tail-again.bin')
+        full=assemble_bin(Path(vasm).resolve(),folder,master,'tail.bin')
+        assert full==raw[:-count]
+        assert full==assemble_bin(Path(vasm).resolve(),folder,master,'tail-again.bin')
+        assert full[:origin]==bytes(origin)
+        code=full[origin:]
         assert all(0<=v<len(code) and not v&1 for v in off.values())
         return code,off
 
