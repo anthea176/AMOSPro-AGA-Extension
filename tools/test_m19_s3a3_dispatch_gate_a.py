@@ -24,6 +24,13 @@ class Mutation(query.Query):
     def __init__(self,width,relay,*,image,info,**kw):
         super().__init__(width,relay,image=image,info=info,**kw)
         self.mutation=False
+        # The real public bridge uses the relocated CORE State. Bind it
+        # BEFORE acquiring the pair; its exact address is part of the
+        # immutable live context witness. Moving State after acquisition
+        # is deliberately refused by the production lease guard.
+        self.u.mem_write(self.state,bytes(self.u.mem_read(w.STATE,40)))
+        self.l(prior.AMOS+456,self.state)
+        self.l(ROOT+8,self.state)
         self.entries={}
         tok,parts,_=unpack_ap20(image)
         for row in walk_tokens(tok):
@@ -40,6 +47,10 @@ class Mutation(query.Query):
         self.u.hook_add(UC_HOOK_CODE,self.call,begin=at,end=at)
 
     def call(self,u,address,size,user):
+        # The model's State lives inside the relocated CORE for both
+        # seed and public calls, not at the old synthetic RAM address.
+        if address==prior.TYPE and CORE<=u.reg_read(A[1])<CORE+len(self.regions[0][1]):
+            self.clobber(u,5);return
         if getattr(self,'mutation',False):
             if address==prior.EX-684:
                 assert not self.depth and not self.disabled
@@ -99,7 +110,15 @@ def qualify_mutations(view,info):
                 p=m.cache(0,2);q=m.cache(1,2)
                 assert m.low(0,10,cache=p,x=70,y=80,channel=1)==1
                 assert m.low(0,11,cache=q,x=90,y=100,channel=0)==1
-                m.start_queries()
+                # Release the modeled private borrow without moving the
+                # State that was authenticated at acquisition.
+                assert m.rl(prior.WITNESS+8)==m.state
+                m.l(ROOT+16,0)
+                m.l(ANCHOR+40,0)
+                m.w(ANCHOR+14,0);m.w(ANCHOR+44,65535)
+                m.b(ANCHOR+8,15)
+                m.l(ANCHOR+10,ANCHOR+76)
+                m.u.mem_write(ANCHOR+76,query.NAME)
                 # Exact public Off ABI, actual named borrow, real
                 # transaction, receipt reclamation and second Off.
                 rc=m.token('aga sprite off',10)
