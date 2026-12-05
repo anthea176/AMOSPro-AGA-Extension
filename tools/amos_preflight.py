@@ -164,6 +164,9 @@ def analyze_source(path: Path, strict_target: bool = False) -> list[Finding]:
                 continue
             if re.match(r"^Rem(?:\s|$)", statement, re.I):
                 break
+            if re.search(r"\\(?:r\\n|n|r)\s*Print\s*#", statement, re.I):
+                emit("ERREUR", "ESCAPED_LOG_NEWLINE", line_num,
+                     "retour a la ligne echappe avant Print #; utiliser un vrai saut de ligne AMOS")
             if match := RE_PROCEDURE.match(statement):
                 proc_name = match.group(1).upper()
                 if proc_name in procedures:

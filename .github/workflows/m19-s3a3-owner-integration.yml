@@ -80,7 +80,7 @@ jobs:
         run: |
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
-          python -B tools/verify_m19_sprite_pointer_delivery.py
+          python -B tools/verify_m19_sprite_exclusive_delivery.py
       - name: Restore authenticated v14 prepared source cache
         uses: actions/cache@v4
         with:
@@ -94,6 +94,14 @@ jobs:
           PRIOR=bb5303f434d6d239a28b78a7e8c9d5787083e989
           EXACT=e337e398fa4c5c8e21a00628468072fe7a24c66f
           git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
+          # The installed alpha.15 pair is not an alpha.14 build input.
+          # Reconstruct the qualified parent artifacts in an isolated CI clone,
+          # retaining current source and the protected LAST_GOOD/ABK.
+          INPUT="$RUNNER_TEMP/alpha15-source-root"
+          git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$INPUT"
+          git -C "$INPUT" checkout --detach "$GITHUB_SHA"
+          git -C "$INPUT" restore --source=ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6 -- dist/AMOSPro_AGA.Lib tests/current/SPRITE_PUBLIC.asc
+          python -B "$INPUT/tools/verify_m19_sprite_pointer_delivery.py"
           # The validated builder requires alpha.13-era protected inputs.
           git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$PARENT"
           git -C "$PARENT" checkout --detach 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
@@ -110,7 +118,8 @@ jobs:
           cd "$PARENT"
           # Latest linked gate replays every predecessor's regression suite on its actual image.
           # Rebuild and authenticate the checked parent once, not four redundant chains.
-          PYTHONPATH=tools python -B tools/test_m19_s3a3_dispatch_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --source-root "$GITHUB_WORKSPACE" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_dispatch_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$INPUT/dist/AMOSPro_AGA.Lib" --source-root "$INPUT" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           cd "$GITHUB_WORKSPACE"
-          python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code 14c714d6f0b8d6e8eed329ae54718c94c04721a1 -- dist/ tests/current/ tests/passed/ tests/proto/
+          python -B tools/verify_m19_sprite_exclusive_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+          git diff --exit-code 14c714d6f0b8d6e8eed329ae54718c94c04721a1 -- dist/AMOSPro_AGA_LAST_GOOD.Lib dist/experimental/ tests/current/*.ABK tests/passed/ tests/proto/

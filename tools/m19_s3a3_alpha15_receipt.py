@@ -62,8 +62,11 @@ def campaign(raw):
         '               _RESULT=1 : _VERDICT$="VISUAL_CONFIRMATION_REQUIRED"\n'
         '            End If\n')
     s=once(s,'Print #1,"CHANNEL_OK ";_CHAN_OK\n',
-        "Print #1,\"EX8 \";_EX8;\" EX4 \";_EX4;\" EX_DB \";_EX_DB;\" EX_REARM \";_EX_REARM;\" EX_FOCUS \";_EX_FOCUS;\" EX_CLOSE \";_EX_CLOSE;\" EX_VIS \";_EX_VIS\\n"+'Print #1,"CHANNEL_OK ";_CHAN_OK\n')
+        "Print #1,\"EX8 \";_EX8;\" EX4 \";_EX4;\" EX_DB \";_EX_DB;\" EX_REARM \";_EX_REARM;\" EX_FOCUS \";_EX_FOCUS;\" EX_CLOSE \";_EX_CLOSE;\" EX_VIS \";_EX_VIS\n"+'Print #1,"CHANNEL_OK ";_CHAN_OK\n')
     s=s.rstrip('\n')+'\n'+PAGE+'_EX_PALETTE:\n'+palette+'Return\n'
+    # Catch escaped line breaks outside the AMOS string before export.
+    assert r'\nPrint #1' not in s
+    assert '\nPrint #1,"CHANNEL_OK ";_CHAN_OK\n' in s
     assert all(len(line)<=220 for line in s.splitlines())
     return s.replace('\n',eol).encode('ascii')
 

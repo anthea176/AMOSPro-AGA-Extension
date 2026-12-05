@@ -42,6 +42,18 @@ class PreflightTests(unittest.TestCase):
     def codes(self, text: str) -> set[str]:
         return {item.code for item in self.lint(text)}
 
+    def test_literal_newline_in_file_log_rejected(self):
+        for separator in (r"\n", r"\r\n", r"\r"):
+            bad = 'Print #1,"EX_VIS ";_EX_VIS' + separator + 'Print #1,"CHANNEL_OK ";_CHAN_OK\n'
+            with self.subTest(separator=separator):
+                findings = self.lint(bad, strict=True)
+                self.assertIn("ESCAPED_LOG_NEWLINE", {item.code for item in findings})
+                self.assertTrue(any(item.level == "ERREUR" for item in findings
+                                    if item.code == "ESCAPED_LOG_NEWLINE"))
+        self.assertEqual(self.lint('Print #1,"EX_VIS ";_EX_VIS\nPrint #1,"CHANNEL_OK ";_CHAN_OK\n'), [])
+        self.assertEqual(self.lint('Print "literal \\nPrint #1"\n' + "' literal \\nPrint #1\n"
+                                   + 'Rem literal \\nPrint #1\n'), [])
+
     def test_reference_screen_clean(self):
         self.assertEqual(self.lint(KNOWN_GOOD_SCREEN), [])
 

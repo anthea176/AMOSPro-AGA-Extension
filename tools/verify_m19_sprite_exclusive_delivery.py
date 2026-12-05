@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 QUALIFIED_REF = 'ceb10eb4df15079e39fcce9c43a0ffcaa4178cd6'
 S3A3_SHA = 'c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb'
 S3A3_BLOB = '97f58878f6531250d540e4e6927e86e30796a8a0'
-S3A3_ASC_SHA = '1aa3a2e40fb4856dc2fefacd52d7854ed9271ba5c2ba3216215e28c5c68df880'
-S3A3_ASC_BLOB = 'cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e'
+S3A3_ASC_SHA = '6d0ed6148ea0a656c80070f6c174c2fac2b8159a57d6daeafc803f7c520a1b37'
+S3A3_ASC_BLOB = 'cd10cd285ad857bae5b9bd2bc74169213b510c4b'
 S3A3_ABK_SHA = 'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'
 S3A3_ABK_BLOB = '5ad12021ff9dda32dd23b1ffe15695dc1abd43b6'
 LAST_GOOD_SHA = 'a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc'
@@ -60,13 +60,21 @@ def verify_library(candidate, protected):
 
 
 def verify_asc(source, bank):
-    exact(source, 31419, S3A3_ASC_SHA, S3A3_ASC_BLOB)
+    exact(source, 31418, S3A3_ASC_SHA, S3A3_ASC_BLOB)
     exact(bank, 8308, S3A3_ABK_SHA, S3A3_ABK_BLOB)
     from verify_m19_sprite_pointer_delivery import verify_abk
     from m19_s3a3_alpha15_receipt import campaign
     from test_current_ram_log import verify
     verify_abk(bank)
     assert source == campaign(historical('tests/current/SPRITE_PUBLIC.asc'))
+    # The qualified original receipt is immutable; only its literal escaped
+    # newline between the two log Print instructions was defective.
+    original = check_output(['git', 'show', 'a533997b9ca9e549b22141e6080b92cb00bb394e:tests/current/SPRITE_PUBLIC.asc'], cwd=ROOT)
+    exact(original, 31419, '1aa3a2e40fb4856dc2fefacd52d7854ed9271ba5c2ba3216215e28c5c68df880', 'cc368a5c3fb1f64a6a1e17bfc7fd0a7b4507472e')
+    bad = b'_EX_VIS\\nPrint #1,"CHANNEL_OK ";_CHAN_OK'
+    assert original.count(bad) == 1
+    assert source == original.replace(bad, b'_EX_VIS\nPrint #1,"CHANNEL_OK ";_CHAN_OK')
+    assert bad not in source
     assert b'M19_S3A3_EXCLUSIVE_V1' in source
     verify(source.decode('ascii'))
     return True
