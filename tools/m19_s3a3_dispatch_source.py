@@ -19,6 +19,8 @@ QUALIFIED='c4dc1f3b462bd81b1d00dbab069e7e91e356ee615d47e66f951cc06b54edca78'
 MUTATION_SHA='c9d346a1067d4738cdd638427aa0f03cc77d83832709f0d29caad3f5094e0623'
 MIXED_MOVE_SHA='82377ab37d2990c39c50d75a6d8590f85b38a1d1fca0a9fd1c531ddc7592630e'
 UPPER_FRAME='M19_S3A3_PUBLIC_UPPER_FRAME_MC68020.s'
+MIXED_FRAME_SHA='827d9ceceeaf9117b4f5264a5fc70ca863a20dfea612e2e1a9966d672eb2b4e1'
+UPPER_RETIRE='M19_S3A3_PUBLIC_UPPER_RETIRE_MC68020.s'
 SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
 STAMP='M19_S3A3_PUBLIC_MUTATION_STAMP_MC68020.s'
 MARKER=bytes.fromhex('a55a53b3000d4e75')
@@ -34,7 +36,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -100,6 +102,9 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False):
         assert mixed
         s,native=upper_frame_overlay(s,native)
         native+='\n'+(source_root/'src/native/m19_s3'/UPPER_FRAME).read_text(encoding='ascii')
+    if upper_retire:
+        assert upper_frame
+        native=upper_retire_overlay(native,source_root)
     return s+'\n'+native+'\n'
 
 
@@ -138,7 +143,26 @@ def upper_frame_overlay(s,native):
     return s,native
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False):
+
+def upper_retire_overlay(native,source_root):
+    # Only route explicit Off/Bank Free. Legacy error cleanup and the
+    # pair-retired path keep their existing conservative behavior.
+    native=once(native,'    tst.l 1844(a0)\n    bne.w p2i_end\n    movea.l a4,a0\n    bsr.w s3xp_retire_upper',
+        '    tst.l 1844(a0)\n    bne.l s3xp_off_mixed\n    movea.l a4,a0\n    bsr.w s3xp_retire_upper')
+    native=once(native,'    tst.l 1844(a4)\n    bne.w p2i_end\ns3xp_bank_find_next:',
+        '    tst.l 1844(a4)\n    bne.l s3xp_bank_mixed\ns3xp_bank_find_next:')
+    native=once(native,'s3xp_finish:\n    movea.l a2,a0',
+        's3xp_finish:\n    bsr.l s3xp_bank_partial\n    movea.l a2,a0')
+    # Reuse the exact P12 producer scanners, not a second binary-derived
+    # implementation. Their sole external equate is the v14 swap offset.
+    source=(source_root/'src/native/m19_s3'/'M19_S3A3_EXCLUSIVE_LEASE_MC68020.s').read_text(encoding='ascii')
+    guards=source[source.index('s3x_le_startup:\n'):]
+    assert guards.count('S3X_SWAP')==1 and 's3x_le_other_ptrs:' in guards
+    guards=guards.replace('s3x_le_','s3xp_ret_').replace('S3X_SWAP','1796')
+    return native+'\n'+(source_root/'src/native/m19_s3'/UPPER_RETIRE).read_text(encoding='ascii')+'\n'+guards
+
+
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -166,7 +190,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
             s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
             p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -197,5 +221,11 @@ def build(vasm,alpha10,exact,source_root,cache):
         revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True))
     frames=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
     assert frames==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
-    print('M19_PUBLIC_MIXED_FRAME_LINK',frames[1]['sha256'],flush=True)
-    return frames
+    assert sha256(frames[0]).hexdigest()==MIXED_FRAME_SHA
+    print('M19_PUBLIC_MIXED_FRAME_PARENT_PASS',frames[1]['sha256'],flush=True)
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True,upper_retire=True))
+    retired=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert retired==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    print('M19_PUBLIC_MIXED_RETIRE_LINK',retired[1]['sha256'],flush=True)
+    return retired

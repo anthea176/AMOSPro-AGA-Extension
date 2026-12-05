@@ -686,6 +686,129 @@ def qualify_upper_frames(view,info):
     print('M19_PUBLIC_MIXED_UPPER_FRAME_PASS',n,flush=True)
 
 
+
+class UpperRetire(UpperFrames):
+    """Real public mixed retirement, exact OS release/failure model."""
+    def __init__(self,width,relay,*,image,info):
+        super().__init__(width,relay,image=image,info=info)
+        self.release_fault=None
+        self.fail_work=False
+        self.off_target=None
+
+    def token(self,name,*args):
+        clearing=name=='aga sprite bank free'
+        if clearing:
+            before=bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))
+            at=min(self.selection_writes)
+            self.selecting=True
+        try:return super().token(name,*args)
+        finally:
+            if clearing:
+                self.selecting=False
+                after=bytes(self.u.mem_read(SPR,len(self.sprite_bytes)))
+                assert after[:at-SPR]==before[:at-SPR]
+                assert after[at-SPR+12:]==before[at-SPR+12:]
+                expected=bytes(12) if args[0]==29 else before[at-SPR:at-SPR+12]
+                assert after[at-SPR:at-SPR+12]==expected
+                self.sprite_bytes=after
+
+    def call(self,u,address,size,user):
+        if getattr(self,'frame_model',False) and self.mutation:
+            if address==prior.EX-684 and u.reg_read(D[0])==16384 and self.fail_work:
+                assert not self.depth and not self.disabled
+                self.clobber(u,0);return
+            if address==f.GFX-414 and u.reg_read(D[0])>=2:
+                ch=u.reg_read(D[0]);rec=ROOT+52+228*(ch-2)
+                assert self.retiring and not self.depth and not self.disabled
+                assert 2<=ch<=7 and self.other&(1<<ch)
+                assert self.rl(rec+84)==0x80000001 and self.rl(rec+24)==4
+                self.other &= ~(1<<ch)
+                self.b(f.GFX+166,self.other|3)
+                if self.release_fault!='stale':
+                    self.l(f.TABLE+4*ch,0);self.copper(ch,f.CI+176)
+                if self.release_fault=='generation':
+                    self.l(f.GFX+472,self.rl(f.GFX+472)+1)
+                self.released_upper.append(ch)
+                self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'frame_model',False) and self.mutation and self.retiring:
+            if ROOT<=address and address+size<=ROOT+52+6*228:
+                if ROOT+52<=address:
+                    assert not self.disabled and not self.depth and size==4
+                    return
+                if address==ROOT and size==4 and not self.depth:
+                    assert not self.disabled
+                    return
+        return super().write(u,access,address,size,value,user)
+
+def qualify_upper_retire(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh():return UpperRetire(width,relay,image=view,info=info).eight()
+                m=fresh();low=m.low_witness()
+                # Upper Off (with real staged frame) then independent
+                # lower Move, then bank-specific upper-only Bank Free.
+                assert m.token('aga sprite',2,80,100,2)==1
+                rec=ROOT+52
+                old=(m.rl(rec+4),m.rl(rec+52),m.rl(rec+72))
+                oldcache=(m.rl(rec+172),m.rl(rec+180))
+                assert m.token('aga sprite off',2)==1
+                assert m.rl(ROOT)==7 and m.rl(prior.PAIR+28)==0xf8
+                assert bytes(m.u.mem_read(rec,228))==bytes(228)
+                assert m.released_upper==[2] and all(x not in m.upper for x in old)
+                assert all(x in m.freed_caches for x in oldcache)
+                assert m.low_witness()==low
+                assert m.token('aga sprite off',2)==1
+                assert m.released_upper==[2]
+                assert m.token('aga sprite',10,72,84,1)==1
+                for ch in (3,5):m.l(ROOT+52+228*(ch-2)+100,30)
+                low=m.low_witness()
+                assert m.token('aga sprite bank free',30)==1
+                assert m.released_upper==[2,3,5] and m.rl(ROOT)==5
+                assert m.rl(prior.PAIR+28)==0xd0 and m.low_witness()==low
+                assert m.token('aga sprite bank free',29)==1
+                assert m.rl(ROOT)==0 and m.rl(prior.PAIR)==10
+                assert m.released_upper==[2,3,5,4,6,7] and not m.upper
+                assert len(m.live)==6  # pair kept pinned until actual Close
+                m.check_source()
+                n+=5
+                for fault in ('stale','generation','stall'):
+                    m=fresh();low=m.low_witness()
+                    before=dict(m.upper)
+                    m.release_fault=fault
+                    if fault=='stall':m.stall=True
+                    rc=m.token('aga sprite off',2)
+                    assert rc==-211,(width,relay,fault,rc,m.released_upper)
+                    assert m.rl(logic.JOURNAL)&0x80000000
+                    assert m.released_upper==[2] and m.upper==before
+                    assert not m.freed_caches and m.low_witness()==low
+                    assert m.token('aga sprite off',3)!=1
+                    assert m.released_upper==[2]
+                    n+=1
+                m=fresh();low=m.low_witness();before=m.upper_snapshot()
+                # A DB publication is pending; no OS release permitted.
+                m.l(f.GFX+476,1)
+                assert m.token('aga sprite off',2)!=1
+                assert not m.released_upper and m.upper_snapshot()==before
+                assert m.low_witness()==low
+                n+=1
+                m=fresh();low=m.low_witness()
+                # A clean lower allocation refusal after upper
+                # retirement is a partial bank operation, not success.
+                m.fail_work=True
+                rc=m.token('aga sprite bank free',29)
+                assert rc==-211 and m.rl(logic.JOURNAL)&0x80000000
+                assert m.rl(ROOT)==2 and not m.upper
+                assert m.released_upper==list(range(2,8))
+                assert m.low_witness()==low and len(m.live)==6
+                n+=1
+    print('M19_PUBLIC_MIXED_UPPER_RETIRE_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -693,6 +816,7 @@ def build(*args):
     qualify_public_bank(view,info)
     qualify_upper_moves(view,info)
     qualify_upper_frames(view,info)
+    qualify_upper_retire(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
