@@ -15,7 +15,20 @@ CHECKED_SHA='4807e59df3361a664ca982182f7ce6b14508c2b17ff3456965f15b5af8816cb9'
 STAGE='I3c-logical'
 TITLE=b'I3lgtest'
 CORE_LABELS=checked.CORE_LABELS
-LIFE_LABELS=checked.LIFE_LABELS
+# Read-only debugger/CPU trace coordinates. The existing assembler
+# appends a symbol trailer, strips it and proves byte equality. No
+# executable instructions, layouts or historical checkpoints change.
+FIRST_LOW_TRACE_LABELS=(
+    'AGSP_S3A3_LOGICAL','s3x_lr_palette','s3x_lr_pal_no',
+    's3x_lr_xbase','s3x_lr_x_no','s3x_lr_stage_record','s3x_lr_stage_no',
+    's3x_lr_lease','s3x_lr_send','s3x_lr_discard','s3x_lr_no',
+    's3x_lr_pending','s3x_lr_out','s3x_le_guard_no','s3x_le_out',
+    's3x_fr_build_no','s3x_fr_geometry','s3x_fr_pack_guard',
+    's3x_fr_packed','s3x_fr_try','s3x_fr_no','s3x_fr_out',
+    'i3c16_s3w_lost','i3c16_i2h_id_no','i3c16_i2h_irq_late',
+    'i3c16_i2h_no','i3c16_i2h_pending',
+)
+LIFE_LABELS=checked.LIFE_LABELS+FIRST_LOW_TRACE_LABELS
 prepare=checked.prepare
 normalize=checked.normalize
 

@@ -2214,7 +2214,70 @@ class RasterRetryFixture(RasterRetryMixin,PublicBank):
 
 
 class RasterRetryABK(RasterRetryMixin,FirstLowLate):
-    pass
+    """Observe the real first-low path without modifying the CPU image."""
+    def call(self,u,address,size,user):
+        # Reuse the proven FirstLowRollback palette injection, but
+        # on the exact Runtime bank and seventh-sprite arguments.
+        if (getattr(self,'trace_palette_fault',False)
+                and getattr(self,'mutation',False)
+                and not self.trace_palette_seen
+                and address==logic.RGB and self.rl(prior.PAIR)==4
+                and self.rl(logic.READY)==0):
+            self.trace_palette_seen=True
+            old=self.palette
+            self.palette=bytes([old[0]^1])+old[1:]
+            try:return super().call(u,address,size,user)
+            finally:self.palette=old
+        return super().call(u,address,size,user)
+
+    def trace_first_low(self,points,palette_fault):
+        self.trace_events=[]
+        self.trace_palette_fault=palette_fault
+        self.trace_palette_seen=False
+        life=self.regions[1][0]
+        self.trace_pcs={life+offset:name for name,offset in points.items()}
+        assert len(self.trace_pcs)==len(points)
+        for pc in self.trace_pcs:
+            self.u.hook_add(UC_HOOK_CODE,self.trace_point,begin=pc,end=pc)
+
+    def trace_point(self,u,address,size,user):
+        # Observational hook only: no memory/register/PC writes.
+        if self.mutation:
+            name=self.trace_pcs[address]
+            value=u.reg_read(D[0])
+            d0=value if value<0x80000000 else value-0x100000000
+            self.trace_events.append((name,d0,self.rl(prior.PAIR),
+                self.rl(logic.READY),self.rl(logic.CTL+28),self.rl(f.VP)))
+
+
+def first_low_trace_map(candidate):
+    """Body/payload coordinates for the exact linked alpha.16 image."""
+    import json
+    from hashlib import sha256
+    from m19_s3a3_logical_source import FIRST_LOW_TRACE_LABELS
+    image,meta,view,info=candidate
+    assert sha256(image).hexdigest()==meta['sha256']==(
+        '7c57385a831b79ffacbcbb0aeb7e2e1c7368326d1c45ee6114c854937e7263d7')
+    names=FIRST_LOW_TRACE_LABELS+('AGSP_S3A3_LEASE','AGSP_S3A3_FRAME')
+    body={name:info['session_labels'][name] for name in names}
+    assert body=={name:meta['session_labels'][name] for name in names}
+    body['s3x_fl_first_return']=info['first_low_return_offset']
+    assert body['s3x_fl_first_return']==meta['first_low_return_offset']
+    payload={name:len(DISPATCH_V2)+offset for name,offset in body.items()}
+    production_group=meta['lifecycle_group']
+    real=unpack_ap20(image)[1][production_group]
+    model=unpack_ap20(view)[1][143]
+    assert len(real)==len(model)
+    assert all(0<=at<len(real)-1 and not at&1 for at in payload.values())
+    assert len(set(payload.values()))==len(payload)
+    assert all(real[at:at+2]==model[at:at+2] for at in payload.values())
+    print('M19_FIRST_LOW_TRACE_MAP',json.dumps(dict(
+        source_sha256=meta['sha256'],production_group=production_group,
+        dispatcher_bytes=len(DISPATCH_V2),
+        points={name:dict(body_offset=body[name],payload_offset=at,
+                          opcode=real[at:at+2].hex())
+                for name,at in payload.items()}),sort_keys=True),flush=True)
+    return payload
 
 
 def qualify_raster_retry(vasm,source_root,rollback):
@@ -2275,14 +2338,44 @@ def qualify_raster_retry(vasm,source_root,rollback):
                 assert m.rl(R1+180)==m.new_caches[-1]
                 assert m.quarantine_cache_writes==[m.new_caches[-1]]
                 m.check_source();n+=1
-        # The exact Runtime ABK and actual seventh-sprite arguments,
-        # not just the two-image fixture, with a missed first window.
+        # Exact Runtime ABK / actual seventh-sprite arguments, with
+        # source-linked observations BEFORE rollback. The six upper
+        # receipts remain the existing synthetic bank30 model.
+        points=first_low_trace_map(candidate)
         for relay in (False,True):
-            m=RasterRetryABK(16,relay,image=view,info=info,abk=abk,late=False)
-            m.select_bank();m.set_schedule((7,0,1))
-            rc=m.token('aga sprite',7,16,200,25)
-            assert rc==1 and m.sampled==[7,0,1] and m.rl(R1+96)==7
-            m.check_cache(R1,25);m.check_source();n+=1
+            for name,beams,expect in (
+                    ('normal',(0,1),1),('late_once',(7,0,1),1),
+                    ('palette',(),-206),('exhausted',(7,7,7),-206)):
+                m=RasterRetryABK(16,relay,image=view,info=info,abk=abk,late=False)
+                m.select_bank();m.set_schedule(beams)
+                upper=m.upper_snapshot()
+                m.trace_first_low(points,name=='palette')
+                rc=m.token('aga sprite',7,16,200,25)
+                events=[event[0] for event in m.trace_events]
+                returns=[event for event in m.trace_events if event[0]=='s3x_fl_first_return']
+                print('M19_FIRST_LOW_TRACE_CASE',relay,name,rc,
+                      'samples',m.sampled,'events',m.trace_events,flush=True)
+                assert rc==expect and m.sampled==list(beams) and not m.schedule
+                assert len(returns)==1 and returns[0][2]==4
+                assert m.upper_snapshot()==upper
+                assert events.count('i3c16_i2h_irq_late')==beams.count(7)
+                if expect==1:
+                    assert returns[0][1:5]==(1,4,2,1)
+                    assert m.rl(R1+96)==7
+                    m.check_cache(R1,25)
+                else:
+                    # Same public -206, different first-return state.
+                    assert returns[0][1:5]==(0,4,0 if name=='palette' else 1,0)
+                    assert m.rl(prior.PAIR)==10 and not m.rl(logic.READY)
+                    assert m.rl(ROOT)==6 and not m.rl(R1+96) and not m.rl(R0+96)
+                    assert m.new_caches[-1] in m.freed_caches and not m.patch_writes
+                    if name=='palette':
+                        assert m.trace_palette_seen and 's3x_lr_pal_no' in events
+                        assert 's3x_lr_send' not in events
+                    else:
+                        assert not m.trace_palette_seen and 's3x_lr_discard' in events
+                        assert 's3x_lr_send' in events
+                m.check_source();n+=1
     print('M19_RASTER_RETRY_GATE_A_PASS',n,flush=True)
     return candidate
 
@@ -2327,8 +2420,11 @@ def characterize_runtime_retired_cleanup(view,info):
                 live=dict(m.live);upper=dict(m.upper)
                 before=bytes(m.u.mem_read(SPR,len(m.sprite_bytes)))
                 at=min(m.selection_writes)-SPR
-                # UpperRetire.token expects Bank Free to clear selection;
-                # here explicitly characterize the clean refusal too.
+                # The inherited p2i_bank_free clears the matching
+                # owner's selection BEFORE p2i_context/p2i_live, even
+                # on a refused cleanup. That is not an ABK mutation.
+                assert before[at:at+12]==pack('>3I',prior.AMOS,29,m.CELL)
+                writes_before=len(m.selection_writes)
                 m.selecting=True
                 try:rc=Mutation.token(m,'aga sprite bank free',29)
                 finally:m.selecting=False
@@ -2339,15 +2435,15 @@ def characterize_runtime_retired_cleanup(view,info):
                       'released',m.released_upper,flush=True)
                 assert m.live==live and m.rl(prior.PAIR)==10
                 assert m.rl(logic.JOURNAL)==16 and not m.rl(f.VP+20)
+                assert after==before[:at]+bytes(12)+before[at+12:]
+                assert m.selection_writes[writes_before:]==[SPR+at,SPR+at+4,SPR+at+8]
                 if linked:
                     assert rc==0 and m.rl(ROOT)==6
                     assert m.upper_snapshot()==records and m.upper==upper
                     assert m.rb(f.GFX+166)==0xfd and not m.released_upper
-                    assert after==before
                 else:
                     assert rc==1 and m.rl(ROOT)==0 and not m.upper
                     assert m.rb(f.GFX+166)==1 and set(m.released_upper)==set(range(2,8))
-                    assert after==before[:at]+bytes(12)+before[at+12:]
                 m.sprite_bytes=after
                 m.check_source();n+=1
     print('M19_RUNTIME_RETIRED_CLEANUP_CHARACTERIZED',n,flush=True)

@@ -31,9 +31,11 @@ def link_first_low_rollback(vasm, source_root, candidate):
     eq = {k: d + labels[k] - size for k in ('s3x_up_audit', 'AGSP_S3A3_OWNER')}
     eq['FL_OLD_LOW'] = d + info['public_low_offset'] - size
     source = Path(source_root) / 'src/native/m19_s3' / SOURCE
-    code, offsets = tail(vasm, source, eq, ('s3x_fl_entry',))
+    names = ('s3x_fl_entry', 's3x_fl_first_return')
+    code, offsets = tail(vasm, source, eq, names)
     assert offsets['s3x_fl_entry'] == 0
-    assert (code, offsets) == tail(vasm, source, eq, ('s3x_fl_entry',))
+    assert code[offsets['s3x_fl_first_return']:offsets['s3x_fl_first_return']+2] == bytes.fromhex('4a80')
+    assert (code, offsets) == tail(vasm, source, eq, names)
     target = size - d
 
     def repack(parent, m):
@@ -72,7 +74,8 @@ def link_first_low_rollback(vasm, source_root, candidate):
                  lifecycle_bytes=len(out[l]), lifecycle_free=MAX_UNIT_BYTES-len(out[l]),
                  geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
                  pc16_max=max(map(abs,links.values())), rearm_reserve=reserve,
-                 first_low_rollback=True)
+                 first_low_rollback=True,
+                 first_low_return_offset=target+offsets['s3x_fl_first_return'])
         return result,n
 
     newimage,newmeta = repack(image,meta)

@@ -36,6 +36,8 @@ s3x_fl_entry:
     bne.w s3x_fl_out
     moveq #0,d0
     bsr.l FL_OLD_LOW
+; Zero-byte trace label: sample D0 and the live receipt BEFORE rollback.
+s3x_fl_first_return:
     tst.l d0
     bne.w s3x_fl_out
     tst.l FL_J(a0)
