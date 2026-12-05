@@ -1622,7 +1622,7 @@ def qualify_upper_attached(view,info):
 
 
 class PublicDB(Mutation):
-    """Actual zero-argument AMOS Swap/DB entries, modeled OS replies only."""
+    """Actual CORE Swap/DB entries behind unchanged public BOBS barrier."""
     def __init__(self,width,relay,*,image,info,db=True):
         super().__init__(width,relay,image=image,info=info,layout=(),db=db)
         self.db_mode=False
@@ -1635,8 +1635,17 @@ class PublicDB(Mutation):
         for row in walk_tokens(tok):
             if row['name'] not in ('aga swap','aga double buffer'):continue
             stub=parts[row['function']]
-            assert stub[:4]==RBSR+pack('>H',142)
-            self.db_entries[row['name']]=CORE+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
+            assert stub[:2]==RBSR
+            group,offset=unpack_from('>HH',stub,2)
+            if row['name']=='aga swap':
+                assert group==info['bob_group']
+                # Run the authentic CORE callee of the existing BOBS
+                # barrier; its token and native bytes are unchanged.
+                self.db_entries[row['name']]=CORE+0xba2
+                assert parts[142][0xba2:0xbac]==bytes.fromhex('48e7effe7600246d01c8')
+            else:
+                assert group==142
+                self.db_entries[row['name']]=CORE+len(DISPATCH_V2)+offset
         assert set(self.db_entries)=={'aga swap','aga double buffer'}
         self.w(f.INT+16,780)
         for at in (f.GFX-228,f.INT-780,prior.EX-372):

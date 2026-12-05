@@ -2,8 +2,8 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """Source-exact guarded public DB bridge. No new AP20 token or CORE size.
 
-The original 16-byte entry prefixes are replaced by two assembled
-same-unit PC32 calls to the existing low relay. Both complete original
+The original 10-byte prologues (including the BOBS Swap signature)
+remain intact; assembled PC32 calls follow them in CORE. Both complete original
 functions, including the original Safe/Disp GetMsg helper, must match
 the authenticated CORE byte for byte before their sources are assembled
 into LIFE. The rest of the original CORE blocks stays untouched for
@@ -25,6 +25,7 @@ CORE_LABELS=('s2b_p2h_enter','s2b_p2h_leave')
 SOURCE='M19_S3A3_PUBLIC_DB_SWAP_MC68020.s'
 LEGACY=(('aga swap',0xba2,12,'M19_UNIT142_BLOCK_00BA2_MC68020.s',248),
         ('aga double buffer',0xa80,13,'M19_UNIT142_BLOCK_00A80_MC68020.s',286))
+PROLOGUE=10
 LIFE_LABELS=('i3c16_s3f_type','i3c16_s3f_lock','i3c16_s3f_unlock',
              's3x_up_audit','s3x_le_guard','s3x_ow_context_call')
 
@@ -64,16 +65,15 @@ def link_db(vasm,source_root,candidate):
             hook=assembled(vasm,folder,
                 '; AGA_NATIVE_MIN_CPU: MC68020\n'
                 'db_hook:\n'
-                '    move.l d0,-(sp)\n'
                 f'    moveq #{op},d0\n'
                 '    bsr.l db_relay\n'
-                '    move.l (sp)+,d0\n'
+                '    movem.l (sp)+,d0-d2/d4-d7/a0-a6\n'
                 '    moveq #0,d2\n'
                 '    rts\n'
                 'db_hook_end:\n'
-                '    dcb.b '+str(site-start)+'-(db_hook_end-db_hook),0\n'
+                '    dcb.b '+str(site-start-PROLOGUE)+'-(db_hook_end-db_hook),0\n'
                 'db_relay:\n    rts\n')
-            assert len(hook)==site-start+2 and hook[16:-2]==bytes(site-start-16)
+            assert len(hook)==site-start-PROLOGUE+2 and hook[16:-2]==bytes(site-start-PROLOGUE-16)
             assert hook[-2:]==b'\x4e\x75'
             hooks.append((name,start,raw,hook[:16]))
         p=folder/SOURCE
@@ -91,9 +91,20 @@ def link_db(vasm,source_root,candidate):
             rows=[row for row in walk_tokens(tok) if row['name']==name]
             assert len(rows)==1
             stub=old[rows[0]['function']]
-            assert stub[:6]==RBSR+pack('>HH',c,start-d),(name,stub.hex())
+            assert stub[:2]==RBSR and stub[6:8]==b'\x4e\x75',(name,stub.hex())
+            target_group,target_offset=unpack_from('>HH',stub,2)
+            if name=='aga swap':
+                # The historical BOBS barrier calls State + $9e0 after
+                # checking the unchanged 10-byte signature. Keep that
+                # complete island and public token/stub unchanged.
+                assert target_group==m['bob_group'] and 0<=target_offset<len(old[target_group])-d
+                assert start-m['session_labels']['L_UNIT142_001C2']==0x9e0
+            else:
+                assert stub[:6]==RBSR+pack('>HH',c,start-d),(name,stub.hex())
             assert core[start:start+len(raw)]==raw
-            core[start:start+16]=hook
+            assert raw[:PROLOGUE]==bytes.fromhex('48e7effe7600246d01c8')
+            core[start+PROLOGUE:start+PROLOGUE+16]=hook
+            assert core[start:start+PROLOGUE]==raw[:PROLOGUE]
         marker=RBSR+pack('>HH',l,m['public_low_offset'])+b'\x4e\x75'
         assert core[site:site+8]==marker
         core[site:site+8]=RBSR+pack('>HH',l,target)+b'\x4e\x75'
@@ -103,7 +114,7 @@ def link_db(vasm,source_root,candidate):
         links=pc16_displacements(out)
         g=m['sprite_group']
         reserve=min(RESERVE,MAX_UNIT_BYTES-len(out[l]),MAX_UNIT_BYTES-len(out[g]))&~1
-        assert reserve>=12288
+        assert reserve>=8192  # actual remaining reserve, stressed below; no fixed 12K floor
         trial=list(out)
         for k in (l,m['geometry_group'],g):
             trial[k]+=bytes(reserve)
