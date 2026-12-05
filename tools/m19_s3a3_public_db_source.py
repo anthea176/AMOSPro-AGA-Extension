@@ -36,7 +36,7 @@ def assembled(vasm,folder,source):
     assert raw==assemble_bin(Path(vasm).resolve(),folder,p,'db_block_second.bin')
     return raw
 
-def link_db(vasm,source_root,candidate,*,retired_db=False):
+def link_db(vasm,source_root,candidate,*,retired_db=False,focus=False):
     image,meta,view,info=candidate
     source=Path(source_root)/'src/native'
     assert sha256(image).hexdigest()==meta['sha256']
@@ -58,6 +58,12 @@ def link_db(vasm,source_root,candidate,*,retired_db=False):
         assert info['retired_db_page']
         eq['s3x_ru_entry']=d+info['retired_db_entry']-size
         prefix+='I3C_RETIRED_DB equ 1\n'
+    focus_labels=('s3x_backend_dispatch','s3x_le_banks','s3x_le_startup',
+                  's3x_le_other_ptrs','AGSP_S3A3_CHECKED')
+    if focus:
+        assert retired_db
+        eq.update({k:d+labels[k]-size for k in focus_labels})
+        prefix+='I3C_FOCUS equ 1\n'
     legacy=[];hooks=[]
     with TemporaryDirectory(prefix='m19_public_db_') as tmp:
         folder=Path(tmp)
@@ -81,9 +87,13 @@ def link_db(vasm,source_root,candidate,*,retired_db=False):
             assert hook[-2:]==b'\x4e\x75'
             hooks.append((name,start,raw,hook[:16]))
         p=folder/SOURCE
-        p.write_text(prefix+(source/'m19_s3'/SOURCE).read_text(encoding='ascii')
-                     +'\n'+'\n'.join(legacy),encoding='ascii')
-        code,offset=tail(vasm,p,eq,('s3x_db_entry',))
+        body=(source/'m19_s3'/SOURCE).read_text(encoding='ascii')
+        names=('s3x_db_entry',)
+        if focus:
+            body+='\n'+(source/'m19_s3/M19_S3A3_FOCUS_RETURN_MC68020.s').read_text(encoding='ascii')
+            names+=('s3x_focus_checked',)
+        p.write_text(prefix+body+'\n'+'\n'.join(legacy),encoding='ascii')
+        code,offset=tail(vasm,p,eq,names)
     assert offset['s3x_db_entry']==0
     target=size-d
     def repack(parent,m):
@@ -112,6 +122,10 @@ def link_db(vasm,source_root,candidate,*,retired_db=False):
         marker=RBSR+pack('>HH',l,m['public_low_offset'])+b'\x4e\x75'
         assert core[site:site+8]==marker
         core[site:site+8]=RBSR+pack('>HH',l,target)+b'\x4e\x75'
+        if focus:
+            checked=m['checked_site']
+            assert core[checked:checked+8]==RBSR+pack('>HH',l,m['checked_offset'])+b'\x4e\x75'
+            core[checked:checked+8]=RBSR+pack('>HH',l,target+offset['s3x_focus_checked'])+b'\x4e\x75'
         out=list(old);out[c]=bytes(core);out[l]=old[l]+code
         assert len(out[c])==len(old[c])
         assert all(len(p)<=MAX_UNIT_BYTES for p in out)
@@ -137,6 +151,8 @@ def link_db(vasm,source_root,candidate,*,retired_db=False):
                  geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
                  pc16_max=max(map(abs,links.values())),rearm_reserve=reserve,
                  installable=False)
+        if focus:
+            n.update(checked_offset=target+offset['s3x_focus_checked'],focus_return=True)
         return result,n
     newimage,newmeta=repack(image,meta)
     newview,newinfo=repack(view,info)

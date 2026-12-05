@@ -33,6 +33,10 @@ DB_SIZE equ 48
     endc
 
 s3x_db_entry:
+    ifd I3C_FOCUS
+    cmpi.l #14,d0
+    beq.l s3x_focus_refresh
+    endc
     cmpi.l #12,d0
     beq.s s3x_db_public
     cmpi.l #13,d0
@@ -149,6 +153,18 @@ s3x_db_kind_ok:
     bsr.w s3x_db_audit
     cmpi.l #1,d0
     bne.w s3x_db_checked
+    ifd I3C_FOCUS
+    cmpi.l #4,DB_KIND(a2)
+    bne.s s3x_db_focus_done
+    movea.l a4,a0
+    move.l d7,d1
+    moveq #1,d2
+    move.l d5,d3
+    bsr.l s3x_focus_refresh
+    cmpi.l #1,d0
+    bne.w s3x_db_checked
+s3x_db_focus_done:
+    endc
     bsr.w s3x_db_strict
     cmpi.l #1,d0
     bne.w s3x_db_checked

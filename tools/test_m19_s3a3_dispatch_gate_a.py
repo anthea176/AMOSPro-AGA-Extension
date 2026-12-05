@@ -1943,11 +1943,87 @@ def qualify_retired_db(view,info):
     print('M19_PUBLIC_RETIRED_DB_PASS',n,flush=True)
 
 
+def qualify_focus_return(view,info):
+    assert info['focus_return']
+    n=0
+    def rebuild(m):
+        old=m.rl(f.GFX+50);cpr=m.rl(f.VIEW+4)
+        new=f.LOF+0x100 if old==f.LOF else f.LOF
+        nxt=f.CPR+0x20 if cpr==f.CPR else f.CPR
+        m.u.mem_write(new,bytes(m.u.mem_read(old,4*m.rw(cpr+8))))
+        m.u.mem_write(nxt,bytes(m.u.mem_read(cpr,10)))
+        m.l(nxt+4,new);m.l(f.VIEW+4,nxt);m.l(f.GFX+50,new)
+        m.l(f.GFX+472,m.rl(f.GFX+472)+1)
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for db in (False,True):
+                    def fresh():
+                        m=PublicDB(width,relay,image=view,info=info,db=db)
+                        assert m.low(0,10,cache=m.cache(0,2),x=70,y=80,channel=1)==1
+                        assert m.low(0,11,cache=m.cache(1,2),x=90,y=100,channel=0)==1
+                        m.start_queries()
+                        return m
+                    m=fresh()
+                    saved=m.snapshot(),m.records(),m.bodies(),dict(m.live)
+                    m.l(w.WIN+24,0)
+                    assert m.token('aga sprite',10,71,81,1)!=1
+                    assert (m.snapshot(),m.records(),m.bodies(),m.live)==saved
+                    m.l(w.WIN+24,0x2000);rebuild(m)
+                    before=m.records(),m.bodies(),dict(m.live)
+                    # Queries retain their old read-only contract.
+                    m.getter(query.source.NAMES[0],10)
+                    assert (m.records(),m.bodies(),m.live)==before
+                    assert m.rl(ROOT+1828)!=m.rl(f.GFX+472)
+                    assert m.token('aga sprite',10,71,81,1)==1
+                    assert m.rl(ROOT+1828)==m.rl(f.GFX+472)
+                    assert m.rl(prior.WITNESS+24)==m.rl(f.GFX+50)
+                    assert m.live==before[2] and m.rl(logic.JOURNAL)==width
+                    n+=3
+                    for fault in ('stall','producer','page'):
+                        if fault=='page' and not db:continue
+                        m=fresh();rebuild(m)
+                        if fault=='stall':m.stall=True
+                        elif fault=='producer':m.l(m.rl(f.GFX+50)+4,0x01280000)
+                        else:m.l(w.RI+4,w.BM1)
+                        saved=m.snapshot(),m.records(),m.bodies(),dict(m.live)
+                        assert m.token('aga sprite',10,71,81,1)!=1
+                        assert (m.snapshot(),m.records(),m.bodies(),m.live)==saved
+                        n+=1
+                    if db:
+                        m=fresh();rebuild(m)
+                        assert m.public_db('aga swap',through_bobs=True)==1
+                        assert m.rl(ROOT+1828)==m.rl(f.GFX+472)
+                        assert m.db_calls.count('change')==1
+                        n+=1
+                    # Actual CORE close hook, not a synthetic retirement.
+                    class FocusClose(public.close.Machine):
+                        def core_call(self,name):
+                            self.lease_mode=True
+                            try:return super().core_call(name)
+                            finally:self.lease_mode=False
+                    m=FocusClose(width,relay,image=view,info=info,layout=(),db=db,stage=True)
+                    assert m.checked(1)==1;m.adopted()
+                    p=m.cache(0,2);q=m.cache(1,2)
+                    m.commit_items(logic.item(10,p,100,100),logic.item(11,q,120,100))
+                    m.l(w.WIN+24,0)
+                    saved=m.snapshot(),m.records(),m.bodies(),dict(m.live)
+                    assert m.core_call('s3x_preclose')==-211
+                    assert (m.snapshot(),m.records(),m.bodies(),m.live)==saved
+                    m.l(w.WIN+24,0x2000);rebuild(m)
+                    assert m.core_call('s3x_preclose')==1
+                    assert m.rl(prior.PAIR)==10 and not m.rl(ROOT)
+                    m.close_owned();assert m.core_call('s3x_postclose')==1
+                    m.empty();n+=3
+    print('M19_PUBLIC_FOCUS_RETURN_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_focus_return(view,info)
     qualify_retired_db(view,info)
     qualify_bob_swap(view,info)
     qualify_public_db(view,info)

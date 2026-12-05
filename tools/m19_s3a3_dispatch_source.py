@@ -54,7 +54,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False,focus=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -143,6 +143,28 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,uppe
     if upper_attached:
         assert retired_upper
         native=upper_attached_overlay(native,source_root)
+    if focus:
+        assert retired_db and upper_attached
+        # Opt in at the actual write commands, not read-only getters
+        # or collision queries. The value 1 retains the old typed audit.
+        for anchor in ('    bsr.w p2i_init\n    move.l #1,I_KIND(a2)',
+                       '    bsr.w p2i_init\n    tst.l d0\n    beq.w p2i_end\n    bsr.w p2i_context'):
+            s=once(s,anchor,anchor.replace('    bsr.w p2i_init\n',
+                '    bsr.w p2i_init\n    move.l #2,XP_TYPED(a2)\n'))
+        s=once(s,'    clr.l I_ID(a2)\n    bsr.w p2i_zero\n    move.l #1,XP_TYPED(a2)',
+                 '    clr.l I_ID(a2)\n    bsr.w p2i_zero\n    move.l #2,XP_TYPED(a2)')
+        native=once(native,'    jmp (a6)\ns3xp_rp_retired:\n',
+            '    jsr (a6)\n    cmpi.l #1,d0\n    bne.s s3xp_fc_audit_done\n'
+            '    cmpi.l #2,XP_TYPED(a2)\n    bne.s s3xp_fc_audit_done\n'
+            '    cmpi.l #4,1676(a4)\n    bne.s s3xp_fc_audit_done\n'
+            '    movem.l d1-d7/a0-a6,-(sp)\n    moveq #14,d6\n'
+            '    bra.s s3xp_fc_audit_relay\ns3xp_fc_audit_done:\n    rts\n'
+            's3xp_rp_retired:\n')
+        native=once(native,'s3xp_rp_retired:\n    movem.l d1-d7/a0-a6,-(sp)\n',
+            's3xp_rp_retired:\n    movem.l d1-d7/a0-a6,-(sp)\n'
+            '    moveq #9,d6\ns3xp_fc_audit_relay:\n')
+        native=once(native,'    moveq #9,d0\n    move.l d7,d1\n',
+            '    move.l d6,d0\n    move.l d7,d1\n')
     return s+'\n'+native+'\n'
 
 
@@ -277,7 +299,7 @@ def upper_acquire_overlay(s,native,source_root):
     return s,native+'\n'+(source_root/'src/native/m19_s3'/UPPER_ACQUIRE).read_text(encoding='ascii')
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False):
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False,retired_db=False,focus=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -293,8 +315,11 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
         body=(source_root/'src/native/m19_s3'/query.QUERY).read_text(encoding='ascii')
         def geom(s):
             s=geometry(s)
+            if focus:
+                s=once(s,'    bsr.w p2i_init\n    move.l (sp)+,K_MODE(a2)',
+                    '    bsr.w p2i_init\n    move.l #2,XP_TYPED(a2)\n    move.l (sp)+,K_MODE(a2)')
             s=once(s,'    bsr.w p2i_zero\n    cmpi.l #64,I_ID(a2)',
-                   '    bsr.w p2i_zero\n    move.l #1,XP_TYPED(a2)\n    cmpi.l #64,I_ID(a2)')
+                   '    bsr.w p2i_zero\n    move.l #'+str(2 if focus else 1)+',XP_TYPED(a2)\n    cmpi.l #64,I_ID(a2)')
             s=once(s,'s2j_limit_linked:\n    bsr.w p2i_live\n    tst.l d0\n    beq.w p2i_end\n',
                    's2j_limit_linked:\n    bsr.w p2i_live\n    tst.l d0\n    beq.w p2i_end\n'
                    '    tst.l XP_MODE(a2)\n    bne.l s3xp_limit_public\n')
@@ -315,7 +340,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
                     s=s.replace(call,'    bsr.l '+target+'\n')
                 p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached,retired_db=retired_db)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached,retired_db=retired_db,focus=focus)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -432,7 +457,26 @@ def build(vasm,alpha10,exact,source_root,cache):
         if a==b or i in (c,l,g):continue
         assert a[:2]==b[:2]==RBSR and unpack_from('>H',a,2)[0]==g
         assert a[:4]==b[:4] and a[6:]==b[6:]
-    return final_db
+    assert sha256(final_db[0]).hexdigest()=='2be9b1b09882d82b004faf4724b78073af1a450399fa793f6243a92b7acf948b'
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True,
+            upper_retire=True,upper_acquire=True,public_rearm=True,retired_upper=True,
+            upper_attached=True,retired_db=True,focus=True))
+    sprite_focus=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert sprite_focus==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    focus_parent=link_public_rearm(vasm,source_root,acquired,private_db,sprite_focus,
+                                   retired_upper=True,retired_db=True)
+    assert focus_parent==link_public_rearm(vasm,source_root,acquired,private_db,sprite_focus,
+                                          retired_upper=True,retired_db=True)
+    focus_db=db.link_db(vasm,source_root,focus_parent,retired_db=True,focus=True)
+    assert focus_db==db.link_db(vasm,source_root,focus_parent,retired_db=True,focus=True)
+    ot,op,oz=unpack_ap20(final_db[0]);nt,np,nz=unpack_ap20(focus_db[0])
+    assert (ot,oz)==(nt,nz) and len(op)==len(np)
+    for i,(a,b) in enumerate(zip(op,np)):
+        if a==b or i in (c,l,g):continue
+        assert a[:2]==b[:2]==RBSR and unpack_from('>H',a,2)[0]==g
+        assert a[:4]==b[:4] and a[6:]==b[6:]
+    return focus_db
 
 
 def link_rearm(vasm,source_root,image,meta,view,info,*,retired_db=False):
