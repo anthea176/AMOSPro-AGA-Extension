@@ -1410,11 +1410,222 @@ def qualify_retired_upper(view,info):
     print('M19_PUBLIC_RETIRED_UPPER_PASS',n,flush=True)
 
 
+
+class UpperAttached(UpperAcquire):
+    """Native AGSP 4-plane upper path; model only documented OS effects."""
+    def __init__(self,width,relay,**kw):
+        super().__init__(width,relay,**kw)
+        self.palette=b''.join(bytes([v])*3 for v in range(0x31,0x40))
+        for ch in range(2,8):
+            rec=ROOT+52+228*(ch-2)
+            offset=6*(ch&~1)
+            rgb=self.palette[offset:offset+9]
+            self.l(rec+100,30)
+            self.u.mem_write(rec+123,rgb)
+            self.u.mem_write(self.rl(rec+172)+39,rgb)
+        payload=self.payload
+        for ident in (3,4):
+            pixels=bytes((x+(ident-3)*y)%16
+                         for y in range(16) for x in range(width))
+            payload=put_capture(payload,ident,pixels,width,16,
+                                0,0,width,16,bytes(3)+self.palette,0,mode='s2')
+        self.payload=payload;self.parsed=parse_payload(payload)
+        assert all(self.parsed.image(i).depth==4 and self.parsed.image(i).opaque_count==15
+                   for i in (3,4))
+        self.node_bytes=pack('>IIIHH',0,len(payload)+16,29,1,0)+b'AGASPRT '+payload
+        self.extra[self.NODE]=len(self.node_bytes)
+        self.u.mem_write(self.NODE,self.node_bytes)
+        self.attached_fault=None
+
+    def model_move(self,desc,x,y):
+        ch=self.rw(desc+10)
+        assert 2<=ch<=7 and desc in self.upper
+        p=self.rl(desc);attach=bool(self.rb(p+3)&0x80)
+        self.w(desc+6,x);self.w(desc+8,y)
+        self.l(f.TABLE+4*ch,desc)
+        self.copper(ch,f.CI+176 if y==257 else p)
+        if y!=257:
+            base=2*self.rb(f.DATA+1)+(self.rb(f.DATA+3)&1)-20
+            hdr=logic.header(x+base,44+y,44+y+self.rw(desc+4))
+            if attach:hdr|=0x80
+            self.l(p,hdr)
+            if self.width>16:self.w(p+self.width//8,hdr&65535)
+        # V40 MoveSprite even follows the attached odd sprite from
+        # the actual table and odd ATTACH flag, not a fixture ID.
+        if not ch&1:
+            odd=self.rl(f.TABLE+4*(ch+1))
+            if odd in self.upper and self.rb(self.rl(odd)+3)&0x80:
+                self.model_move(odd,x,y)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'frame_model',False) and self.mutation:
+            a0,a1,a2=(u.reg_read(a) for a in A[:3])
+            d0,d1,d2=(u.reg_read(d) for d in D[:3])
+            stride=self.width//8;n=stride*16
+            if address==prior.EX-684 and d0==4*n:
+                assert not self.depth and not self.disabled and d1==1 and not self.scratch_size
+                self.scratch_size=d0;self.extra[self.SCRATCH]=d0
+                self.clobber(u,self.SCRATCH);return
+            if address==prior.INITBM and d0==4:
+                assert not self.depth and not self.disabled
+                assert d1==self.width and d2 in (1,16)
+                self.u.mem_write(a0,pack('>HHBBH',stride,d2,0,4,0)+bytes(32))
+                self.clobber(u,0);return
+            if address==prior.ALLOCDATA and self.rb(a2+5)==4:
+                assert not self.depth and not self.disabled
+                ht=self.rw(a2+2)
+                assert self.rw(a2)==stride and ht in (1,16)
+                assert self.rl(a1)==0x81000000 and self.rl(a1+4)==self.width
+                odd=self.rl(a1+8)==0x81000008
+                assert (self.rl(a1+12)==1 and self.rl(a1+16)==0) if odd else self.rl(a1+8)==0
+                if self.attached_fault=='odd_blank' and ht==1 and odd:
+                    self.clobber(u,0);return
+                k=self.blank_allocs if ht==1 else self.stage_allocs
+                assert k<16
+                base=0x200000+0x20000*(k//4)
+                desc=base+(0x800 if ht==1 else 0x400)+(k%4)*0x40
+                data=base+(0x1c000 if ht==1 else 0x18000)+(k%4)*0x1000
+                self.alloc_upper(desc,12,5);self.alloc_upper(data,(ht+2)*2*stride,3)
+                self.l(desc,data);self.w(desc+4,ht)
+                if odd:
+                    self.b(data+3,0x80);self.b(data+stride+1,0x80)
+                p=[bytes(u.mem_read(self.rl(a2+8+4*i),stride*ht))
+                   for i in ((2,3) if odd else (0,1))]
+                body=b''.join(p[0][j*stride:(j+1)*stride]+p[1][j*stride:(j+1)*stride]
+                              for j in range(ht))
+                if ht==1:assert not any(body)
+                self.u.mem_write(data+2*stride,body)
+                if ht==1:self.blank_allocs+=1
+                else:self.stage_allocs+=1
+                self.frame_events.append(('blank' if ht==1 else 'alloc',desc))
+                self.clobber(u,desc);return
+            if self.acquiring is not None and address==f.GFX-930 and a2 in self.upper:
+                base=self.acquiring;rec=ROOT+52+228*(base-2)
+                if self.rl(rec+16)==4:
+                    assert not self.depth and not self.disabled
+                    ch=self.rl(a1+4)
+                    assert ch in (base,base+1) and self.rl(a1)==0x82000020
+                    assert self.rl(a1+8)==0 and a2==self.rl(rec+4+4*(ch-base))
+                    assert self.rl(rec+24)==(4 if ch==base else 5)
+                    assert self.rl(rec+96) and not self.rb(f.GFX+166)&(1<<ch)
+                    self.gets.append(ch)
+                    if self.attached_fault=='odd_get' and ch==base+1:
+                        self.clobber(u,0xffffffff);return
+                    self.other|=1<<ch
+                    self.b(f.GFX+166,self.rb(f.GFX+166)|(1<<ch))
+                    self.w(a2+10,ch)
+                    self.clobber(u,ch);return
+            if address==f.GFX-426 and a1 in self.upper:
+                ch=self.rw(a1+10)
+                rec=ROOT+52+228*((ch&~1)-2)
+                if self.rl(rec+16)==4:
+                    assert not self.depth and not self.disabled and a0==f.VP
+                    assert a1 in tuple(self.rl(rec+off) for off in (4,8,52,56,72,76))
+                    self.frame_events.append(('move',ch,d0,d1))
+                    self.model_move(a1,d0,d1);self.clobber(u,0);return
+            if address==f.GFX-414 and d0>=2:
+                ch=d0;rec=ROOT+52+228*((ch&~1)-2)
+                if self.rl(rec+16)==4:
+                    assert self.retiring and not self.depth and not self.disabled
+                    assert self.other&(1<<ch)
+                    assert self.rl(rec+84)==0x80000003
+                    assert self.rl(rec+24)==(5 if ch&1 else 4)
+                    self.other &= ~(1<<ch)
+                    self.b(f.GFX+166,self.other|(1 if self.rl(prior.PAIR)==10 else 3))
+                    self.l(f.TABLE+4*ch,0);self.copper(ch,f.CI+176)
+                    self.released_upper.append(ch);self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def attached_raster(self,ch,ident,x,y,flip=0,stage=0):
+        from m19_s2j_geometry import geometry,plane,SCREEN
+        im=self.parsed.image(ident);rec=ROOT+52+228*(ch-2)
+        assert im.depth==4 and self.rl(rec+16)==4
+        g=geometry(x,y,0,0,self.width,16,flip,SCREEN)
+        assert self.rl(rec+104)==ident and self.rl(rec+196)==flip
+        assert (self.rl(rec+188),self.rl(rec+192))==(x&0xffffffff,y&0xffffffff)
+        stride=self.width//8;n=stride*16
+        pp=[bytes(n) if g.status==3 else plane(im.planes[i*n:(i+1)*n],
+             self.width,16,flip,g.dx,g.dy,g.clip) for i in range(4)]
+        for j in (0,1):
+            desc=self.rl(rec+52+4*j);p=self.rl(desc)
+            assert self.rl(f.TABLE+4*(ch+j))==desc
+            assert self.rw(desc+10)==ch+j and (self.rw(desc+6),self.rw(desc+8))==g.words[:2]
+            assert bool(self.rb(p+3)&0x80)==bool(j)
+            assert bool(self.rb(p+stride+1)&0x80)==bool(j)
+            want=b''.join(pp[2*j][k*stride:(k+1)*stride]+
+                          pp[2*j+1][k*stride:(k+1)*stride] for k in range(16))
+            assert bytes(self.u.mem_read(p+2*stride,len(want)))==want
+        assert not self.scratch_size and self.rl(rec+24)==31 and self.rl(rec+80)==stage
+        assert bytes(self.u.mem_read(rec+228,228))==bytes(228)
+        return self.check_cache(rec,ident)
+
+
+def qualify_upper_attached(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for retired in (False,True):
+                    def fresh():
+                        m=UpperAttached(width,relay,image=view,info=info).eight()
+                        assert m.token('aga sprite off',2)==1
+                        assert m.token('aga sprite off',3)==1
+                        if retired:
+                            assert m.token('aga sprite off',10)==1
+                            assert m.token('aga sprite off',11)==1
+                        assert m.rl(prior.PAIR)==(10 if retired else 4)
+                        assert m.rl(prior.PAIR+28)==0xf0
+                        return m
+                    m=fresh();low=m.records(),m.bodies(),dict(m.live)
+                    peers=bytes(m.u.mem_read(ROOT+52+2*228,4*228))
+                    rc=m.new(12,2,82,108,3)
+                    assert rc==1,('attached upper Show',width,relay,retired,rc,m.frame_events,m.calls)
+                    p=m.attached_raster(2,3,82,108)
+                    assert m.gets==[2,3] and m.rl(prior.PAIR+28)==0xfc
+                    assert m.rl(ROOT)==(5 if retired else 7)
+                    assert (m.records(),m.bodies(),m.live)==low
+                    assert m.token('aga sprite',12,91,110,4)==1
+                    m.attached_raster(2,4,91,110,stage=3)
+                    assert m.token('aga sprite flip',12,1)==1
+                    m.attached_raster(2,4,91,110,1,3)
+                    assert m.token('aga sprite',12,-3,112,4)==1
+                    m.attached_raster(2,4,-3,112,1,3)
+                    assert m.token('aga sprite',12,-2,113,4)==1
+                    m.attached_raster(2,4,-2,113,1,3)
+                    assert bytes(m.u.mem_read(ROOT+52+2*228,4*228))==peers
+                    assert (m.records(),m.bodies(),m.live)==low
+                    assert m.token('aga sprite off',12)==1
+                    assert m.released_upper==[2,3,3,2]
+                    assert m.rl(prior.PAIR+28)==0xf0 and m.rl(ROOT)==(4 if retired else 6)
+                    assert p in m.freed_caches and (m.records(),m.bodies(),m.live)==low
+                    assert bytes(m.u.mem_read(ROOT+52,456))==bytes(456)
+                    m.check_source();n+=6
+                    for fault in ('odd_blank','odd_get'):
+                        m=fresh();low=m.records(),m.bodies(),dict(m.live);old=dict(m.upper)
+                        m.attached_fault=fault
+                        rc=m.new(12,2,82,108,3)
+                        assert rc!=1,(width,relay,retired,fault,rc)
+                        assert (m.records(),m.bodies(),m.live)==low
+                        assert all(m.upper.get(p)==v for p,v in old.items())
+                        if fault=='odd_blank':
+                            assert m.upper==old and not m.gets
+                            assert bytes(m.u.mem_read(ROOT+52,456))==bytes(456)
+                            assert m.rl(logic.JOURNAL)==width
+                        else:
+                            assert rc==-211 and m.gets==[2,3]
+                            assert m.rl(logic.JOURNAL)==0x80000000|width
+                            assert m.rl(ROOT+52+96)==12
+                            assert all(m.rl(ROOT+52+off) in m.upper for off in (4,8,52,56))
+                        n+=1
+    print('M19_PUBLIC_UPPER_ATTACHED_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_upper_attached(view,info)
     qualify_retired_upper(view,info)
     qualify_public_attached(view,info)
     qualify_public_rearm(view,info)

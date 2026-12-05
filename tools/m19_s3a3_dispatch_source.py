@@ -31,6 +31,8 @@ REARM_PUBLIC_LIFE='M19_S3A3_EXCLUSIVE_REARM_PUBLIC_MC68020.s'
 PUBLIC_REARM_SHA='d114d0ad24a6d8d3511f23c1f2356d7a06b13fd84507233dd2f8975a89c35af0'
 RETIRED_UPPER='M19_S3A3_PUBLIC_RETIRED_UPPER_MC68020.s'
 RETIRED_UPPER_LIFE='M19_S3A3_EXCLUSIVE_RETIRED_UPPER_MC68020.s'
+RETIRED_UPPER_SHA='14340a9cafe1bf94389be8a997e838d5369dd9d5bba9030fef1a8e44540b0316'
+UPPER_ATTACHED='M19_S3A3_PUBLIC_UPPER_ATTACHED_MC68020.s'
 REARM_LABELS=('s3x_up_audit','s3x_ow_owner','s3x_ow_cursor','s3x_ow_new_span',
               's3x_ow_disjoint','s3x_ow_pair_call','s3x_ow_context_call','s3x_ow_swap_call',
               's3x_le_banks','s3x_le_startup','s3x_le_other_ptrs','AGSP_S3A3_LEASE',
@@ -52,7 +54,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -138,7 +140,40 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False,uppe
         s=once(s,'p2i_zero:\n    clr.l XP_TYPED(a2)\n',
                'p2i_zero:\n    clr.l XP_TYPED(a2)\n    clr.l XP_RU(a2)\n')
         native=retired_upper_overlay(native,source_root)
+    if upper_attached:
+        assert retired_upper
+        native=upper_attached_overlay(native,source_root)
     return s+'\n'+native+'\n'
+
+
+def upper_attached_overlay(native,source_root):
+    native=once(native,'    cmpi.l #2,I_TYPE(a2)\n    bne.w s3xp_acq_no',
+        '    cmpi.l #2,I_TYPE(a2)\n    beq.s s3xp_att_choice_ok\n'
+        '    cmpi.l #4,I_TYPE(a2)\n    bne.w s3xp_acq_no\n'
+        '    move.l W_CH(a2),d0\n    cmpi.l #2,d0\n    bcs.w s3xp_acq_no\n'
+        '    cmpi.l #6,d0\n    bhi.w s3xp_acq_no\n'
+        '    btst #0,d0\n    bne.w s3xp_acq_no\ns3xp_att_choice_ok:')
+    native=once(native,'    moveq #56,d1\ns3xp_acq_zero:',
+        '    moveq #56,d1\n    cmpi.l #4,I_TYPE(a2)\n    bne.s s3xp_acq_zero\n'
+        '    moveq #113,d1\ns3xp_acq_zero:')
+    native=once(native,'    cmpi.l #2,16(a4)\n    bne.w s3xp_get_bad',
+        '    cmpi.l #4,16(a4)\n    beq.l s3xp_att_get\n'
+        '    cmpi.l #2,16(a4)\n    bne.w s3xp_get_bad')
+    native=once(native,'    cmpi.l #5,24(a4)\n    bne.w s3xp_show_bad',
+        '    cmpi.l #4,16(a4)\n    beq.l s3xp_att_show\n'
+        '    cmpi.l #5,24(a4)\n    bne.w s3xp_show_bad')
+    native=once(native,'    move.l #31,24(a4)\n    bsr.l s3xp_upper_guard\n    cmpi.l #1,d0\n    bne.w s3xp_show_bad',
+        's3xp_att_show_commit:\n    move.l #31,24(a4)\n'
+        '    bsr.l s3xp_upper_guard\n    cmpi.l #1,d0\n    bne.w s3xp_show_bad')
+    # Before any frame reference or reclamation, prove the actual
+    # Copper producers as well as the strict context (also for simple).
+    start=native.index('s3xp_frame_ref:\n')
+    end=native.index('s3xp_off_mixed:\n',start)
+    frame=native[start:end]
+    assert frame.count('    bsr.l s3xp_upper_pair_only\n')==4
+    frame=frame.replace('    bsr.l s3xp_upper_pair_only\n','    bsr.l s3xp_ret_proof\n')
+    native=native[:start]+frame+native[end:]
+    return native+'\n'+(source_root/'src/native/m19_s3'/UPPER_ATTACHED).read_text(encoding='ascii')
 
 
 def retired_upper_overlay(native,source_root):
@@ -242,7 +277,7 @@ def upper_acquire_overlay(s,native,source_root):
     return s,native+'\n'+(source_root/'src/native/m19_s3'/UPPER_ACQUIRE).read_text(encoding='ascii')
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False):
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False,upper_retire=False,upper_acquire=False,public_rearm=False,retired_upper=False,upper_attached=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -270,7 +305,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
             s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
             p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -337,7 +372,22 @@ def build(vasm,alpha10,exact,source_root,cache):
     assert upper==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
     final=link_public_rearm(vasm,source_root,acquired,result,upper,retired_upper=True)
     assert final==link_public_rearm(vasm,source_root,acquired,result,upper,retired_upper=True)
-    return final
+    assert sha256(final[0]).hexdigest()==RETIRED_UPPER_SHA
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True,
+            upper_retire=True,upper_acquire=True,public_rearm=True,retired_upper=True,upper_attached=True))
+    attached=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert attached==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    candidate=link_public_rearm(vasm,source_root,acquired,result,attached,retired_upper=True)
+    # The LIFE service and CORE relay are byte-identical to the
+    # authenticated retired-upper parent. Only Sprite and its stubs
+    # differ, already checked by link_public_rearm.
+    from compiler_relocation import unpack_ap20
+    before=unpack_ap20(final[0])[1]
+    after=unpack_ap20(candidate[0])[1]
+    assert before[142:144]==after[142:144]
+    print('M19_PUBLIC_UPPER_ATTACHED_LINK',candidate[1]['sha256'],flush=True)
+    return candidate
 
 
 def link_rearm(vasm,source_root,image,meta,view,info):
