@@ -242,7 +242,7 @@ class PublicBank(Mutation):
                 n=u.reg_read(D[0])
                 assert not self.depth and not self.disabled
                 assert u.reg_read(D[1])==1
-                assert n==84+self.width//8*16*2
+                assert n in {84+len(im.planes) for im in self.parsed.images}
                 if self.fail_cache:
                     self.clobber(u,0);return
                 ptr=logic.CACHE+0x3000*len(self.new_caches)
@@ -1258,12 +1258,88 @@ def qualify_public_rearm(view,info):
     print('M19_PUBLIC_REARM_PASS',n,flush=True)
 
 
+
+class PublicAttached(PublicRearm):
+    """Four-plane AGSP with all fifteen opaque colors and actual low slots."""
+    def __init__(self,width,relay,**kw):
+        super().__init__(width,relay,**kw)
+        self.palette=b''.join(bytes([v])*3 for v in range(0x31,0x40))
+        # The six pinned upper simple receipts share the exact RGB
+        # palette of their respective hardware pair with the attached
+        # low sprite. Preserve their independent bank/generation.
+        for ch in range(2,8):
+            rec=ROOT+52+228*(ch-2)
+            offset=6*(ch&~1)
+            rgb=self.palette[offset:offset+9]
+            self.u.mem_write(rec+123,rgb)
+            cache=self.rl(rec+172)
+            self.u.mem_write(cache+39,rgb)
+        cmap=bytes(3)+self.palette
+        payload=self.payload
+        for ident in (3,4):
+            pixels=bytes((x+(ident-3)*y)%16
+                         for y in range(16) for x in range(width))
+            payload=put_capture(payload,ident,pixels,width,16,
+                                0,0,width,16,cmap,0,mode='s2')
+        self.payload=payload
+        self.parsed=parse_payload(payload)
+        assert all(self.parsed.image(i).depth==4 and
+                   self.parsed.image(i).opaque_count==15 for i in (3,4))
+        self.node_bytes=pack('>IIIHH',0,len(payload)+16,29,1,0)+b'AGASPRT '+payload
+        self.extra[self.NODE]=len(self.node_bytes)
+        self.u.mem_write(self.NODE,self.node_bytes)
+
+def qualify_public_attached(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                m=PublicAttached(width,relay,image=view,info=info)
+                m.select_bank()
+                upper=m.upper_snapshot()
+                assert m.token('aga sprite',10,70,80,3)==1,('attached Show',width,relay,m.calls)
+                p=m.check_cache(R0,3)
+                assert m.rl(R0+96)==10 and m.rl(R0+16)==4
+                assert not m.rl(R1+96) and m.rl(ROOT)==7
+                assert m.front_bodies()==m.want((logic.item(10,p,70,80),logic.item()))
+                assert m.upper_snapshot()==upper
+                saved=m.snapshot();bodies=m.bodies()
+                assert m.token('aga sprite',11,90,100,1)!=1
+                assert m.snapshot()==saved and m.bodies()==bodies and len(m.new_caches)==1
+                assert m.token('aga sprite',10,71,81,4)==1
+                q=m.check_cache(R0,4)
+                assert m.front_bodies()==m.want((logic.item(10,q,71,81),logic.item()))
+                assert m.freed_caches==[p]
+                assert m.token('aga sprite flip',10,1)==1
+                assert m.front_bodies()==m.want((logic.item(10,q,71,81,1),logic.item()))
+                assert m.token('aga sprite off',10)==1
+                assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                assert len(m.live)==6 and m.freed_caches==[p,q]
+                assert m.upper_snapshot()==upper
+                live=dict(m.live)
+                assert m.token('aga sprite',12,88,105,3)==1,('attached rearm',width,relay,m.calls)
+                t=m.check_cache(R0,3)
+                assert m.rl(R0+16)==4 and m.rl(R0+96)==12 and not m.rl(R1+96)
+                assert m.front_bodies()==m.want((logic.item(12,t,88,105),logic.item()))
+                assert m.rearm_allocs==1 and len(m.live)==7
+                assert all(m.live[a]==v for a,v in live.items())
+                assert m.token('aga sprite bank free',29)==1
+                assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                assert m.live==live and m.freed_caches==[p,q,t]
+                assert m.upper_snapshot()==upper
+                # Bank Free clears selection; source bank itself remains.
+                assert bytes(m.u.mem_read(m.NODE,len(m.node_bytes)))==m.node_bytes
+                n+=8
+    print('M19_PUBLIC_LOW_ATTACHED_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_public_rearm(view,info)
+    qualify_public_attached(view,info)
     qualify_rearm(view,info)
     qualify_mutations(view,info)
     qualify_public_bank(view,info)

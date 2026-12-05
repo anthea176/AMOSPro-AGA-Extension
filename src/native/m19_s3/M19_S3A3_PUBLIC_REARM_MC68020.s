@@ -49,7 +49,13 @@ s3xp_rp_submit:
     cmp.l 1844(a0),d1
     bne.w s3xp_rp_no
     cmpi.l #2,I_TYPE(a2)
+    beq.s s3xp_rp_kind
+    cmpi.l #4,I_TYPE(a2)
     bne.w s3xp_rp_no
+    ; Attached occupies both low streams, with its record in slot0.
+    tst.l XP_REQ+32(a2)
+    bne.w s3xp_rp_no
+s3xp_rp_kind:
     tst.l I_REC(a2)
     bne.w s3xp_rp_no
     move.l XP_REQ+8(a2),d4
