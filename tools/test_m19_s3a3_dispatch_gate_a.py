@@ -2018,6 +2018,76 @@ def qualify_focus_return(view,info):
     print('M19_PUBLIC_FOCUS_RETURN_PASS',n,flush=True)
 
 
+
+class FirstLowLate(PublicBank):
+    """Inject the first late beam on the actual public acquisition path.
+
+    The AGSP is the real unchanged 8308-byte Runtime fixture. OS and
+    beam are still modeled; this is not a measurement of WinUAE timing.
+    """
+    def __init__(self,width,relay,*,image,info,abk,late):
+        super().__init__(width,relay,image=image,info=info,db=True)
+        # Match the user's logical IDs 1..6 (the seeded fixture uses 2..7).
+        for ch in range(2,8):
+            self.l(ROOT+52+228*(ch-2)+96,ch-1)
+        from m19_s1_agsp_bank import parse_abk
+        from hashlib import sha256
+        assert len(abk)==8308 and sha256(abk).hexdigest()==(
+            'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0')
+        number,flags,self.parsed=parse_abk(abk)
+        assert (number,flags)==(29,1)
+        im=self.parsed.image(25)
+        assert (im.width,im.height,im.depth)==(16,16,2)
+        self.palette=im.palette[3:12]+bytes([0x45])*36
+        self.payload=abk[20:]
+        self.node_bytes=pack('>IIIHH',0,len(self.payload)+16,29,1,0)+b'AGASPRT '+self.payload
+        self.extra[self.NODE]=len(self.node_bytes)
+        self.u.mem_write(self.NODE,self.node_bytes)
+        self.first_late=late
+        self.late_reads=0
+
+    def call(self,u,address,size,user):
+        if (getattr(self,'first_late',False) and self.mutation
+                and address==f.GFX-384):
+            self.beams=[7]
+            self.late_reads+=1
+        return super().call(u,address,size,user)
+
+
+def characterize_first_low_late(view,info,source_root):
+    # The upper OS receipts use bank30 in this model; real Runtime uses
+    # bank29 for both. Do not equate this with the entire failed cleanup.
+    from pathlib import Path
+    abk=(Path(source_root)/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+    with prior.v14_addresses():
+        for relay in (False,True):
+            for late in (False,True):
+                m=FirstLowLate(16,relay,image=view,info=info,abk=abk,late=late)
+                m.select_bank()
+                upper=m.upper_snapshot()
+                rc=m.token('aga sprite',7,16,200,25)
+                state=(m.rl(prior.PAIR),m.rl(logic.JOURNAL),m.rl(logic.READY))
+                print('M19_FIRST_LOW_BEAM', 'late' if late else 'control',
+                      'relay',relay,'rc',rc,'pair/journal/ready',state,
+                      'mask',m.rb(f.GFX+166),'low_ids',m.rl(R1+96),m.rl(R0+96),
+                      'beam_reads',m.late_reads,'live',len(m.live),
+                      'patch_writes',len(m.patch_writes),flush=True)
+                assert m.upper_snapshot()==upper
+                if late:
+                    assert m.late_reads>0 and rc!=1
+                    assert m.rl(ROOT)==6 and not m.rl(R0+96) and not m.rl(R1+96)
+                    assert not m.patch_writes
+                    # A zero-object retained pair is an observation of
+                    # the present implementation, not a lifecycle PASS.
+                    if rc!=-211:
+                        assert m.new_caches[-1] in m.freed_caches
+                else:
+                    assert rc==1 and m.rl(ROOT)==7 and m.rl(R1+96)==7
+                    m.check_cache(R1,25)
+                m.check_source()
+    print('M19_FIRST_LOW_BEAM_CHARACTERIZED',flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -2025,6 +2095,7 @@ def build(*args):
     # before the long CPU regression suites. No binary/ASC export here.
     import m19_s3a3_alpha15_receipt as alpha15
     alpha15.preview(image,meta,args[3])
+    characterize_first_low_late(view,info,args[3])
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_focus_return(view,info)
