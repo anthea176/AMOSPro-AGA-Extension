@@ -31,6 +31,7 @@ REARM_PUBLIC_LIFE='M19_S3A3_EXCLUSIVE_REARM_PUBLIC_MC68020.s'
 REARM_LABELS=('s3x_up_audit','s3x_ow_owner','s3x_ow_cursor','s3x_ow_new_span',
               's3x_ow_disjoint','s3x_ow_pair_call','s3x_ow_context_call','s3x_ow_swap_call',
               's3x_le_banks','s3x_le_startup','s3x_le_other_ptrs','AGSP_S3A3_LEASE',
+              's3x_le_guard',
               'i3c16_s3f_type','i3c16_s3f_lock','i3c16_s3f_unlock',
               'i3c16_s3r_context','i3c32_s3r_context','i3c64_s3r_context','i3c16_s3r_scan')
 SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
