@@ -16,6 +16,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_s3a3_v14_checkpoint import with_schema
 
 QUALIFIED='c4dc1f3b462bd81b1d00dbab069e7e91e356ee615d47e66f951cc06b54edca78'
+MUTATION_SHA='c9d346a1067d4738cdd638427aa0f03cc77d83832709f0d29caad3f5094e0623'
 SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
 STAMP='M19_S3A3_PUBLIC_MUTATION_STAMP_MC68020.s'
 MARKER=bytes.fromhex('a55a53b3000d4e75')
@@ -27,10 +28,11 @@ def core_tail(vasm,source_root,info,core):
     assert code==b'S3Q1'+MARKER and labels=={'s3xp_query_stamp':0,'s3xp_low_entry':4}
     marker=RBSR+pack('>HH',143,info['public_low_offset'])+b'\x4e\x75'
     return code.replace(MARKER,marker),{'XP_LOW_DELTA':len(core)+4-info['session_labels']['L_UNIT142_001C2'],
-        'XP_PLAN_DELTA':info['session_labels']['s3x_plan_entry']-info['session_labels']['L_UNIT142_001C2']}
+        'XP_PLAN_DELTA':info['session_labels']['s3x_plan_entry']-info['session_labels']['L_UNIT142_001C2'],
+        'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -84,10 +86,18 @@ def overlay(s,ergo,body,equates,source_root):
            'p2m_release_record:\n    tst.l XP_MODE(a2)\n    beq.s s3xp_release_legacy\n'
            '    movea.l I_REC(a2),a0\n    move.l a0,d0\n    beq.w p2i_no\n'
            '    bra.l s3xp_retire_upper\ns3xp_release_legacy:\n')
-    return s+'\n'+(source_root/'src/native/m19_s3'/SOURCE).read_text(encoding='ascii')+'\n'
+    native=(source_root/'src/native/m19_s3'/SOURCE).read_text(encoding='ascii')
+    marker='; I3c MIXED_MOVE_BEGIN\n'
+    assert native.count(marker)==1
+    if mixed:
+        s=once(s,'    tst.l 1844(a0)\n    bne.w p2i_end\ns3xp_active_legacy:',
+                 '    tst.l 1844(a0)\n    bne.l s3xp_upper_move\ns3xp_active_legacy:')
+    else:
+        native=native[:native.index(marker)].removesuffix('\n')
+    return s+'\n'+native+'\n'
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates):
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -115,7 +125,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates):
             s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
             p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -133,5 +143,12 @@ def build(vasm,alpha10,exact,source_root,cache):
                             variant=sys.modules[__name__])
     assert result==query.link_query(vasm,source_root,cache,image,meta,view,info,
                                     variant=sys.modules[__name__])
-    print('M19_PUBLIC_MUTATION_LINK',result[1]['sha256'],flush=True)
-    return result
+    assert sha256(result[0]).hexdigest()==MUTATION_SHA
+    print('M19_PUBLIC_MUTATION_PARENT_PASS',result[1]['sha256'],flush=True)
+    from types import SimpleNamespace
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True))
+    mixed=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert mixed==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    print('M19_PUBLIC_MIXED_MOVE_LINK',mixed[1]['sha256'],flush=True)
+    return mixed

@@ -347,11 +347,130 @@ def qualify_public_bank(view,info):
     print('M19_PUBLIC_AGSP_ACQUIRE_PASS',n,flush=True)
 
 
+
+class UpperMoves(PublicBank):
+    """Model the real OS MoveSprite vector only; no modeled native guard."""
+    def __init__(self,width,relay,*,image,info):
+        super().__init__(width,relay,image=image,info=info)
+        self.upper_moves=[]
+        self.upper_fault=None
+        for ch in range(2,8):
+            rec=ROOT+52+228*(ch-2)
+            # Fully visible current raster key, no hotspot/flip/limit.
+            self.l(rec+188,24+20*ch);self.l(rec+192,64)
+            self.l(rec+200,width);self.l(rec+204,16)
+            desc=self.rl(rec+52)
+            self.w(desc+6,24+20*ch);self.w(desc+8,64)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'bank_mode',False) and self.mutation and address==f.GFX-426:
+            desc=u.reg_read(A[1])
+            if desc in self.upper:
+                assert not self.depth and not self.disabled
+                assert u.reg_read(A[6])==f.GFX and u.reg_read(A[0])==f.VP
+                ch=self.rw(desc+10)
+                assert 2<=ch<=7 and self.rl(f.TABLE+4*ch)==desc
+                rec=ROOT+52+228*(ch-2)
+                assert self.rl(rec+52)==desc and self.rl(rec+24)==31
+                x,y=u.reg_read(D[0]),u.reg_read(D[1])
+                assert 0<=x<=320-self.width and 0<=y<=240
+                self.upper_moves.append((ch,x,y))
+                if self.upper_fault!='no_move':
+                    self.w(desc+6,x);self.w(desc+8,y)
+                    self.l(self.rl(desc),logic.header(x,44+y,60+y))
+                if self.upper_fault=='generation':
+                    self.l(f.GFX+472,self.rl(f.GFX+472)+1)
+                self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'upper_moves',None) and self.mutation:
+            if size==4 and any(address==ROOT+52+228*(ch-2)+off
+                               for ch in range(2,8) for off in (188,192)):
+                assert not self.depth and not self.disabled
+                assert self.upper_moves[-1][0]==2+(address-ROOT-52)//228
+                return
+        return super().write(u,access,address,size,value,user)
+
+    def eight(self):
+        self.select_bank()
+        assert self.token('aga sprite',10,70,80,1)==1
+        assert self.token('aga sprite',11,90,100,1)==1
+        assert self.rl(ROOT)==8
+        return self
+
+    def low_witness(self):
+        return (self.records(),self.bodies(),self.rl(logic.CTL+24),
+                self.rl(logic.CTL+28),self.rl(logic.READY),
+                bytes(self.u.mem_read(f.INS,72)),
+                bytes(self.u.mem_read(self.rl(f.GFX+50),20)))
+
+
+def qualify_upper_moves(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh():return UpperMoves(width,relay,image=view,info=info).eight()
+                m=fresh()
+                low=m.low_witness()
+                for ch in range(2,8):
+                    before=m.upper_snapshot()
+                    rc=m.token('aga sprite',ch,40+20*ch,100,1)
+                    assert rc==1,('mixed upper move',width,relay,ch,rc,m.upper_moves,m.calls)
+                    rec=ROOT+52+228*(ch-2)
+                    assert (m.rl(rec+188),m.rl(rec+192))==(40+20*ch,100)
+                    assert m.upper_moves[-1]==(ch,40+20*ch,100)
+                    after=m.upper_snapshot()
+                    off=228*(ch-2)
+                    assert after[0][:off+188]==before[0][:off+188]
+                    assert after[0][off+196:]==before[0][off+196:]
+                    assert after[1:3]==before[1:3]
+                    target=m.rl(rec+52)
+                    stream=m.rl(target)
+                    for (p,a),(q,b) in zip(before[3],after[3]):
+                        assert p==q
+                        if p==target:assert a[:6]==b[:6] and a[10:]==b[10:]
+                        elif p==stream:assert a[4:]==b[4:]
+                        else:assert a==b
+                    assert m.low_witness()==low and m.rl(ROOT)==8
+                    assert len(m.new_caches)==2 and not m.freed_caches
+                    n+=1
+                saved=m.snapshot(),m.upper_snapshot(),m.low_witness()
+                for args in ((2,-1,100,1),(2,40,100,2),(2,40,100,1,2)):
+                    assert m.token('aga sprite',*args)!=1
+                    assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
+                    assert len(m.upper_moves)==6
+                    n+=1
+                assert m.token('aga sprite flip',2,1)!=1
+                assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
+                n+=1
+                # A DB publication is pending: refuse without moving.
+                m.l(f.GFX+476,1)
+                assert m.token('aga sprite',2,120,110,1)!=1
+                assert len(m.upper_moves)==6 and m.low_witness()==low
+                m.l(f.GFX+476,0)
+                n+=1
+                for fault in ('no_move','generation'):
+                    m=fresh();low=m.low_witness()
+                    m.upper_fault=fault
+                    rc=m.token('aga sprite',2,130,110,1)
+                    assert rc==-211,(fault,width,relay,rc,m.upper_moves)
+                    assert m.rl(logic.JOURNAL)&0x80000000
+                    assert m.rl(ROOT+52+188)==64
+                    assert m.low_witness()==low and not m.freed_caches
+                    assert m.token('aga sprite',10,100,120,1)!=1
+                    assert len(m.upper_moves)==1
+                    n+=1
+    print('M19_PUBLIC_MIXED_UPPER_MOVE_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     qualify_mutations(view,info)
     qualify_public_bank(view,info)
+    qualify_upper_moves(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':

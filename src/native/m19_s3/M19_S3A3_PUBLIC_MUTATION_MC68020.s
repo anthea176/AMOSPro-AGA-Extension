@@ -427,3 +427,170 @@ s3xp_second_found:
     movem.l (sp)+,d2-d7/a1-a6
     rts
     even
+
+; I3c MIXED_MOVE_BEGIN
+; Exact public mixed-move parent c9d346a1067d4738cdd638427aa0f03cc77d83832709f0d29caad3f5094e0623.
+; Reuse S2j geometry, current raster key and S3a palette/neighbor check.
+; The only OS effect is MoveSprite on an authenticated upper descriptor.
+; Legacy LOF/SHF snapshots may predate fusion: never rewrite them just
+; to pass the old guard. Instead use the current typed receipt audit
+; plus the existing exact I2g context/selected-list witness before/after.
+; No Get, Free, stage exchange, palette write or new low publication.
+s3xp_upper_move:
+    move.l #-206,I_PHASE(a2)
+    cmpi.l #4,1676(a0)
+    bne.w p2i_end
+    tst.l K_FLIP(a2)
+    bne.w p2i_end
+    cmpi.l #31,24(a4)
+    bne.w p2i_end
+    move.l I_IMAGE(a2),d0
+    cmp.l W_R_IMAGE(a4),d0
+    bne.w p2i_end
+    bsr.l s2g_pub_same_layer
+    tst.l d0
+    beq.w p2i_end
+    move.l W_R_MODE(a4),K_MODE(a2)
+    move.l 12(a4),W_WIDTH(a2)
+    move.l 16(a4),I_TYPE(a2)
+    move.l 20(a4),W_CH(a2)
+    cmpi.l #2,W_CH(a2)
+    bcs.w p2i_end
+    move.l 60(a4),W_HEIGHT(a2)
+    move.l W_R_HOT(a4),W_HOT(a2)
+    move.l W_R_COLORS(a4),W_COLORS(a2)
+    lea W_R_PAL(a4),a0
+    lea W_PAL(a2),a1
+    moveq #11,d0
+s3xp_upper_pal:
+    move.l (a0)+,(a1)+
+    dbra d0,s3xp_upper_pal
+    move.l #-128,I_PHASE(a2)
+    bsr.l s2d_pub_geometry
+    tst.l d0
+    beq.w p2i_end
+    movea.l I_REC(a2),a4
+    move.l #-206,I_PHASE(a2)
+    bsr.l s2j_current_key
+    tst.l d0
+    beq.w p2i_end
+    move.l #-153,I_PHASE(a2)
+    bsr.l s2d_pub_palette
+    tst.l d0
+    beq.w p2i_end
+    move.l #-209,I_PHASE(a2)
+    bsr.w s3xp_upper_guard
+    cmpi.l #-211,d0
+    beq.w s3xp_upper_pending
+    cmpi.l #1,d0
+    bne.w p2i_end
+    ; OS MoveSprite ABI exactly as the qualified s2d_x_reveal.
+    movea.l I_REC(a2),a4
+    movea.l 36(a4),a0
+    movea.l 52(a4),a1
+    move.l I_X(a2),d0
+    move.l I_Y(a2),d1
+    movea.l I_GFX(a2),a6
+    jsr -426(a6)
+    ; A failure after the OS call is uncertain, not a clean refusal.
+    ; Never enter the classical retire path while this pair is live.
+    bsr.w s3xp_upper_guard
+    cmpi.l #1,d0
+    bne.w s3xp_upper_pending
+    movea.l I_REC(a2),a4
+    move.l I_X(a2),d0
+    move.l I_Y(a2),d1
+    movea.l 52(a4),a0
+    cmp.w 6(a0),d0
+    bne.w s3xp_upper_pending
+    cmp.w 8(a0),d1
+    bne.w s3xp_upper_pending
+    cmpi.l #4,16(a4)
+    bne.s s3xp_upper_moved
+    movea.l 56(a4),a0
+    cmp.w 6(a0),d0
+    bne.w s3xp_upper_pending
+    cmp.w 8(a0),d1
+    bne.w s3xp_upper_pending
+s3xp_upper_moved:
+    bsr.l s2d_pub_palette
+    tst.l d0
+    beq.w s3xp_upper_pending
+    bsr.l s2h_commit_anchor
+    bra.w p2i_success
+s3xp_upper_pending:
+    movea.l I_ROOT(a2),a0
+    bset #7,1844(a0)
+    move.l #-211,I_RESULT(a2)
+    bra.w p2i_end
+
+; Strict context witness from the same existing CORE relay as owner.
+; No new CORE entry. D0 result; preserve the public stack and registers.
+; The generation/DB guard is the already-qualified P12 V40 layout.
+s3xp_upper_guard:
+    movem.l d1-d7/a0-a6,-(sp)
+    movea.l I_ROOT(a2),a4
+    cmpi.l #4,1676(a4)
+    bne.w s3xp_upper_guard_no
+    move.l XP_WIDTH(a2),d7
+    cmp.l 1844(a4),d7
+    bne.w s3xp_upper_guard_no
+    cmpi.l #2,1836(a4)
+    bne.w s3xp_upper_guard_no
+    cmpi.l #2,1796(a4)
+    bne.w s3xp_upper_guard_no
+    move.l 1832(a4),d0
+    addq.l #1,d0
+    beq.w s3xp_upper_guard_no
+    cmp.l 1824(a4),d0
+    bne.w s3xp_upper_guard_no
+    movea.l I_GFX(a2),a0
+    move.l #504,d0
+    bsr.l AGSP_I_SPAN
+    tst.l d0
+    beq.w s3xp_upper_guard_no
+    cmpi.w #40,20(a0)
+    bne.w s3xp_upper_guard_no
+    cmpi.w #504,18(a0)
+    bcs.w s3xp_upper_guard_no
+    tst.l 476(a0)
+    bne.w s3xp_upper_guard_no
+    move.l 472(a0),d0
+    cmp.l 1828(a4),d0
+    bne.w s3xp_upper_guard_no
+    ; Check the actual upper/low descriptors, cache spans and OS masks.
+    movea.l I_STATE(a2),a3
+    adda.l #XP_CACHE_DELTA,a3
+    movea.l I_STATE(a2),a6
+    adda.l #XP_CHECK_DELTA,a6
+    movea.l a4,a0
+    moveq #0,d0
+    move.l d7,d1
+    moveq #1,d2
+    move.l XP_MASK(a2),d3
+    jsr (a6)
+    cmpi.l #1,d0
+    bne.w s3xp_upper_guard_out
+    ; Strict I2g action1 (no rebind/recovery). It scans the exact
+    ; currently selected list, verifies cursor, front and DB witness.
+    movea.l I_STATE(a2),a0
+    adda.l #XP_BACK_DELTA,a0
+    moveq #8,d0
+    bsr.l AGSP_I_SPAN
+    tst.l d0
+    beq.w s3xp_upper_guard_no
+    movea.l a0,a6
+    lea 1676(a4),a0
+    lea 1732(a4),a1
+    movea.l I_STATE(a2),a2
+    moveq #1,d0
+    moveq #1,d1
+    moveq #1,d6
+    jsr (a6)
+    bra.s s3xp_upper_guard_out
+s3xp_upper_guard_no:
+    moveq #0,d0
+s3xp_upper_guard_out:
+    movem.l (sp)+,d1-d7/a0-a6
+    rts
+    even
