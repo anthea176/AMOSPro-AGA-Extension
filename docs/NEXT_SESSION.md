@@ -2,6 +2,8 @@
 
 ### I3c : préparation finale alpha.15 — 05/12/2026
 
+[CI 47542093729](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47542093729) : reconstruction native double et SHA exact PASS, échec du reçu uniquement sur l'hypothèse erronée d'une occurrence unique du marqueur titre. Correction : comparer au titre complet de l'alpha.14 authentifiée avec toutes les occurrences remplacées, puis construire le titre alpha.15 et vérifier le retour exact au parent par repack. Aucun octet de code ou token changé. CI corrective à constater.
+
 [Gate A 47532371697](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47532371697) intégrale PASS sur `ea13ec22f34442b13887e562c66dcc0e99a32ba7`, SHA256 source-only `9cd5fc7f9328fbdbb297a5866053be9f9aecbb8062fc630e46d3d26f9e6b583a`, focus 108, Pair10 DB 120, BOBS Swap 42, DB 72, ATTACH haut 96, toutes régressions ; réserve LIFE 10312o. Politique CPU et sonde privée DB2 PASS. [Préparation du reçu](../tools/m19_s3a3_alpha15_receipt.py) : image précédente authentifiée, substitution du seul titre en mémoire, vérification des tokens, AP20, 119 noms/120 signatures/252 entrées, aucune écriture de Lib ; génération déterministe du futur ASC unique depuis le classique exact, même ABK, preflight dans répertoire temporaire, conservation des quatre identités protégées. [Protocole groupé](M19_S3A3_ALPHA15_NATIVE_CAMPAIGN.md). CI du reçu à constater. **Aucune activation ni export installable.** Les mesures DMA/timing et focus passif, l'usage réel Runtime/Compiler, le cas de fermeture avec journal sticky et D physique restent distincts et non prouvés. Ne pas installer l'image source-only ; activation canonique sur autorisation explicite seulement.
 
 

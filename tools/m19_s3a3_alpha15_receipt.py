@@ -75,12 +75,15 @@ def preview(image,meta,source_root):
     assert not meta['installable']
     tok,parts,title=unpack_ap20(image)
     base_tok,_,base_title=unpack_ap20((root/'dist/AMOSPro_AGA.Lib').read_bytes())
-    assert title.count(b'I3pubtst')==1
-    assert title.replace(b'I3pubtst',b'alpha.14')==base_title
-    newtitle=title.replace(b'I3pubtst',b'alpha.15')
+    # The experimental title has multiple version occurrences in the
+    # AP20 title block. Reconstruct the intended title from the exact
+    # authenticated alpha.14 template, not an assumed marker count.
+    assert b'alpha.14' in base_title
+    assert title==base_title.replace(b'alpha.14',b'I3pubtst'),(title,base_title)
+    newtitle=base_title.replace(b'alpha.14',b'alpha.15')
     candidate=repack_ap20(image,tok,parts,newtitle)
     assert len(candidate)==len(image) and unpack_ap20(candidate)==(tok,parts,newtitle)
-    assert candidate.replace(newtitle,title,1)==image
+    assert repack_ap20(candidate,tok,parts,title)==image
     audit=inspect(parse(candidate))
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     rows=list(walk_tokens(tok));base=list(walk_tokens(base_tok))
