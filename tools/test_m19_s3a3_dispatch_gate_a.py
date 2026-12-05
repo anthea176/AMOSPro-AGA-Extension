@@ -31,11 +31,15 @@ class Mutation(query.Query):
         self.u.mem_write(self.state,bytes(self.u.mem_read(w.STATE,40)))
         self.l(prior.AMOS+456,self.state)
         self.l(ROOT+8,self.state)
+        # Actual public display path also checks the native CM header.
+        self.w(f.VP+32,0x5000)
+        self.b(logic.CM+1,2)
+        self.w(logic.CM+2,256)
         self.entries={}
         tok,parts,_=unpack_ap20(image)
         for row in walk_tokens(tok):
             name=row['name']
-            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga sprite limit','aga sprite bank free'):continue
+            if name not in ('aga sprite','aga sprite off','aga sprite flip','aga sprite limit','aga sprite bank free','aga sprite col'):continue
             stub=parts[row['function']]
             if stub[:2]!=RBSR or unpack_from('>H',stub,2)[0]!=info['sprite_group']:continue
             self.entries[name,row['signature']]=SPR+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
@@ -119,6 +123,30 @@ def qualify_mutations(view,info):
                 m.b(ANCHOR+8,15)
                 m.l(ANCHOR+10,ANCHOR+76)
                 m.u.mem_write(ANCHOR+76,query.NAME)
+                # Actual token routes, not calls to the private adapter.
+                # Same-frame movement, local Limit and Flip share the
+                # cache. The pair is already genuinely published.
+                rc=m.token('aga sprite',10,90,100,1)
+                assert rc==1,('move',width,relay,rc,m.calls)
+                assert (m.rl(R1+188),m.rl(R1+192),m.rl(R1+172))==(90,100,p)
+                for mode in (0,1):
+                    rc=m.token('aga sprite col',10,11,mode)
+                    assert rc==1,('col',width,relay,mode,rc)
+                before=m.bodies()
+                rc=m.token('aga sprite limit',10,0,0,128,128)
+                assert rc==1,('limit',width,relay,rc,m.calls)
+                assert m.rl(R1+220)==0x80000080 and m.rl(R1+224)==128
+                assert m.bodies()==before
+                rc=m.token('aga sprite flip',10,3)
+                assert rc==1,('flip',width,relay,rc,m.calls)
+                assert m.rl(R1+196)==3 and m.rl(R1+172)==p
+                front=m.rl(logic.CTL+24)
+                assert m.bodies()[2*front:2*front+2]==m.want((
+                    logic.item(11,q,90,100),
+                    logic.item(10,p,90,100,3,0x80000080,128)))
+                before=m.records(),m.bodies()
+                assert m.token('aga sprite',10,90,100,1,1)!=1
+                assert (m.records(),m.bodies())==before
                 # Exact public Off ABI, actual named borrow, real
                 # transaction, receipt reclamation and second Off.
                 rc=m.token('aga sprite off',10)
@@ -129,8 +157,8 @@ def qualify_mutations(view,info):
                 assert m.token('aga sprite bank free',29)==1
                 assert m.rl(ROOT)==0 and m.rl(public.close.PAIR)==10
                 assert m.freed_caches==[p,q]
-                n+=3
-    print('M19_PUBLIC_MUTATION_OFF_BANK_FREE_PASS',n,flush=True)
+                n+=9
+    print('M19_PUBLIC_MUTATION_TOKEN_PASS',n,flush=True)
 
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
