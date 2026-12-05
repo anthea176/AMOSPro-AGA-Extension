@@ -2162,36 +2162,144 @@ def qualify_first_low_rollback(vasm,source_root,candidate):
                 m.check_source()
                 n+=1
     print('M19_FIRST_LOW_ROLLBACK_GATE_A_PASS',n,flush=True)
+    return fixed
+
+
+
+class RasterRetryMixin:
+    """Only model the actual beam vector; all assembly guards execute."""
+    def call(self,u,address,size,user):
+        if getattr(self,'mutation',False) and hasattr(self,'schedule'):
+            if address==f.INT-378 and self.rl(prior.PAIR)==7:
+                self.retiring=True
+            if address==f.GFX-384:
+                assert self.schedule,('unexpected additional beam read',self.sampled)
+                v=self.schedule.pop(0)
+                if self.sampled:
+                    assert len(self.pack_writes)==self.packed
+                else:
+                    self.packed=len(self.pack_writes)
+                self.sampled.append(v)
+                self.beams=[v]
+                if self.lose_context and len(self.sampled)==1:
+                    self.injection='focus_tof'
+        return super().call(u,address,size,user)
+
+    def set_schedule(self,values,lose_context=False):
+        self.schedule=list(values)
+        self.sampled=[]
+        self.packed=None
+        self.lose_context=lose_context
+
+
+class RasterRetryFixture(RasterRetryMixin,PublicBank):
+    pass
+
+
+class RasterRetryABK(RasterRetryMixin,FirstLowLate):
+    pass
+
+
+def qualify_raster_retry(vasm,source_root,rollback):
+    from pathlib import Path
+    from m19_s3a3_raster_retry_source import link_raster_retry
+    candidate=link_raster_retry(vasm,source_root,rollback)
+    _,_,view,info=candidate
+    abk=(Path(source_root)/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+    n=0
+    cases=(('normal',(0,1),1),
+           ('late_once',(7,0,1),1),
+           ('late_twice',(7,7,0,1),1),
+           ('exhausted',(7,7,7),-206),
+           ('postwrite',(0,10),-211))
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for name,beams,expect in cases:
+                    m=RasterRetryFixture(width,relay,image=view,info=info,db=True)
+                    m.select_bank()
+                    m.set_schedule(beams)
+                    m.token_budget=4000000
+                    upper=m.upper_snapshot()
+                    rc=m.token('aga sprite',10,70,80,1)
+                    print('M19_RASTER_RETRY_CASE',width,relay,name,rc,
+                          'samples',m.sampled,'pair',m.rl(prior.PAIR),
+                          'ready',m.rl(logic.READY),'gen',m.rl(logic.CTL+28),
+                          flush=True)
+                    assert rc==expect and m.sampled==list(beams) and not m.schedule
+                    assert m.upper_snapshot()==upper
+                    if expect==1:
+                        assert m.rl(ROOT)==7 and m.rl(R1+96)==10
+                        assert m.rl(logic.CTL+28)==1 and m.rl(logic.READY)==2
+                        m.check_cache(R1,1)
+                    elif expect==-206:
+                        assert m.rl(ROOT)==6 and m.rl(prior.PAIR)==10
+                        assert m.rl(logic.READY)==0 and len(m.live)==6
+                        assert m.new_caches[-1] in m.freed_caches
+                        assert not m.rl(R1+96) and not m.rl(R0+96)
+                    else:
+                        assert m.rl(logic.JOURNAL)==(0x80000000|width)
+                        assert m.rl(ROOT)==6 and not m.rl(R1+96)
+                        assert m.new_caches[-1] not in m.freed_caches
+                    m.check_source()
+                    n+=1
+                # Context changes between attempts: no second beam and
+                # no publication. A lost proof stays quarantined.
+                m=RasterRetryFixture(width,relay,image=view,info=info,db=True)
+                m.select_bank();m.set_schedule((7,),lose_context=True)
+                m.token_budget=4000000
+                rc=m.token('aga sprite',10,70,80,1)
+                assert rc==-211 and m.sampled==[7] and m.rl(ROOT)==6
+                assert m.rl(logic.JOURNAL)==(0x80000000|width)
+                m.check_source();n+=1
+        # The exact Runtime ABK and actual seventh-sprite arguments,
+        # not just the two-image fixture, with a missed first window.
+        for relay in (False,True):
+            m=RasterRetryABK(16,relay,image=view,info=info,abk=abk,late=False)
+            m.select_bank();m.set_schedule((7,0,1))
+            rc=m.token('aga sprite',7,16,200,25)
+            assert rc==1 and m.sampled==[7,0,1] and m.rl(R1+96)==7
+            m.check_cache(R1,25);m.check_source();n+=1
+    print('M19_RASTER_RETRY_GATE_A_PASS',n,flush=True)
+    return candidate
+
+
+FINAL_CANDIDATE=None
 
 
 def build(*args):
+    global FINAL_CANDIDATE
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Audit the exact source-only parent and prospective single campaign
     # before the long CPU regression suites. No binary/ASC export here.
     import m19_s3a3_alpha15_receipt as alpha15
     alpha15.preview(image,meta,args[3])
-    qualify_first_low_rollback(args[0],args[3],(image,meta,view,info))
+    rollback=qualify_first_low_rollback(args[0],args[3],(image,meta,view,info))
+    FINAL_CANDIDATE=qualify_raster_retry(args[0],args[3],rollback)
     characterize_first_low_late(view,info,args[3])
+    _,_,fixed_view,fixed_info=FINAL_CANDIDATE
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
-    qualify_focus_return(view,info)
-    qualify_retired_db(view,info)
-    qualify_bob_swap(view,info)
-    qualify_public_db(view,info)
-    qualify_upper_attached(view,info)
-    qualify_retired_upper(view,info)
-    qualify_public_attached(view,info)
-    qualify_public_rearm(view,info)
-    qualify_rearm(view,info)
-    qualify_mutations(view,info)
-    qualify_public_bank(view,info)
-    qualify_upper_moves(view,info)
-    qualify_upper_frames(view,info)
-    qualify_upper_retire(view,info)
-    qualify_upper_acquire(view,info)
+    qualify_focus_return(fixed_view,fixed_info)
+    qualify_retired_db(fixed_view,fixed_info)
+    qualify_bob_swap(fixed_view,fixed_info)
+    qualify_public_db(fixed_view,fixed_info)
+    qualify_upper_attached(fixed_view,fixed_info)
+    qualify_retired_upper(fixed_view,fixed_info)
+    qualify_public_attached(fixed_view,fixed_info)
+    qualify_public_rearm(fixed_view,fixed_info)
+    qualify_rearm(fixed_view,fixed_info)
+    qualify_mutations(fixed_view,fixed_info)
+    qualify_public_bank(fixed_view,fixed_info)
+    qualify_upper_moves(fixed_view,fixed_info)
+    qualify_upper_frames(fixed_view,fixed_info)
+    qualify_upper_retire(fixed_view,fixed_info)
+    qualify_upper_acquire(fixed_view,fixed_info)
     return image,meta,view,info
 
 if __name__=='__main__':
     query.source.build=build
     query.main()
+    from m19_s3a3_alpha16_test_receipt import export_test_candidate
+    export_test_candidate(FINAL_CANDIDATE)
