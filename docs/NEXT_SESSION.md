@@ -1,5 +1,11 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+### I3c : cycle haut après dernier Off — 05/12/2026
+
+[Gate A intégrale 47523413217](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47523413217) PASS sur `cdc349989009d93334e13c3a8fe67b64b2b50610` : rearm public 144, attached bas 48, rearm privé 84, mutations 54, AGSP 54, Move 78, Frame 48, Off/Bank Free 66, Acquire 72, mode 144, low 270, toutes suites historiques et backend. Parent qualifié SHA256 `d114d0ad24a6d8d3511f23c1f2356d7a06b13fd84507233dd2f8975a89c35af0`, LIFE réserve 15376o.
+
+Nouveau delta source : opérations hautes simples en Pair10, sans nouveau Get1/UCL ni écriture des buffers bas. Audit complet avant/après, garde transitoire op11 via le relais existant : prefix owner context source-identique (sans scanner les records transitoires), scan off P12, mêmes identités des producteurs dans 32o du frame public, deux slots bas vides, journal exact, même largeur et masque OS calculé |1 en Pair10 / |3 en Pair4. Refus propre avant effet, incertitude -211 sticky. Le builder reconstruit/authentifie aussi le parent public exact. Aucun changement de token, CORE ou de la Lib active. Banc 72 contrôles attendus : Move/frame/Flip/clipping, Off, réacquisition, Bank Free, générations/stall/stale/DB, buffers et reçus bas immuables. Gate A en attente de résultats, pas de claim native. Limite : V40 et largeur inchangée, pas de focus/DB rebinding, état pending si le dernier FreeSprite haut provoque un changement non prouvé. Restent attached haut, focus/DB et qualification finale.
+
 ### I3c rearm public + attached bas — checkpoint 05/12/2026
 
 À la demande de l'auteur, réduction du découpage et des relances inutiles. [Commit 52d4d86](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/52d4d86d0ba9d2a283cf8966af31834a1a565f8d) : le nouveau test public rearm s'exécute EN PREMIER ; toutes les régressions restent obligatoires, aucune assertion historique retirée. [CI 47522830259](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47522830259) en cours.

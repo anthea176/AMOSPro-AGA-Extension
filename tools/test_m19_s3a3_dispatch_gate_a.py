@@ -723,7 +723,7 @@ class UpperRetire(UpperFrames):
                 assert 2<=ch<=7 and self.other&(1<<ch)
                 assert self.rl(rec+84)==0x80000001 and self.rl(rec+24)==4
                 self.other &= ~(1<<ch)
-                self.b(f.GFX+166,self.other|3)
+                self.b(f.GFX+166,self.other|(1 if self.rl(prior.PAIR)==10 else 3))
                 if self.release_fault!='stale':
                     self.l(f.TABLE+4*ch,0);self.copper(ch,f.CI+176)
                 if self.release_fault=='generation':
@@ -1348,11 +1348,74 @@ def qualify_public_attached(view,info):
     print('M19_PUBLIC_LOW_ATTACHED_PASS',n,flush=True)
 
 
+
+def qualify_retired_upper(view,info):
+    """Actual upper operations with six pinned low allocations, no UCL."""
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh():
+                    m=UpperAcquire(width,relay,image=view,info=info).eight()
+                    assert m.token('aga sprite off',10)==1
+                    assert m.token('aga sprite off',11)==1
+                    assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                    assert len(m.live)==6 and m.rb(f.GFX+166)==0xfd
+                    return m
+                def retained(m):
+                    return (m.records(),m.bodies(),dict(m.live),
+                            bytes(m.u.mem_read(prior.PAIR,28)),
+                            bytes(m.u.mem_read(prior.PAIR+32,logic.JOURNAL-prior.PAIR-32)),
+                            bytes(m.u.mem_read(f.LOF,4*m.rw(f.CPR+8))),
+                            m.rl(f.VP+20))
+                m=fresh();saved=retained(m)
+                peers=bytes(m.u.mem_read(ROOT+52+228,5*228))
+                assert m.token('aga sprite',2,80,100,2)==1
+                m.raster(2,2,80,100)
+                assert m.token('aga sprite flip',2,1)==1
+                m.raster(2,2,80,100,1)
+                assert m.token('aga sprite',2,-3,100,2)==1
+                m.raster(2,2,-3,100,1)
+                assert m.token('aga sprite',2,-2,101,2)==1
+                m.raster(2,2,-2,101,1)
+                assert retained(m)==saved
+                assert bytes(m.u.mem_read(ROOT+52+228,5*228))==peers
+                assert m.token('aga sprite off',2)==1
+                assert m.rl(ROOT)==5 and m.rl(prior.PAIR+28)==0xf8
+                assert m.rb(f.GFX+166)==0xf9 and retained(m)==saved
+                assert m.new(12,2,82,108,2)==1
+                m.first_frame(2,12,82,108,2)
+                assert m.rl(ROOT)==6 and m.rl(prior.PAIR+28)==0xfc
+                assert m.rb(f.GFX+166)==0xfd and retained(m)==saved
+                assert m.token('aga sprite bank free',30)==1
+                assert m.rl(ROOT)==6 and retained(m)==saved
+                assert m.token('aga sprite bank free',29)==1
+                assert m.rl(ROOT)==0 and not m.upper and m.rl(prior.PAIR+28)==0
+                assert m.rb(f.GFX+166)==1 and retained(m)==saved
+                assert m.rl(logic.JOURNAL)==width
+                m.check_source();n+=8
+                for fault in ('generation','stall','stale','db'):
+                    m=fresh();saved=retained(m)
+                    if fault=='generation':m.frame_fault='generation'
+                    elif fault=='stall':m.stall=True
+                    elif fault=='stale':m.release_fault='stale'
+                    else:m.l(f.GFX+476,1)
+                    command=('aga sprite off',2) if fault=='stale' else ('aga sprite',2,80,100,2)
+                    rc=m.token(*command)
+                    assert rc!=1,(width,relay,fault,rc,m.calls)
+                    assert retained(m)==saved and m.rl(ROOT)==6
+                    if fault!='db':assert rc==-211 and m.rl(logic.JOURNAL)==0x80000000|width
+                    else:assert m.rl(logic.JOURNAL)==width
+                    n+=1
+    print('M19_PUBLIC_RETIRED_UPPER_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
+    qualify_retired_upper(view,info)
     qualify_public_attached(view,info)
     qualify_public_rearm(view,info)
     qualify_rearm(view,info)
