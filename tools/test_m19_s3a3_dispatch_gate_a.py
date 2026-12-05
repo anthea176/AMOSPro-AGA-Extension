@@ -838,6 +838,194 @@ def qualify_upper_retire(view,info):
     print('M19_PUBLIC_MIXED_UPPER_RETIRE_PASS',n,flush=True)
 
 
+
+class UpperAcquire(UpperRetire):
+    """Actual upper acquisition from canonical AGSP, then mixed reuse.
+    The initial empty OS/record fixture contains no pre-made receipts.
+    The only modeled effects are the existing Exec/graphics vectors.
+    """
+    def __init__(self,width,relay,*,image,info,empty=False):
+        super().__init__(width,relay,image=image,info=info)
+        self.acquire_fault=None
+        self.acquiring=None
+        self.gets=[]
+        self.blank_allocs=0
+        if empty:
+            self.upper.clear()
+            self.u.mem_write(ROOT+52,bytes(6*228))
+            self.l(ROOT,0)
+            self.other=0
+            self.b(f.GFX+166,1)
+            for ch in range(2,8):
+                self.l(f.TABLE+4*ch,0);self.copper(ch,f.CI+176)
+            self.frame_model=True
+
+    def new(self,ident,ch,x=80,y=100,image=1):
+        self.acquiring=ch
+        try:return self.token('aga sprite',ident,x,y,image,ch//2)
+        finally:self.acquiring=None
+
+    def call(self,u,address,size,user):
+        if getattr(self,'frame_model',False) and self.mutation:
+            a0,a1,a2=(u.reg_read(a) for a in A[:3])
+            d0,d1,d2=(u.reg_read(d) for d in D[:3])
+            if address==prior.EX-684 and d0==84+self.width//8*16*2:
+                assert not self.depth and not self.disabled and d1==1
+                ptr=logic.CACHE+0x1000*len(self.new_caches)
+                assert ptr+d0+8<self.NODE and ptr not in self.extra
+                self.new_caches.append(ptr);self.extra[ptr]=d0
+                self.u.mem_write(ptr-8,logic.GUARD+bytes([0xcd])*d0+logic.GUARD)
+                self.clobber(u,ptr);return
+            if self.acquiring is not None:
+                ch=self.acquiring;rec=ROOT+52+228*(ch-2)
+                if address==prior.INITBM and d0==2 and d2==1:
+                    assert not self.depth and not self.disabled and d1==self.width
+                    self.u.mem_write(a0,pack('>HHBBH',self.width//8,1,0,2,0)+bytes(32))
+                    self.clobber(u,0);return
+                if address==prior.ALLOCDATA and self.rw(a2+2)==1:
+                    assert not self.depth and not self.disabled
+                    assert self.rw(a2)==self.width//8 and self.rb(a2+5)==2
+                    assert self.rl(a1)==0x81000000 and self.rl(a1+4)==self.width
+                    if self.acquire_fault=='blank_oom':
+                        self.clobber(u,0);return
+                    k=self.blank_allocs;assert k<16
+                    base=0x200000+0x20000*(k//4)
+                    desc=base+0x800+(k%4)*0x40
+                    data=base+0x1c000+(k%4)*0x1000
+                    self.alloc_upper(desc,12,5);self.alloc_upper(data,3*self.width//4,3)
+                    self.l(desc,data);self.w(desc+4,1)
+                    self.blank_allocs+=1;self.frame_events.append(('blank',desc))
+                    self.clobber(u,desc);return
+                if address==f.GFX-930 and a2 in self.upper:
+                    assert not self.depth and not self.disabled
+                    assert u.reg_read(A[6])==f.GFX and a2==self.rl(rec+4)
+                    assert self.rl(rec+24)==4 and self.rl(rec+96)
+                    assert self.rl(a1)==0x82000020 and self.rl(a1+4)==ch
+                    assert self.rl(a1+8)==0
+                    assert self.rw(f.GFX+444)==self.width//16
+                    assert not self.rb(f.GFX+166)&(1<<ch)
+                    self.gets.append(ch)
+                    if self.acquire_fault=='get_refuse':
+                        self.clobber(u,0xffffffff);return
+                    self.other|=1<<ch
+                    self.b(f.GFX+166,self.rb(f.GFX+166)|(1<<ch))
+                    self.w(a2+10,ch)
+                    if self.acquire_fault=='generation':
+                        self.l(f.GFX+472,self.rl(f.GFX+472)+1)
+                    self.clobber(u,ch);return
+                if address==f.GFX-426 and a1 in self.upper:
+                    assert not self.depth and not self.disabled and a0==f.VP
+                    assert a1 in (self.rl(rec+4),self.rl(rec+52))
+                    assert self.rw(a1+10)==ch
+                    self.frame_events.append(('move',ch,d0,d1))
+                    # The initial acquisition has not calibrated the low
+                    # neutral sprite yet. Keep the same body and shape.
+                    if d1==257:
+                        self.w(a1+6,d0);self.w(a1+8,d1)
+                        self.l(f.TABLE+4*ch,a1);self.copper(ch,f.CI+176)
+                    else:
+                        self.w(a1+6,d0);self.w(a1+8,d1)
+                        self.l(f.TABLE+4*ch,a1);self.copper(ch,self.rl(a1))
+                        hdr=logic.header(d0,44+d1,60+d1)
+                        self.l(self.rl(a1),hdr)
+                        if self.width>16:self.w(self.rl(a1)+self.width//8,hdr&65535)
+                    self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'acquiring',None) is not None and self.mutation:
+            rec=ROOT+52+228*(self.acquiring-2)
+            if rec<=address and address+size<=rec+228:
+                assert not self.depth and not self.disabled and size==4
+                return
+            if (address,size)==(ROOT,4):
+                assert not self.depth and not self.disabled
+                return
+            if size==4 and address in (ROOT+4,ROOT+8,ROOT+12,ROOT+48,self.cell):
+                assert not self.depth and not self.disabled
+                assert value==self.rl(address)
+                return
+        return super().write(u,access,address,size,value,user)
+
+    def first_frame(self,ch,ident,x,y,im=1):
+        rec=ROOT+52+228*(ch-2)
+        assert self.rl(rec+96)==ident and self.rl(rec+24)==31 and not self.rl(rec+80)
+        assert self.rl(rec+104)==im and (self.rl(rec+188),self.rl(rec+192))==(x,y)
+        assert self.rl(rec+100)==29 and self.rl(rec+12)==self.width
+        cache=self.check_cache(rec,im)
+        desc=self.rl(rec+52);assert self.rl(f.TABLE+4*ch)==desc
+        assert (self.rw(desc+6),self.rw(desc+8),self.rw(desc+10))==(x,y,ch)
+        p=self.rl(desc);stride=self.width//8;n=stride*16
+        planes=self.parsed.image(im).planes
+        body=b''.join(planes[j*stride:(j+1)*stride]+
+                      planes[n+j*stride:n+(j+1)*stride] for j in range(16))
+        assert bytes(self.u.mem_read(p+2*stride,len(body)))==body
+        return cache
+
+def qualify_upper_acquire(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                # No seeded upper receipts: actual public bank, cache,
+                # AllocSpriteDataA, Get, Move and Change for all eight.
+                m=UpperAcquire(width,relay,image=view,info=info,empty=True)
+                m.select_bank()
+                for ch in range(2,8):
+                    rc=m.new(ch,ch,40+ch,80,1)
+                    assert rc==1,('initial upper',width,relay,ch,rc,m.frame_events,m.calls)
+                    m.first_frame(ch,ch,40+ch,80)
+                    assert m.rl(ROOT)==ch-1 and m.rl(logic.JOURNAL)==0
+                    n+=1
+                assert m.gets==list(range(2,8))
+                m.frame_model=False  # neutral low allocation OS model
+                assert m.token('aga sprite',10,70,80,1)==1
+                assert m.token('aga sprite',11,90,100,1)==1
+                m.frame_model=True
+                assert m.rl(ROOT)==8 and m.rl(prior.PAIR)==4
+                low=m.low_witness()
+                assert m.token('aga sprite off',2)==1
+                assert m.token('aga sprite off',3)==1
+                peers=bytes(m.u.mem_read(ROOT+52+2*228,4*228))
+                for ch in (2,3):
+                    rc=m.new(ch+10,ch,82+ch,108,2)
+                    assert rc==1,('mixed reacquire',width,relay,ch,rc,m.frame_events,m.calls)
+                    m.first_frame(ch,ch+10,82+ch,108,2)
+                    assert m.low_witness()==low
+                    assert bytes(m.u.mem_read(ROOT+52+2*228,4*228))==peers
+                    n+=1
+                assert m.rl(ROOT)==8 and m.rl(prior.PAIR+28)==0xfc
+                assert m.gets==list(range(2,8))+[2,3]
+                m.check_source()
+                assert m.token('aga sprite',12,93,110,1)==1
+                m.raster(2,1,93,110)
+                assert m.low_witness()==low
+                n+=1
+                def fresh():
+                    x=UpperAcquire(width,relay,image=view,info=info).eight()
+                    assert x.token('aga sprite off',2)==1
+                    return x
+                for fault in ('blank_oom','get_refuse','generation'):
+                    m=fresh();low=m.low_witness();old=dict(m.upper);root=m.rl(ROOT)
+                    m.acquire_fault=fault
+                    rc=m.new(12,2)
+                    assert rc!=1,('mixed acquire failure',width,relay,fault,rc)
+                    assert m.low_witness()==low
+                    assert all(p in m.upper and m.upper[p]==v for p,v in old.items())
+                    rec=ROOT+52
+                    if fault=='blank_oom':
+                        assert m.rl(ROOT)==root and m.upper==old and not m.gets
+                        assert bytes(m.u.mem_read(rec,228))==bytes(228)
+                        assert m.rl(logic.JOURNAL)==width
+                    else:
+                        assert rc==-211 and m.rl(logic.JOURNAL)==(0x80000000|width)
+                        assert m.gets==[2] and m.rl(ROOT)==root+1
+                        assert m.rl(rec+4) in m.upper and m.rl(rec+52) in m.upper
+                        assert m.rl(rec+172) in m.extra
+                    n+=1
+    print('M19_PUBLIC_MIXED_UPPER_ACQUIRE_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -846,6 +1034,7 @@ def build(*args):
     qualify_upper_moves(view,info)
     qualify_upper_frames(view,info)
     qualify_upper_retire(view,info)
+    qualify_upper_acquire(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
