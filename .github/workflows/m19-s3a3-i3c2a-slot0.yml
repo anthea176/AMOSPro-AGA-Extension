@@ -1,24 +1,5 @@
 name: M19 S3a.3 I3c.2a v14 named registry slot0 AP20
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_LIFETIME_MC68020.s'
-      - 'tools/m19_s3a3_lifetime_source.py'
-      - 'tools/test_m19_s3a3_lifetime_gate_a.py'
-      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_LINK_MC68020.s'
-      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_DISPATCH_MC68020.s'
-      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_CURSOR_MC68020.s'
-      - 'tools/m19_s3a3_cursor_source.py'
-      - 'tools/test_m19_s3a3_cursor_link_gate_a.py'
-      - 'src/native/m19_s3/M19_S3A3_EXCLUSIVE_*_MC68020.s'
-      - 'tools/m19_s3a3_backend_source.py'
-      - 'tools/test_m19_s3a3_backend_link_gate_a.py'
-      - 'tools/m19_s3a3_slot0_source.py'
-      - 'tools/test_m19_s3a3_slot0_link_gate_a.py'
-      - 'tools/test_m19_s3a3_channel_plan_gate_a.py'
-      - 'src/native/m19_s3/M19_S3A3_CHANNEL_PLAN_MC68020.s'
-      - '.github/workflows/m19-s3a3-i3c2a-slot0.yml'
   workflow_dispatch:
 permissions:
   contents: read
