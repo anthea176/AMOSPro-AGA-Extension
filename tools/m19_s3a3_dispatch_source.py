@@ -310,9 +310,9 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
                 p=work/'s2i_guarded_commit.s'
                 s=p.read_text(encoding='ascii')
                 for target,count in (('AGSP_P1C_VALIDATE',1),('AGSP_I_SPAN',4)):
-                    old='    bsr.w '+target+'\n'
-                    assert s.count(old)==count
-                    s=s.replace(old,'    bsr.l '+target+'\n')
+                    call='    bsr.w '+target+'\n'
+                    assert s.count(call)==count
+                    s=s.replace(call,'    bsr.l '+target+'\n')
                 p.write_text(s,encoding='ascii')
             try:
                 parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame,upper_retire=upper_retire,upper_acquire=upper_acquire,public_rearm=public_rearm,retired_upper=retired_upper,upper_attached=upper_attached)
