@@ -33,6 +33,134 @@ RETIRED_UPPER='M19_S3A3_PUBLIC_RETIRED_UPPER_MC68020.s'
 RETIRED_UPPER_LIFE='M19_S3A3_EXCLUSIVE_RETIRED_UPPER_MC68020.s'
 RETIRED_UPPER_SHA='14340a9cafe1bf94389be8a997e838d5369dd9d5bba9030fef1a8e44540b0316'
 UPPER_ATTACHED='M19_S3A3_PUBLIC_UPPER_ATTACHED_MC68020.s'
+
+def link_hidden_retired_tail(vasm,source_root,candidate):
+    """SOURCE-ONLY Pair10 upper guard; exact alpha.16 is the only parent.
+
+    Reassemble the complete existing retired-upper LIFE tail, prove
+    equality, substitute only its six-byte VP.Next guard, and append
+    a read-only bounded hidden-tail proof from the existing witness.
+    Leave private rearm, live exclusive publication, DB and all
+    historical source checkpoints byte-exact. No activation.
+    """
+    from hashlib import sha1
+    from compiler_relocation import unpack_ap20,repack_ap20
+    from compiler_bridge_v2_probe import MAX_UNIT_BYTES
+    from ap20_v2_island_dispatch import pc16_displacements
+    from audit_ap20 import inspect,parse,token_role_issues
+    from m19_s2k_gate_identity import identity
+    image,meta,view,info=candidate
+    parent_sha='7c57385a831b79ffacbcbb0aeb7e2e1c7368326d1c45ee6114c854937e7263d7'
+    assert sha256(image).hexdigest()==meta['sha256']==parent_sha
+    assert meta['raster_retry'] and meta['first_low_rollback']
+    assert meta['retired_db_page'] and not meta['installable']
+    d=len(DISPATCH_V2)
+    _,parts,_=unpack_ap20(view)
+    life=parts[143]
+    source=Path(source_root)/'src/native/m19_s3'
+    start=d+info['retired_upper_source_start']
+    size=info['retired_upper_source_bytes']
+    assert d<start<start+size<=len(life)
+    for k in ('retired_upper_source_start','retired_upper_source_bytes',
+              'retired_upper_old_rearm','retired_db_entry'):
+        assert meta[k]==info[k]
+    labels=info['session_labels']
+    eq={k:d+labels[k]-start for k in REARM_LABELS}
+    eq['RP_OLD_REARM']=d+info['retired_upper_old_rearm']-start
+    # Match the original retired-upper builder, including DB page.
+    original=retired_upper_life_source(source,retired_db=True)
+    guard=('    ; First tranche restricts to a single active ViewPort.\n'
+           '    tst.l (a0)\n    bne.w s3x_ru_raw_no\n')
+    labeled=once(original,guard,
+        's3x_ru_tail_hook:\n'+guard+'s3x_ru_tail_continue:\n')
+    names=('s3x_rp_entry','s3x_ru_entry','s3x_ru_tail_hook',
+           's3x_ru_tail_continue','s3x_ru_raw_no')
+    # Reuse the already qualified hidden-tail algorithm, not a new
+    # interpretation of the ViewPort fields. TypeOfMem span is the
+    # exact existing namespaced helper, under task Forbid, not Disable.
+    witness=(source/'M19_S3A3_EXCLUSIVE_WITNESS_MC68020.s').read_bytes()
+    assert sha1(b'blob '+str(len(witness)).encode()+b'\0'+witness).hexdigest()==(
+        '67bbc5e6395e02abf6e0cddef77ce3a38112f43e')
+    witness=witness.decode('ascii')
+    loop=witness[witness.index('s3w_tail:\n'):witness.index('s3w_tail_ok:\n')]
+    loop=loop.replace('s3w_tail_ok','s3x_ru_tail_accept')
+    loop=loop.replace('s3w_lost','s3x_ru_tail_reject')
+    loop=loop.replace('s3w_tail','s3x_ru_tail_next')
+    loop=once(loop,'    bsr.w s3f_type\n','    bsr.l i3c16_s3f_type\n')
+    assert 's3w_' not in loop
+    helper=('s3x_ru_tail_gate:\n'
+            '    movem.l d0-d1/d6/a0,-(sp)\n'
+            '    moveq #15,d6\n'+loop+
+            's3x_ru_tail_accept:\n'
+            '    movem.l (sp)+,d0-d1/d6/a0\n'
+            '    bra.l s3x_ru_tail_continue\n'
+            's3x_ru_tail_reject:\n'
+            '    movem.l (sp)+,d0-d1/d6/a0\n'
+            '    bra.l s3x_ru_raw_no\n')
+    with tempfile.TemporaryDirectory(prefix='m19_hidden_retired_tail_') as tmp:
+        p=Path(tmp)/REARM_PUBLIC_LIFE
+        p.write_text(labeled,encoding='ascii')
+        old,offsets=query.public.tail(vasm,p,eq,names)
+        assert len(old)==size and old==life[start:start+size]
+        assert offsets['s3x_rp_entry']==0
+        assert start+offsets['s3x_ru_entry']==d+info['retired_db_entry']
+        at=offsets['s3x_ru_tail_hook']
+        assert offsets['s3x_ru_tail_continue']==at+6
+        delta=len(life)-start
+        changed=once(labeled,guard,'    bra.l s3x_ru_tail_gate\n')
+        # The zero scaffold is NEVER included in the output.
+        changed+='\ns3x_ru_delta_end:\n    dcb.b '+str(delta)+(
+            '-(s3x_ru_delta_end-s3xp_origin),0\n')+helper
+        p.write_text(changed,encoding='ascii')
+        assembled,new_offsets=query.public.tail(vasm,p,eq,names+('s3x_ru_tail_gate',))
+        assert all(new_offsets[k]==v for k,v in offsets.items())
+        assert new_offsets['s3x_ru_tail_gate']==delta
+        assert assembled[size:delta]==bytes(delta-size)
+        new,extra=assembled[:size],assembled[delta:]
+        assert new[:at]==old[:at] and new[at+6:]==old[at+6:]
+        assert new[at:at+6]!=old[at:at+6] and extra
+
+    def repack(parent,m):
+        tok,old_parts,title=unpack_ap20(parent)
+        l=m.get('lifecycle_group',143);g=m['sprite_group']
+        prior=old_parts[l]
+        assert len(prior)==len(life) and prior[start:start+size]==old
+        out=list(old_parts)
+        out[l]=prior[:start]+new+prior[start+size:]+extra
+        assert [i for i,(a,b) in enumerate(zip(old_parts,out)) if a!=b]==[l]
+        assert out[l][:start+at]==prior[:start+at]
+        assert out[l][start+at+6:len(prior)]==prior[start+at+6:]
+        assert all(len(p)<=MAX_UNIT_BYTES for p in out)
+        links=pc16_displacements(out)
+        reserve=min(query.public.RESERVE,MAX_UNIT_BYTES-len(out[l]),
+                    MAX_UNIT_BYTES-len(out[g]))&~1
+        assert reserve>=8192
+        trial=list(out)
+        for k in (l,m['geometry_group'],g):
+            trial[k]+=bytes(reserve)
+            assert len(trial[k])<=MAX_UNIT_BYTES
+        pc16_displacements(trial)
+        for ps in (out,trial):
+            assert all(0<len(ps[l])-s-2<32766 for s in m['geometry_sites'])
+            gap=sum(map(len,ps[g:m['bob_group']]))-m['mixed_site']-2
+            assert -32766<gap<32766 and not gap&1
+        result=repack_ap20(parent,tok,out,title)
+        audit=inspect(parse(result))
+        assert not audit['issues'] and not token_role_issues(audit['tokens'])
+        n=dict(m)
+        n.update(identity(result),hidden_retired_tail=True,installable=False,
+                 lifecycle_bytes=len(out[l]),lifecycle_free=MAX_UNIT_BYTES-len(out[l]),
+                 geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
+                 pc16_max=max(map(abs,links.values())),rearm_reserve=reserve)
+        return result,n
+    newimage,newmeta=repack(image,meta)
+    newview,newinfo=repack(view,info)
+    print('M19_HIDDEN_RETIRED_TAIL_LINK',newmeta['sha256'],
+          'hook',start+at,'helper',len(life),'bytes',len(extra),
+          'LIFE_free',newmeta['lifecycle_free'],'SOURCE_ONLY',flush=True)
+    return newimage,newmeta,newview,newinfo
+
+
 REARM_LABELS=('s3x_up_audit','s3x_ow_owner','s3x_ow_cursor','s3x_ow_new_span',
               's3x_ow_disjoint','s3x_ow_pair_call','s3x_ow_context_call','s3x_ow_swap_call',
               's3x_le_banks','s3x_le_startup','s3x_le_other_ptrs','AGSP_S3A3_LEASE',
@@ -623,6 +751,10 @@ def link_public_rearm(vasm,source_root,acquired,private,sprite,*,retired_upper=F
         if retired_db:
             n['retired_db_page']=True
             n['retired_db_entry']=target+off['s3x_ru_entry']
+            # Source coordinates only; never part of the AP20 payload.
+            n['retired_upper_source_start']=target
+            n['retired_upper_source_bytes']=len(code)
+            n['retired_upper_old_rearm']=pi['public_low_offset']
         return result,n
     newimage,newmeta=repack(*acquired[:2],*private[:2],*sprite[:2])
     newview,newinfo=repack(*acquired[2:],*private[2:],*sprite[2:])

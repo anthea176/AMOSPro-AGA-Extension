@@ -2449,6 +2449,98 @@ def characterize_runtime_retired_cleanup(view,info):
     print('M19_RUNTIME_RETIRED_CLEANUP_CHARACTERIZED',n,flush=True)
 
 
+
+def qualify_hidden_retired_cleanup(vasm,source_root,candidate):
+    """Use a separate non-installable delta, never the active alpha.16.
+
+    Verify the real public same-bank cleanup after the first refusal.
+    Only OS/beam are modeled. Hidden successor descriptors are foreign
+    memory, never writable by the extension.
+    """
+    fixed=dispatch.link_hidden_retired_tail(vasm,source_root,candidate)
+    _,_,view,info=fixed
+    n=0
+    cases=('none','hidden1','hidden16','visible','late_visible',
+           'odd','unmapped','overflow','head_cycle','self_cycle',
+           'internal_cycle','hidden17','upper_producer','dma_off')
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for name in (cases if width==16 else ('hidden1','visible')):
+                    m=RuntimeRetiredCleanup(width,relay,image=view,info=info,db=True)
+                    m.select_bank()
+                    m.set_schedule((7,7,7))
+                    m.token_budget=4000000
+                    assert m.token('aga sprite',10,16,200,1)==-206
+                    assert m.sampled==[7,7,7]
+                    assert m.rl(prior.PAIR)==10 and m.rl(ROOT)==6
+                    assert m.rl(logic.JOURNAL)==width and not m.rl(logic.READY)
+                    assert m.rb(f.GFX+166)==0xfd and not m.rl(f.VP+20)
+                    assert m.new_caches[-1] in m.freed_caches
+                    del m.schedule
+                    m.frame_model=True
+                    # A disjoint 17*64-byte modeled foreign tail area.
+                    nodes=[w.TAIL+64*i for i in range(17)]
+                    m.u.mem_write(nodes[0],bytes(17*64))
+                    count={'none':0,'hidden16':16,'hidden17':17,
+                           'late_visible':2,'internal_cycle':3}.get(name,1)
+                    for i in range(count):
+                        m.l(nodes[i],nodes[i+1] if i+1<count else 0)
+                        m.w(nodes[i]+32,0x2000)
+                    m.l(f.VP,nodes[0] if count else 0)
+                    if name=='visible':m.w(nodes[0]+32,0)
+                    elif name=='late_visible':m.w(nodes[1]+32,0)
+                    elif name=='odd':m.l(f.VP,nodes[0]+1)
+                    elif name=='unmapped':m.l(f.VP,0x50000000)
+                    elif name=='overflow':m.l(f.VP,0xfffffffe)
+                    elif name=='head_cycle':m.l(nodes[0],f.VP)
+                    elif name=='self_cycle':m.l(nodes[0],nodes[0])
+                    elif name=='internal_cycle':m.l(nodes[2],nodes[1])
+                    elif name in ('upper_producer','dma_off'):
+                        cpr=m.rl(f.VIEW+4);lof=m.rl(f.GFX+50)
+                        length=m.rw(cpr+8)
+                        assert m.rl(lof+4*(length-1))==0xfffffffe
+                        m.l(lof+4*(length-1),
+                            0x01280020 if name=='upper_producer' else 0x00960020)
+                        m.l(lof+4*length,0xfffffffe);m.w(cpr+8,length+1)
+                    foreign=bytes(m.u.mem_read(nodes[0],17*64))
+                    head=m.rl(f.VP)
+                    low=m.bodies(),dict(m.live)
+                    records=m.upper_snapshot();upper=dict(m.upper)
+                    before=bytes(m.u.mem_read(SPR,len(m.sprite_bytes)))
+                    at=min(m.selection_writes)-SPR
+                    assert before[at:at+12]==pack('>3I',prior.AMOS,29,m.CELL)
+                    writes_before=len(m.selection_writes)
+                    rc=m.token('aga sprite bank free',29)
+                    expected=int(name in ('none','hidden1','hidden16'))
+                    print('M19_HIDDEN_RETIRED_TAIL_CASE',width,relay,name,rc,
+                          'root',m.rl(ROOT),'mask',m.rb(f.GFX+166),
+                          'released',m.released_upper,flush=True)
+                    assert rc==expected
+                    assert m.rl(prior.PAIR)==10 and m.rl(logic.JOURNAL)==width
+                    assert not m.rl(logic.READY) and not m.rl(f.VP+20)
+                    assert (m.bodies(),m.live)==low
+                    assert m.rl(f.VP)==head
+                    assert bytes(m.u.mem_read(nodes[0],17*64))==foreign
+                    assert m.sprite_bytes==before[:at]+bytes(12)+before[at+12:]
+                    assert m.selection_writes[writes_before:]==[SPR+at,SPR+at+4,SPR+at+8]
+                    if expected:
+                        assert m.rl(ROOT)==0 and not m.upper
+                        assert m.rb(f.GFX+166)==1
+                        assert set(m.released_upper)==set(range(2,8))
+                    else:
+                        assert m.rl(ROOT)==6 and m.upper_snapshot()==records
+                        assert m.upper==upper and m.rb(f.GFX+166)==0xfd
+                        assert not m.released_upper
+                    m.check_source();n+=1
+    print('M19_HIDDEN_RETIRED_TAIL_TARGETED_PASS',n,flush=True)
+    # op11 is shared: unchanged single-head upper operations and DB
+    # must also remain valid on the source-only delta. Native AMOS
+    # qualification and broader linked-tail operation tests are separate.
+    qualify_retired_upper(view,info)
+    qualify_retired_db(view,info)
+
+
 FINAL_CANDIDATE=None
 
 
@@ -2465,6 +2557,7 @@ def build(*args):
     characterize_first_low_late(view,info,args[3])
     _,_,fixed_view,fixed_info=FINAL_CANDIDATE
     characterize_runtime_retired_cleanup(fixed_view,fixed_info)
+    qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE)
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
     qualify_focus_return(fixed_view,fixed_info)
