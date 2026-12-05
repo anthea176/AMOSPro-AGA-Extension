@@ -245,8 +245,8 @@ class PublicBank(Mutation):
                 assert n in {84+len(im.planes) for im in self.parsed.images}
                 if self.fail_cache:
                     self.clobber(u,0);return
-                ptr=logic.CACHE+0x3000*len(self.new_caches)
-                assert ptr+n+8<self.NODE and ptr not in self.extra
+                ptr=logic.CACHE+0x1000*len(self.new_caches)
+                assert ptr+n+8<self.NODE and ptr not in self.extra and ptr not in self.new_caches and ptr not in self.freed_caches
                 self.new_caches.append(ptr)
                 self.extra[ptr]=n
                 self.u.mem_write(ptr-8,logic.GUARD+bytes([0xcd])*n+logic.GUARD)
@@ -881,7 +881,7 @@ class UpperAcquire(UpperRetire):
             if address==prior.EX-684 and d0==84+self.width//8*16*2:
                 assert not self.depth and not self.disabled and d1==1
                 ptr=logic.CACHE+0x1000*len(self.new_caches)
-                assert ptr+d0+8<self.NODE and ptr not in self.extra
+                assert ptr+d0+8<self.NODE and ptr not in self.extra and ptr not in self.new_caches and ptr not in self.freed_caches
                 self.new_caches.append(ptr);self.extra[ptr]=d0
                 self.u.mem_write(ptr-8,logic.GUARD+bytes([0xcd])*d0+logic.GUARD)
                 self.clobber(u,ptr);return
