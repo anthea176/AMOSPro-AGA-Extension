@@ -2450,6 +2450,44 @@ def characterize_runtime_retired_cleanup(view,info):
 
 
 
+
+def check_runtime_palette_contract(source_root):
+    """Check the exact V2 stage-413 settings against every stage-414/415 image.
+
+    Read the real ASC and ABK, not a synthetic RGB fixture. This is a
+    static request/asset contract, NOT proof of graphics.library VideoControl
+    GET outputs, live upper receipt values, or any native timing.
+    """
+    import re
+    from pathlib import Path
+    from hashlib import sha256
+    from m19_s1_agsp_bank import parse_abk
+    root=Path(source_root)/'tests/current'
+    asc=(root/'SPRITE_PUBLIC.asc').read_bytes()
+    abk=(root/'AGSP_HOTSPOT_TEST.ABK').read_bytes()
+    assert sha256(asc).hexdigest()==(
+        'acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f')
+    assert sha256(abk).hexdigest()==(
+        'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0')
+    source=asc.decode('ascii')
+    block=source.split('_EX_PALETTE:',1)[1].split('_DIAG_POINTER:',1)[0]
+    palette={int(k):bytes(map(int,(r,g,b))) for k,r,g,b in re.findall(
+        r'Aga Palette Set\((\d+),(\d+),(\d+),(\d+)\)',block)}
+    assert len(palette)==20 and all(i in palette for i in range(16,32))
+    assert '_IM=_BASE+2*(_LAY-1)' in source
+    assert '_WIDTH=16 : _BASE=1 : _PTR_ID=25' in source
+    number,flags,bank=parse_abk(abk)
+    assert (number,flags)==(29,1)
+    for ident,layer in ((1,1),(3,2),(5,3),(25,0)):
+        im=bank.image(ident)
+        expected=b''.join(palette[17+4*layer+i] for i in range(3))
+        assert (im.width,im.height,im.depth,im.opaque_count)==(16,16,2,3)
+        assert im.palette[3:12]==expected
+        print('M19_RUNTIME_PALETTE_CONTRACT',ident,layer,
+              expected.hex(),im.hotspot_x,im.hotspot_y,flush=True)
+    print('M19_RUNTIME_PALETTE_CONTRACT_PASS',4,flush=True)
+
+
 def qualify_hidden_retired_cleanup(vasm,source_root,candidate):
     """Use a separate non-installable delta, never the active alpha.16.
 
@@ -2557,6 +2595,7 @@ def build(*args):
     characterize_first_low_late(view,info,args[3])
     _,_,fixed_view,fixed_info=FINAL_CANDIDATE
     characterize_runtime_retired_cleanup(fixed_view,fixed_info)
+    check_runtime_palette_contract(args[3])
     qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE)
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.

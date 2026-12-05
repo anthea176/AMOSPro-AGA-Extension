@@ -65,7 +65,10 @@ def link_hidden_retired_tail(vasm,source_root,candidate):
               'retired_upper_old_rearm','retired_db_entry'):
         assert meta[k]==info[k]
     labels=info['session_labels']
-    eq={k:d+labels[k]-start for k in REARM_LABELS}
+    # Match the entire original op9/10/11 bridge, not only op11.
+    # AGSP_S3A3_OWNER is the op10 cancel dependency; REARM_LABELS
+    # supplies the other external coordinates used by the same source.
+    eq={k:d+labels[k]-start for k in REARM_LABELS+('AGSP_S3A3_OWNER',)}
     eq['RP_OLD_REARM']=d+info['retired_upper_old_rearm']-start
     # Match the original retired-upper builder, including DB page.
     original=retired_upper_life_source(source,retired_db=True)
