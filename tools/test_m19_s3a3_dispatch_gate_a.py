@@ -2466,9 +2466,11 @@ def check_runtime_palette_contract(source_root):
     asc=(root/'SPRITE_PUBLIC.asc').read_bytes()
     abk=(root/'AGSP_HOTSPOT_TEST.ABK').read_bytes()
     assert sha256(asc).hexdigest()==(
-        'acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f')
+        'acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f'),(
+        str(root/'SPRITE_PUBLIC.asc'),sha256(asc).hexdigest())
     assert sha256(abk).hexdigest()==(
-        'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0')
+        'b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'),(
+        str(root/'AGSP_HOTSPOT_TEST.ABK'),sha256(abk).hexdigest())
     source=asc.decode('ascii')
     block=source.split('_EX_PALETTE:',1)[1].split('_DIAG_POINTER:',1)[0]
     palette={int(k):bytes(map(int,(r,g,b))) for k,r,g,b in re.findall(
@@ -2584,6 +2586,11 @@ FINAL_CANDIDATE=None
 
 def build(*args):
     global FINAL_CANDIDATE
+    import os
+    # The CI source-root intentionally restores a historical ASC for
+    # reconstruction. Only the original checkout contains diagnostic V2.
+    # Run this inexpensive check before any assembly or CPU regression.
+    check_runtime_palette_contract(os.environ.get('GITHUB_WORKSPACE',args[3]))
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     # Audit the exact source-only parent and prospective single campaign
@@ -2595,7 +2602,6 @@ def build(*args):
     characterize_first_low_late(view,info,args[3])
     _,_,fixed_view,fixed_info=FINAL_CANDIDATE
     characterize_runtime_retired_cleanup(fixed_view,fixed_info)
-    check_runtime_palette_contract(args[3])
     qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE)
     # Fail fast on the newest public path, before spending minutes
     # replaying its already-qualified ancestors. No suite is skipped.
