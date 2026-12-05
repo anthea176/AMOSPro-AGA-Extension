@@ -42,7 +42,11 @@ class Mutation(query.Query):
         for row in walk_tokens(tok):
             name=row['name']
             if name not in ('aga sprite','aga sprite off','aga sprite flip','aga limit sprite','aga sprite bank free','aga sprite col','aga sprite bank'):continue
-            stub=parts[row['function']]
+            # Bank selection is an AMOS instruction, not a function.
+            role='instruction' if row['signature'].startswith('I') else 'function'
+            if name=='aga sprite bank':
+                assert role=='instruction' and row[role]==info['sprite_select_entry']
+            stub=parts[row[role]]
             if stub[:2]!=RBSR or unpack_from('>H',stub,2)[0]!=info['sprite_group']:continue
             self.entries[name,row['signature']]=SPR+len(DISPATCH_V2)+unpack_from('>H',stub,4)[0]
         public.close.relay_core(self,image,info,CORE,[info['public_low_site']],[info['public_low_offset']])
