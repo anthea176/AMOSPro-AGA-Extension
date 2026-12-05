@@ -123,6 +123,9 @@ s3x_up_os_check:
     cmpi.l #10,S3X_PAIR(a4)
     beq.s s3x_cl_upper
     clr.l S3X_READY(a4)''')
+    # The retained-state proof expands this local branch range.
+    s=once(s,'beq.s s3x_up_armed','beq.w s3x_up_armed')
+    s=once(s,'beq.s s3x_up_active_mask','beq.w s3x_up_active_mask')
     return s
 
 
