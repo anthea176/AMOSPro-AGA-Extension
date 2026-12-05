@@ -79,5 +79,9 @@ jobs:
           for offset in range(0,len(image),1536):
               print('P12_PAYLOAD',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
           PY
-          python -B tools/verify_m19_sprite_pointer_delivery.py
-          git diff --exit-code 310857f016ef494e70f8b41f5c58aacfe64e165f -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_DB'
+          # Authenticate the active alpha.15 pair rather than requiring the
+          # obsolete alpha.14 active Lib/ASC. Keep all protected files and
+          # historical probe inputs exact, independently of active delivery.
+          python -B tools/verify_m19_sprite_exclusive_delivery.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+          git diff --exit-code 310857f016ef494e70f8b41f5c58aacfe64e165f -- dist/ tests/current/ tests/passed/ tests/proto/ ':(exclude)dist/AMOSPro_AGA.Lib' ':(exclude)tests/current/SPRITE_PUBLIC.asc' ':(exclude)tests/current/README.md' ':(exclude)tests/proto/sprite_s3a3_copper/S3A3_COPPER_LIVE_DB.s' ':(exclude)tests/proto/sprite_s3a3_copper/SPRITE0_LIVE_DB'
