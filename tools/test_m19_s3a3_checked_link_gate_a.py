@@ -125,7 +125,8 @@ def flat_bundle(vasm,source_root):
         assert raw==assemble_bin(vasm,folder,p,'checked-second.bin')
         return raw
 
-def qualify(factory):
+def qualify(factory,*,late_attempts=1):
+    assert late_attempts in (1,3)
     count=0
     layouts=((),((2,2),),((3,2),(4,4),(7,2)),
              tuple((ch,2) for ch in range(2,8)),((2,4),(4,4),(6,4)))
@@ -140,7 +141,7 @@ def qualify(factory):
                     assert m.checked(1)==1;m.adopted()
                     assert m.checked(2)==1 and m.rl(READY)==1
                     m.request(mode=4,h0=16)
-                    assert m.checked(3,beams=(7,))==0 and m.rl(READY)==3
+                    assert m.checked(3,beams=(7,)*late_attempts)==0 and m.rl(READY)==3
                     assert m.checked(4,ptr=0)==1 and m.rl(READY)==2
                     assert m.checked(5)==1 and m.rl(READY)==1
                     assert m.upper_snapshot()==upper

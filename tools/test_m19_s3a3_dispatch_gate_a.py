@@ -2307,13 +2307,15 @@ class RasterRetryABK(RasterRetryMixin,FirstLowLate):
 
 
 def first_low_trace_map(candidate):
-    """Body/payload coordinates for the exact linked alpha.16 image."""
+    """Body/payload coordinates for the exact alpha.16 or combined image."""
     import json
     from hashlib import sha256
     from m19_s3a3_logical_source import FIRST_LOW_TRACE_LABELS
     image,meta,view,info=candidate
-    assert sha256(image).hexdigest()==meta['sha256']==(
-        '7c57385a831b79ffacbcbb0aeb7e2e1c7368326d1c45ee6114c854937e7263d7')
+    expected=('8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458'
+              if meta.get('palette_scan_fast') else
+              '7c57385a831b79ffacbcbb0aeb7e2e1c7368326d1c45ee6114c854937e7263d7')
+    assert sha256(image).hexdigest()==meta['sha256']==expected
     names=FIRST_LOW_TRACE_LABELS+('AGSP_S3A3_LEASE','AGSP_S3A3_FRAME')
     body={name:info['session_labels'][name] for name in names}
     assert body=={name:meta['session_labels'][name] for name in names}
@@ -2336,10 +2338,11 @@ def first_low_trace_map(candidate):
     return payload
 
 
-def qualify_raster_retry(vasm,source_root,rollback):
+def qualify_raster_retry(vasm,source_root,rollback,*,candidate=None):
     from pathlib import Path
     from m19_s3a3_raster_retry_source import link_raster_retry
-    candidate=link_raster_retry(vasm,source_root,rollback)
+    if candidate is None:
+        candidate=link_raster_retry(vasm,source_root,rollback)
     _,_,view,info=candidate
     abk=(Path(source_root)/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
     n=0
@@ -2401,12 +2404,16 @@ def qualify_raster_retry(vasm,source_root,rollback):
         palette_moves=captured_palette_moves(source_root)
         for relay in (False,True):
             short_scan=None
-            for name,beams,expect in (
+            trace_cases=(
                     ('normal',(0,1),1),('full_palette',(0,1),1),
                     ('late_once',(7,0,1),1),
-                    ('palette',(),-206),('exhausted',(7,7,7),-206)):
+                    ('palette',(),-206),('exhausted',(7,7,7),-206))
+            if info.get('palette_scan_fast'):
+                trace_cases+=(('full_late_once',(7,0,1),1),
+                              ('full_exhausted',(7,7,7),-206))
+            for name,beams,expect in trace_cases:
                 m=RasterRetryABK(16,relay,image=view,info=info,abk=abk,late=False)
-                if name=='full_palette':
+                if name.startswith('full_'):
                     m.palette_moves=palette_moves
                 if name in ('normal','full_palette'):
                     m.observe_scan_work()
@@ -2744,10 +2751,11 @@ def qualify_palette_scan(source_root,candidate):
 
 
 FINAL_CANDIDATE=None
+COMBINED_CANDIDATE=None
 
 
 def build(*args):
-    global FINAL_CANDIDATE
+    global FINAL_CANDIDATE,COMBINED_CANDIDATE
     import os
     # The CI source-root intentionally restores a historical ASC for
     # reconstruction. Only the original checkout contains diagnostic V2.
@@ -2769,27 +2777,32 @@ def build(*args):
     optimized=link_palette_scan(args[0],args[3],rollback,hidden)
     qualify_palette_scan(args[3],optimized)
     qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE,fixed=optimized)
-    # Fail fast on the newest public path, before spending minutes
-    # replaying its already-qualified ancestors. No suite is skipped.
+    # Replay every remaining linked suite on the exact combined image.
+    # The helpers above already exercised public bank/mutation and
+    # retired upper/DB on this same image; do not repeat those four.
+    qualify_raster_retry(args[0],args[3],rollback,candidate=optimized)
+    _,_,fixed_view,fixed_info=optimized
     qualify_focus_return(fixed_view,fixed_info)
-    qualify_retired_db(fixed_view,fixed_info)
     qualify_bob_swap(fixed_view,fixed_info)
     qualify_public_db(fixed_view,fixed_info)
     qualify_upper_attached(fixed_view,fixed_info)
-    qualify_retired_upper(fixed_view,fixed_info)
     qualify_public_attached(fixed_view,fixed_info)
     qualify_public_rearm(fixed_view,fixed_info)
     qualify_rearm(fixed_view,fixed_info)
-    qualify_mutations(fixed_view,fixed_info)
-    qualify_public_bank(fixed_view,fixed_info)
     qualify_upper_moves(fixed_view,fixed_info)
     qualify_upper_frames(fixed_view,fixed_info)
     qualify_upper_retire(fixed_view,fixed_info)
     qualify_upper_acquire(fixed_view,fixed_info)
-    return image,meta,view,info
+    COMBINED_CANDIDATE=optimized
+    # query.main now exercises all inherited query/mode/close/lease/
+    # frame/owner/backend regressions on this exact optimized image.
+    return optimized
 
 if __name__=='__main__':
     query.source.build=build
     query.main()
-    from m19_s3a3_alpha16_test_receipt import export_test_candidate
+    from m19_s3a3_alpha16_test_receipt import export_test_candidate,preview_combined_candidate
+    preview_combined_candidate(COMBINED_CANDIDATE)
+    # Keep the existing alpha.16 receipt historical; never export the
+    # combined candidate or replace the active delivery automatically.
     export_test_candidate(FINAL_CANDIDATE)

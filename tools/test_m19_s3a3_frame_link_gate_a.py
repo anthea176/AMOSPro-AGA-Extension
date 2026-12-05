@@ -111,7 +111,8 @@ def flat_bundle(vasm,source_root):
         assert all(raw[x:x+2]==b'\x60\xff' for x in (0,6,12,18))
         return raw
 
-def qualify(factory):
+def qualify(factory,*,late_attempts=1):
+    assert late_attempts in (1,3)
     count=0
     for width in prior.WIDTHS:
         for relay in (False,True):
@@ -151,13 +152,13 @@ def qualify(factory):
                     count+=2
             m=fresh();_,want=m.request(mode=4,h0=64)
             before=m.bodies()
-            assert m.frame(beams=(7,))==0
+            assert m.frame(beams=(7,)*late_attempts)==0
             assert m.rl(READY)==3 and m.rl(CTL)==1 and m.rl(CTL+28)==0
             assert m.bodies()[:2]==before[:2] and m.bodies()[2:]==want
             staged=m.bodies();saved=m.snapshot()
             assert m.frame()==0 and not m.pack_writes and m.snapshot()==saved
             assert m.action(1)==0 and m.snapshot()==saved
-            assert m.frame(1,ptr=0,beams=(8,))==0 and not m.pack_writes and m.bodies()==staged
+            assert m.frame(1,ptr=0,beams=(8,)*late_attempts)==0 and not m.pack_writes and m.bodies()==staged
             assert m.frame(1,ptr=0)==1 and not m.pack_writes and m.bodies()==staged
             assert m.rl(READY)==2 and m.rl(CTL+28)==1
             assert m.action(1)==1 and m.rl(READY)==1

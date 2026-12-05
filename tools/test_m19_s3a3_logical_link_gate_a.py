@@ -172,7 +172,8 @@ def flat_bundle(vasm,source_root):
         assert raw==assemble_bin(vasm,folder,p,'logical-second.bin')
         return raw
 
-def qualify(factory):
+def qualify(factory,*,late_attempts=1):
+    assert late_attempts in (1,3)
     count=0
     for width in prior.WIDTHS:
         for relay in (False,True):
@@ -184,7 +185,7 @@ def qualify(factory):
                     p=m.cache(0,2);q=m.cache(1,2,h=7);t=m.cache(2,4,h=31)
                     a,b=item(10,p,-3,-2),item(11,q,319,255,3)
                     m.request_items(a,b);saved=m.records();before=m.bodies()
-                    assert m.logical(beams=(7,))==0
+                    assert m.logical(beams=(7,)*late_attempts)==0
                     assert m.records()==saved and m.rl(ROOT)==n and m.rl(READY)==1
                     assert m.bodies()[:2]==before[:2] and m.rl(CTL+28)==0
                     m.commit_items(a,b);assert m.rl(ROOT)==n+2

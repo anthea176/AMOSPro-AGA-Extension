@@ -83,3 +83,71 @@ def export_test_candidate(candidate):
         'Three publication attempts maximum; no change to beam thresholds.\n',
         encoding='ascii')
     print('M19_ALPHA16_TEST_RECEIPT '+json.dumps(receipt,sort_keys=True),flush=True)
+
+
+# Exact combined source identity from the targeted Gate A on 5b8527e.
+# The receipt below is only emitted after the entire linked regression.
+COMBINED_SHA='8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458'
+ALPHA16_SHA='c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78'
+SCAN_HOOKS=(7960,10864,18236,21214,28608,31582)
+RETIRED_HOOK=51662
+
+
+def preview_combined_candidate(candidate):
+    """In-memory receipt only; no library, ASC, archive or delivery."""
+    image,meta,view,info=candidate
+    assert sha256(image).hexdigest()==meta['sha256']==COMBINED_SHA
+    assert meta['hidden_retired_tail'] and meta['palette_scan_fast']
+    assert meta['first_low_rollback'] and meta['raster_retry']
+    assert not meta['installable'] and not info['installable']
+    # The CI source root is deliberately historical. Read the actual
+    # checkout, never the substituted input used to reconstruct alpha.14.
+    workspace=os.environ.get('GITHUB_WORKSPACE')
+    if not workspace:
+        print('M19_COMBINED_RECEIPT_NO_ACTIVE_WORKSPACE',flush=True)
+        return
+    root=Path(workspace).resolve()
+    expected=dict(ACTIVE)
+    expected['dist/AMOSPro_AGA.Lib']=ALPHA16_SHA
+    before={p:identity((root/p).read_bytes()) for p in expected}
+    assert all(before[p]['sha256']==s for p,s in expected.items())
+    assert sorted(p.name for p in (root/'tests/current').glob('*.asc'))==['SPRITE_PUBLIC.asc']
+    current=(root/'dist/AMOSPro_AGA.Lib').read_bytes()
+    oldtok,oldparts,oldtitle=unpack_ap20(current)
+    tok,parts,title=unpack_ap20(image)
+    assert len(parts)==len(oldparts)==252 and tok==oldtok
+    assert b'alpha.16' in oldtitle
+    assert title==oldtitle.replace(b'alpha.16',b'I3pubtst')
+    assert [i for i,(a,b) in enumerate(zip(oldparts,parts)) if a!=b]==[145]
+    assert len(parts[144])==len(oldparts[144])==65528
+    assert len(oldparts[145])==55782 and len(parts[145])==56596
+    assert meta['lifecycle_free']==MAX_UNIT_BYTES-len(parts[145])==8938
+    spans=[(at,at+12) for at in SCAN_HOOKS]+[(RETIRED_HOOK,RETIRED_HOOK+6)]
+    allowed=set(i for a,b in spans for i in range(a,b))
+    changed={i for i,(a,b) in enumerate(zip(oldparts[145],parts[145])) if a!=b}
+    assert changed<=allowed and all(changed.intersection(range(a,b)) for a,b in spans)
+    assert len(parts[145])-len(oldparts[145])==814
+    # Prospective title-only repack; the binary is NEVER written.
+    prospective=oldtitle.replace(b'alpha.16',b'alpha.17')
+    lib=repack_ap20(image,tok,parts,prospective)
+    assert unpack_ap20(lib)==(tok,parts,prospective)
+    assert repack_ap20(lib,tok,parts,title)==image
+    audit=inspect(parse(lib))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    rows=list(walk_tokens(tok))
+    assert len({r['name'] for r in rows if r['signature']})==119
+    assert len([r for r in rows if r['signature']])==120
+    assert all(len(p)<=MAX_UNIT_BYTES for p in parts)
+    pc16_displacements(parts)
+    check_call([sys.executable,'-B',str(root/'tools/amos_preflight.py'),
+                '--strict-target',str(root/'tests/current/SPRITE_PUBLIC.asc')])
+    assert {p:identity((root/p).read_bytes()) for p in expected}==before
+    receipt=dict(stage='alpha.17-preview-in-memory',
+        source_ref=os.environ['GITHUB_SHA'],candidate=identity(lib),
+        source_image=identity(image),parent=identity(current),protected=before,
+        commands=119,signatures=120,entries=252,changed_groups=[145],
+        scan_hooks=list(SCAN_HOOKS),retired_hook=RETIRED_HOOK,
+        lifecycle_free=meta['lifecycle_free'],unit142_free=meta['unit142_free'],
+        gate_a=True,active=False,installable=False,promoted=False,
+        runtime_tested=False,compiler_tested=False,physical_tested=False)
+    print('M19_COMBINED_IN_MEMORY_RECEIPT '+json.dumps(receipt,sort_keys=True),flush=True)

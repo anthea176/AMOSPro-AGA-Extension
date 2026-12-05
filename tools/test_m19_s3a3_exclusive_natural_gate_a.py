@@ -61,7 +61,8 @@ def qualify_raster(code,raw,base):
     print('I2F_NATURAL_TRACE_CPU_PASS',hex(base),n,flush=True)
     return n
 
-def qualify_linked(code,base,words,attach):
+def qualify_linked(code,base,words,attach,*,late_attempts=1):
+    assert late_attempts in (1,3)
     m=Natural(code,base,words,attach);n=0
     full=['tof','disable','beam','beam','enable']
     for version in (39,40,47):
@@ -88,8 +89,9 @@ def qualify_linked(code,base,words,attach):
         n+=m.prep(width=words);n+=m.pack_pair(256,0,20);n+=m.prepare()
         n+=m.invoke(3,-211,3,('make','rethink','tof','tof'),fail)
     n+=m.setup();n+=m.tx(0,1,1);n+=m.stage(256,0,20,3)
-    n+=m.tx(1,0,1,beams=(7,),events=['tof','disable','beam','enable'])
-    n+=m.tx(1,0,1,beams=(44,),events=['tof','disable','beam','enable'])
+    late_events=['tof','disable','beam','enable']*late_attempts
+    n+=m.tx(1,0,1,beams=(7,)*late_attempts,events=late_events)
+    n+=m.tx(1,0,1,beams=(44,)*late_attempts,events=late_events)
     n+=m.tx(1,1,2,beams=(6,9),patch=True,events=full)
     n+=m.tx(2,1,1)
     for beams in ((0,10),(6,5),(0,0xffffffff)):

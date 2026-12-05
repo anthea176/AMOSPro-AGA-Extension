@@ -4,6 +4,8 @@
 
 ## Charge du scan et correction ViewPort — résultats CPU
 
+[CI ciblée 47573714433 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47573714433/job/145842145734) sur `5b8527e0b5405c99bd1b9eadf9f6cf8a2a2262fa` : source combinée SHA256 `8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458`, LIFE56596o (8938o libres). 6693 instructions LIFE pour LOF538 contre 30519 (-78,1 %) sur chacune des deux relocations ; 194 helper / 4 publics, 36 nettoyage et régressions ciblées PASS. Aucun changement de seuil raster. La qualification intégrale de l'image combinée est engagée, les suites antérieures étaient réparties entre l'image combinée et ses parents. Le nouveau reçu prospectif alpha.17 est calculé uniquement en mémoire après ces suites. Aucun remplacement de la Lib active autorisé ; le motif exact du refus natif reste inconnu.
+
 [CI 47567885815 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47567885815/job/145823705820) sur `4b4b4c2ed3ac05836bae2f421a3b9403b0a76d70`. Deux relocations identiques : LOF10 = 3255 instructions LIFE, LOF538 = 30519, entre dernier WaitTOF et premier VBeamPos. 46 raster/trace, 36 nettoyage ViewPort et 6 rollback PASS. Delta ViewPort source SHA256 `d8f06f914cdd9171d5c360d4fe1c4cea7fc7932092038c7ebaab64828cc56f33`, LIFE libre9672o. Ces valeurs ne sont pas un temps machine. La charge du scan est démontrée ; le motif natif initial reste non mesuré. Le nouveau delta de scan dans le builder existant est distinct, non installable et en attente de qualification.
 
 ## Contrat palette réel (lecture des octets)

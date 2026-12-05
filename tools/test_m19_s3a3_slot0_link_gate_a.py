@@ -236,7 +236,8 @@ def qualify_registry(vasm,source_root):
         print('I3C2A_V14_SCHEMA_REFUSALS_PASS',hex(base),flush=True)
 
 
-def qualify_backend(image,info):
+def qualify_backend(image,info,*,late_attempts=1):
+    assert late_attempts in (1,3)
     # Re-run the exact I3c.1 test suites against the enlarged v14 image.
     t=backend_tests
     _,parts,_=unpack_ap20(image)
@@ -255,7 +256,7 @@ def qualify_backend(image,info):
                     return m
                 t.natural.Natural=routed
                 try:
-                    count+=t.natural.qualify_linked(code,base,words,attach)
+                    count+=t.natural.qualify_linked(code,base,words,attach,late_attempts=late_attempts)
                     assert len(machines)==1
                     m=machines[0]
                     assert {0,1,2,3,5,6,7}.issubset(m.visits)
