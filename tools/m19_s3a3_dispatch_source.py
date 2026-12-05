@@ -17,6 +17,8 @@ from m19_s3a3_v14_checkpoint import with_schema
 
 QUALIFIED='c4dc1f3b462bd81b1d00dbab069e7e91e356ee615d47e66f951cc06b54edca78'
 MUTATION_SHA='c9d346a1067d4738cdd638427aa0f03cc77d83832709f0d29caad3f5094e0623'
+MIXED_MOVE_SHA='82377ab37d2990c39c50d75a6d8590f85b38a1d1fca0a9fd1c531ddc7592630e'
+UPPER_FRAME='M19_S3A3_PUBLIC_UPPER_FRAME_MC68020.s'
 SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
 STAMP='M19_S3A3_PUBLIC_MUTATION_STAMP_MC68020.s'
 MARKER=bytes.fromhex('a55a53b3000d4e75')
@@ -32,7 +34,7 @@ def core_tail(vasm,source_root,info,core):
         'XP_BACK_DELTA':info['backend_site']-info['session_labels']['L_UNIT142_001C2']}
 
 
-def overlay(s,ergo,body,equates,source_root,*,mixed=False):
+def overlay(s,ergo,body,equates,source_root,*,mixed=False,upper_frame=False):
     s=query.overlay(s,ergo,body,equates)
     n=int(re.search(r'(?m)^I_FRAME equ (\d+)$',s).group(1))
     s=once(s,'I_FRAME equ '+str(n),
@@ -94,10 +96,48 @@ def overlay(s,ergo,body,equates,source_root,*,mixed=False):
                  '    tst.l 1844(a0)\n    bne.l s3xp_upper_move\ns3xp_active_legacy:')
     else:
         native=native[:native.index(marker)].removesuffix('\n')
+    if upper_frame:
+        assert mixed
+        s,native=upper_frame_overlay(s,native)
+        native+='\n'+(source_root/'src/native/m19_s3'/UPPER_FRAME).read_text(encoding='ascii')
     return s+'\n'+native+'\n'
 
 
-def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False):
+
+def upper_frame_overlay(s,native):
+    # Reuse the exact S2j public bank, raster, staging and metadata
+    # paths. Only the effectful upper calls are redirected, and only
+    # under the typed exclusive borrow. The classic path stays exact.
+    for a,b in (
+        ('    bne.l s3xp_upper_move\ns3xp_active_legacy:',
+         '    bne.l s3xp_frame_active\ns3xp_active_legacy:'),
+        ('    bsr.w AGSP_S2D_EXT_DROP_STAGE\n',
+         '    bsr.l s3xp_frame_drop\n'),
+        ('    bsr.w AGSP_S2D_EXT_EXCHANGE\n',
+         '    bsr.l s3xp_frame_exchange\n'),
+        ('    bsr.w s2h_commit_anchor\n    movea.l I_REC(a2),a4\n    move.l W_R_IMAGE(a4),d0',
+         '    bsr.l s3xp_frame_anchor\n    movea.l I_REC(a2),a4\n    move.l W_R_IMAGE(a4),d0'),
+        ('s2d_pub_move:\n','s2d_pub_move:\n    bsr.l s3xp_is_mixed\n    bne.l s3xp_frame_finish\n'),
+        ('s2d_pub_active_failed:\n','s2d_pub_active_failed:\n    bsr.l s3xp_is_mixed\n    bne.l s3xp_frame_failure\n'),
+        ('s2d_pub_retire_failed:\n','s2d_pub_retire_failed:\n    bsr.l s3xp_is_mixed\n    bne.l s3xp_frame_failure\n'),
+    ):s=once(s,a,b)
+    # Share the qualified guard. Only the transient exchange checks may
+    # omit the record audit (the target has state15/stage2 in flight).
+    # All normal and post-effect calls still use the full typed audit.
+    native=once(native,'s3xp_upper_guard:\n    movem.l d1-d7/a0-a6,-(sp)\n',
+        's3xp_upper_guard:\n    movem.l d1-d7/a0-a6,-(sp)\n'
+        '    moveq #1,d6\n    bra.s s3xp_guard_common\n'
+        's3xp_upper_pair_only:\n    movem.l d1-d7/a0-a6,-(sp)\n'
+        '    moveq #0,d6\ns3xp_guard_common:\n')
+    native=once(native,'    ; Check the actual upper/low descriptors, cache spans and OS masks.\n',
+        '    tst.l d6\n    beq.s s3xp_guard_pair\n'
+        '    ; Check the actual upper/low descriptors, cache spans and OS masks.\n')
+    native=once(native,'    ; Strict I2g action1 (no rebind/recovery).',
+        's3xp_guard_pair:\n    ; Strict I2g action1 (no rebind/recovery).')
+    return s,native
+
+
+def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_frame=False):
     import build_m19_s3a2_in_memory as parent
     cache,source_root=Path(cache),Path(source_root)
     sp=json.loads((cache/'sprite.json').read_text())
@@ -125,7 +165,7 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False):
             s=once(p.read_text(encoding='ascii'),'    bsr.w AGSP_S2B_SCAN\n','    bsr.l s3xp_second_scan\n')
             p.write_text(s,encoding='ascii')
             try:
-                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed)
+                parent.public=lambda s:overlay(old(s),ergo,body,equates,source_root,mixed=mixed,upper_frame=upper_frame)
                 parent.geometry_public=geom
                 return parent.sprite_source(vasm,work,work/master.name,native,sp['meta'])
             finally:parent.public,parent.geometry_public=old,geometry
@@ -150,5 +190,11 @@ def build(vasm,alpha10,exact,source_root,cache):
         revise_sprite=lambda *a:revise_sprite(*a,mixed=True))
     mixed=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
     assert mixed==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
-    print('M19_PUBLIC_MIXED_MOVE_LINK',mixed[1]['sha256'],flush=True)
-    return mixed
+    assert sha256(mixed[0]).hexdigest()==MIXED_MOVE_SHA
+    print('M19_PUBLIC_MIXED_MOVE_PARENT_PASS',mixed[1]['sha256'],flush=True)
+    variant=SimpleNamespace(core_tail=core_tail,
+        revise_sprite=lambda *a:revise_sprite(*a,mixed=True,upper_frame=True))
+    frames=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    assert frames==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
+    print('M19_PUBLIC_MIXED_FRAME_LINK',frames[1]['sha256'],flush=True)
+    return frames

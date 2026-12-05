@@ -437,12 +437,12 @@ def qualify_upper_moves(view,info):
                     assert len(m.new_caches)==2 and not m.freed_caches
                     n+=1
                 saved=m.snapshot(),m.upper_snapshot(),m.low_witness()
-                for args in ((2,-1,100,1),(2,40,100,2),(2,40,100,1,2)):
+                for args in ((2,40,100,99),(2,40,100,2),(2,40,100,1,2)):
                     assert m.token('aga sprite',*args)!=1
                     assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
                     assert len(m.upper_moves)==6
                     n+=1
-                assert m.token('aga sprite flip',2,1)!=1
+                assert m.token('aga sprite flip',2,4)!=1
                 assert (m.snapshot(),m.upper_snapshot(),m.low_witness())==saved
                 n+=1
                 # A DB publication is pending: refuse without moving.
@@ -465,12 +465,229 @@ def qualify_upper_moves(view,info):
     print('M19_PUBLIC_MIXED_UPPER_MOVE_PASS',n,flush=True)
 
 
+
+class UpperFrames(UpperMoves):
+    """Canonical source/cache and real native raster/metadata.
+    Only Exec/graphics.library calls are modeled, as in the S2j tests.
+    """
+    SCRATCH=0x31e000
+
+    def __init__(self,width,relay,*,image,info):
+        super().__init__(width,relay,image=image,info=info)
+        self.frame_model=False
+        self.frame_events=[]
+        self.stage_allocs=0
+        self.frame_fault=None
+        self.scratch_size=0
+        # Same selected bank, but independent pair RGB mappings.
+        # All six seed receipts use exact AGSP image1 and generation.
+        im=self.parsed.image(1)
+        rgb=im.palette[3:12]
+        pal=bytearray(self.palette)
+        for i in (0,12,24,36):pal[i:i+9]=rgb
+        self.palette=bytes(pal)
+        for ch in range(2,8):
+            rec=ROOT+52+228*(ch-2)
+            self.l(rec+100,29);self.l(rec+108,self.parsed.generation)
+            self.u.mem_write(rec+120,im.palette)
+            cache=self.rl(rec+172)
+            raw=pack('>8I2H',0x53324643,84+len(im.planes),width,16,2,
+                     1,self.parsed.generation,0,im.opaque_count,0)+im.palette+im.planes
+            self.u.mem_write(cache,raw)
+            self.write_stream(self.rl(rec+52),im.planes,24+20*ch,64)
+        at=f.GFX-1026
+        self.u.mem_write(at,b'\x4e\x75')
+        self.u.hook_add(UC_HOOK_CODE,self.call,begin=at,end=at)
+
+    def write_stream(self,desc,planes,x,y):
+        stride=self.width//8
+        n=stride*16
+        rawbase=2*self.rb(f.DATA+1)+(self.rb(f.DATA+3)&1)-20
+        # Before owner acquisition the neutral calibration is not
+        # established yet; the fixture's initial origin is irrelevant
+        # to the raster conversion and will be checked on first Move.
+        rawbase=max(0,rawbase)
+        hdr=logic.header(x+rawbase,44+y,60+y)
+        body=b''.join(planes[k*stride:(k+1)*stride]+
+                      planes[n+k*stride:n+(k+1)*stride] for k in range(16))
+        self.u.mem_write(self.rl(desc),logic.oracle(self.width,hdr,body,(16+2)*2*stride,1))
+
+    def eight(self):
+        super().eight()
+        self.frame_model=True
+        return self
+
+    def model_move(self,desc,x,y):
+        ch=self.rw(desc+10)
+        assert 2<=ch<=7 and desc in self.upper
+        self.w(desc+6,x);self.w(desc+8,y)
+        self.l(f.TABLE+4*ch,desc)
+        self.copper(ch,f.CI+176 if y==257 else self.rl(desc))
+        if y!=257:
+            base=2*self.rb(f.DATA+1)+(self.rb(f.DATA+3)&1)-20
+            hdr=logic.header(x+base,44+y,60+y)
+            data=self.rl(desc)
+            self.l(data,hdr)
+            if self.width>16:self.w(data+self.width//8,hdr&65535)
+
+    def call(self,u,address,size,user):
+        if getattr(self,'frame_model',False) and self.mutation:
+            a0,a1,a2=(u.reg_read(a) for a in A[:3])
+            d0,d1,d2=(u.reg_read(d) for d in D[:3])
+            if address==prior.EX-684 and d0==self.width//8*16*2:
+                assert not self.depth and not self.disabled and d1==1
+                assert not self.scratch_size
+                self.scratch_size=d0;self.extra[self.SCRATCH]=d0
+                self.clobber(u,self.SCRATCH);return
+            if address==prior.EX-690 and a1==self.SCRATCH:
+                assert not self.depth and not self.disabled and self.scratch_size
+                del self.extra[a1];self.scratch_size=0
+                self.clobber(u,0);return
+            if address==prior.EX-690 and a1 in self.upper:
+                assert not self.depth and not self.disabled
+                assert self.rl(a1)==0x53324643
+                assert all(self.rl(ROOT+52+228*(ch-2)+off)!=a1
+                           for ch in range(2,8) for off in (172,180))
+                del self.upper[a1];self.freed_caches.append(a1)
+                self.clobber(u,0);return
+            if address==prior.INITBM and d0==2:
+                assert not self.depth and not self.disabled
+                assert (d1,d2)==(self.width,16)
+                self.u.mem_write(a0,pack('>HHBBH',self.width//8,16,0,2,0)+bytes(32))
+                self.clobber(u,0);return
+            if address==prior.ALLOCDATA:
+                assert not self.depth and not self.disabled
+                assert self.rw(a2)==self.width//8 and self.rw(a2+2)==16
+                assert self.rb(a2+5)==2 and self.rl(a1)==0x81000000
+                assert self.rl(a1+4)==self.width
+                if self.frame_fault=='alloc':
+                    self.clobber(u,0);return
+                # Dedicated unused slots in the already mapped upper
+                # receipt arena; never overlap an existing allocation.
+                k=self.stage_allocs
+                assert k<16
+                base=0x200000+0x20000*(k//4)
+                desc=base+0x400+(k%4)*0x40
+                data=base+0x18000+(k%4)*0x1000
+                stride=self.width//8;n=stride*16
+                self.alloc_upper(desc,12,5)
+                self.alloc_upper(data,(16+2)*2*stride,3)
+                self.l(desc,data);self.w(desc+4,16)
+                planes=b''.join(bytes(u.mem_read(self.rl(a2+8+4*i),n)) for i in range(2))
+                body=b''.join(planes[j*stride:(j+1)*stride]+
+                              planes[n+j*stride:n+(j+1)*stride] for j in range(16))
+                self.u.mem_write(data+2*stride,body)
+                self.stage_allocs+=1;self.frame_events.append(('alloc',desc))
+                self.clobber(u,desc);return
+            if address==f.GFX-426 and a1 in self.upper:
+                assert not self.depth and not self.disabled and a0==f.VP
+                ch=self.rw(a1+10)
+                rec=ROOT+52+228*(ch-2)
+                assert a1 in (self.rl(rec+52),self.rl(rec+72))
+                self.frame_events.append(('move',ch,d0,d1))
+                self.model_move(a1,d0,d1)
+                if self.frame_fault=='generation' and d1==257:
+                    self.l(f.GFX+472,self.rl(f.GFX+472)+1)
+                self.clobber(u,0);return
+            if address==f.GFX-1026:
+                assert not self.depth and not self.disabled and a0==f.VP
+                assert a1 in self.upper and a2 in self.upper
+                ch=self.rw(a1+10)
+                assert self.rl(f.TABLE+4*ch)==a1 and self.rw(a1+8)==257
+                assert bytes(u.mem_read(u.reg_read(A[3]),8))==bytes(8)
+                self.frame_events.append(('change',ch))
+                if self.frame_fault=='change':
+                    self.clobber(u,0);return
+                self.w(a2+10,ch);self.model_move(a2,0,257)
+                self.clobber(u,0xffffffff);return
+            if address==prior.FREEDATA and a2 in self.upper:
+                assert not self.depth and not self.disabled
+                assert all(self.rl(f.TABLE+4*c)!=a2 for c in range(8))
+                data=self.rl(a2)
+                assert all(a2!=self.rl(ROOT+52+228*(c-2)+off)
+                           for c in range(2,8) for off in (4,8,52,56,72,76))
+                del self.upper[a2];del self.upper[data]
+                self.frame_events.append(('free',a2))
+                self.clobber(u,0);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if getattr(self,'frame_model',False) and self.mutation:
+            if self.scratch_size and self.SCRATCH<=address and address+size<=self.SCRATCH+self.scratch_size:
+                assert not self.depth and not self.disabled
+                return
+            if ROOT+52<=address and address+size<=ROOT+52+6*228:
+                off=(address-ROOT-52)%228
+                # Only a single selected upper receipt, never peer
+                # or lifetime/cursor fields. Actual byte comparisons
+                # below prove every unselected receipt unchanged.
+                assert not self.disabled and not self.depth
+                assert size==4 and off in (24,52,56,72,76,80,104,112,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224)
+                return
+        return super().write(u,access,address,size,value,user)
+
+    def raster(self,ch,ident,x,y,flip=0,limit=None):
+        from m19_s2j_geometry import geometry,plane,SCREEN
+        im=self.parsed.image(ident);rec=ROOT+52+228*(ch-2)
+        g=geometry(x,y,0,0,self.width,16,flip,SCREEN if limit is None else limit)
+        assert self.rl(rec+104)==ident and self.rl(rec+196)==flip
+        assert (self.rl(rec+188),self.rl(rec+192))==(x&0xffffffff,y&0xffffffff)
+        desc=self.rl(rec+52);assert self.rl(f.TABLE+4*ch)==desc
+        assert (self.rw(desc+6),self.rw(desc+8))==g.words[:2]
+        stride=self.width//8;n=stride*16
+        pp=[bytes(n) if g.status==3 else plane(im.planes[i*n:(i+1)*n],
+             self.width,16,flip,g.dx,g.dy,g.clip) for i in range(2)]
+        want=b''.join(pp[0][j*stride:(j+1)*stride]+pp[1][j*stride:(j+1)*stride] for j in range(16))
+        assert bytes(self.u.mem_read(self.rl(desc)+2*stride,len(want)))==want
+        assert not self.scratch_size and self.rl(rec+24)==31 and self.rl(rec+80)==3
+
+def qualify_upper_frames(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                def fresh():return UpperFrames(width,relay,image=view,info=info).eight()
+                m=fresh();low=m.low_witness()
+                # Alternate images, then flip and clip using the same
+                # actual native S2j renderer. Unselected peers exact.
+                ch=2;rec=ROOT+52
+                peers=bytes(m.u.mem_read(ROOT+52+228,5*228))
+                for ident,x,y,flip,command in (
+                    (2,80,100,0,('aga sprite',2,80,100,2)),
+                    (1,81,101,0,('aga sprite',2,81,101,1)),
+                    (1,81,101,1,('aga sprite flip',2,1)),
+                    (1,-3,100,1,('aga sprite',2,-3,100,1)),
+                ):
+                    rc=m.token(*command)
+                    assert rc==1,('mixed frame',width,relay,command,rc,m.frame_events,m.calls)
+                    m.raster(ch,ident,x,y,flip)
+                    assert m.low_witness()==low and m.rl(ROOT)==8
+                    assert bytes(m.u.mem_read(ROOT+52+228,5*228))==peers
+                    n+=1
+                for fault in ('alloc','change','generation'):
+                    m=fresh();low=m.low_witness()
+                    old=m.rl(rec+52);m.frame_fault=fault
+                    rc=m.token('aga sprite',2,80,100,2)
+                    assert rc!=1 and m.low_witness()==low and m.rl(ROOT)==8
+                    assert m.rl(rec+52)==old
+                    if fault=='alloc':
+                        assert m.rl(rec+24)==31 and not m.rl(rec+80)
+                    else:
+                        assert rc==-211 and m.rl(logic.JOURNAL)&0x80000000
+                        assert m.rl(rec+24)==15 and m.rl(rec+80)==2
+                        assert m.rl(rec+72) and m.rl(rec+52)==old
+                        assert not any(e[0]=='free' for e in m.frame_events)
+                    n+=1
+    print('M19_PUBLIC_MIXED_UPPER_FRAME_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
     qualify_mutations(view,info)
     qualify_public_bank(view,info)
     qualify_upper_moves(view,info)
+    qualify_upper_frames(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
