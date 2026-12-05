@@ -23,6 +23,13 @@ MIXED_FRAME_SHA='827d9ceceeaf9117b4f5264a5fc70ca863a20dfea612e2e1a9966d672eb2b4e
 UPPER_RETIRE='M19_S3A3_PUBLIC_UPPER_RETIRE_MC68020.s'
 MIXED_RETIRE_SHA='2819db3fc8fd55342b32e6dfc51e355a1b38c1a3189c4234d4ca579a9d2c6667'
 UPPER_ACQUIRE='M19_S3A3_PUBLIC_UPPER_ACQUIRE_MC68020.s'
+MIXED_ACQUIRE_SHA='7d67c376b0807912ac59a8fba53a2a1216c063ca831a9533261c73fbacc5be2b'
+REARM='M19_S3A3_EXCLUSIVE_REARM_MC68020.s'
+REARM_LABELS=('s3x_up_audit','s3x_ow_owner','s3x_ow_cursor','s3x_ow_new_span',
+              's3x_ow_disjoint','s3x_ow_pair_call','s3x_ow_context_call','s3x_ow_swap_call',
+              's3x_le_banks','s3x_le_startup','s3x_le_other_ptrs','AGSP_S3A3_LEASE',
+              'i3c16_s3f_type','i3c16_s3f_lock','i3c16_s3f_unlock',
+              'i3c16_s3r_context','i3c32_s3r_context','i3c64_s3r_context','i3c16_s3r_scan')
 SOURCE='M19_S3A3_PUBLIC_MUTATION_MC68020.s'
 STAMP='M19_S3A3_PUBLIC_MUTATION_STAMP_MC68020.s'
 MARKER=bytes.fromhex('a55a53b3000d4e75')
@@ -228,7 +235,11 @@ def revise_sprite(vasm,source_root,cache,parts,meta,equates,*,mixed=False,upper_
 
 def build(vasm,alpha10,exact,source_root,cache):
     import sys
-    _,_,(image,meta,view,info)=query.retired.build(vasm,alpha10,exact,source_root,cache)
+    labels=query.retired.LIFE_LABELS
+    query.retired.LIFE_LABELS=labels+tuple(k for k in REARM_LABELS if k not in labels)
+    try:
+        _,_,(image,meta,view,info)=query.retired.build(vasm,alpha10,exact,source_root,cache)
+    finally:query.retired.LIFE_LABELS=labels
     old=query.link_query(vasm,source_root,cache,image,meta,view,info)
     assert sha256(old[0]).hexdigest()==QUALIFIED
     result=query.link_query(vasm,source_root,cache,image,meta,view,info,
@@ -261,4 +272,66 @@ def build(vasm,alpha10,exact,source_root,cache):
     acquired=query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
     assert acquired==query.link_query(vasm,source_root,cache,image,meta,view,info,variant=variant)
     print('M19_PUBLIC_MIXED_ACQUIRE_LINK',acquired[1]['sha256'],flush=True)
-    return acquired
+    assert sha256(acquired[0]).hexdigest()==MIXED_ACQUIRE_SHA
+    result=link_rearm(vasm,source_root,*acquired)
+    assert result==link_rearm(vasm,source_root,*acquired)
+    return result
+
+
+def link_rearm(vasm,source_root,image,meta,view,info):
+    """Append a private op8 only; no new token or CORE allocation."""
+    from compiler_relocation import unpack_ap20,repack_ap20
+    from compiler_bridge_v2_probe import MAX_UNIT_BYTES
+    from ap20_v2_island_dispatch import pc16_displacements
+    from audit_ap20 import inspect,parse,token_role_issues
+    from m19_s2k_gate_identity import identity
+    assert sha256(image).hexdigest()==MIXED_ACQUIRE_SHA
+    d=len(DISPATCH_V2)
+    _,parts,_=unpack_ap20(view)
+    size=len(parts[143])
+    eq={k:d+info['session_labels'][k]-size for k in REARM_LABELS}
+    eq['RR_OLD_LOW']=d+info['public_low_offset']-size
+    code,off=query.public.tail(vasm,Path(source_root)/'src/native/m19_s3'/REARM,
+                              eq,('s3x_rr_entry',))
+    assert off['s3x_rr_entry']==0
+    target=size-d
+    def repack(parent,m):
+        tok,parts,title=unpack_ap20(parent)
+        c=m.get('core_group',142);l=m.get('lifecycle_group',143)
+        site=m['public_low_site'];old=m['public_low_offset']
+        marker=RBSR+pack('>HH',l,old)+b'\x4e\x75'
+        assert len(parts[l])==size and parts[c][site:site+8]==marker
+        out=list(parts)
+        out[c]=parts[c][:site]+RBSR+pack('>HH',l,target)+b'\x4e\x75'+parts[c][site+8:]
+        out[l]=parts[l]+code
+        assert out[l][:size]==parts[l] and len(out[c])==len(parts[c])
+        assert all(len(p)<=MAX_UNIT_BYTES for p in out)
+        links=pc16_displacements(out)
+        # This delta consumes some of the reserved LIFE space; test the
+        # remaining reserve explicitly, not the former unconsumed 16K.
+        reserve=min(query.public.RESERVE,MAX_UNIT_BYTES-len(out[l]))&~1
+        assert reserve>=12288
+        trial=list(out)
+        for k in (l,m['geometry_group'],m['sprite_group']):
+            trial[k]+=bytes(reserve)
+            assert len(trial[k])<=MAX_UNIT_BYTES
+        pc16_displacements(trial)
+        for ps in (out,trial):
+            assert all(0<len(ps[l])-s-2<32766 for s in m['geometry_sites'])
+            g=m['sprite_group']
+            delta=sum(map(len,ps[g:m['bob_group']]))-m['mixed_site']-2
+            assert -32766<delta<32766 and not delta&1
+        result=repack_ap20(parent,tok,out,title)
+        audit=inspect(parse(result))
+        assert not audit['issues'] and not token_role_issues(audit['tokens'])
+        n=dict(m)
+        n.update(identity(result),public_low_offset=target,private_rearm=True,
+                 lifecycle_bytes=len(out[l]),lifecycle_free=MAX_UNIT_BYTES-len(out[l]),
+                 geometry_pc16=[len(out[l])-s-2 for s in m['geometry_sites']],
+                 pc16_max=max(map(abs,links.values())),rearm_reserve=reserve,
+                 public_rearm=False,installable=False)
+        return result,n
+    newimage,newmeta=repack(image,meta)
+    newview,newinfo=repack(view,info)
+    print('M19_PRIVATE_REARM_LINK',newmeta['sha256'],len(code),newmeta['rearm_reserve'],flush=True)
+    return newimage,newmeta,newview,newinfo

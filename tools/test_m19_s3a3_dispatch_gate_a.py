@@ -1035,6 +1035,110 @@ def qualify_upper_acquire(view,info):
     print('M19_PUBLIC_MIXED_UPPER_ACQUIRE_PASS',n,flush=True)
 
 
+
+class RetainedRearm(public.Low):
+    """Reuse the actual owner/lease/backend; only OS vectors modeled."""
+    def __init__(self,width,relay,**kw):
+        super().__init__(width,relay,**kw)
+        self.rearming=False
+        self.rearm_oom=False
+        self.rearm_allocs=0
+
+    def call(self,u,address,size,user):
+        if self.rearming and address==prior.ALLOC:
+            assert not self.depth and not self.disabled
+            assert self.rl(prior.PAIR)==10
+            assert self.rl(logic.JOURNAL)==0x80000000|self.width
+            assert u.reg_read(D[0])==12 and u.reg_read(D[1])==0x10001
+            assert f.UCL not in self.live and len(self.live)==6
+            self.rearm_allocs+=1
+            if self.rearm_oom:
+                self.clobber(u,0);return
+            self.live[f.UCL]=(12,5)
+            self.u.mem_write(f.UCL,bytes(12))
+            self.u.mem_write(f.CL,bytes(40))
+            self.u.mem_write(f.INS,bytes(72))
+            self.instructions=[];self.pending=None
+            self.freed.discard('cop');self.freed.discard('ucl')
+            self.release_count=0
+            self.clobber(u,f.UCL);return
+        return super().call(u,address,size,user)
+
+    def write(self,u,access,address,size,value,user):
+        if self.rearming and logic.CTL<=address<logic.CTL+32:
+            assert size==4 and not self.disabled
+            return
+        if self.framing and any(p<=address and address+size<=p+self.alloc
+                                for bank in prior.BANKS for p in bank):
+            assert not self.rearming, 'rearm wrote a retained DMA stream'
+            back=1-self.rl(logic.CTL+24)
+            assert any(self.rl(logic.CTL+8+back*8+j*4)<=address and
+                       address+size<=self.rl(logic.CTL+8+back*8+j*4)+self.alloc
+                       for j in (0,1))
+            assert self.rl(logic.CTL)==1 and self.rl(logic.READY)==2
+            assert self.depth>=1 and not self.disabled
+            self.pack_writes.append((address,size))
+            return
+        return super().write(u,access,address,size,value,user)
+
+    def rearm(self):
+        self.rearming=True
+        try:return self.low(8,0)
+        finally:self.rearming=False
+
+
+def qualify_rearm(view,info):
+    n=0
+    with prior.v14_addresses():
+        for width in prior.WIDTHS:
+            for relay in (False,True):
+                for odd in (False,True):
+                    def fresh():
+                        m=RetainedRearm(width,relay,image=view,info=info,
+                                        layout=((2,2),(4,2),(6,2)))
+                        p=m.cache(0,2);q=m.cache(1,2)
+                        assert m.low(0,10,cache=p,x=70,y=80,channel=1)==1
+                        assert m.low(0,11,cache=q,x=90,y=100,channel=0)==1
+                        if odd:assert m.low(0,10,cache=p,x=71,y=81,channel=1)==1
+                        assert m.low(1,10)==1 and m.low(1,11)==1
+                        assert m.rl(prior.PAIR)==10 and len(m.live)==6
+                        assert m.rl(logic.CTL+24)==int(odd)
+                        return m
+                    m=fresh()
+                    saved=m.snapshot();bodies=m.bodies()
+                    upper=m.upper_snapshot();live=dict(m.live)
+                    m.rearm_oom=True
+                    assert m.rearm()==0 and m.rearm_allocs==1
+                    assert m.snapshot()==saved and m.live==live and m.bodies()==bodies
+                    m.rearm_oom=False
+                    assert m.rearm()==1,('rearm',width,relay,odd,m.calls,m.rl(prior.PAIR),m.rl(logic.JOURNAL))
+                    assert m.rl(prior.PAIR)==4 and m.rl(logic.READY)==1
+                    assert m.rl(logic.CTL)==1 and m.rl(logic.CTL+24)==m.rl(logic.CTL+28)==0
+                    assert m.bodies()==bodies and m.upper_snapshot()==upper
+                    assert all(m.live[p]==v for p,v in live.items())
+                    assert len(m.live)==7 and m.rl(f.VP+20)==f.UCL
+                    assert m.rearm_allocs==2
+                    p=m.cache(2,2)
+                    assert m.low(0,12,cache=p,x=88,y=105,channel=0)==1
+                    assert m.rl(R0+96)==12
+                    assert m.rl(prior.PAIR)==4 and m.upper_snapshot()==upper
+                    assert m.low(1,12)==1 and m.rl(prior.PAIR)==10
+                    assert len(m.live)==6
+                    n+=3
+                    for fault in ('stall','db','producer','front'):
+                        m=fresh()
+                        if fault=='stall':m.stall=True
+                        elif fault=='db':m.l(f.GFX+476,1)
+                        elif fault=='producer':m.l(f.LOF,0x01200000)
+                        else:m.l(m.rl(prior.PAIR+36),1)
+                        saved=m.snapshot();bodies=m.bodies();live=dict(m.live)
+                        assert m.rearm()==0,(fault,width,relay,odd)
+                        assert not m.rearm_allocs and m.snapshot()==saved
+                        assert m.live==live and m.bodies()==bodies
+                        n+=1
+    print('M19_PRIVATE_REARM_PASS',n,flush=True)
+
+
 def build(*args):
     image,meta,view,info=dispatch.build(*args)
     assert not meta['installable'] and not meta['public_sprite_dispatch']
@@ -1044,6 +1148,7 @@ def build(*args):
     qualify_upper_frames(view,info)
     qualify_upper_retire(view,info)
     qualify_upper_acquire(view,info)
+    qualify_rearm(view,info)
     return image,meta,view,info
 
 if __name__=='__main__':
