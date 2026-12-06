@@ -37,7 +37,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate historique, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
 | S3a.2 / alpha.14 | [Canal1, pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), 7 simples et mixte validés en 16/32/64. D non testée. |
-| S3a.3 / alpha.17 | B FAIL -206 ([audit](M19_S3A3_ALPHA17_INDEPENDENT_AUDIT_2026-12-06.md)) ; P3a/b/c visuel PASS ; P4–P11 CPU PASS ([reprise](NEXT_SESSION.md)). [P12 garde des consommateurs v15](M19_S3A3_P12_V15_CONSUMER_GATE_2026-12-06.md) : source seule, 21 tests PASS, liaison AP20 bloquée. DMA/retrait non prouvés ; C/D non exécutées ; LAST_GOOD protégé. |
+| S3a.3 / alpha.17 | B FAIL -206 ([audit](M19_S3A3_ALPHA17_INDEPENDENT_AUDIT_2026-12-06.md)) ; P3a/b/c WinUAE PASS ; P4–P12 CPU/synth. PASS ([reprise](NEXT_SESSION.md)). [P13 staging v15 en mémoire](M19_S3A3_P13_V15_IN_MEMORY_STAGE_2026-12-06.md) : source seule, CI en attente, pas de lien AP20. DMA non prouvé ; C/D non exécutées ; LAST_GOOD protégé. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
 

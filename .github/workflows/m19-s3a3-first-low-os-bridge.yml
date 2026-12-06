@@ -12,6 +12,8 @@ on:
       - 'tools/test_m19_s3a3_v15_root_lifecycle_cpu.py'
       - 'tools/m19_s3a3_v15_consumer_gate.py'
       - 'tools/test_m19_s3a3_v15_consumer_gate.py'
+      - 'tools/m19_s3a3_v15_stage_source.py'
+      - 'tools/test_m19_s3a3_v15_stage_source.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s'
@@ -142,3 +144,11 @@ jobs:
           PYTHONPATH=tools python -B tools/m19_s3a3_v15_consumer_gate.py
           PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_consumer_gate.py
           echo "M19_P12_V15_CONSUMER_PREFLIGHT_NOT_AP20_READY"
+      - name: P13 source-only v15 coherent in-memory staging (not an AP20 build)
+        run: |
+          test "$(git hash-object tools/m19_s3a3_v15_root_source.py)" = 2c18b219043e5bc67ef9bd7cb3fff6d74fe3d18d
+          test "$(git hash-object tools/m19_s3a3_slot0_source.py)" = a040f319a9f9dec0fb6b4366515f1c312eb427de
+          python -B -m py_compile tools/m19_s3a3_v15_stage_source.py tools/test_m19_s3a3_v15_stage_source.py
+          PYTHONPATH=tools python -B tools/m19_s3a3_v15_stage_source.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_stage_source.py
+          echo "M19_P13_SOURCE_ONLY_NO_LIB_NO_AP20_NO_DMA"
