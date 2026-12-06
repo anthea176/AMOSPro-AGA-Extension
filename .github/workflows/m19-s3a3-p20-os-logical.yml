@@ -1,0 +1,120 @@
+name: M19 P20 real CHECKED LOGICAL and public LOW on OS FRAME AP20
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py'
+      - 'tools/build_m19_s3a3_p19_os_frame_ap20_in_memory.py'
+      - 'tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py'
+      - 'tools/m19_s3a3_p20_public_source.py'
+      - 'tools/m19_s3a3_os_frame_source.py'
+      - 'tools/test_m19_s3a3_os_publication_seq_cpu.py'
+      - 'src/native/m19_s3/M19_S3A3_OS_PUBLICATION_SEQ_MC68020.s'
+      - 'tools/m19_s3a3_os_owner_source.py'
+      - 'src/native/m19_s3/M19_S3A3_OS_LOF_CONFIRM_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_DETACHED_UCL_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_FIRST_REQUEST_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_SIDECAR_RETIRE_MC68020.s'
+      - '.github/workflows/m19-s3a3-p20-os-logical.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  os-checked-logical:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned VASM source toolchain (MC68020)
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Verify native CPU rules and protect active images
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 2809b4b409eea9e234df1b96bf2b08bd393d8c85
+          test "$(git hash-object tests/current/SPRITE_PUBLIC.asc)" = a38997d5ae9c03374bca2fda833983a9f7e7701e
+          test "$(git hash-object tests/current/AGSP_HOTSPOT_TEST.ABK)" = 5ad12021ff9dda32dd23b1ffe15695dc1abd43b6
+          test "$(git hash-object tools/m19_s3a3_v15_root_source.py)" = 2c18b219043e5bc67ef9bd7cb3fff6d74fe3d18d
+          test "$(git hash-object tools/m19_s3a3_slot0_source.py)" = a040f319a9f9dec0fb6b4366515f1c312eb427de
+          test "$(git hash-object tools/m19_s3a3_v14_checkpoint.py)" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
+          python -B -m py_compile tools/build_m19_s3a3_v15_ap20_in_memory.py
+          python -B -m py_compile tools/build_m19_s3a3_p15_private_ap20_in_memory.py
+          python -B -m py_compile tools/build_m19_s3a3_p16_private_entry_ap20_in_memory.py tools/test_m19_s3a3_p16_private_root_auth_cpu.py
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_P16_PRIVATE_ROOT_AUTH_MC68020.s)" = 4b5eebdec8144ed6d4874f2f515cc712435b35b8
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_P17_PRIVATE_BORROW_GUARD_MC68020.s)" = eba9dd73701fe2e7b2dd195a2e734c329587c6f3
+          python -B -m py_compile tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py tools/test_m19_s3a3_p17_private_borrow_cpu.py tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py
+      - name: Restore exact authenticated v14 checkpoint cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/m19-v14-checkpoint
+          key: m19-v14-source-v1-Linux-X64-5386a0d04968343b57ef32dfcfe92d9cf989185d6397cc3ed29626f0b7de4ce5-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Reconstruct authoritative historical source tree (isolated)
+        shell: bash
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PARENT="$RUNNER_TEMP/alpha14-source"
+          ANCESTOR=8e2ba9ba491800d51c6af8af233e4dcf16deb782
+          PRIOR=bb5303f434d6d239a28b78a7e8c9d5787083e989
+          EXACT=e337e398fa4c5c8e21a00628468072fe7a24c66f
+          git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
+          git show ea13ec22f34442b13887e562c66dcc0e99a32ba7:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha14.Lib"
+          git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$PARENT"
+          git -C "$PARENT" checkout --detach 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
+          for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            git show "$PRIOR:$f" > "$PARENT/$f"
+          done
+          for f in tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
+            git show "$EXACT:$f" > "$PARENT/$f"
+          done
+          test "$(git hash-object "$PARENT/tools/build_m19_s3a2_in_memory.py")" = 4c7d6ef1c9553e2dd5c47a30ccc7a28d7d357aca
+          for f in tools/m19_s3a3_registry_source.py tools/m19_s3a3_lifetime_source.py tools/m19_s3a3_cursor_source.py tools/m19_s3a3_backend_source.py tools/m19_s3a3_slot0_source.py tools/m19_s3a3_owner_source.py tools/m19_s3a3_v14_checkpoint.py tools/m19_s3a3_lease_source.py tools/m19_s3a3_frame_source.py tools/m19_s3a3_checked_source.py tools/m19_s3a3_logical_source.py tools/m19_s3a3_close_source.py tools/m19_s3a3_public_mode_source.py tools/m19_s3a3_retired_close_source.py tools/m19_s3a3_query_source.py tools/m19_s3a3_dispatch_source.py tools/m19_s3a3_public_db_source.py; do
+            cp "$GITHUB_WORKSPACE/$f" "$PARENT/$f"
+          done
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_v15_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p15_private_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p16_private_entry_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p19_os_frame_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/m19_s3a3_p20_public_source.py" "$PARENT/tools/"
+          test "$(git hash-object "$PARENT/tools/m19_s3a3_v14_checkpoint.py")" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
+          test "$(git hash-object "$PARENT/tools/build_m19_s3a2_in_memory.py")" = 4c7d6ef1c9553e2dd5c47a30ccc7a28d7d357aca
+          test "$(sha256sum "$RUNNER_TEMP/alpha14.Lib" | cut -d' ' -f1)" = e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7
+      - name: MC68020 actual 3/4/5 owner handoff protocol
+        shell: bash
+        run: |
+          python -B -m py_compile tools/m19_s3a3_os_frame_source.py tools/build_m19_s3a3_p19_os_frame_ap20_in_memory.py tools/test_m19_s3a3_os_publication_seq_cpu.py tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py tools/m19_s3a3_p20_public_source.py
+          python -m pip install --disable-pip-version-check unicorn==2.1.4
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_os_publication_seq_cpu.py \
+            --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --source-root .
+      - name: P20 v15 full CHECKED LOGICAL public-low single-unit assembler link
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/alpha14-source"
+          PYTHONPATH="$PWD/tools:$GITHUB_WORKSPACE/tools" python -B tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py \
+            --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
+            --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" \
+            --exact-alpha14 "$RUNNER_TEMP/alpha14.Lib" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          echo "M19_P20_OS_FRAME_CHECKED_LOGICAL_PUBLIC_LOW_LINKED_NOT_INSTALLABLE"
+      - name: Verify protected Git paths unchanged
+        run: |
+          git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 2809b4b409eea9e234df1b96bf2b08bd393d8c85
