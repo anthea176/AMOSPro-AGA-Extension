@@ -1,9 +1,10 @@
-name: M19 P14 v15 source-linked AP20 in memory only
+name: M19 P14-P15 v15 private AP20 in memory only
 on:
   push:
     branches: [main]
     paths:
       - 'tools/build_m19_s3a3_v15_ap20_in_memory.py'
+      - 'tools/build_m19_s3a3_p15_private_ap20_in_memory.py'
       - 'tools/m19_s3a3_v15_stage_source.py'
       - 'tools/m19_s3a3_v15_root_source.py'
       - '.github/workflows/m19-s3a3-v15-ap20-in-memory.yml'
@@ -43,6 +44,7 @@ jobs:
           test "$(git hash-object tools/m19_s3a3_slot0_source.py)" = a040f319a9f9dec0fb6b4366515f1c312eb427de
           test "$(git hash-object tools/m19_s3a3_v14_checkpoint.py)" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
           python -B -m py_compile tools/build_m19_s3a3_v15_ap20_in_memory.py
+          python -B -m py_compile tools/build_m19_s3a3_p15_private_ap20_in_memory.py
       - name: Restore exact authenticated v14 checkpoint cache
         uses: actions/cache@v4
         with:
@@ -71,20 +73,21 @@ jobs:
             cp "$GITHUB_WORKSPACE/$f" "$PARENT/$f"
           done
           cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_v15_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p15_private_ap20_in_memory.py" "$PARENT/tools/"
           test "$(git hash-object "$PARENT/tools/m19_s3a3_v14_checkpoint.py")" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
           test "$(git hash-object "$PARENT/tools/build_m19_s3a2_in_memory.py")" = 4c7d6ef1c9553e2dd5c47a30ccc7a28d7d357aca
           test "$(sha256sum "$RUNNER_TEMP/alpha14.Lib" | cut -d' ' -f1)" = e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7
-      - name: Assemble v15 source and link AP20 only in memory (not installable)
+      - name: Assemble inert P8-P7-P5-P4-P2 helpers in private v15 LIFE (not installable)
         shell: bash
         run: |
           cd "$RUNNER_TEMP/alpha14-source"
-          PYTHONPATH="$PWD/tools:$GITHUB_WORKSPACE/tools" python -B tools/build_m19_s3a3_v15_ap20_in_memory.py \
+          PYTHONPATH="$PWD/tools:$GITHUB_WORKSPACE/tools" python -B tools/build_m19_s3a3_p15_private_ap20_in_memory.py \
             --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
             --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" \
             --exact-alpha14 "$RUNNER_TEMP/alpha14.Lib" \
             --source-root "$GITHUB_WORKSPACE" \
             --cache "$RUNNER_TEMP/m19-v14-checkpoint"
-          echo "M19_P14_AP20_MEMORY_ONLY_NO_ACTIVATION_NO_DMA_RETIRE"
+          echo "M19_P15_PRIVATE_LIFE_ONLY_NO_PUBLIC_NO_ACTIVATION_NO_DMA_RETIRE"
       - name: Verify protected Git paths unchanged
         run: |
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
