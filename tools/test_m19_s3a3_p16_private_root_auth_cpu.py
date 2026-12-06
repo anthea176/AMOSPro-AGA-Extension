@@ -72,7 +72,7 @@ def exercise(code, base, mode):
     assert u.reg_read(D[0]) == expected, (hex(base), mode, "D0")
     assert tuple(u.reg_read(reg) for reg in D[1:]) == expected_d
     assert tuple(u.reg_read(reg) for reg in A) == expected_a
-    assert u.reg_read(UC_M68K_REG_A7) == STACK-4
+    assert u.reg_read(UC_M68K_REG_A7) == STACK  # RTS consumes the 4-byte return address
     assert bytes(u.mem_read(ROOT-56, 56+2080)) == before
     assert bytes(u.mem_read(base, len(code))) == before_code
     return True
