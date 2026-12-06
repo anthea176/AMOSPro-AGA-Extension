@@ -148,7 +148,9 @@ class RootMachine:
             self.setw(ANCHOR+14,1)
             u.reg_write(D[0],1)
         elif op=="release":
-            assert self.lock and self.registered and u.reg_read(A[0])==ANCHOR
+            # The exact source removes a clean semaphore BEFORE release.
+            # ReleaseSemaphore still balances its own successful Attempt.
+            assert self.lock and self.allocated and u.reg_read(A[0])==ANCHOR
             self.setl(ANCHOR+40,0)
             self.setw(ANCHOR+14,0)
         elif op=="remove":
