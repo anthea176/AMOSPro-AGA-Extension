@@ -23,7 +23,11 @@ def validate(data: bytes):
         raise ValueError("P3b transaction incomplete or wrong RC")
     gfx,intui,screen,vp,ucla,uclb,chip=a[:7]
     view,lof_a,lof_b=a[14],a[12],a[13]
-    window,blank,desc,owned,osdata,posctl,reset,wait,sa,sb,width,hw=a[32:44]
+    window,blank,desc,owned,osdata,posctl,reset_field,wait,sa,sb,width,hw=a[32:44]
+    # RESET1 is a WORD at the start of its 4-byte state slot (68k big-endian).
+    reset=(reset_field>>16)&65535
+    if reset_field&65535:
+        raise ValueError("unexpected low-halfword in RESET1 slot")
     if not all((gfx,intui,screen,vp,ucla,uclb,chip,view,lof_a,lof_b,
                 window,blank,desc,osdata,sa,sb)):
         raise ValueError("missing OS/display/sprite pointer")
@@ -85,7 +89,7 @@ def fixture():
     a[15:30]=(P2_MAGIC,3,0x33000,0x3302c,0x34000,0x35000,
               0x40000,0x41000,0x42000,0x43000,1,0x50000,0x51000,0,1)
     a[30:]=(MAGIC,192,0x53000,0x54000,0x55000,1,0x56000,0x60007000,
-            0x2100,0x2041fffe,0x41000,0x43000,16,0,0,0,0,0)
+            0x21000000,0x2041fffe,0x41000,0x43000,16,0,0,0,0,0)
     return pack(">48I",*a)
 
 def self_test():
