@@ -18,7 +18,7 @@ jobs:
           persist-credentials: false
       - name: Protect source provenance and active AMOS files
         run: |
-          test "$(git hash-object tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c)" = 46d1d4424759d4b827d6a346c1035885ea55b442
+          test "$(git hash-object tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c)" = d361b5d57b898c5222c6248d9532f2fb3830c68d
           test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 2809b4b409eea9e234df1b96bf2b08bd393d8c85
           test "$(git hash-object tests/current/SPRITE_PUBLIC.asc)" = a38997d5ae9c03374bca2fda833983a9f7e7701e
