@@ -5,6 +5,7 @@ on:
     paths:
       - 'src/native/m19_s3/M19_S3A3_OS_SIDECAR_RETIRE_MC68020.s'
       - 'src/native/m19_s3/M19_S3A3_OS_DETACHED_UCL_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_FIRST_REQUEST_MC68020.s'
       - 'tools/m19_s3a3_os_owner_source.py'
       - 'tools/test_m19_s3a3_os_owner_sidecar_cpu.py'
       - '.github/workflows/m19-s3a3-os-owner-sidecar-020.yml'
