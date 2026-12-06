@@ -15,6 +15,8 @@ on:
       - 'tools/test_m19_s3a3_first_low_lof_witness_cpu.py'
       - 'tools/m19_s3a3_p9_dma_evidence.py'
       - 'tools/test_m19_s3a3_p9_dma_evidence.py'
+      - 'tools/m19_s3a3_p10_winuae_v_dma.py'
+      - 'tools/test_m19_s3a3_p10_winuae_v_dma.py'
       - 'tools/test_m19_s3a3_handoff_p3c_trace.py'
       - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
   workflow_dispatch:
@@ -115,3 +117,10 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_s3a3_handoff_p3c_trace.py --self-test
           PYTHONPATH=tools python -B tools/test_m19_s3a3_p9_dma_evidence.py
           echo "M19_P9_SYNTHETIC_ONLY_NO_REAL_WIIN_UAE_DMA_TRACE_NO_RETIRE"
+      - name: P10 strict raw WinUAE v DMA text parser (synthetic format only)
+        run: |
+          test "$(git hash-object tools/test_m19_s3a3_handoff_p3c_trace.py)" = 1d7d24dc485191fe161129827982158111f1b492
+          test "$(git hash-object tools/m19_s3a3_p9_dma_evidence.py)" = 58702500dd6f1e8735ff0f6841edbd9003f95c5e
+          python -B -m py_compile tools/m19_s3a3_p10_winuae_v_dma.py tools/test_m19_s3a3_p10_winuae_v_dma.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_p10_winuae_v_dma.py
+          echo "M19_P10_RAW_V_READER_SYNTHETIC_ONLY_NO_REAL_DMA_NO_RETIRE"
