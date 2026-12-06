@@ -8,6 +8,12 @@ on:
       - 'tools/build_m19_s3a3_p16_private_entry_ap20_in_memory.py'
       - 'tools/test_m19_s3a3_p16_private_root_auth_cpu.py'
       - 'tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py'
+      - 'tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py'
+      - 'tools/m19_s3a3_os_owner_source.py'
+      - 'src/native/m19_s3/M19_S3A3_OS_LOF_CONFIRM_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_DETACHED_UCL_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_FIRST_REQUEST_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_SIDECAR_RETIRE_MC68020.s'
       - 'tools/test_m19_s3a3_p17_private_borrow_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_P17_PRIVATE_BORROW_GUARD_MC68020.s'
       - 'src/native/m19_s3/M19_S3A3_P16_PRIVATE_ROOT_AUTH_MC68020.s'
@@ -54,7 +60,7 @@ jobs:
           python -B -m py_compile tools/build_m19_s3a3_p16_private_entry_ap20_in_memory.py tools/test_m19_s3a3_p16_private_root_auth_cpu.py
           test "$(git hash-object src/native/m19_s3/M19_S3A3_P16_PRIVATE_ROOT_AUTH_MC68020.s)" = 4b5eebdec8144ed6d4874f2f515cc712435b35b8
           test "$(git hash-object src/native/m19_s3/M19_S3A3_P17_PRIVATE_BORROW_GUARD_MC68020.s)" = eba9dd73701fe2e7b2dd195a2e734c329587c6f3
-          python -B -m py_compile tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py tools/test_m19_s3a3_p17_private_borrow_cpu.py
+          python -B -m py_compile tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py tools/test_m19_s3a3_p17_private_borrow_cpu.py tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py
       - name: Restore exact authenticated v14 checkpoint cache
         uses: actions/cache@v4
         with:
@@ -86,6 +92,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p15_private_ap20_in_memory.py" "$PARENT/tools/"
           cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p16_private_entry_ap20_in_memory.py" "$PARENT/tools/"
           cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p17_private_borrow_ap20_in_memory.py" "$PARENT/tools/"
+          cp "$GITHUB_WORKSPACE/tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py" "$PARENT/tools/"
           test "$(git hash-object "$PARENT/tools/m19_s3a3_v14_checkpoint.py")" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
           test "$(git hash-object "$PARENT/tools/build_m19_s3a2_in_memory.py")" = 4c7d6ef1c9553e2dd5c47a30ccc7a28d7d357aca
           test "$(sha256sum "$RUNNER_TEMP/alpha14.Lib" | cut -d' ' -f1)" = e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7
@@ -135,6 +142,17 @@ jobs:
             --source-root "$GITHUB_WORKSPACE" \
             --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           echo "M19_P17_PRIVATE_BORROW_SOURCE_ONLY_NO_PUBLIC_NO_ACTIVATION_NO_DMA_RETIRE"
+      - name: Assemble P18 real dual-UCL OS owner via authenticated v15 AP20 linker
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/alpha14-source"
+          PYTHONPATH="$PWD/tools:$GITHUB_WORKSPACE/tools" python -B tools/build_m19_s3a3_p18_os_owner_ap20_in_memory.py \
+            --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
+            --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" \
+            --exact-alpha14 "$RUNNER_TEMP/alpha14.Lib" \
+            --source-root "$GITHUB_WORKSPACE" \
+            --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          echo "M19_P18_PRIVATE_AP20_LINKED_NOT_INSTALLABLE"
       - name: Verify protected Git paths unchanged
         run: |
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
