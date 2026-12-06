@@ -126,12 +126,8 @@ def build(vasm, alpha10, exact, source_root, cache):
     assert newcore[site:site + 8] == (
         RBSR + pack(">HH", 143, off) + RTS
     )
-    assert len(DISPATCH_V2) + off == len(oldlife) + (
-        len(osframe.verified(source_root, osframe.LEASE, osframe.LEASE_BLOB))
-        + 2
-    ) + newlife[len(oldlife):].find(
-        b"\x60\x00"
-    ) if False else True  # offsets validated by exact linker and RBSR above
+    assert len(DISPATCH_V2) + off >= len(oldlife)
+    assert newlife[len(DISPATCH_V2) + off:len(DISPATCH_V2) + off + 2] == bytes.fromhex("48e7")
     assert all(len(part) <= MAX_UNIT_BYTES for part in newparts)
     links = pc16_displacements(newparts)
     audit = inspect(parse(image))
