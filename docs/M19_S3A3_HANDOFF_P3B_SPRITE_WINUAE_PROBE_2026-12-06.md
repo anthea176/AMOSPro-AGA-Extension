@@ -1,7 +1,25 @@
 # M19 S3a.3 — P3b : deux générations de vrais flux sprite1, handoff Intuition
 
-**06/12/2026 — sonde autonome livrée, CI privée PASS, WinUAE réel EN ATTENTE.**
+**06/12/2026 — WinUAE réel : RC=62 et rendu OK rapportés par l'auteur ; trace P3b de 192 octets analysée PASS.**
 Suite de [P3a OS/visuel PASS](M19_S3A3_HANDOFF_P3A_WINUAE_PROBE_2026-12-06.md). P3b est une **sonde AmigaDOS, pas un correctif ni un binaire de l'extension**.
+
+## Résultat WinUAE réel du 06/12/2026
+
+L'auteur a exécuté la sonde P3b et fourni **RC=62, rendu OK**, puis `M19_P3B_SPRITE.BIN`. Le binaire de trace reçu fait **192 octets**, SHA256 `555be6d87047b0ba89ca3ef66eff551f24f7a0c539269e6cd06c2417722ce9a0`. L'ensemble des invariants du [parseur officiel P3b](../tools/test_m19_s3a3_handoff_p3b_trace.py) **PASS** ; les 31 tests internes de la CI étaient PASS. Le résultat brut n'est pas archivé dans le dépôt ; [reçu JSON détaillé](evidence/M19_S3A3_P3B_WINUAE_SPRITE_HANDOFF_RECEIPT_2026-12-06.json).
+
+| Élément trace CPU | Valeur |
+| --- | --- |
+| Stage / RC / P2 | 17 / 62 / REQUESTED 3, HELD 1 |
+| Écran / ViewPort | `$401AF2B8` / `$401AF2E4` (Screen +44) |
+| UCL A / UCL B | `$40193060` / `$40193370` |
+| LOF CPU ancien / nouveau | `$00064208` / `$00064B18` |
+| Flux sprite1 Chip A / B | `$00061208` / `$00063208` |
+| Canal / format | n°1 possédé explicitement, 16 pixels |
+| En-tête POS/CTL | `$8C589C00`, début V140, fin V156 |
+
+**Verdict P3b : chemin Intuition et changement visuel du vrai sprite 1 — PASS en WinUAE.** Le résultat visuel provient du testeur ; aucune capture de débogueur WinUAE ni mesure des fetch DMA n'a été fournie. Le hash de l'exécutable HUNK réellement lancé dans l'émulation n'est pas intégré au reçu ; le SHA256 HUNK ci-dessous est celui du **binaire livré**, pas un hash relevé chez le testeur.
+
+**Ce que P3b ne prouve toujours pas :** identité de la LOF effectivement exécutée en chaque cycle, fetch matériel SPR1, absence de référence DMA résiduelle à l'ancien stream, sécurité de FreeMem ou de FreeSprite. Les deux streams restent retenus. La Gate B de l'alpha.17 demeure **FAIL -206** sans modification de production. Prochaine étape : **P3c capture indépendante Copper/SPR1 DMA et protocole de retraite fail-closed**, avant tout nouveau binaire de l'extension.
 
 ## Identité de l'exécutable
 
