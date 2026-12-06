@@ -32,6 +32,10 @@ Un **PASS** P12 veut dire « les sources exactes sont auditées et le blocage a 
 
 Cela constitue un point d'arrêt technique explicite, et empêche qu'une réussite de tests P4–P11 soit interprétée comme une autorisation de créer une nouvelle candidate installable.
 
+## Qualification CI du 06/12/2026
+
+[**Run 47646165072 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646165072/job/146071491472), commit source exact `318ebc32cacaf7e695434e44588ede90e5fb12de`. **21/21 contrôles P12 PASS** (1 audit complet, 12 mutations d'empreinte Git et 8 mutations sémantiques), six fragments v15 vérifiés et **liaison AP20 correctement bloquée**. Régressions P4 64, P5 60, P6 32, P7 108, P8 152, P9 synthétique 60, P10 synthétique 30, P11 CPU36 et P3c parseur 52 : PASS. [Politique CPU/chemins PASS 47646165195](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646165195), [documentation/API PASS 47646165107](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646165107). Ceci ne valide aucune nouvelle Lib ni une adoption Copper/DMA réelle.
+
 ## Suite
 
 La prochaine modification de source doit viser le **raccord v15 de l'émetteur de root et de ses consommateurs** dans un builder uniquement *in memory*, puis un contrôle AP20 complet : identité des tokens, offsets, ABI, relocation, sources natives, préflight et retour à l'ancienne image. Ce raccord ne devra pas activer P2_RETIRE ni publier un nouveau binaire, et il ne peut pas démontrer le DMA hardware en lui-même. La première publication alpha.17 reste **B FAIL -206**, C/D non exécutées. Les preuves P3a/P3b/P3c existantes ne sont pas à redemander.
