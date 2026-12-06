@@ -1,6 +1,21 @@
 # M19 S3a.3 — P3a : sonde WinUAE de handoff Intuition
 
-**06/12/2026 — sonde livrée, essai WinUAE réel EN ATTENTE.** P3a ne valide ni le DMA sprite, ni la correction alpha.17 / -206, ni les Gates B/C/D de la Lib. Voir [P1](M19_S3A3_PUBLICATION_HANDOFF_P1_2026-12-06.md) et [P2](M19_S3A3_HANDOFF_P2_2026-12-06.md).
+**06/12/2026 — P3a WinUAE OS/visuel PASS (retour auteur RC=60, rendu OK), trace binaire vérifiée.** P3a ne valide ni le DMA sprite, ni la correction alpha.17 / -206, ni les Gates B/C/D de la Lib. Voir [P1](M19_S3A3_PUBLICATION_HANDOFF_P1_2026-12-06.md) et [P2](M19_S3A3_HANDOFF_P2_2026-12-06.md).
+
+## Résultat WinUAE réel — 06/12/2026
+
+Le testeur rapporte **Shell `RC=60` et rendu OK** sur la sonde P3a exacte ; cette validation visuelle est un retour de l'auteur (aucune capture enregistrée dans ce rapport). Le fichier utilisateur `M19_P3A_HANDOFF.BIN` (128 octets, SHA256 `da280cffc341da50482c3be390c052c4ed77455b5c592f4eb411197ef48c925a`) a été analysé avec le [parseur exact du dépôt](../tools/test_m19_s3a3_handoff_p3a_trace.py) : **PASS**. Les 18 self-tests du parseur sont également PASS. [Reçu JSON décodé](evidence/M19_S3A3_P3A_WINUAE_HANDOFF_RECEIPT_2026-12-06.json), sans téléchargement ni publication du dump brut.
+
+| Témoin issu du fichier | Valeur |
+| --- | --- |
+| Stage final / RC dans le dump | 17 / 60 |
+| État interne P2 / rétention | 3 REQUESTED / HELD 1 |
+| Screen / ViewPort | `$401AFD88` / `$401AFDB4` (VP = Screen +44) |
+| UCL A / UCL B | `$4000C1B8` / `$40195880` (distinctes) |
+| LOF CPU avant / après | `$0005C010` / `$0005C908` (distinctes) |
+| Régions CHIP témoins | `$0001E428`, `$0001E470`, `$0001E4B8`, `$0001E500` |
+
+**Verdict P3a : vrai handoff Intuition fonctionnel et rendu observé sous WinUAE — PASS.** Les adresses de la trace sont propres à cette session. Le parseur conserve `copper_execution_proven=false`, car il n'a pas capturé le PC Copper ou le fetch matériel ; le rendu rapporté constitue une observation visuelle distincte. **Sprite DMA : NON TESTÉ ; fin de références DMA et autorisation de libération : NON PROUVÉES.** Aucun statut de Gate A/B/C/D de l'alpha.17 ne change. Prochaine sonde à concevoir : **P3b**, avec acquisition autorisée de canaux et observation des vrais pointeurs sprites pendant la transition, sans libération forcée.
 
 ## Livraison exacte sur main
 
