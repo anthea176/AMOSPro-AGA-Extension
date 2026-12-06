@@ -150,7 +150,7 @@ def engine_life_source(source_root):
     body=opt_in_backend_flat(root)
     return (
         read_verified(root,"M19_S3A3_EXCLUSIVE_ROOT_MC68020.s",
-                      "46fe8992eb87001a8c634b532ef8feb9459d1774")+
+                      "c8c6b6ce12a876c71da27bcc63f6e2373090726f")+
         "\n"+(prefix/"M19_S3A3_EXCLUSIVE_BACKEND_DISPATCH_MC68020.s").read_text(encoding="ascii")+
         "".join(base.variant(body,w) for w in (16,32,64))+
         "\n"+(prefix/"M19_S3A3_DETACHED_BANKS_MC68020.s").read_text(encoding="ascii")+
