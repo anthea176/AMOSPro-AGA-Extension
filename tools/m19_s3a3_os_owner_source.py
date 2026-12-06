@@ -135,6 +135,28 @@ def owner_os_build_overlay(original):
         "    bra.w s3x_ow_out\n"
         "s3x_ow_yes:\n    moveq #1,d0\n    bra.s s3x_ow_out\n")
     s=once(s,
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\n"
+        "    bmi.w s3x_ow_pending\n"
+        "    tst.l d4\n"
+        "    bne.w s3x_ow_retirement\n",
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\n"
+        "    bmi.w s3x_ow_pending\n"
+        "    tst.l d4\n"
+        "    beq.w s3x_ow_new_first\n"
+        "    ; Do not detach current A or free while B/P2 is retained.\n"
+        "    move.l S3X_PAIR+32(a4),d0\n"
+        "    beq.w s3x_ow_retirement\n"
+        "    moveq #84,d1\n"
+        "    bsr.w s3x_ow_new_span\n"
+        "    tst.l d0\n"
+        "    beq.w s3x_ow_pending\n"
+        "    movea.l S3X_PAIR+32(a4),a0\n"
+        "    bsr.l i3c16_s3r_os_sidecar_empty\n"
+        "    tst.l d0\n"
+        "    beq.w s3x_ow_pending\n"
+        "    bra.w s3x_ow_retirement\n"
+        "s3x_ow_new_first:\n")
+    s=once(s,
         "    cmpi.l #3,d4\n    beq.w s3x_ow_os_build\n    cmpi.l #2,d4\n",
         "    cmpi.l #3,d4\n    beq.w s3x_ow_os_build\n"
         "    cmpi.l #4,d4\n    beq.w s3x_ow_os_request\n"
