@@ -20,6 +20,10 @@ La sortie est un objet descriptif, **pas** un binaire `.Lib`. Elle contient des 
 
 Cette étape ne vérifie ni la relocation des unités AP20, ni le dispatcher public, ni le comportement OS/WinUAE après intégration. Le staging n'est pas branché à `m19_s3a3_v14_checkpoint.py` et n'active aucune commande. La preuve P11 reste un test MC68020 de la vraie source ROOT v15 isolée ; elle ne se transforme pas ici en réussite de Gate A complète.
 
+## Qualification CI du 06/12/2026
+
+[**Run 47646446686 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646446686/job/146072381633), commit source exact `3c20239837db14ff4ed0278c4649ca35bb3a57b5`. **10/10 contrôles P13 PASS** : 4 mutations de fragments et 4 substitutions rétrogrades v14 refusées, génération double identique, 4 unités textuelles cohérentes. Non-régression P4 64, P5 60, P6 32, P7 108, P8 152, P9 synthétique 60, P10 synthétique 30, P11 CPU36, P12 contrôle 21, P3c parseur 52 : PASS. [Politique CPU/chemins PASS 47646446712](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646446712) et [docs/API PASS 47646446645](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47646446645). Aucun binaire AP20 n'a été émis par P13 et l'alpha.17 n'a pas changé.
+
 ## Suite
 
 Transformer ensuite le vrai **raccord historique v14** en point d'extension v15 avec comparaisons exactes de sources et reconstitution d'une **candidate in-memory** ; rendre une future candidate installable uniquement après qualification AP20/ABI/régression, et ne jamais confondre cela avec la sûreté DMA ou une preuve que la première publication corrige réellement le `-206`.
