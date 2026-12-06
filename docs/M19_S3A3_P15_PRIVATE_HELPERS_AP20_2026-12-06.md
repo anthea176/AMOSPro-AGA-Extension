@@ -1,6 +1,6 @@
 # M19 S3a.3 — P15 : sources privées P4/P5/P7/P8 liées dans LIFE AP20
 
-**06/12/2026 — SOURCE ONLY / qualification CI à constater.** Travail consécutif à [P14](M19_S3A3_P14_V15_AP20_MEMORY_2026-12-06.md), sur `main` exact à l'ouverture `9e05c54d41a03a5b6d3b7eab4d0d580e11987074`. Aucun changement de Lib active, de LAST_GOOD, des commandes utilisateur, de l'ASC ni de l'ABK. **Aucune activation P5 ni nouvelle publication Copper.**
+**06/12/2026 — SOURCE ONLY / CI intégration AP20 privée PASS.** Travail consécutif à [P14](M19_S3A3_P14_V15_AP20_MEMORY_2026-12-06.md), sur `main` exact à l'ouverture `9e05c54d41a03a5b6d3b7eab4d0d580e11987074`. Aucun changement de Lib active, de LAST_GOOD, des commandes utilisateur, de l'ASC ni de l'ABK. **Aucune activation P5 ni nouvelle publication Copper.**
 
 ## Objectif fonctionnel
 
@@ -16,6 +16,28 @@ Le wrapper [P8](../src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s) i
 - [Workflow P14/P15](../.github/workflows/m19-s3a3-v15-ap20-in-memory.yml) reconstruit la source historique isolée, vérifie le parent v14 SHA256 exact, conserve les mêmes audits AP20/PC16 et compare les fichiers protégés avant/après.
 
 Un PASS n'exige **aucune écriture** dans `dist` ; le statut reste `private_helper_referenced_by_core=false`, `helper_not_public=true`, `safe_to_link_public_ap20=false`, `safe_to_free_any_stream=false`, `installable=false`, `gate_A_complete=false`.
+
+## CI exécutée le 06/12/2026
+
+**[CI P15 47650607846 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47650607846/job/146085535801)**, source exacte `3f1ddc0015bcd697b7acdce16be46ba7ce3fe03d`. Le checkpoint v14 SHA256 `5386a0d04968343b57ef32dfcfe92d9cf989185d6397cc3ed29626f0b7de4ce5` a été reconstruit et réauthentifié. La nouvelle image privée **AP20 v15, assemblée et liée en mémoire**, mesure **219268 octets**, SHA256 `3547e341491d73139a1936a2895dd606e1291ed2331718075f69c73ad4ba6292`. Seuls les groupes AP20 **142, 143, 194** diffèrent du parent privé v14 ; 249 unités, tokens et titre inchangés. CORE libre **50 octets**, LIFE libre **26180 octets**, déplacement PC16 maximal **3658**.
+
+Le témoin le plus important est **`embedded_p8_bytes_match_standalone=true`** : les **3486 octets** de fin de LIFE correspondent exactement, octet pour octet, à l'assemblage autonome P8 réalisé deux fois avec VASM MC68020 (SHA256 `34afa392d7976411a926a95c4f7c1b40018a0e70da81051c9ebc8d2b35b2a116`). Les sources natives P2/P4/P5/P7/P8 et leurs blobs Git sont inchangés. Le planificateur LIFE précédant l'append se termine par un `RTS`, sans chute d'exécution dans ce bloc inerte.
+
+Table des étiquettes **observée dans le véritable LIFE lié** :
+
+| Routine | Offset LIFE |
+| --- | ---: |
+| `P5_PREPARE` | 35854 |
+| `P5_REQUEST` | 36364 |
+| `P5_RETIRE` | 36630 |
+| `P4_BIND` | 37040 |
+| `P2_RETIRE` | 38132 |
+| `P7_CANCEL` | 38148 |
+| `P8_VERIFY` | 38620 |
+
+Les deux premiers essais P15 avaient échoué sur des **hypothèses erronées d'ordre de labels** dans le nouveau banc Python ; l'ordre de la table provient des offsets réellement produits par VASM. Aucune instruction 68020 ni règle de libération n'a été modifiée pour les corriger. [Politique CPU/chemins 47650607902 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47650607902). Les bibliothèques et tests actifs sont inchangés.
+
+**Verdict :** liaison privée vérifiée ; `helper_not_public=true`, `public_p5_integrated=false`, `installable=false`, `safe_to_link_public_ap20=false`, `safe_to_free_any_stream=false`, `gate_A_complete=false`.
 
 ## Ce que P15 ne prouve pas
 
