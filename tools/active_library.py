@@ -81,6 +81,7 @@ S3A1_SHA="53307d958554be08d8cb399291d02aeade542d45873bf028234701b9a9253ecf"  # E
 S3A2_SHA="956990070b25e18fa82e8e1ec9497743d9cacf1eb6ec3d53b7a722ea3275fd29"  # Exact S3a.2 alpha.11 Gate A 46713587344
 S3A2_CORRECTED_SHA="776f8419df53e3648f0a69eee0e97ea1c2c176c8d8fffe078a220aa4e586671a"  # Exact S3a.2 alpha.13 Gate A 46734438873
 S3A2_CHAIN_SHA="e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7"  # Exact S3a.2 alpha.14 Gate A 46763087944
+S3A3_P25_ALPHA18_SHA="72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a"  # P24/P25 author-requested test candidate; Gate A partial; B/C/D and DMA not proven
 S3A3_SHA="c7f0bd6ebaa159a9e051cb600bbf32be981f8dba937696c233a368c265fbe6eb"  # Historical alpha.15 Gate B FAIL
 S3A3_ALPHA16_SHA="c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78"  # Gate A 47558134077, exact test artifact 15949481363
 S3A3_ALPHA17_SHA="5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94"  # Exact combined Gate A 47583245897; authorized test candidate
@@ -518,6 +519,35 @@ def verify_active(root: Path):
     assert sha256(good).hexdigest()==LAST_GOOD_SHA,"LAST_GOOD protected hash mismatch"
     cur=(root/"dist/AMOSPro_AGA.Lib").read_bytes()
     current_sha=sha256(cur).hexdigest()
+    if current_sha == S3A3_P25_ALPHA18_SHA:
+        # Explicit author-requested alpha.18 test Lib, source-linked P24/P25.
+        # Unlike historical monolithic C1, P24 uses several AP20 V2
+        # dispatcher units and does not have a final-unit C1 marker.
+        # Never pass this case through is_compiler_wrapped().
+        from compiler_relocation import unpack_ap20, RBSR, GETP
+        from compiler_bridge_v2_probe import DISPATCH_V2, MAX_UNIT_BYTES
+        from ap20_v2_island_dispatch import pc16_displacements
+        from audit_ap20 import parse, inspect, token_role_issues, walk_tokens
+        frozen_p2d(good)
+        tok, parts, title = unpack_ap20(cur)
+        assert len(cur)==239100 and len(parts)==254
+        assert title.count(b"0.15.0-alpha.18")==2
+        assert [i for i in (146,147,148,199)
+                if parts[i].startswith(DISPATCH_V2)]==[146,147,148,199]
+        assert len(parts[147])==MAX_UNIT_BYTES
+        rows=list(walk_tokens(tok))
+        assert not token_role_issues(rows)
+        assert len(rows)==120
+        for name, entry in (("aga sprite exclusive",143),
+                            ("aga screen open",145)):
+            row=next(x for x in rows if x["name"]==name)
+            assert row["function"]==entry and row["instruction"]==1
+            assert parts[entry-1]==GETP and parts[entry][:2]==RBSR
+            assert parts[entry][6:8]==bytes.fromhex("4e75")
+        assert pc16_displacements(parts)
+        report=inspect(parse(cur))
+        assert not report["issues"],report["issues"]
+        return cur,good,"M19 S3a.3 0.15.0-alpha.18 P24/P25 TEST CANDIDATE explicitly requested by author; CPU CI PASS, full Gate A incomplete; B/C/D not validated; DMA not proven; L2b LAST_GOOD protected"
     if current_sha in (S3A3_SHA, S3A3_ALPHA16_SHA, S3A3_ALPHA17_SHA):
         from verify_m19_sprite_exclusive_delivery import verify_library
         frozen_p2d(good)
