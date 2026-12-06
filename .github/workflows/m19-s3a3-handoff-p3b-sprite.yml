@@ -6,7 +6,7 @@ on:
       - 'tests/proto/sprite_s3a3_copper/S3A3_P3B_SPRITE_HANDOFF_MC68020.s'
       - 'tools/test_m19_s3a3_handoff_p3b_trace.py'
       - 'tools/test_m19_s3a3_handoff_p3b_cpu.py'
-      - '.github/workflows/m19-s3a3-handoff-p3b-winuae.yml'
+      - '.github/workflows/m19-s3a3-handoff-p3b-sprite.yml'
   workflow_dispatch:
 permissions:
   contents: read
