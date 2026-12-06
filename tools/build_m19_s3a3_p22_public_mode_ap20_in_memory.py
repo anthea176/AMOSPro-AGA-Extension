@@ -146,7 +146,7 @@ def known_internal(parts,meta):
     return known
 
 
-def link_mode(vasm,source_root,image,meta):
+def link_mode(vasm,source_root,image,meta,*,include_image=False):
     tok,old,title=unpack_ap20(image)
     assert len(old)==249 and sha256(image).hexdigest()==P21_SHA
     assert meta["sprite_group"]==SPRITE
@@ -310,7 +310,7 @@ def link_mode(vasm,source_root,image,meta):
     audit=inspect(parse(result))
     assert not audit["issues"] and not token_role_issues(audit["tokens"])
     assert len(list(walk_tokens(newtok)))==len(rows)+1
-    return dict(
+    report=dict(
         stage="M19_P22_V15_PUBLIC_EXCLUSIVE_MODE_OPEN_AP20",
         p21_parent_sha256=P21_SHA,
         p22_image_sha256=sha256(result).hexdigest(),
@@ -337,13 +337,15 @@ def link_mode(vasm,source_root,image,meta):
         safe_to_free_any_stream=False,
         installable=False,gate_A_complete=False,
     )
+    return (report,result,meta) if include_image else report
 
 
-def build(vasm,alpha10,exact,source_root,cache):
+def build(vasm,alpha10,exact,source_root,cache,*,include_image=False):
     rep,image,meta=p21.build(vasm,alpha10,exact,source_root,cache,
                               include_image=True)
     assert rep["p21_image_sha256"]==sha256(image).hexdigest()==P21_SHA
-    return link_mode(Path(vasm).resolve(),Path(source_root).resolve(),image,meta)
+    return link_mode(Path(vasm).resolve(),Path(source_root).resolve(),image,meta,
+                     include_image=include_image)
 
 
 def main():
