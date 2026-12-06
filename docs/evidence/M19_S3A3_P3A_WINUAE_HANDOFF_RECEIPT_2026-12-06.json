@@ -51,12 +51,12 @@
     "old_stream_reclaim_authorized": false
   },
   "verdict": {
-    "winu ae_real_os_request": "PASS based on file and reported RC",
-    "winu ae_visual": "PASS based on author report",
     "native_sprite_copper_dma": "NOT TESTED BY P3a",
     "alpha17_first_low_runtime": "FAIL -206 remains unchanged",
     "alpha18": "NOT BUILT",
-    "gates_B_C_D_for_alpha17": "NO STATUS CHANGE"
+    "gates_B_C_D_for_alpha17": "NO STATUS CHANGE",
+    "winuae_real_os_request": "PASS based on file and reported RC",
+    "winuae_visual": "PASS based on author report"
   },
   "next": "P3b must observe actual sprite fetch / LOF and SHF selection, channel ownership and safe generation retirement on a dedicated test before modifying production publication",
   "notes": "File interpreted using repository P3a parser; no emulator debugger or DMA trace supplied. These addresses are session-specific and must never be treated as stable offsets."
