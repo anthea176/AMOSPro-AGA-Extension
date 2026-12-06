@@ -241,7 +241,7 @@ class Machine:
             assert lib==EXEC and self.lock
             self.lock=False
         elif op=="fileopen":
-            assert lib==DOS and asciiz(u,d1)=="RAM:M19_P3C_SPRITE.BIN"
+            assert lib==DOS and asciiz(u,d1)=="RAM:M19_P3C_RETIRE.BIN"
             result=0 if self.fail=="fileopen" else FILE_HANDLE
         elif op=="filewrite":
             assert lib==DOS and d1==FILE_HANDLE and d3==320
