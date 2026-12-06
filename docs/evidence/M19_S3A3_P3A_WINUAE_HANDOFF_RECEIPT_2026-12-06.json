@@ -1,0 +1,63 @@
+{
+  "project": "AMOSPro-AGA-Extension",
+  "milestone": "M19 S3a.3 P3a",
+  "date": "2026-12-06",
+  "scope": "independent AmigaDOS/Intuition User Copper List handoff, no sprite DMA",
+  "provenance": {
+    "target_repository": "anthea176/AMOSPro-AGA-Extension",
+    "branch": "main",
+    "tested_hunk_path": "tests/proto/sprite_s3a3_copper/S3A3_P3A_OS_HANDOFF",
+    "tested_hunk_bytes": 2064,
+    "tested_hunk_sha256": "777f3679593d7024e98c73419bc7f97233a87f4f31b8acdd89a447477d98e6bf",
+    "tested_hunk_git_blob": "c0edfdd973a08b3db60f290b9164cdfd5acef587",
+    "tested_hunk_delivery_commit": "f4dc2e75d922ba221bee35d4ea132b1dbfe99bb8",
+    "parser_path": "tools/test_m19_s3a3_handoff_p3a_trace.py",
+    "parser_git_blob": "7ebe99396fd701bd20e46bc24bde9f87ee11b04f",
+    "trace_original_filename": "M19_P3A_HANDOFF.BIN",
+    "trace_bytes": 128,
+    "trace_sha256": "da280cffc341da50482c3be390c052c4ed77455b5c592f4eb411197ef48c925a",
+    "trace_raw_published": false
+  },
+  "author_observation": {
+    "shell_return_code": 60,
+    "render": "OK (user report)",
+    "captures_received": false,
+    "actual_cpu_rom_jit_details_independently_recorded": false
+  },
+  "parser_execution": {
+    "result": "PASS",
+    "self_tests": "18 PASS",
+    "software_stage": 17,
+    "internal_p2_state": 3,
+    "private_held": 1,
+    "private_epoch": 1,
+    "screen": "0x401afd88",
+    "viewport": "0x401afdb4",
+    "view": "0x4000a99e",
+    "ucla": "0x4000c1b8",
+    "uclb": "0x40195880",
+    "old_lof_cpu": "0x0005c010",
+    "new_lof_cpu": "0x0005c908",
+    "chip_span_start": "0x0001e428",
+    "chip_region_addresses": [
+      "0x0001e428",
+      "0x0001e470",
+      "0x0001e4b8",
+      "0x0001e500"
+    ],
+    "software_lof_address_changed": true,
+    "copper_execution_proven_by_trace": false,
+    "sprite_dma_fence_proven": false,
+    "old_stream_reclaim_authorized": false
+  },
+  "verdict": {
+    "winu ae_real_os_request": "PASS based on file and reported RC",
+    "winu ae_visual": "PASS based on author report",
+    "native_sprite_copper_dma": "NOT TESTED BY P3a",
+    "alpha17_first_low_runtime": "FAIL -206 remains unchanged",
+    "alpha18": "NOT BUILT",
+    "gates_B_C_D_for_alpha17": "NO STATUS CHANGE"
+  },
+  "next": "P3b must observe actual sprite fetch / LOF and SHF selection, channel ownership and safe generation retirement on a dedicated test before modifying production publication",
+  "notes": "File interpreted using repository P3a parser; no emulator debugger or DMA trace supplied. These addresses are session-specific and must never be treated as stable offsets."
+}
