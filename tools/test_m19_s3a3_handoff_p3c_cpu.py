@@ -276,7 +276,7 @@ class Machine:
         assert bytes(u.mem_read(CHIP+20480,4096))==bytes(4096),"neutral stream mutated"
         if self.instructions and self.fail not in ("chip_alloc","chip_type","openwindow",
                                                    "mode","openscreen","video",
-                                                   "allocsprite","getsprite"):
+                                                   "allocsprite","getsprite","uclc_alloc"):
             for uc,ptr,col in ((UC_A,CHIP+4096,0x00f),
                                (UC_B,CHIP+12288,0xf0f),
                                (UC_C,CHIP+20480,0x0f0)):
