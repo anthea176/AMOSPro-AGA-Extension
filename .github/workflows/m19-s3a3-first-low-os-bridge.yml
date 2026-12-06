@@ -7,6 +7,8 @@ on:
       - 'tools/test_m19_s3a3_first_low_os_bridge_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_OWNER_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_ucl_owner_cpu.py'
+      - 'tools/m19_s3a3_v15_root_source.py'
+      - 'tools/test_m19_s3a3_v15_root_cpu.py'
       - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
   workflow_dispatch:
 permissions:
@@ -66,3 +68,11 @@ jobs:
           cmp "$RUNNER_TEMP/p5.bin" "$RUNNER_TEMP/p5-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_ucl_owner_cpu.py --binary "$RUNNER_TEMP/p5.bin"
           echo "M19_P5_SOURCE_ONLY_NOT_PUBLIC_NOT_DMA"
+      - name: P6 source-only root v15 ownership guards
+        run: |
+          test "$(git hash-object tools/m19_s3a3_slot0_source.py)" = e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_ROOT_MC68020.s)" = c8c6b6ce12a876c71da27bcc63f6e2373090726f
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_SLOT0_GUARD_MC68020.s)" = 25b3f2a6e64a55000374cc9afe6ec4c7360ab0bc
+          python -B -m py_compile tools/m19_s3a3_v15_root_source.py tools/test_m19_s3a3_v15_root_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_root_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          echo "M19_P6_V15_SOURCE_ONLY_NOT_INSTALLED"
