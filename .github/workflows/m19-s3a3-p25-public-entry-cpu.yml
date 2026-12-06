@@ -147,6 +147,55 @@ jobs:
             --source-root "$GITHUB_WORKSPACE" \
             --cache "$RUNNER_TEMP/m19-v14-checkpoint"
           echo "M19_P25_PUBLIC_ENTRY_CPU_QUALIFICATION_ONLY_NOT_INSTALLABLE"
+      - name: Export source-linked P24 Lib for explicit author-requested test delivery
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/alpha14-source"
+          PYTHONPATH="$PWD/tools:$GITHUB_WORKSPACE/tools" python -B - <<'PY'
+          import base64, hashlib, os
+          from pathlib import Path
+          from compiler_relocation import unpack_ap20, repack_ap20
+          from audit_ap20 import parse, inspect, token_role_issues
+          import build_m19_s3a3_p24_pc16_mode_ap20_in_memory as p24
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          root=Path(os.environ["GITHUB_WORKSPACE"])
+          report,source,meta=p24.build(
+              tmp/"vasm/vasmm68k_mot",tmp/"alpha10.Lib",tmp/"alpha14.Lib",
+              root,tmp/"m19-v14-checkpoint",include_image=True)
+          assert len(source)==239100
+          assert hashlib.sha256(source).hexdigest()=="1435610c28207c268bda09b49527dc76aee5aae35ee5d50c31d4ef0066a6886b"
+          assert not report["installable"] and not report["gate_A_complete"]
+          assert report["safe_to_free_any_stream"] is False
+          tok,parts,oldtitle=unpack_ap20(source)
+          _,_,active_title=unpack_ap20((root/"dist/AMOSPro_AGA.Lib").read_bytes())
+          assert active_title.count(b"0.15.0-alpha.17")==2
+          title=active_title.replace(b"0.15.0-alpha.17",b"0.15.0-alpha.18")
+          assert len(title)%2==0 and len(title)==len(active_title)
+          candidate=repack_ap20(source,tok,parts,title)
+          ctoken,cparts,ctitle=unpack_ap20(candidate)
+          assert (ctoken,cparts,ctitle)==(tok,parts,title)
+          audit=inspect(parse(candidate))
+          assert not audit["issues"] and not token_role_issues(audit["tokens"])
+          assert len(candidate)==len(source)
+          destination=tmp/"m19-p25-candidate"
+          destination.mkdir(parents=True,exist_ok=True)
+          (destination/"AMOSPro_AGA.Lib").write_bytes(candidate)
+          sha=hashlib.sha256(candidate).hexdigest()
+          # Transport the exact binary through authenticated CI logs without modifying Git.
+          data=base64.b64encode(candidate).decode("ascii")
+          chunks=[data[i:i+1024] for i in range(0,len(data),1024)]
+          print(f"P25_LIB_START bytes={len(candidate)} sha256={sha} chunks={len(chunks)} source_sha256={hashlib.sha256(source).hexdigest()} gate_a_complete=0 installable=0",flush=True)
+          for i,chunk in enumerate(chunks):
+              print(f"P25_LIB_CHUNK_{i:04d}={chunk}",flush=True)
+          print(f"P25_LIB_END sha256={sha}",flush=True)
+          PY
+      - name: Upload source-linked P24 candidate as temporary test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: m19-p25-alpha18-lib-unqualified
+          path: ${{ runner.temp }}/m19-p25-candidate/AMOSPro_AGA.Lib
+          if-no-files-found: error
+          retention-days: 7
       - name: Verify protected Git paths unchanged
         run: |
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
