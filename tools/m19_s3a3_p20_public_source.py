@@ -67,9 +67,15 @@ def full_life_with_logical(source, p19_life):
     assert OLD_FRAME+":" not in logical_life
     # The historical source still calls the detached I2h FRAME.
     # Route only that exact call to the native OS path built in P19.
-    logical_life=once(logical_life,
-                      "    bsr.l AGSP_S3A3_FRAME\n",
-                      "    bsr.l AGSP_S3A3_OS_FRAME\n")
+    # Exactly three real FRAME users: checked action0, checked action1,
+    # and logical packing. Every one must use OS FRAME; never silently
+    # retain a hidden legacy I2h active-raster caller.
+    old_call="    bsr.l AGSP_S3A3_FRAME\n"
+    new_call="    bsr.l AGSP_S3A3_OS_FRAME\n"
+    assert logical_life.count(old_call)==3
+    logical_life=logical_life.replace(old_call,new_call)
+    assert logical_life.count(new_call)==3
+    assert old_call not in logical_life
     # D0=2 is a *CPU LOF observation*, NOT DMA adoption. It must not
     # enter the old "discard packed B" branch after the OS has selected
     # a new UCopList; doing so could permit reuse of a live DMA source.
@@ -77,7 +83,7 @@ def full_life_with_logical(source, p19_life):
                       "    cmpi.l #1,d0\n    bne.w s3x_lr_discard\n",
                       "    cmpi.l #2,d0\n    beq.w s3x_lr_pending\n"
                       "    cmpi.l #1,d0\n    bne.w s3x_lr_discard\n")
-    assert logical_life.count("bsr.l "+OS_FRAME)==1
+    assert logical_life.count("bsr.l "+OS_FRAME)==3
     assert logical_life.count("    cmpi.l #2,d0\n    beq.w s3x_lr_pending\n")==1
     assert "s3x_lr_commit:" in logical_life
     assert "s3x_lr_pending:" in logical_life
