@@ -10,6 +10,7 @@
 ; Retention always mandatory: never free streams, UCL A or channel1.
 ; One-shot WinUAE only; reset emulator after capturing RAM trace.
 ; RC62 is software witness only. DMA retirement NOT proven.
+; Positive screenshot alone does not certify SPR1PTH/PTL fetch timing.
         section probe,code
 
 GFX             equ 0
