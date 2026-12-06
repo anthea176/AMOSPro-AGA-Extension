@@ -20,6 +20,7 @@ from audit_ap20 import parse, inspect, token_role_issues
 
 import build_m19_s3a3_v15_ap20_in_memory as p14
 import build_m19_s3a3_p19_os_frame_ap20_in_memory as p19
+import build_m19_s3a3_p18_os_owner_ap20_in_memory as p18
 import m19_s3a3_p20_public_source as p20
 
 CHK = "s3x_p20_checked_entry"
@@ -54,9 +55,30 @@ class OsLogicalLinked(p19.OsFramePrivate):
         return p20.full_life_with_low(source, prefix)
 
     def relocate(self, core, child, labels, life_index, dispatcher_size):
-        core, meta = super().relocate(core, child, labels, life_index,
-                                    dispatcher_size)
+        # P19's standalone adapter requires its marker to be the FINAL
+        # 8 CORE bytes. P20 adds two real stubs after it; source-link
+        # P18 first, then relocate P19 at its exact authenticated site.
+        # Do not relax P19's production identity assertion.
+        core, meta = p18.OsOwnerPrivate.relocate(
+            self,core,child,labels,life_index,dispatcher_size
+        )
         assert life_index == 143 and dispatcher_size == len(DISPATCH_V2)
+        p19_site=labels[p19.ENTRY]
+        p19_target=labels[p19.FRAME]
+        assert p19_site==labels[p18.CORE_LABEL]+8
+        assert p19_site+24==len(core)
+        assert core[p19_site:p19_site+8]==p19.MARKER
+        assert 0<p19_target<65536 and not p19_target&1
+        core=(core[:p19_site]+RBSR+pack(">HH",143,p19_target)
+              +RTS+core[p19_site+8:])
+        meta.update(p19_private_core_entry=p19_site,
+                    p19_frame_life_offset=p19_target,
+                    p19_private_rbsr_verified=True,
+                    p19_os_frame_packs_real_detached_streams=True,
+                    p19_frame_os_3_4_5_no_raster=True,
+                    p19_observed_rc_is_2_not_public_1=True,
+                    p19_no_public_entry=True,
+                    p19_no_dma_retirement=True,installable=False)
         assert core.count(CHK_MARKER) == core.count(LOW_MARKER) == 1
         sites=(labels[CHK], labels[LOW])
         targets=(labels["AGSP_S3A3_CHECKED"], labels["s3xp_low"])
