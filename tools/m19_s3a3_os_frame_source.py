@@ -82,4 +82,7 @@ def full_tail(root):
     assert "AGSP_S3A3_LEASE:" in lease
     assert "AGSP_S3A3_OS_PUBLICATION_SEQ:" in seq
     assert "AGSP_S3A3_OS_FRAME:" in frame
-    return "\n" + lease + "\n" + frame + "\n" + seq + "\neven\n"
+    # The P18 prefix already terminates with the legacy unindented
+    # "even" symbol. An additional one would redefine that symbol in
+    # VASM; the source SEQ itself contains an indented alignment directive.
+    return "\n" + lease + "\n" + frame + "\n" + seq + "\n"
