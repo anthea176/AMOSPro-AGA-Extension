@@ -40,6 +40,11 @@ Le validateur rejette les couples de sessions différents, le cycle-exact désac
 
 Pour l'instant, les sources et tests CI n'ont pas accès au nouveau relevé du débogueur. **Ne pas réexécuter P3c simplement pour remplir ce dossier sans une campagne instrumentée décidée** : son visuel et son reçu CPU ont déjà été vérifiés. La vraie capture sera un jalon distinct, associée à un hash et à la version exacte de WinUAE, AGA PAL, JIT OFF et cycle-exact.
 
+
+## CI réellement obtenue (06/12/2026)
+
+[**Run 47644898865 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47644898865/job/146067459173) sur source `c2fff85f0a1329460593d51b13f066c6e83e80c9`. Le validateur P9 est validé par **60/60 cas de source SYNTHÉTIQUE**, en complément des **52/52 autotests P3c** du parseur canonique 320 octets. Non-régression sur même commit : P4 64/64, P5 60/60, P6 32/32, P7 108/108, P8 152/152, double VASM MC68020 identique. [Politique CPU et chemins PASS 47644898920](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47644898920). Aucune trace WinUAE de DMA n'a été fournie ni exécutée pour P9 ; la réussite CI ne change pas `safe_to_free_any_stream=false`. La CI historique P12 distincte ne fait pas partie de cette preuve et conserve son blocage connu sur la garde de diff des sondes P3 antérieures.
+
 ## Limites et prochaine action sans intervention utilisateur
 
 Le validateur borne et compare des **déclarations** de traces normalisées ; il ne sait pas certifier un fetch matériel réel sans l'original brut et ne saurait garantir un retrait DMA. Côté sources, un contrôleur strict et reproductible peut déjà être qualifié en CI. **P2_RETIRE et P5_RETIRE restent =0** ; aucune source P9 ne les active.
