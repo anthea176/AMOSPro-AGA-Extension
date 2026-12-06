@@ -1,0 +1,54 @@
+name: M19 S3a.3 P4 AMOS owned Intuition handoff bridge source-only
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_OS_BRIDGE_MC68020.s'
+      - 'tools/test_m19_s3a3_first_low_os_bridge_cpu.py'
+      - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only-bridge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build exact pinned VASM for MC68020
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Protect active alpha.17 and exact historical backends
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_ROOT_MC68020.s)" = c8c6b6ce12a876c71da27bcc63f6e2373090726f
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_OWNER_MC68020.s)" = 4afb73ae321fa5e45a7ec53ff6a2bc0fae1b59e3
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_SWAP_MC68020.s)" = 1bee2dee9ce845167f14382049653874490cd0b4
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_HANDOFF_P2_MC68020.s)" = 9f832fdec3d25b79dd1e5baf8c0f9981cdd88ed6
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 2809b4b409eea9e234df1b96bf2b08bd393d8c85
+          test "$(git hash-object tests/current/SPRITE_PUBLIC.asc)" = a38997d5ae9c03374bca2fda833983a9f7e7701e
+          test "$(git hash-object tests/current/AGSP_HOTSPOT_TEST.ABK)" = 5ad12021ff9dda32dd23b1ffe15695dc1abd43b6
+      - name: Assemble reproducibly and execute actual 68020 root-binding handoff
+        run: |
+          python -m pip install --disable-pip-version-check unicorn==2.1.4
+          python -B -m py_compile tools/test_m19_s3a3_first_low_os_bridge_cpu.py
+          SRC=src/native/m19_s3/M19_S3A3_FIRST_LOW_OS_BRIDGE_MC68020.s
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p4.bin" "$SRC"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p4-second.bin" "$SRC"
+          cmp "$RUNNER_TEMP/p4.bin" "$RUNNER_TEMP/p4-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_os_bridge_cpu.py --binary "$RUNNER_TEMP/p4.bin"
+          echo "M19_P4_SOURCE_ONLY_BRIDGE_NOT_RUNTIME_NOT_DMA_NOT_LIB"
