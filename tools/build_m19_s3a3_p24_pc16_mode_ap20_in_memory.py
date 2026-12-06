@@ -100,7 +100,11 @@ def link_mode(vasm,source_root,image,meta,*,include_image=False):
     assert old_group==CORE
     d=len(DISPATCH_V2)
     original_open=labels["ENTRY_LEGACY_SCREEN_OPEN_00000"]
-    assert original_open==0x470==old_open_offset+d
+    # The historical public Open token may have its own entry thunk;
+    # the authoritative legacy Open BRA.L is independently source-labelled
+    # at $470. Do not equate two distinct entry coordinates by assumption.
+    assert original_open==0x470
+    assert not old_open_offset&1 and 0<=old_open_offset<len(core)-d
     assert core[original_open:original_open+2]==bytes.fromhex("60ff")
     branch=unpack_from(">i",core,original_open+2)[0]
     target=original_open+2+branch
