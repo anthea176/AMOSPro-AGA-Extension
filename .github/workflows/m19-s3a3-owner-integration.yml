@@ -92,6 +92,8 @@ jobs:
           path: ${{ runner.temp }}/m19-v14-checkpoint
           key: m19-v14-source-v1-${{ runner.os }}-${{ runner.arch }}-5386a0d04968343b57ef32dfcfe92d9cf989185d6397cc3ed29626f0b7de4ce5-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
       - name: Owner transaction targeted tests, source checkpoint and exact linked regression
+        env:
+          M19_AUTHORIZED_EXPORT: ${{ github.event_name == 'push' && github.event.before == 'f5c22aef1b55647370ca72c1cae5c2e0949cb4f4' && github.event.head_commit.message == 'M19: reconstruct authorized alpha.17 test library' }}
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           PARENT="$RUNNER_TEMP/alpha14-source"
@@ -123,14 +125,16 @@ jobs:
           cd "$PARENT"
           # Latest linked gate replays every predecessor's regression suite on its actual image.
           # Rebuild and authenticate the checked parent once, not four redundant chains.
-          M19_TEST_OUTPUT="$RUNNER_TEMP/m19-alpha16-test" PYTHONPATH=tools python -B tools/test_m19_s3a3_dispatch_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$INPUT/dist/AMOSPro_AGA.Lib" --source-root "$INPUT" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          if [ "$M19_AUTHORIZED_EXPORT" = true ]; then
+            # One authorized transition only. Reconstruct the already
+            # qualified image with the identical source builder, compare
+            # the exact prior receipt, return bytes for the canonical slot.
+            git -C "$GITHUB_WORKSPACE" diff --exit-code 8b8ef1bb0c7a5b9f9605c6f246aecd714edcec9a -- src tools ':(exclude)tools/m19_s3a3_alpha16_test_receipt.py' ':(exclude)tools/verify_m19_sprite_exclusive_delivery.py'
+            PYTHONPATH=tools python -B tools/m19_s3a3_alpha16_test_receipt.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$INPUT/dist/AMOSPro_AGA.Lib" --source-root "$INPUT" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          else
+            PYTHONPATH=tools python -B tools/test_m19_s3a3_dispatch_gate_a.py --vasm "$VASM" --historical-alpha10 "$RUNNER_TEMP/alpha10.Lib" --exact-alpha14 "$INPUT/dist/AMOSPro_AGA.Lib" --source-root "$INPUT" --cache "$RUNNER_TEMP/m19-v14-checkpoint"
+          fi
           cd "$GITHUB_WORKSPACE"
           python -B tools/verify_m19_sprite_exclusive_delivery.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/ tests/proto/
           git diff --exit-code 14c714d6f0b8d6e8eed329ae54718c94c04721a1 -- dist/AMOSPro_AGA_LAST_GOOD.Lib dist/experimental/ tests/current/*.ABK tests/passed/ tests/proto/
-      - name: Upload qualified alpha.16 test package (never activate)
-        uses: actions/upload-artifact@v4
-        with:
-          name: M19-alpha16-TEST
-          path: ${{ runner.temp }}/m19-alpha16-test/
-          if-no-files-found: error

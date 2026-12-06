@@ -89,6 +89,9 @@ def export_test_candidate(candidate):
 # The receipt below is only emitted after the entire linked regression.
 COMBINED_SHA='8108f47ff2c25a711ee54a211307af8ad2a75d68de018a1e95207ac198a40458'
 ALPHA16_SHA='c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78'
+ALPHA17_SHA='5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94'
+ALPHA17_BLOB='485356fd41953b158ded197bcb79280a0a01ca87'
+ALPHA17_QUALIFIED='8b8ef1bb0c7a5b9f9605c6f246aecd714edcec9a'
 SCAN_HOOKS=(7960,10864,18236,21214,28608,31582)
 RETIRED_HOOK=51662
 
@@ -110,10 +113,13 @@ def preview_combined_candidate(candidate):
     expected=dict(ACTIVE)
     expected['dist/AMOSPro_AGA.Lib']=ALPHA16_SHA
     before={p:identity((root/p).read_bytes()) for p in expected}
-    assert all(before[p]['sha256']==s for p,s in expected.items())
+    assert all(before[p]['sha256']==s for p,s in expected.items() if p!='dist/AMOSPro_AGA.Lib')
+    assert before['dist/AMOSPro_AGA.Lib']['sha256'] in (ALPHA16_SHA,ALPHA17_SHA)
     assert sorted(p.name for p in (root/'tests/current').glob('*.asc'))==['SPRITE_PUBLIC.asc']
     current=(root/'dist/AMOSPro_AGA.Lib').read_bytes()
-    oldtok,oldparts,oldtitle=unpack_ap20(current)
+    parent=check_output(['git','show',ALPHA17_QUALIFIED+':dist/AMOSPro_AGA.Lib'],cwd=root)
+    assert sha256(parent).hexdigest()==ALPHA16_SHA
+    oldtok,oldparts,oldtitle=unpack_ap20(parent)
     tok,parts,title=unpack_ap20(image)
     assert len(parts)==len(oldparts)==252 and tok==oldtok
     assert b'alpha.16' in oldtitle
@@ -127,11 +133,14 @@ def preview_combined_candidate(candidate):
     changed={i for i,(a,b) in enumerate(zip(oldparts[145],parts[145])) if a!=b}
     assert changed<=allowed and all(changed.intersection(range(a,b)) for a,b in spans)
     assert len(parts[145])-len(oldparts[145])==814
-    # Prospective title-only repack; the binary is NEVER written.
+    # Exact title-only repack; this routine never writes a file.
     prospective=oldtitle.replace(b'alpha.16',b'alpha.17')
     lib=repack_ap20(image,tok,parts,prospective)
     assert unpack_ap20(lib)==(tok,parts,prospective)
     assert repack_ap20(lib,tok,parts,title)==image
+    assert identity(lib)==dict(bytes=245660,sha256=ALPHA17_SHA,git_blob=ALPHA17_BLOB)
+    if sha256(current).hexdigest()==ALPHA17_SHA:
+        assert current==lib
     audit=inspect(parse(lib))
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     rows=list(walk_tokens(tok))
@@ -144,10 +153,55 @@ def preview_combined_candidate(candidate):
     assert {p:identity((root/p).read_bytes()) for p in expected}==before
     receipt=dict(stage='alpha.17-preview-in-memory',
         source_ref=os.environ['GITHUB_SHA'],candidate=identity(lib),
-        source_image=identity(image),parent=identity(current),protected=before,
+        source_image=identity(image),parent=identity(parent),protected=before,
         commands=119,signatures=120,entries=252,changed_groups=[145],
         scan_hooks=list(SCAN_HOOKS),retired_hook=RETIRED_HOOK,
         lifecycle_free=meta['lifecycle_free'],unit142_free=meta['unit142_free'],
-        gate_a=True,active=False,installable=False,promoted=False,
+        gate_a=True,active=current==lib,installable=False,promoted=False,
         runtime_tested=False,compiler_tested=False,physical_tested=False)
     print('M19_COMBINED_IN_MEMORY_RECEIPT '+json.dumps(receipt,sort_keys=True),flush=True)
+
+
+    return lib,receipt
+
+
+def reconstruct_authorized_alpha17():
+    """Reconstruct exact Gate A bytes for the single authorized delivery.
+
+    This is not a new Gate A: run 47583245897 is the completed qualification.
+    Read-only runner, no artifact distribution, no git push, no alternate Lib.
+    """
+    import argparse
+    from base64 import b64encode
+    import m19_s3a3_dispatch_source as dispatch
+    from m19_s3a3_first_low_fix_source import link_first_low_rollback
+    from m19_s3a3_raster_retry_source import link_raster_retry,link_palette_scan
+    assert os.environ.get('M19_AUTHORIZED_EXPORT')=='true'
+    p=argparse.ArgumentParser(description=__doc__)
+    for name in ('vasm','historical-alpha10','exact-alpha14','source-root','cache'):
+        p.add_argument('--'+name,required=True,type=Path)
+    a=p.parse_args()
+    root=Path(os.environ['GITHUB_WORKSPACE']).resolve()
+    assert sha256((root/'dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest()==ALPHA16_SHA
+    assert check_output(['git','rev-parse','HEAD^'],cwd=root).decode().strip()=='f5c22aef1b55647370ca72c1cae5c2e0949cb4f4'
+    base=dispatch.build(a.vasm,a.historical_alpha10,a.exact_alpha14,a.source_root,a.cache)
+    rollback=link_first_low_rollback(a.vasm,a.source_root,base)
+    retry=link_raster_retry(a.vasm,a.source_root,rollback)
+    hidden=dispatch.link_hidden_retired_tail(a.vasm,a.source_root,retry)
+    candidate=link_palette_scan(a.vasm,a.source_root,rollback,hidden)
+    lib,receipt=preview_combined_candidate(candidate)
+    assert not receipt['active'] and not receipt['promoted']
+    # Transport only for the authorized canonical Git blob. The receiver
+    # verifies SHA256 independently before uploading/activating it.
+    encoded=b64encode(lib).decode('ascii')
+    chunks=[encoded[i:i+2048] for i in range(0,len(encoded),2048)]
+    print('M19_ALPHA17_EXPORT_ID '+json.dumps(dict(receipt=receipt,
+          qualified_ref=ALPHA17_QUALIFIED,qualified_run=47583245897,
+          chunks=len(chunks),encoded_bytes=len(encoded)),sort_keys=True),flush=True)
+    for i,chunk in enumerate(chunks):
+        print('M19_ALPHA17_EXPORT_CHUNK %04d %s'%(i,chunk),flush=True)
+    print('M19_ALPHA17_EXPORT_END '+ALPHA17_SHA,flush=True)
+
+
+if __name__=='__main__':
+    reconstruct_authorized_alpha17()

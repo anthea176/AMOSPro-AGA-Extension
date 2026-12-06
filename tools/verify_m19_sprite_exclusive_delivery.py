@@ -21,7 +21,10 @@ S3A3_BLOB = '97f58878f6531250d540e4e6927e86e30796a8a0'
 S3A3_ALPHA16_SHA = 'c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f78'
 S3A3_ALPHA16_BLOB = '4105f0aee8220a3985ab02154ff36e1f1e365529'
 S3A3_ALPHA16_REF = '6546bee8997dd47f1f5b10aca56522ba0a4288a9'
-S3A3_ACTIVE_SHAS = (S3A3_SHA, S3A3_ALPHA16_SHA)
+S3A3_ALPHA17_SHA = '5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94'
+S3A3_ALPHA17_BLOB = '485356fd41953b158ded197bcb79280a0a01ca87'
+S3A3_ALPHA17_PARENT_REF = '8b8ef1bb0c7a5b9f9605c6f246aecd714edcec9a'
+S3A3_ACTIVE_SHAS = (S3A3_SHA, S3A3_ALPHA16_SHA, S3A3_ALPHA17_SHA)
 S3A3_ASC_SHA = 'acbb5930875e6a9128b309049a39005b53e148b1f50e75b5313efb11c212918f'
 S3A3_FULL_ASC_SHA = '6d0ed6148ea0a656c80070f6c174c2fac2b8159a57d6daeafc803f7c520a1b37'
 S3A3_ASC_BLOB = 'a38997d5ae9c03374bca2fda833983a9f7e7701e'
@@ -38,7 +41,25 @@ def historical(path):
 
 def verify_library(candidate, protected):
     version = b'alpha.15'
-    if sha256(candidate).hexdigest() == S3A3_ALPHA16_SHA:
+    if sha256(candidate).hexdigest() == S3A3_ALPHA17_SHA:
+        exact(candidate, 245660, S3A3_ALPHA17_SHA, S3A3_ALPHA17_BLOB)
+        previous = check_output(['git', 'show', S3A3_ALPHA17_PARENT_REF + ':dist/AMOSPro_AGA.Lib'], cwd=ROOT)
+        exact(previous, 244848, S3A3_ALPHA16_SHA, S3A3_ALPHA16_BLOB)
+        verify_library(previous, protected)
+        pt, pp, pv = unpack_ap20(previous)
+        ct, cp, cv = unpack_ap20(candidate)
+        assert pt == ct and cv == pv.replace(b'alpha.16', b'alpha.17')
+        assert len(pp) == len(cp) == 252
+        assert [i for i,(a,b) in enumerate(zip(pp,cp)) if a!=b] == [145]
+        assert len(cp[144]) == len(pp[144]) == 65528
+        assert len(pp[145]) == 55782 and len(cp[145]) == 56596
+        spans=[(at,at+12) for at in (7960,10864,18236,21214,28608,31582)]+[(51662,51668)]
+        changed={i for i,(a,b) in enumerate(zip(pp[145],cp[145])) if a!=b}
+        assert changed <= {i for a,b in spans for i in range(a,b)}
+        assert all(changed.intersection(range(a,b)) for a,b in spans)
+        assert MAX_UNIT_BYTES-len(cp[145]) == 8938
+        version = b'alpha.17'
+    elif sha256(candidate).hexdigest() == S3A3_ALPHA16_SHA:
         exact(candidate, 244848, S3A3_ALPHA16_SHA, S3A3_ALPHA16_BLOB)
         previous = check_output(['git', 'show', S3A3_ALPHA16_REF + ':dist/AMOSPro_AGA.Lib'], cwd=ROOT)
         exact(previous, 244288, S3A3_SHA, S3A3_BLOB)
