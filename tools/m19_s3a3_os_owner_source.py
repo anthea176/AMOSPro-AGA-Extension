@@ -114,6 +114,11 @@ def opt_in_backend_flat(source_root):
 
 STAGE="M19_S3A3_OS_DETACHED_UCL_MC68020.s"
 STAGE_BLOB="ed07090ba1fc409afb75ffc858b6a206840e98ba"
+REQUEST="M19_S3A3_OS_FIRST_REQUEST_MC68020.s"
+REQUEST_BLOB="2cfb8107f37eee14978dfa4fd61e168ff5a1acf5"
+BRIDGE="M19_S3A3_FIRST_LOW_OS_BRIDGE_MC68020.s"
+BRIDGE_BLOB="4a7c8d9264ab1951828ac7dde8ed5882324bcc71"
+P2_BLOB="9f832fdec3d25b79dd1e5baf8c0f9981cdd88ed6"
 
 
 def owner_os_build_overlay(original):
@@ -129,6 +134,18 @@ def owner_os_build_overlay(original):
         "    bsr.l AGSP_S3A3_OS_BUILD_DETACHED_UCL\n"
         "    bra.w s3x_ow_out\n"
         "s3x_ow_yes:\n    moveq #1,d0\n    bra.s s3x_ow_out\n")
+    s=once(s,
+        "    cmpi.l #3,d4\n    beq.w s3x_ow_os_build\n    cmpi.l #2,d4\n",
+        "    cmpi.l #3,d4\n    beq.w s3x_ow_os_build\n"
+        "    cmpi.l #4,d4\n    beq.w s3x_ow_os_request\n"
+        "    cmpi.l #2,d4\n")
+    s=once(s,
+        "s3x_ow_os_build:\n    bsr.l AGSP_S3A3_OS_BUILD_DETACHED_UCL\n"
+        "    bra.w s3x_ow_out\n",
+        "s3x_ow_os_build:\n    bsr.l AGSP_S3A3_OS_BUILD_DETACHED_UCL\n"
+        "    bra.w s3x_ow_out\n"
+        "s3x_ow_os_request:\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\n"
+        "    bra.w s3x_ow_out\n")
     assert s.count("s3x_ow_os_build:")==1
     assert s.count("AGSP_S3A3_OS_BUILD_DETACHED_UCL")==1
     return s
@@ -146,7 +163,12 @@ def engine_life_source(source_root):
     prefix=root/"src/native/m19_s3"
     owner=read_verified(root,OWNER,OWNER_BLOB)
     stage=read_verified(root,STAGE,STAGE_BLOB)
+    request=read_verified(root,REQUEST,REQUEST_BLOB)
+    bridge=read_verified(root,BRIDGE,BRIDGE_BLOB)
+    read_verified(root,"M19_S3A3_HANDOFF_P2_MC68020.s",P2_BLOB)
     assert "AGSP_S3A3_OS_BUILD_DETACHED_UCL:" in stage
+    assert "AGSP_S3A3_OS_FIRST_REQUEST:" in request
+    assert "P4_BIND:" in bridge and "P4_REQUEST:" in bridge
     body=opt_in_backend_flat(root)
     return (
         read_verified(root,"M19_S3A3_EXCLUSIVE_ROOT_MC68020.s",
@@ -157,5 +179,7 @@ def engine_life_source(source_root):
         "\n"+(prefix/"M19_S3A3_DETACHED_BANKS_MC68020.s").read_text(encoding="ascii")+
         "\n"+owner_os_build_overlay(owner)+
         "\n"+stage+
+        "\n"+request+
+        "\n"+bridge+
         "\neven\n"
     )
