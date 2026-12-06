@@ -42,6 +42,7 @@ class Machine:
         self.writes=[]
         self.u.mem_write(4,pack(">I",EXEC))
         self.u.mem_write(INTUI+20,pack(">H",40))
+        self.u.mem_write(GFX+20,pack(">H",40))
         for addr in LVOS:
             self.u.mem_write(addr,b"\x4e\x75")
             self.u.hook_add(UC_HOOK_CODE,self.call,begin=addr,end=addr)
