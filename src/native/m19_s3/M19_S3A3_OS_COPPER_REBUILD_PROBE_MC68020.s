@@ -83,7 +83,7 @@ oscp_abort_permit:
     moveq #0,d0
     bra.s oscp_end
 oscp_uncertain:
-    moveq #-211,d0
+    move.l #-211,d0
 oscp_end:
     movem.l (sp)+,d1-d7/a0-a6
     rts
