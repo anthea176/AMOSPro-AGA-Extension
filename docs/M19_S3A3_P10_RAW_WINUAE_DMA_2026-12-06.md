@@ -38,6 +38,10 @@ PYTHONPATH=tools python tools/m19_s3a3_p10_winuae_v_dma.py \
 
 Le parseur ne déduit pas la version de WinUAE, JIT OFF, cycle-exact, le numéro de trame, la session, les COP1LC/Copper PC, ni la provenance véritable du texte. Il n'essaie pas de les fabriquer : ces témoins restent indispensables lors d'une campagne réelle. **Une capture `v` du débogueur est un échantillon de cycles déjà enregistrés, pas une barrière garantissant l'absence de futures lectures DMA.** Par conséquent `P2_RETIRE` reste toujours 0. Si la sortie ne correspond pas au parseur dans la version WinUAE de test, conserver le texte réel et adapter le lecteur à partir du format observé, sans changer l'extension.
 
+## Qualification CI du 06/12/2026
+
+[**Run 47645529864 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47645529864/job/146069468725), commit exact source `66749023b9bd7c803d69bf5a1988089216e0506a`. P10 **30/30** matrices synthétiques et mutations PASS ; régressions P4 64, P5 60, P6 32, P7 108, P8 152, P9 60 et P3c parseur 52 toutes PASS. Double VASM MC68020 reproductible et policy d'origine conservée. Le test ne contient **aucune acquisition WinUAE réelle P10**, aucune preuve de sûreté DMA et n'autorise aucune libération des anciens streams.
+
 ## Suite
 
 Faire passer P10 en CI, puis préparer les garde-fous du raccord P4–P8 au root v15 et au dispatcher de production **sans intégrer une nouvelle Lib** tant que le cycle de vie Intuition/DMA, le `-206` et les Gates A/B/C correspondantes restent non qualifiés. P3a/P3b/P3c WinUAE visuels et reçus CPU PASS historiques, inutile de les refaire pour le plaisir. L'alpha.17 demeure Gate B FAIL `-206`, C/D non exécutées.

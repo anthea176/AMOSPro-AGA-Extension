@@ -9,6 +9,7 @@ on:
       - 'tools/test_m19_s3a3_first_low_ucl_owner_cpu.py'
       - 'tools/m19_s3a3_v15_root_source.py'
       - 'tools/test_m19_s3a3_v15_root_cpu.py'
+      - 'tools/test_m19_s3a3_v15_root_lifecycle_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s'
@@ -124,3 +125,10 @@ jobs:
           python -B -m py_compile tools/m19_s3a3_p10_winuae_v_dma.py tools/test_m19_s3a3_p10_winuae_v_dma.py
           PYTHONPATH=tools python -B tools/test_m19_s3a3_p10_winuae_v_dma.py
           echo "M19_P10_RAW_V_READER_SYNTHETIC_ONLY_NO_REAL_DMA_NO_RETIRE"
+      - name: P11 real emitted v15 root Enter Leave owner retention on MC68020
+        run: |
+          test "$(git hash-object tools/m19_s3a3_v15_root_source.py)" = 2c18b219043e5bc67ef9bd7cb3fff6d74fe3d18d
+          test "$(git hash-object src/native/m19_s2/M19_S2B_PERSIST_ROOT_MC68020.s)" = 7904e4f8c18a4ea91a96aea536e6b7d26004833e
+          python -B -m py_compile tools/test_m19_s3a3_v15_root_lifecycle_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_root_lifecycle_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          echo "M19_P11_ROOT_V15_ENTER_LEAVE_MOCK_ONLY_NOT_DMA_OR_RUNTIME"
