@@ -1,5 +1,13 @@
 # S3a.3 P1b — prototype autonome Copper, 16 px
 
+## P3b — vrai sprite1, bascule de deux streams Chip via Intuition (06/12/2026)
+
+[**S3A3_P3B_SPRITE_HANDOFF**](S3A3_P3B_SPRITE_HANDOFF) — **3120 octets**, SHA256 **216ae5c67b9783ccf778728e70233d3ea95b1e32ca0830d11fe1c80ab05cb1c2**, [source MC68020](S3A3_P3B_SPRITE_HANDOFF_MC68020.s), [CI 47636236127 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47636236127) : 28 tests CPU sur deux relocations, 31 tests du parseur, double HUNK identique.
+
+**WinUAE RÉEL EN ATTENTE.** P3b acquiert par l'OS le canal **1** (jamais 0) et publie deux User Copper Lists : sprite rouge + fond bleu environ 3 s, puis sprite jaune + fond magenta environ 12 s. **RC62 attendu**, trace **RAM:M19_P3B_SPRITE.BIN** de 192 octets. Pas de libération des anciens streams, pas de certification fin DMA. **UN SEUL ESSAI PAR SESSION PUIS RESET WINUAE** après sauvegarde de la trace.
+
+[Notice P3b détaillée](../../../docs/M19_S3A3_HANDOFF_P3B_SPRITE_WINUAE_PROBE_2026-12-06.md). Les tests historiques P3a/P1b ci-dessous sont inchangés.
+
 ## P3a — handoff Intuition de deux UCL, sonde WinUAE indépendante (06/12/2026)
 
 [**S3A3_P3A_OS_HANDOFF**](S3A3_P3A_OS_HANDOFF) — **2064 octets**, SHA256 `777f3679593d7024e98c73419bc7f97233a87f4f31b8acdd89a447477d98e6bf`, [source MC68020](S3A3_P3A_OS_HANDOFF_MC68020.s), [CI 47634361092 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47634361092) (**16 CPU mocks et 18 contrôles de trace**). **WinUAE réel P3a : RC=60, rendu OK rapportés par l'auteur ; [reçu binaire PASS](../../../docs/evidence/M19_S3A3_P3A_WINUAE_HANDOFF_RECEIPT_2026-12-06.json)**. Aucun fetch DMA sprite testé.
