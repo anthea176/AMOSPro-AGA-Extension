@@ -57,7 +57,7 @@ jobs:
           PRIOR=bb5303f434d6d239a28b78a7e8c9d5787083e989
           EXACT=e337e398fa4c5c8e21a00628468072fe7a24c66f
           git show "$ANCESTOR:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha10.Lib"
-          git show "$EXACT:dist/AMOSPro_AGA.Lib" > "$RUNNER_TEMP/alpha14.Lib"
+          git show ea13ec22f34442b13887e562c66dcc0e99a32ba7:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha14.Lib"
           git clone --shared --no-checkout "$GITHUB_WORKSPACE" "$PARENT"
           git -C "$PARENT" checkout --detach 77923dce0fc6f30b1fcc70a4afad53d1a70b5672
           for f in tools/m19_s3a2_channels.py tools/m19_s3a2_registry_source.py tools/m19_s3a2_lifecycle_source.py tools/m19_s3a2_display_source.py tools/build_m19_s3a2_in_memory.py src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s src/native/m19_s3/M19_S3A2_REGISTRY_CHECK_MC68020.s src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s; do
