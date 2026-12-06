@@ -161,8 +161,24 @@ def build(vasm, alpha10, exact, source_root, cache):
                if i not in (142, 143))
     assert len(parts1[142]) == len(parts0[142]) + 8
     site = meta["p18_private_core_entry"]
-    assert parts1[142][:site] == parts0[142]
-    assert parts1[142][site + 8:] == parts0[142][site:]
+    assert site == len(parts0[142])
+    before_core = parts0[142]
+    after_prefix = parts1[142][:site]
+    # The LIFE body grew: CORE's existing AP20 RBSR destinations for
+    # the backend/slot0/plan may move. No other old CORE byte may differ.
+    normalized = bytearray(after_prefix)
+    reloc_sites = sorted((pm["backend_site"],) + tuple(pm["slot0_sites"]))
+    assert reloc_sites == sorted((meta["backend_site"],) + tuple(meta["slot0_sites"]))
+    for pos in reloc_sites:
+        assert before_core[pos:pos + 4] == after_prefix[pos:pos + 4] == (
+            RBSR + pack(">H", 143)
+        )
+        assert before_core[pos + 6:pos + 8] == after_prefix[pos + 6:pos + 8] == b"\x4e\x75"
+        normalized[pos + 4:pos + 6] = before_core[pos + 4:pos + 6]
+    differences = [i for i, (x, y) in enumerate(zip(normalized, before_core))
+                   if x != y]
+    assert not differences, ("unexpected P18 CORE delta", differences[:32])
+    assert parts1[142][site + 8:] == before_core[site:]
     off = meta["p18_os_owner_life_offset"]
     assert parts1[142][site:site + 8] == (
         RBSR + pack(">HH", 143, off) + b"\x4e\x75"
@@ -186,6 +202,7 @@ def build(vasm, alpha10, exact, source_root, cache):
         p18_real_os_sources_source_linked=True,
         p18_real_backend_retire_sidecar=True,
         p18_private_entry_reachable_via_rbsr=True,
+        p18_old_core_unchanged_except_authenticated_life_rbsr=True,
         p18_public_path_changed=False,
         p18_public_frame_wired=False,
         p18_logical_records_wired=False,
