@@ -9,6 +9,8 @@ on:
       - 'tools/test_m19_s3a3_first_low_ucl_owner_cpu.py'
       - 'tools/m19_s3a3_v15_root_source.py'
       - 'tools/test_m19_s3a3_v15_root_cpu.py'
+      - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s'
+      - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
       - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
   workflow_dispatch:
 permissions:
@@ -76,3 +78,15 @@ jobs:
           python -B -m py_compile tools/m19_s3a3_v15_root_source.py tools/test_m19_s3a3_v15_root_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_root_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           echo "M19_P6_V15_SOURCE_ONLY_NOT_INSTALLED"
+      - name: P7 detached UCL cancellation (no OS adoption, no DMA)
+        run: |
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_OWNER_MC68020.s)" = 17586aad81bbb61469372b53ff2b52c1556165e9
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_FIRST_LOW_OS_BRIDGE_MC68020.s)" = 4a7c8d9264ab1951828ac7dde8ed5882324bcc71
+          python -B -m py_compile tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py
+          SRC=src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p7.bin" "$SRC"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p7-second.bin" "$SRC"
+          cmp "$RUNNER_TEMP/p7.bin" "$RUNNER_TEMP/p7-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py --binary "$RUNNER_TEMP/p7.bin"
+          echo "M19_P7_DETACHED_ONLY_NO_P2_REQUEST_NO_DMA"
