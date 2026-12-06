@@ -178,10 +178,10 @@ def main() -> None:
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
     if any(b"$VER: AGSP "+v+b"  L2b non-distributed" in library.title
-           for v in (b"0.15.0-alpha.11",b"0.15.0-alpha.13",b"0.15.0-alpha.14",b"0.15.0-alpha.15",b"0.15.0-alpha.16")):
-        from active_library import S3A2_SHA,S3A2_CORRECTED_SHA,S3A2_CHAIN_SHA,S3A3_SHA,S3A3_ALPHA16_SHA
+           for v in (b"0.15.0-alpha.11",b"0.15.0-alpha.13",b"0.15.0-alpha.14",b"0.15.0-alpha.15",b"0.15.0-alpha.16",b"0.15.0-alpha.17")):
+        from active_library import S3A2_SHA,S3A2_CORRECTED_SHA,S3A2_CHAIN_SHA,S3A3_SHA,S3A3_ALPHA16_SHA,S3A3_ALPHA17_SHA
         versions={"0.15.0-alpha.11":S3A2_SHA,"0.15.0-alpha.13":S3A2_CORRECTED_SHA,
-                  "0.15.0-alpha.14":S3A2_CHAIN_SHA,"0.15.0-alpha.15":S3A3_SHA,"0.15.0-alpha.16":S3A3_ALPHA16_SHA}
+                  "0.15.0-alpha.14":S3A2_CHAIN_SHA,"0.15.0-alpha.15":S3A3_SHA,"0.15.0-alpha.16":S3A3_ALPHA16_SHA,"0.15.0-alpha.17":S3A3_ALPHA17_SHA}
         release=next(v for v in versions if b"$VER: AGSP "+v.encode("ascii")+b"  L2b non-distributed" in library.title)
         from audit_ap20 import token_role_issues
         from verify_m19_s2h_delivery import APIS as H_APIS
@@ -192,7 +192,7 @@ def main() -> None:
         assert not token_role_issues(audit["tokens"])
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite"]==["00,0,0,0","00,0,0,0,0"]
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite playfield"]==["00"]
-        if release in ("0.15.0-alpha.15","0.15.0-alpha.16"):
+        if release in ("0.15.0-alpha.15","0.15.0-alpha.16","0.15.0-alpha.17"):
             assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite exclusive"]==["00"]
         for name,sig in H_APIS+I_APIS+J_APIS+APIS:
             assert [r["signature"] for r in audit["tokens"] if r["name"]==name]==[sig]
