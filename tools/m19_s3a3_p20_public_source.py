@@ -78,11 +78,7 @@ def full_life_with_logical(source, p19_life):
                       "    cmpi.l #2,d0\n    beq.w s3x_lr_pending\n"
                       "    cmpi.l #1,d0\n    bne.w s3x_lr_discard\n")
     assert logical_life.count("bsr.l "+OS_FRAME)==1
-    assert logical_life.count("beq.w s3x_lr_pending")==(
-        prefix.count("beq.w s3x_lr_pending")+1+
-        (logical_life.count("beq.w s3x_lr_pending")-
-         (prefix.count("beq.w s3x_lr_pending")+1))
-    )  # legacy branch remains, no guessed return paths
+    assert logical_life.count("    cmpi.l #2,d0\n    beq.w s3x_lr_pending\n")==1
     assert "s3x_lr_commit:" in logical_life
     assert "s3x_lr_pending:" in logical_life
     assert "s3x_lr_live_guard:" in logical_life
@@ -113,7 +109,6 @@ def full_life_with_low(source,p19_life):
     aliases=(
         "\nS3XP_CHECKED equ AGSP_S3A3_CHECKED\n"
         "S3XP_OWNER equ AGSP_S3A3_OWNER\n"
-        "S3XP_TYPE equ i3c16_s3f_type\n"
     )
     assert "S3XP_CHECKED equ" not in s
     assert "S3XP_OWNER equ" not in s
