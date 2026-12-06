@@ -12,6 +12,7 @@ on:
       - 'tests/current/*.abk'
       - 'tests/current/*.ABK'
       - 'tools/active_library.py'
+      - 'tools/test_m19_classic_binary.py'
       - 'tools/verify_fast.py'
       - 'tools/verify_artifacts.py'
       - 'tools/verify_m19_*_delivery.py'

@@ -35,7 +35,8 @@ def main() -> None:
         asc = (ROOT / "tests/current/SPRITE_PUBLIC.asc").read_bytes()
         assert sha256(asc).hexdigest() == QUALIFIED_ASC_SHA
         assert asc == check_output(["git", "show", f"{QUALIFIED_REF}:tests/current/SPRITE_PUBLIC.asc"], cwd=ROOT)
-        assert len(audit["tokens"]) == 119 and len(names) == 118
+        public = [row for row in audit["tokens"] if row["signature"]]
+        assert len(public) == 119 and len({row["name"] for row in public}) == 118
         print("M19 CLASSIC-ONLY historical alpha.14 exact Git bytes and API PASS")
     else:
         print("M19 CLASSIC-ONLY source/API guard PASS; active SHA256", digest)
