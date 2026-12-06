@@ -55,7 +55,8 @@ P4_BIND:
     cmpi.l #1,d0                ; caller-supplied epoch 1
     bne.w p4_refuse
     move.l a4,d0
-    or.l a3,d0
+    move.l a3,d1
+    or.l d1,d0
     btst #0,d0
     bne.w p4_refuse
     ; Bind only to a currently open *owned* Intuition Screen.
