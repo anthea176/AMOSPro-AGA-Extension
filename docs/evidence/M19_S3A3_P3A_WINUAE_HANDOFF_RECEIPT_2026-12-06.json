@@ -6,17 +6,19 @@
   "provenance": {
     "target_repository": "anthea176/AMOSPro-AGA-Extension",
     "branch": "main",
-    "tested_hunk_path": "tests/proto/sprite_s3a3_copper/S3A3_P3A_OS_HANDOFF",
-    "tested_hunk_bytes": 2064,
-    "tested_hunk_sha256": "777f3679593d7024e98c73419bc7f97233a87f4f31b8acdd89a447477d98e6bf",
-    "tested_hunk_git_blob": "c0edfdd973a08b3db60f290b9164cdfd5acef587",
-    "tested_hunk_delivery_commit": "f4dc2e75d922ba221bee35d4ea132b1dbfe99bb8",
     "parser_path": "tools/test_m19_s3a3_handoff_p3a_trace.py",
     "parser_git_blob": "7ebe99396fd701bd20e46bc24bde9f87ee11b04f",
     "trace_original_filename": "M19_P3A_HANDOFF.BIN",
     "trace_bytes": 128,
     "trace_sha256": "da280cffc341da50482c3be390c052c4ed77455b5c592f4eb411197ef48c925a",
-    "trace_raw_published": false
+    "trace_raw_published": false,
+    "delivered_hunk_path": "tests/proto/sprite_s3a3_copper/S3A3_P3A_OS_HANDOFF",
+    "delivered_hunk_bytes": 2064,
+    "delivered_hunk_sha256": "777f3679593d7024e98c73419bc7f97233a87f4f31b8acdd89a447477d98e6bf",
+    "delivered_hunk_git_blob": "c0edfdd973a08b3db60f290b9164cdfd5acef587",
+    "delivered_hunk_delivery_commit": "f4dc2e75d922ba221bee35d4ea132b1dbfe99bb8",
+    "hunk_sha_verified_on_test_system": false,
+    "actual_executed_hunk_revision": "unknown from RC60 / 128-byte receipt: no hash is embedded"
   },
   "author_observation": {
     "shell_return_code": 60,
@@ -59,5 +61,5 @@
     "winuae_visual": "PASS based on author report"
   },
   "next": "P3b must observe actual sprite fetch / LOF and SHF selection, channel ownership and safe generation retirement on a dedicated test before modifying production publication",
-  "notes": "File interpreted using repository P3a parser; no emulator debugger or DMA trace supplied. These addresses are session-specific and must never be treated as stable offsets."
+  "notes": "Receipt checks stage, private P2 context, and CPU-side LOF/UCL pointers; binary identity on user's Amiga cannot be inferred. The delivered HUNK identity is a repository reference, not a measured on-system hash. No emulator debugger or DMA trace supplied. Memory addresses are session-specific."
 }
