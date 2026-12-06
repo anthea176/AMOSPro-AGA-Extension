@@ -76,8 +76,12 @@ class PrivateSource(p14.V15Source):
         assert len(set(offsets.values()))==len(offsets)
         assert all(dispatcher_size<=i<len(child) for i in offsets.values())
         assert all(i>labels["s3x_plan_start"] for i in offsets.values())
-        assert offsets["P4_BIND"]<offsets["P2_RETIRE"]<offsets["P5_PREPARE"],offsets
-        assert offsets["P5_PREPARE"]<offsets["P7_CANCEL"]<offsets["P8_VERIFY"],offsets
+        # Exact source layout: nested includes are placed after the
+        # calling source body, not before it. This order was observed
+        # from the real VASM LIFE label table in CI 47650324260.
+        expected=("P5_PREPARE","P5_REQUEST","P5_RETIRE",
+                  "P4_BIND","P2_RETIRE","P7_CANCEL","P8_VERIFY")
+        assert tuple(sorted(offsets,key=offsets.get))==expected,offsets
         info.update(
             private_helper_labels=offsets,
             private_helper_source=P8,
