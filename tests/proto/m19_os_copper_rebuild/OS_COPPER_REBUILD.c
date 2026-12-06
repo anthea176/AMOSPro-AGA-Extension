@@ -37,7 +37,11 @@ static struct UCopList *make_bands(UWORD upper,UWORD lower)
     struct UCopList *u;
     u=(struct UCopList *)AllocMem(sizeof(*u),MEMF_PUBLIC|MEMF_CLEAR);
     if(!u) return NULL;
-    CINIT(u,8);
+    /* CINIT allocates the internal CopList. Refuse an OOM BEFORE CWAIT. */
+    if (CINIT(u,8)==NULL) {
+        FreeMem(u,sizeof(*u));
+        return NULL;
+    }
     CWAIT(u,20,0);
     CMOVE(u,OSCP_COLOR00,upper);
     CWAIT(u,112,0);
