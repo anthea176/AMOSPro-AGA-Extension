@@ -22,7 +22,7 @@ Le code d'un root **réellement émis** est testé sur CPU simulé ; les LVO Exe
 
 Un root avec le pointeur P5 non nul doit être **conservé** ; même si le propriétaire rapporte `SENT` ou `HELD`, **aucune libération P5/P2 n'est autorisée** sans preuve DMA et protocole complet de retrait. Le banc ne teste pas l'intégration de P11 dans un exécutable ni une nouvelle Lib. B alpha.17 reste **FAIL -206**, C/D non exécutées.
 
-**CI P11 : non encore observée** ; le résultat concret sera ajouté après l'exécution du workflow.
+**[CI P4–P11 47645893550 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47645893550/job/146070623763)** sur le code exact `e82b9c4e5dc0a7c045c4937559419df63cc87e65`. P11 **36/36 scénarios MC68020 PASS** (18 conditions × 2 relocations), double assemblage VASM du véritable source émis **658 octets**, SHA256 `6fe88e095e2f208853407c618275f941b760e5947572c794eb6c6e0251a40be6`. Confirme : root occupé par owner P5 root+2076 conservé, sémaphore non supprimé, FreeVec root seulement lorsqu'il est entièrement vide, ABI/stack/Forbid/Permit. Régressions P4 64, P5 60, P6 32, P7 108, P8 152, P9 synthétique 60, P10 synthétique 30, P3c parseur 52 : PASS dans le même workflow. [Politique CPU/chemins PASS 47645893651](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47645893651). Aucune validation WinUAE de P11, aucune Gate A intégrale, pas de publication.
 
 ## Suite
 
