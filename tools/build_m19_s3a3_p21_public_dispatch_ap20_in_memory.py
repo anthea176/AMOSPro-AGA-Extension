@@ -54,7 +54,7 @@ def verified_sources(source_root):
     return sorted(str(p.relative_to(root)) for p in checks)
 
 
-def route_existing_sprite(vasm,source_root,cache,image,meta):
+def route_existing_sprite(vasm,source_root,cache,image,meta,*,include_image=False):
     """Emit the actual Sprite unit and relocate only source-labelled entries."""
     tok,parts,title=unpack_ap20(image)
     assert len(parts)==249 and meta["sprite_group"]==SPRITE
@@ -153,7 +153,7 @@ def route_existing_sprite(vasm,source_root,cache,image,meta):
     assert not audit["issues"] and not token_role_issues(audit["tokens"])
     names=[r["name"] for r in walk_tokens(tok)
            if "sprite" in r["name"]]
-    return dict(
+    report=dict(
         stage="M19_P21_V15_EXISTING_PUBLIC_SPRITE_OS_FRAME_DISPATCH",
         p20_parent_sha256=sha256(image).hexdigest(),
         p21_image_sha256=sha256(result).hexdigest(),
@@ -181,19 +181,21 @@ def route_existing_sprite(vasm,source_root,cache,image,meta):
         public_tokens_unchanged=True,public_sprite_dispatch=True,
         installable=False,gate_A_complete=False,
     )
+    return (report,result) if include_image else report
 
 
-def build(vasm,alpha10,exact,source_root,cache):
+def build(vasm,alpha10,exact,source_root,cache,*,include_image=False):
     report,image,meta=p20.build(
         vasm,alpha10,exact,source_root,cache,include_image=True
     )
     assert report["p20_image_sha256"]==sha256(image).hexdigest()==P20_SHA
-    result=route_existing_sprite(
+    linked=route_existing_sprite(
         Path(vasm).resolve(),Path(source_root).resolve(),
-        Path(cache).resolve(),image,meta)
+        Path(cache).resolve(),image,meta,include_image=include_image)
+    result, output=(linked if include_image else (linked,None))
     assert result["p20_parent_sha256"]==report["p20_image_sha256"]
     assert not result["installable"]
-    return result
+    return (result,output,meta) if include_image else result
 
 
 def main():
