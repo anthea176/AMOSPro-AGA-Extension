@@ -562,6 +562,8 @@ def verify_active(root: Path):
         frozen_p2d(good)
         verify_library(cur,good)
         version={S3A2_SHA:'11',S3A2_CORRECTED_SHA:'13',S3A2_CHAIN_SHA:'14'}[current_sha]
+        if version=='14':
+            return cur,good,"M19 S3a.2 0.15.0-alpha.14 CLASSIC RESTORED; exact full Gate A PASS; historical Runtime B/Compiler C/visual PASS; D untested; L2b LAST_GOOD protected"
         return cur,good,f"M19 S3a.2 0.15.0-alpha.{version} TEST CANDIDATE; exact full Gate A PASS; B/C/D pending; L2b LAST_GOOD protected"
     if current_sha == S3A1_SHA:
         from verify_m19_sprite_channels_delivery import verify_library
