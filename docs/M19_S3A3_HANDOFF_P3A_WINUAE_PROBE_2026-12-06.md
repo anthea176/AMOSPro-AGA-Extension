@@ -4,7 +4,7 @@
 
 ## Résultat WinUAE réel — 06/12/2026
 
-Le testeur rapporte **Shell `RC=60` et rendu OK** sur la sonde P3a exacte ; cette validation visuelle est un retour de l'auteur (aucune capture enregistrée dans ce rapport). Le fichier utilisateur `M19_P3A_HANDOFF.BIN` (128 octets, SHA256 `da280cffc341da50482c3be390c052c4ed77455b5c592f4eb411197ef48c925a`) a été analysé avec le [parseur exact du dépôt](../tools/test_m19_s3a3_handoff_p3a_trace.py) : **PASS**. Les 18 self-tests du parseur sont également PASS. [Reçu JSON décodé](evidence/M19_S3A3_P3A_WINUAE_HANDOFF_RECEIPT_2026-12-06.json), sans téléchargement ni publication du dump brut.
+Le testeur rapporte **Shell `RC=60` et rendu OK** sur la sonde P3a ; cette validation visuelle est un retour de l'auteur (aucune capture enregistrée dans ce rapport). **Le hash du HUNK réellement lancé dans WinUAE n'est pas incorporé à la trace** : les 2064 octets et le SHA256 ci-dessous identifient le binaire *livré* dans GitHub, pas une empreinte indépendamment relevée sur Amiga. Le fichier utilisateur `M19_P3A_HANDOFF.BIN` (128 octets, SHA256 `da280cffc341da50482c3be390c052c4ed77455b5c592f4eb411197ef48c925a`) a été analysé avec le [parseur exact du dépôt](../tools/test_m19_s3a3_handoff_p3a_trace.py) : **PASS**. Les 18 self-tests du parseur sont également PASS. [Reçu JSON décodé](evidence/M19_S3A3_P3A_WINUAE_HANDOFF_RECEIPT_2026-12-06.json), sans téléchargement ni publication du dump brut.
 
 | Témoin issu du fichier | Valeur |
 | --- | --- |
