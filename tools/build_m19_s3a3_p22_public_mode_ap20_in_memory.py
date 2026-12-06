@@ -116,7 +116,10 @@ def assemble_mode(vasm,text):
 
 def known_internal(parts,meta):
     """No opportunistic scan-and-patch: all sites must be source witnessed."""
-    known={CORE:[],LIFE:list(meta["geometry_sites"]),
+    # The v15 P20 ancestry never exported the older public Close
+    # geometry_sites field; only links actually present in P21 are
+    # authenticated by exact positions and the exhaustive native scan.
+    known={CORE:[],LIFE:list(meta.get("geometry_sites",())),
            SPRITE:[len(parts[SPRITE])-8]}
     for key in ("lifecycle_sites","cursor_sites","slot0_sites"):
         known[CORE].extend(meta[key])
