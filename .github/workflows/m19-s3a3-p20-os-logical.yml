@@ -7,6 +7,7 @@ on:
       - 'tools/build_m19_s3a3_p19_os_frame_ap20_in_memory.py'
       - 'tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py'
       - 'tools/m19_s3a3_p20_public_source.py'
+      - 'tools/test_m19_s3a3_p20_os_source_preflight.py'
       - 'tools/m19_s3a3_os_frame_source.py'
       - 'tools/test_m19_s3a3_os_publication_seq_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_OS_PUBLICATION_SEQ_MC68020.s'
@@ -31,6 +32,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Fast source contract BEFORE historical builder
+        run: |
+          python -B -m py_compile tools/build_m19_s3a3_p20_os_logical_ap20_in_memory.py tools/m19_s3a3_p20_public_source.py tools/test_m19_s3a3_p20_os_source_preflight.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_p20_os_source_preflight.py
       - name: Pinned VASM source toolchain (MC68020)
         run: |
           mkdir -p "$RUNNER_TEMP/vasm"
