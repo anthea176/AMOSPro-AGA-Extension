@@ -43,8 +43,6 @@ AGSP_S3A3_OS_FIRST_REQUEST:
     ; Check B was initialized; CINIT has a real CopList, not A's list.
     tst.l 16(a3)
     beq.w s3x_osr_no
-    cmp.l 20(a3),d0
-    ; Ignore D0 above: it is the span checker result, not a UCL word.
     move.l 16(a3),d0
     cmp.l 20(a3),d0
     bne.w s3x_osr_no
