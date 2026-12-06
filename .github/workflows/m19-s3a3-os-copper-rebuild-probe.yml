@@ -34,7 +34,7 @@ jobs:
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B -m py_compile tools/test_m19_s3a3_os_copper_rebuild_cpu.py
-          test "$(git hash-object src/native/m19_s3/M19_S3A3_OS_COPPER_REBUILD_PROBE_MC68020.s)" = c0a7320b62b9f4f33312550cd9526edbf16843f6
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_OS_COPPER_REBUILD_PROBE_MC68020.s)" = 16320d8a5af43e0e310fa4fe54d1855ee2639b8e
           python -m pip install --disable-pip-version-check unicorn==2.1.4
           python -B tools/test_m19_s3a3_os_copper_rebuild_cpu.py \
             --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
