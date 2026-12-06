@@ -39,7 +39,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S3a.2 / alpha.14 | [Canal1, pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), 7 simples et mixte validés en 16/32/64. D non testée. |
 | S3a.3 / alpha.17 historique | B FAIL -206 ([audit](M19_S3A3_ALPHA17_INDEPENDENT_AUDIT_2026-12-06.md)), P3a/b/c PASS, P4–P13 PASS ([reprise](NEXT_SESSION.md)). [P14 AP20 v15 mémoire](M19_S3A3_P14_V15_AP20_MEMORY_2026-12-06.md) : 215780o PASS. [P15 helpers privés LIFE](M19_S3A3_P15_PRIVATE_HELPERS_AP20_2026-12-06.md) : AP20 privé 219268o PASS ; sans appel public. P16/P17 PASS. DMA non prouvé ; C/D non exécutées ; LAST_GOOD protégé. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
-| S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
+| S3c | [Banc classique unique PREPARE](../tests/proto/sprite_s3c/README.md), 6 cycles et 3 scènes ; [CI source/preflight PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47687057192). Runtime/interpréteur/Compiler S3c et mesures 68020 réelles **NON TESTÉS** ; D physique ultérieure. |
 
 Alpha.14 : canal 1 AUTO conditionnel validé avec pointeur OS protégé. Le chantier S3a.3 est clos, sans reprise Copper exclusif ni prise de propriété du canal 0.
 - Les jalons P2a–P2l-c, leurs preuves et refus sont conservés dans [NEXT_SESSION.md](NEXT_SESSION.md), leurs rapports et [la roadmap avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/57a1a9d2085e5d887a1fccc5300a0de5eaeef709/docs/ROADMAP.md).
