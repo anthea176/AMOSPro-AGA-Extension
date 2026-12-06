@@ -1,5 +1,13 @@
 # S3a.3 P1b — prototype autonome Copper, 16 px
 
+## P3c — sprite1 rouge → jaune → neutralisé, deux handoffs Intuition (06/12/2026)
+
+[**S3A3_P3C_RETIRE_PROBE**](S3A3_P3C_RETIRE_PROBE) — **3568 octets**, SHA256 **96d80d137566b348ab073e957faf36eda8a1a6d413cf147efb89068198049d4c**, [source MC68020](S3A3_P3C_RETIRE_PROBE_MC68020.s), [CI 47637772397 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47637772397) : 36 cas CPU/OS mock sur deux relocations, 52 tests du parseur, double HUNK identique.
+
+**WinUAE RÉEL EN ATTENTE**. Trois phases : **A rouge/bleu ≈10s**, **B jaune/magenta ≈20s**, **C sprite disparu/vert ≈20s**, puis **RC64**. Relevé attendu **RAM:M19_P3C_RETIRE.BIN**, 320 octets. Chaque UCL publiée passe par Intuition, chaque génération Chip reste détenue, aucune libération DMA autorisée. **UNE SEULE EXÉCUTION PAR SESSION, copier le reçu puis reset WinUAE.** Un second lancement contrôlé avec débogueur WinUAE doit vérifier les fetch DMA réellement effectués.
+
+[Notice P3c et commandes de débogage](../../../docs/M19_S3A3_HANDOFF_P3C_NEUTRAL_DMA_2026-12-06.md). Les prototypes P3b et P3a validés WinUAE restent intacts.
+
 ## P3b — vrai sprite1, bascule de deux streams Chip via Intuition (06/12/2026)
 
 [**S3A3_P3B_SPRITE_HANDOFF**](S3A3_P3B_SPRITE_HANDOFF) — **3120 octets**, SHA256 **216ae5c67b9783ccf778728e70233d3ea95b1e32ca0830d11fe1c80ab05cb1c2**, [source MC68020](S3A3_P3B_SPRITE_HANDOFF_MC68020.s), [CI 47636236127 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47636236127) : 28 tests CPU sur deux relocations, 31 tests du parseur, double HUNK identique.
