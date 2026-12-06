@@ -6,8 +6,10 @@ on:
       - 'src/native/m19_s3/M19_S3A3_OS_SIDECAR_RETIRE_MC68020.s'
       - 'src/native/m19_s3/M19_S3A3_OS_DETACHED_UCL_MC68020.s'
       - 'src/native/m19_s3/M19_S3A3_OS_FIRST_REQUEST_MC68020.s'
+      - 'src/native/m19_s3/M19_S3A3_OS_LOF_CONFIRM_MC68020.s'
       - 'tools/m19_s3a3_os_owner_source.py'
       - 'tools/test_m19_s3a3_os_owner_sidecar_cpu.py'
+      - 'tools/test_m19_s3a3_os_lof_confirm_cpu.py'
       - '.github/workflows/m19-s3a3-os-owner-sidecar-020.yml'
   workflow_dispatch:
 permissions:
@@ -36,9 +38,10 @@ jobs:
         run: |
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
-          python -B -m py_compile tools/m19_s3a3_os_owner_source.py tools/test_m19_s3a3_os_owner_sidecar_cpu.py
+          python -B -m py_compile tools/m19_s3a3_os_owner_source.py tools/test_m19_s3a3_os_owner_sidecar_cpu.py tools/test_m19_s3a3_os_lof_confirm_cpu.py
           python -m pip install --disable-pip-version-check unicorn==2.1.4
           python -B tools/test_m19_s3a3_os_owner_sidecar_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --source-root .
+          python -B tools/test_m19_s3a3_os_lof_confirm_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --source-root .
           test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_OWNER_MC68020.s)" = 4afb73ae321fa5e45a7ec53ff6a2bc0fae1b59e3
           test "$(git hash-object src/native/m19_s3/M19_S3A3_EXCLUSIVE_RETIRE_MC68020.s)" = 0071a3c65f1cd80f05a064a56e4351794cb3498c
           test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
