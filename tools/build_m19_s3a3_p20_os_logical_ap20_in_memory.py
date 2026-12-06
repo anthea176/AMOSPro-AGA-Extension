@@ -101,7 +101,7 @@ class OsLogicalLinked(p19.OsFramePrivate):
         return core, meta
 
 
-def build(vasm, alpha10, exact, source_root, cache):
+def build(vasm, alpha10, exact, source_root, cache, *, include_image=False):
     import build_m19_s3a2_in_memory as parent
     vasm, alpha10, exact, source_root, cache = map(
         lambda p: Path(p).resolve(),
@@ -174,7 +174,7 @@ def build(vasm, alpha10, exact, source_root, cache):
         gate_A_complete=False,installable=False,
         safe_to_free_any_stream=False,
     )
-    return report
+    return (report, image, meta) if include_image else report
 
 
 def main():
