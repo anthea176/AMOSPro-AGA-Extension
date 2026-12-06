@@ -96,7 +96,7 @@ def _baseline(vasm,alpha10,exact,source_root,cache,parent):
 def _v15(vasm,alpha10,exact,source_root,parent):
     prior_reg,prior_s3,prior_close=parent.registry,parent.S3,parent.close_source
     seen={}
-    def observe(vasm,folder,master,original_core,original_life,root_offset):
+    def observe(vasm,folder,master,original_core,root_offset):
         core,life=prior_close(vasm,folder,master,original_core,root_offset)
         assert not seen,"only one source observer is accepted"
         seen["revision"]=revise_core(
