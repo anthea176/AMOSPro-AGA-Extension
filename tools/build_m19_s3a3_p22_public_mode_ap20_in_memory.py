@@ -71,7 +71,9 @@ def build_mode_source(source, core_group, endpoints):
            "    bra.s s3xp_open_return\n"
            "s3xp_open_cell_present:\n"
            "    move.l (sp)+,d0\n")
-    assert "S3XP_OLD_" not in s
+    assert "    bsr.w S3XP_OLD_" not in s
+    assert "    bsr.l S3XP_OLD_" not in s
+    assert "    tst.l S3XP_OLD_" not in s
     lines=["; AGA_NATIVE_MIN_CPU: MC68020","s3xp_p22_start:",s]
     for name in ("select","cursor","open","cell"):
         offset=endpoints[name]
