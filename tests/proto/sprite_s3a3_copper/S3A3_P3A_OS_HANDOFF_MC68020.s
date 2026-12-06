@@ -319,6 +319,7 @@ p3_chip_out:
 ; Binary trace in RAM: CPU observation only. No privilege, no IRQ hack.
 p3_trace:
         movem.l d1-d7/a0-a4/a6,-(sp)
+        moveq #0,d7                    ; fail closed even if Open fails
         move.l #P3_MAGIC,TRACE_MAGIC(a5)
         move.l #STATE_BYTES,TRACE_SIZE(a5)
         movea.l 4.w,a6
