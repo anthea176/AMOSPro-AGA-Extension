@@ -52,7 +52,9 @@ jobs:
       - name: MC68020 execution dependencies
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
       - name: Verify frozen HUNK/SHA256 and active AP20 (fast)
-        run: python -B tools/verify_fast.py
+        run: |
+          python -B tools/verify_fast.py
+          python -B tools/test_m19_classic_binary.py
       - name: Validate native CPU policy and the single active AMOS test
         run: |
           python -B tools/native_cpu_policy.py --self-test
