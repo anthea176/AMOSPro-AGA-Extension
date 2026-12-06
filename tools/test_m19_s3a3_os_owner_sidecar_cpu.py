@@ -125,6 +125,21 @@ def main():
             assert a==b
             print("M19_OS_OWNER_BACKEND_SOURCE_LINK_PASS",width,len(a),
                   sha256(a).hexdigest(),flush=True)
+        full=side.engine_life_source(root)
+        assert "AGSP_S3A3_OS_BUILD_DETACHED_UCL:" in full
+        assert "s3x_ow_os_build:" in full
+        assert "    moveq #84,d0" in full
+        assert "    jsr -594(a6)" in full
+        assert "    jsr -372(a6)" in full
+        assert "    jsr -378(a6)" in full
+        assert "    jsr -366(a6)" in full
+        combined=out/"os_owner_engine.s"
+        combined.write_text(full,encoding="ascii")
+        a=vasm_compile(vasm,combined,out/"engine_a.bin",include_dir=src)
+        b=vasm_compile(vasm,combined,out/"engine_b.bin",include_dir=src)
+        assert a==b
+        print("M19_OS_OWNER_REAL_ENGINE_MODULE_ASSEMBLED",len(a),
+              sha256(a).hexdigest(),flush=True)
     print("M19_OS_OWNER84_SOURCE_ONLY_NO_PUBLIC_NO_DMA_RETIRE_NO_LIB",flush=True)
 
 
