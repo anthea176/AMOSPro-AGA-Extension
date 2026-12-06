@@ -324,7 +324,7 @@ p3_prepare_sprite:
         bne.w p3_sprite_no
         cmpi.w #16,2(a0)
         bne.w p3_sprite_no
-        cmpi.b #4,5(a0)
+        cmpi.b #2,5(a0)             ; two bitplanes, not four
         bne.w p3_sprite_no
         lea zero_plane(pc),a1
         move.l a1,8(a0)
