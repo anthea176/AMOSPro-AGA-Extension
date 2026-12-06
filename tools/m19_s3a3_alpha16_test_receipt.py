@@ -183,7 +183,7 @@ def reconstruct_authorized_alpha17():
     a=p.parse_args()
     root=Path(os.environ['GITHUB_WORKSPACE']).resolve()
     assert sha256((root/'dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest()==ALPHA16_SHA
-    assert check_output(['git','rev-parse','HEAD^'],cwd=root).decode().strip()=='f5c22aef1b55647370ca72c1cae5c2e0949cb4f4'
+    assert check_output(['git','rev-parse','HEAD^'],cwd=root).decode().strip()=='61538afa619da4d1138ed66d6492843dddc2fa9c'
     base=dispatch.build(a.vasm,a.historical_alpha10,a.exact_alpha14,a.source_root,a.cache)
     rollback=link_first_low_rollback(a.vasm,a.source_root,base)
     retry=link_raster_retry(a.vasm,a.source_root,rollback)

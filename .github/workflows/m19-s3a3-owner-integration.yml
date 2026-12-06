@@ -93,7 +93,7 @@ jobs:
           key: m19-v14-source-v1-${{ runner.os }}-${{ runner.arch }}-5386a0d04968343b57ef32dfcfe92d9cf989185d6397cc3ed29626f0b7de4ce5-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
       - name: Owner transaction targeted tests, source checkpoint and exact linked regression
         env:
-          M19_AUTHORIZED_EXPORT: ${{ github.event_name == 'push' && github.event.before == 'f5c22aef1b55647370ca72c1cae5c2e0949cb4f4' && github.event.head_commit.message == 'M19: reconstruct authorized alpha.17 test library' }}
+          M19_AUTHORIZED_EXPORT: ${{ github.event_name == 'push' && github.event.before == '61538afa619da4d1138ed66d6492843dddc2fa9c' && github.event.head_commit.message == 'M19 reconstruct exact alpha.17' }}
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           PARENT="$RUNNER_TEMP/alpha14-source"
