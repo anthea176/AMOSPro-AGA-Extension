@@ -98,8 +98,9 @@ def machine(code,base,mode):
         for i,reg in enumerate(D+A):u.reg_write(reg,0x1000000+4*i)
         u.reg_write(UC_M68K_REG_A0,ANCHOR)
         u.reg_write(UC_M68K_REG_A4,ROOT)
-        u.reg_write(UC_M68K_REG_A7,STACK)
+        # SR first: MC68020 switches to the supervisor stack bank.
         u.reg_write(UC_M68K_REG_SR,0x2000)
+        u.reg_write(UC_M68K_REG_A7,STACK)
         saved={r:u.reg_read(r) for r in D[1:]+A}
         u.emu_start(base+4*entry,STOP,count=100000)
         assert u.reg_read(UC_M68K_REG_PC)==STOP
