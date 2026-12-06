@@ -1,5 +1,13 @@
 # S3a.3 P1b — prototype autonome Copper, 16 px
 
+## P3a — handoff Intuition de deux UCL, sonde WinUAE indépendante (06/12/2026)
+
+[**S3A3_P3A_OS_HANDOFF**](S3A3_P3A_OS_HANDOFF) — **2064 octets**, SHA256 `777f3679593d7024e98c73419bc7f97233a87f4f31b8acdd89a447477d98e6bf`, [source MC68020](S3A3_P3A_OS_HANDOFF_MC68020.s), [CI 47634361092 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47634361092) (**16 CPU mocks et 18 contrôles de trace**, vraie ROM/WinUAE NON TESTÉE).
+
+Cette sonde **n'utilise pas les sprites DMA** : elle ouvre son propre écran, présente une UCL bleue ~3 s puis une UCL magenta ~12 s par P2_OS/MakeScreen/RethinkDisplay, et exige **RC60** pour distinguer l'acceptation OS d'une preuve matérielle inexistante. Fichier de relevé : **RAM:M19_P3A_HANDOFF.BIN**. **Ne la lancer qu'une seule fois avant réinitialisation de WinUAE** : les buffers témoins restent volontairement retenus.
+
+[Instructions détaillées, code retour et limites](../../../docs/M19_S3A3_HANDOFF_P3A_WINUAE_PROBE_2026-12-06.md). Les prototypes historiques ci-dessous restent intacts.
+
 **Exécutable P1b de TEST livré après CI ciblée PASS.** [SPRITE0_PROBE](SPRITE0_PROBE) — 2800 octets, SHA256 `de1e20674999b00cf6ca27570b86fed93414096443d75eaed194a068b7d3bd86`, blob `70ee620b87020a5de4aef1b0bf0c61c166517be0`. [CI 46951857189](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46951857189), source `3954fc5dedb4445a0965408388fade9a46b4ddc4` : double assemblage VASM MC68020, 258 cas CPU et 5904 transitions abstraites PASS. Reçu recomposé, SHA256, structure HUNK et payload CPU vérifiés. **Rendu WinUAE P1b : retour auteur positif (« nickel et bien propre en plus :) RC=0 »), visuel PASS.** Aucun défaut graphique signalé après correction ; détails du balayage souris, restitution du pointeur et répétitions non relevés séparément. Amiga physique et intégration AMOS non testés.
 
 ## P2a — 32 pixels (CI et visuel WinUAE PASS)
