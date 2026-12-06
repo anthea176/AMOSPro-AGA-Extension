@@ -31,6 +31,7 @@ PUBLIC_NATIVE="8abff5e045ce4bedc06383190f6b9f685b52354e"
 SPRITE=194
 CORE=142
 LIFE=143
+P20_SHA="a173e854f1d4e4919e61354dd473f5af62d578a863ebf9dd94aa8fb92209c6d2"
 MOVE_SITES=(("bank_edit_at",3),("geometry_at",2),
             ("sprite_collision_at",1),("sprite_mixed_at",1))
 
@@ -186,7 +187,7 @@ def build(vasm,alpha10,exact,source_root,cache):
     report,image,meta=p20.build(
         vasm,alpha10,exact,source_root,cache,include_image=True
     )
-    assert report["p20_image_sha256"]==sha256(image).hexdigest()
+    assert report["p20_image_sha256"]==sha256(image).hexdigest()==P20_SHA
     result=route_existing_sprite(
         Path(vasm).resolve(),Path(source_root).resolve(),
         Path(cache).resolve(),image,meta)
