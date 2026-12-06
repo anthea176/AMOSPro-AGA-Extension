@@ -1,6 +1,6 @@
 # M19 S3a.3 — P5 : propriétaire persistant de la seconde UCL
 
-**06/12/2026 — SOURCE ONLY, CI à constater.** Continuation P4 autorisée par l'auteur (« GO »). Base main `a74e85bf79cadf48482abdbc6c6e9566184ddd61`, alpha.17 active inchangée, premier refus Runtime -206 non corrigé. Les P3a/b/c WinUAE avec JIT ON sont déjà acquis.
+**06/12/2026 — SOURCE ONLY, CPU/OS mock PASS.** Continuation P4 autorisée par l'auteur (« GO »). Base main `a74e85bf79cadf48482abdbc6c6e9566184ddd61`, alpha.17 active inchangée, premier refus Runtime -206 non corrigé. Les P3a/b/c WinUAE avec JIT ON sont déjà acquis.
 
 ## Source et périmètre
 
@@ -13,8 +13,10 @@
 
 ## Validation
 
-Le workflow existant conserve les 64 cas P4, ajoute un double assemblage VASM épinglé MC68020 et 60 scénarios P5 (2 relocations, 2 fronts, 15 cas : succès, v14, borrow, allocations, mauvaise liste A, CINIT vide/partiel/alias, instruction erronée, contexte périmé, course Forbid, B modifiée, erreurs Intuition). Le banc exige ABI/stack, aucune écriture LOF/A/streams, pointeur persistant et rollback limité. Les LVO sont simulées, pas de matériel Copper/DMA. **Résultats P5 non encore constatés** au moment du commit.
+Le workflow existant conserve les 64 cas P4, ajoute un double assemblage VASM épinglé MC68020 et 60 scénarios P5 (2 relocations, 2 fronts, 15 cas : succès, v14, borrow, allocations, mauvaise liste A, CINIT vide/partiel/alias, instruction erronée, contexte périmé, course Forbid, B modifiée, erreurs Intuition). Le banc exige ABI/stack, aucune écriture LOF/A/streams, pointeur persistant et rollback limité. Les LVO sont simulées, pas de matériel Copper/DMA. **[CI P4/P5 47640738309 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47640738309/job/146054303518)** sur commit source exact `cd8659bb9de00fd00cdedc43e5206453c0757df3` : P4 64/64 PASS (1120o, SHA inchangé), P5 **60/60 PASS**, double assemblage plat identique, 2306o SHA256 `dd66cbadab09d633deac67ddfd418b18e4ce7eee363959f947814d049d736d9f`. [Politique CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47640738286) et [documentation/API PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47640738256). Source P5 blob `17586aad81bbb61469372b53ff2b52c1556165e9` ; banc blob `d3041d3a849cbb21dfdf0f342cb113e96550fe7d`.
+
+**CI historique distincte :** [P12 DB2 47640738260 FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47640738260), 444 P11 et 630 P12 cas CPU PASS, mais garde finale `git diff --exit-code 310857f... -- ... tests/proto/` refuse les sondes P3a/b/c déjà ajoutées et le README de leur dossier depuis sa base historique. Le commit P5 ne touche aucun test/proto ni binaire ; aucun assouplissement de cette garde ni réécriture historique. Requalification de ce workflow hors périmètre P5.
 
 ## Suite
 
-Étendre formellement le schéma du root et ses checks only après qualification de P5 ; traiter l'annulation détachée, observation d'adoption et retrait DMA, puis intégration dispatcher et exigence `require_native_first_publication` (encore rouge sur alpha.17). Aucun nouveau test WinUAE demandé à ce stade. Aucune alpha.18, activation ou promotion. Lib 245660o SHA256 5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94, LAST_GOOD, ASC, ABK inchangées.
+Étendre formellement le schéma du root et ses contrôles uniquement après qualification de P5 ; traiter l'annulation détachée, observation d'adoption et retrait DMA, puis intégration dispatcher et exigence `require_native_first_publication` (encore rouge sur alpha.17). Aucun nouveau test WinUAE demandé à ce stade. Aucune alpha.18, activation ou promotion. Lib 245660o SHA256 5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94, LAST_GOOD, ASC, ABK inchangées.
