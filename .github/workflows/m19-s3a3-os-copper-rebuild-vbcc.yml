@@ -1,0 +1,62 @@
+name: M19 OS Copper - real VBCC Amiga C build (not installed)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c'
+      - '.github/workflows/m19-s3a3-os-copper-rebuild-vbcc.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile-independent-c-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Protect source provenance and active AMOS files
+        run: |
+          test "$(git hash-object tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c)" = 46d1d4424759d4b827d6a346c1035885ea55b442
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 485356fd41953b158ded197bcb79280a0a01ca87
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 2809b4b409eea9e234df1b96bf2b08bd393d8c85
+          test "$(git hash-object tests/current/SPRITE_PUBLIC.asc)" = a38997d5ae9c03374bca2fda833983a9f7e7701e
+          test "$(git hash-object tests/current/AGSP_HOTSPOT_TEST.ABK)" = 5ad12021ff9dda32dd23b1ffe15695dc1abd43b6
+      - name: Compile C with actual VBCC and Amiga NDK (isolated standalone probe)
+        run: |
+          mkdir -p "$RUNNER_TEMP/oscp-build"
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$GITHUB_WORKSPACE":/project:ro \
+            -v "$RUNNER_TEMP/oscp-build":/out \
+            -w /project \
+            walkero/docker4amigavbcc:m68k-amigaos-2.0.0 \
+            /bin/sh -ec '
+              echo "VBCC=$VBCC NDK_INC=$NDK_INC"
+              command -v vc
+              test -f "$NDK_INC/graphics/gfxmacros.h"
+              test -f "$NDK_INC/intuition/screens.h"
+              vc +aos68k -cpu=68020 -c99 -I"$NDK_INC" \
+                -o=/out/OS_COPPER_REBUILD \
+                tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c
+              test -s /out/OS_COPPER_REBUILD
+              echo M19_VBCC_REAL_AMIGA_C_CROSS_COMPILE_OK
+            '
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from hashlib import sha256
+          p=Path(os.environ["RUNNER_TEMP"])/"oscp-build/OS_COPPER_REBUILD"
+          data=p.read_bytes()
+          assert len(data)>512, len(data)
+          assert data[:4] == bytes.fromhex("000003f3"), "Not an Amiga HUNK executable"
+          assert b"OSCP PROBE" in data, "missing expected probe diagnostics"
+          print("M19_VBCC_AMIGA_HUNK_HEADER_OK",len(data),sha256(data).hexdigest())
+          PY
+      - name: Upload standalone Copper test for manual WinUAE execution
+        uses: actions/upload-artifact@v4
+        with:
+          name: m19-OS_COPPER_REBUILD-amiga-vbcc-probe
+          path: ${{ runner.temp }}/oscp-build/OS_COPPER_REBUILD
+          retention-days: 7
+          if-no-files-found: error
