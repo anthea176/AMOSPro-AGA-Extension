@@ -76,8 +76,8 @@ class PrivateSource(p14.V15Source):
         assert len(set(offsets.values()))==len(offsets)
         assert all(dispatcher_size<=i<len(child) for i in offsets.values())
         assert all(i>labels["s3x_plan_start"] for i in offsets.values())
-        assert offsets["P2_RETIRE"]<offsets["P4_BIND"]<offsets["P5_PREPARE"]
-        assert offsets["P5_PREPARE"]<offsets["P7_CANCEL"]<offsets["P8_VERIFY"]
+        assert offsets["P4_BIND"]<offsets["P2_RETIRE"]<offsets["P5_PREPARE"],offsets
+        assert offsets["P5_PREPARE"]<offsets["P7_CANCEL"]<offsets["P8_VERIFY"],offsets
         info.update(
             private_helper_labels=offsets,
             private_helper_source=P8,
