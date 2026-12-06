@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.18 (M19 S3a.3 P24/P25) — candidate expérimentale de TEST livrée à la demande explicite de l'auteur (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 239 100 octets, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`, 120 commandes / 121 signatures / 254 entrées AP20. Mode classique par défaut ; mode exclusif facultatif jusqu'à huit simples ou quatre attachés, sous gardes de propriété, palette, largeur et contexte. [Contrat](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [CI source/CPU P25 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47683289117) ; Gate A intégrale incomplète, B/C/D et DMA non validés · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
+**0.15.0-alpha.18 (M19 S3a.3 P24/P25) — candidate expérimentale de TEST livrée à la demande explicite de l'auteur (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 239 100 octets, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`, 119 commandes / 121 signatures / 254 entrées AP20. Mode classique par défaut ; mode exclusif facultatif jusqu'à huit simples ou quatre attachés, sous gardes de propriété, palette, largeur et contexte. [Contrat](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [CI source/CPU P25 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47683289117) ; Gate A intégrale incomplète, B/C/D et DMA non validés · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
 
 **Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Historique du diagnostic](tests/current/README.md) : ASC/ABK alpha.17 inchangés. Alpha.17 B Runtime FAIL -206 est historique ; **alpha.18 n'a que les tests CPU P25, pas de Gate A/B/C/D intégrale ni de preuve de sûreté DMA**. Aucun RC1 qualifié ni retraite de flux validée.
 
@@ -28,7 +28,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.18** — **120 commandes / 121 signatures / 254 entrées AP20**, MC68020 minimum. Dix-neuf commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.18** — **119 commandes / 121 signatures / 254 entrées AP20**, MC68020 minimum. Dix-neuf commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
