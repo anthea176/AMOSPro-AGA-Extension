@@ -174,40 +174,40 @@ def owner_os_build_overlay(original):
     # It MUST be reachable despite the intentional sticky post-request journal;
     # neither successful LOF observation nor request ACK clears that journal.
     s=once(s,
-        "    cmpi.l #4,d4\\n    beq.w s3x_ow_os_request\\n"
-        "    cmpi.l #2,d4\\n",
-        "    cmpi.l #4,d4\\n    beq.w s3x_ow_os_request\\n"
-        "    cmpi.l #5,d4\\n    beq.w s3x_ow_os_confirm\\n"
-        "    cmpi.l #2,d4\\n")
+        "    cmpi.l #4,d4\n    beq.w s3x_ow_os_request\n"
+        "    cmpi.l #2,d4\n",
+        "    cmpi.l #4,d4\n    beq.w s3x_ow_os_request\n"
+        "    cmpi.l #5,d4\n    beq.w s3x_ow_os_confirm\n"
+        "    cmpi.l #2,d4\n")
     s=once(s,
-        "    tst.l S3X_ALLOC_JOURNAL(a4)\\n"
-        "    bmi.w s3x_ow_pending\\n"
-        "    tst.l d4\\n"
-        "    beq.w s3x_ow_new_first\\n",
-        "    cmpi.l #5,d4\\n    beq.w s3x_ow_os_confirm\\n"
-        "    tst.l S3X_ALLOC_JOURNAL(a4)\\n"
-        "    bmi.w s3x_ow_pending\\n"
-        "    tst.l d4\\n"
-        "    beq.w s3x_ow_new_first\\n")
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\n"
+        "    bmi.w s3x_ow_pending\n"
+        "    tst.l d4\n"
+        "    beq.w s3x_ow_new_first\n",
+        "    cmpi.l #5,d4\n    beq.w s3x_ow_os_confirm\n"
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\n"
+        "    bmi.w s3x_ow_pending\n"
+        "    tst.l d4\n"
+        "    beq.w s3x_ow_new_first\n")
     s=once(s,
-        "s3x_ow_os_request:\\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\\n"
-        "    bra.w s3x_ow_out\\n",
-        "s3x_ow_os_request:\\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\\n"
-        "    bra.w s3x_ow_out\\n"
-        "s3x_ow_os_confirm:\\n"
-        "    move.l S3X_PAIR+32(a4),d0\\n"
-        "    beq.w s3x_ow_pending\\n"
-        "    moveq #84,d1\\n"
-        "    bsr.w s3x_ow_new_span\\n"
-        "    tst.l d0\\n"
-        "    beq.w s3x_ow_pending\\n"
-        "    movea.l S3X_PAIR+32(a4),a0\\n"
-        "    lea 24(a0),a0\\n"
-        "    movea.l S3X_RESERVED(a4),a1\\n"
-        "    bsr.l AGSP_S3A3_OS_LOF_CONFIRM\\n"
-        "    cmpi.l #-211,d0\\n"
-        "    beq.w s3x_ow_pending\\n"
-        "    bra.w s3x_ow_out\\n")
+        "s3x_ow_os_request:\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\n"
+        "    bra.w s3x_ow_out\n",
+        "s3x_ow_os_request:\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\n"
+        "    bra.w s3x_ow_out\n"
+        "s3x_ow_os_confirm:\n"
+        "    move.l S3X_PAIR+32(a4),d0\n"
+        "    beq.w s3x_ow_pending\n"
+        "    moveq #84,d1\n"
+        "    bsr.w s3x_ow_new_span\n"
+        "    tst.l d0\n"
+        "    beq.w s3x_ow_pending\n"
+        "    movea.l S3X_PAIR+32(a4),a0\n"
+        "    lea 24(a0),a0\n"
+        "    movea.l S3X_RESERVED(a4),a1\n"
+        "    bsr.l AGSP_S3A3_OS_LOF_CONFIRM\n"
+        "    cmpi.l #-211,d0\n"
+        "    beq.w s3x_ow_pending\n"
+        "    bra.w s3x_ow_out\n")
     assert s.count("s3x_ow_os_build:")==1
     assert s.count("AGSP_S3A3_OS_BUILD_DETACHED_UCL")==1
     return s
