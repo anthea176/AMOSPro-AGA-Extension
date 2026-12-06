@@ -36,9 +36,11 @@ jobs:
               command -v vc
               test -f "$NDK_INC/graphics/gfxmacros.h"
               test -f "$NDK_INC/intuition/screens.h"
-              vc +aos68k -cpu=68020 -c99 -I"$NDK_INC" \
+              test -d "$NDK_LIB"
+              vc +aos68k -cpu=68020 -c99 -I"$NDK_INC" -L"$NDK_LIB" \
                 -o=/out/OS_COPPER_REBUILD \
-                tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c
+                tests/proto/m19_os_copper_rebuild/OS_COPPER_REBUILD.c \
+                -lamiga -lauto
               test -s /out/OS_COPPER_REBUILD
               echo M19_VBCC_REAL_AMIGA_C_CROSS_COMPILE_OK
             '
