@@ -19,16 +19,16 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.17 (M19 S3a.3) — active TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 245,660 bytes, SHA256 `5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94`, 119 commands / 120 signatures / 252 AP20 entries. Classic mode remains the default; optional exclusive mode supports up to eight simple or four attached Sprites, subject to ownership, palette, width and context checks. [Contract](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47583245897) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
+**0.15.0-alpha.18 (M19 S3a.3 P24/P25) — experimental TEST candidate explicitly requested by the author (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 239,100 bytes, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`, 120 commands / 121 signatures / 254 AP20 entries. Classic mode remains the default; optional exclusive mode supports up to eight simple or four attached Sprites, subject to ownership, palette, width and context checks. [Contract](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [P25 source/CPU CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47683289117); full Gate A incomplete, B/C/D and DMA not validated · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib).
 
-**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + unchanged [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK). [Short diagnostic](tests/current/README.md) for alpha.17: optimized Copper scan and safe hidden ViewPort cleanup, unchanged bounded raster retry. Gate A PASS; B/C/D and visual checks pending. Runtime first. Alpha.16 B FAIL is historical.
+**Active test:** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + unchanged [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK). [Diagnostic history](tests/current/README.md): unchanged alpha.17 ASC/ABK. Alpha.17 Runtime B FAIL -206 is historical; **alpha.18 has only P25 CPU tests, not full Gate A/B/C/D or hardware DMA safety**. No qualified RC1 or stream retirement.
 
 **Historical regression:** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc), validated on P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md).
 **Latest public GitHub release:** 0.14.0. **Next: 0.14.1 — Stability & Bug Fixes (draft, not published).** [GitHub notes](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Aminet draft](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). No new commands in 0.14.1; S2c development for 0.15.0 is separate.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.17** — **119 commands / 120 signatures / 252 AP20 entries**, MC68020 minimum. Nineteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.18** — **120 commands / 121 signatures / 254 AP20 entries**, MC68020 minimum. Nineteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
