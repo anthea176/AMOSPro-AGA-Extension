@@ -19,7 +19,7 @@ A=(UC_M68K_REG_A0,UC_M68K_REG_A1,UC_M68K_REG_A2,UC_M68K_REG_A3,
 STACK,STOP=0x1e0000,0x25000
 EXEC,GFX,INTUI,DOS=0x38000,0x40000,0x43000,0x46000
 SCREEN,VP,WINDOW=0x50000,0x5002c,0x56000
-DESC,OSDATA,BLANK=0x57000,0x58000,0x59000
+DESC,OSDATA,BLANK,CMAP=0x57000,0x58000,0x59000,0x5a000
 CHIP,UC_A,UC_B=0x60000,0xa0000,0xa1000
 CL_A,CL_B=0xb0000,0xb1000
 VIEW,LOFA,LOFB=0xd0000,0xd1000,0xd2000
@@ -78,7 +78,7 @@ class Machine:
     def write(self,u,access,address,size,value,user):
         in_range=lambda lo,length:lo<=address and address+size<=lo+length
         allow=(in_range(self.state,192) or in_range(STACK-1024,1024)
-               or in_range(VP+20,4) or in_range(CHIP,16384)
+               or in_range(VP+20,4) or in_range(VP+4,4) or in_range(CHIP,16384)
                or in_range(UC_A,12) or in_range(UC_B,12)
                or in_range(CL_A,40) or in_range(CL_B,40)
                or in_range(OSDATA,72) or in_range(DESC,16)
@@ -115,6 +115,7 @@ class Machine:
             if self.fail=="openscreen":
                 result=0
             else:
+                u.mem_write(VP+4,pack(">I",CMAP))
                 u.mem_write(VP+20,pack(">I",0))
                 u.mem_write(VP+24,pack(">HH",320,256))
                 result=SCREEN
@@ -151,7 +152,7 @@ class Machine:
             assert lib==INTUI and a0==WINDOW and self.pointer_clear
             self.window_closed=True
         elif op=="video":
-            assert lib==GFX and a0!=0
+            assert lib==GFX and a0==CMAP
             result=13 if self.fail=="video" else 0
         elif op=="palette":
             assert lib==GFX and a0==VP and d0==32
