@@ -8,9 +8,9 @@ S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [alpha.18 historique](../dist/AMOSPro_AGA.Lib), 239100o, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a` ; **Runtime B FAIL -206 sur exclusif**. Code S3a.3 retire des sources, [decision 7 canaux](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) ; binaire et LAST_GOOD non modifies. |
+| Lib de travail | **[alpha.14 classique rétablie](../dist/AMOSPro_AGA.Lib)**, 180636o, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, 118 commandes/119 signatures/249 AP20. [A/B/C/visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md). **Exclusif absent** du binaire et des sources, [décision](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md). |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) conservees comme campagne historique ; classique 7 PASS dans le journal alpha.18, exclusif FAIL, ne plus lancer le scenario obsolete. |
+| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Campagne de référence classique sept sprites, validée Runtime/Compiler/visuel. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 ## 2. Clôture du socle 2D
@@ -27,7 +27,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 
 - **S2a-P1 validée A/B/C :** [résultats](M19_S2A_RUNTIME_COMPILER_2026-11-27.md). UNIT142 inchangée (110 octets libres), UNIT207 12142 octets, marge PC16 20592.
 - **S2b-P1 Gates A/B/C PASS (D non testée) :** [trois Sprites indépendants](M19_S2B_RUNTIME_COMPILER_2026-11-27.md), UNIT142 65524 (10 libres), UNIT207 13756 (18978 libres PC16). [S2r-P1](M19_S2R_REPARTITION_2026-11-27.md) : UNIT142 2184 libres (+2174), UNIT207 18978 libres PC16 ; B/C fonctionnelles PASS. **S2c-P1c :** Gate B FAIL -153. P1d B FAIL check 5 ; [P1e correctif actif](M19_S2C_P1E_VIEWPORT_CHAIN_2026-11-28.md) ; capture 2/4 plans et affichage mixte 15 couleurs, îlot 213 de 20298 octets, réserve AP20 16384 ; [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md) ; S2d : largeur 32/64 via mode global et motifs contrastés, 0.15.0-alpha.1 ; ensuite coordonnées/hotspots, priorité/clipping, ergonomie et benchmarks.
-**S3a.2 clôturé A/B/C et visuellement. Priorité S3a.3 : huit sprites, puis S3c.** S3a.1–3 pour optimiser l'occupation des canaux, sans rendre le mode exclusif obligatoire. Stabiliser et qualifier le moteur Sprite classique pour 0.15.0 ; multiplexage S3b ultérieur. S3c : mesures et qualification, avec socle classique mesuré avant publication et mesures complémentaires après multiplexage. Aucun changement de l'ordre M21/M20 déjà décidé. [Plan détaillé](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md#plan-approuvé--ergonomie-canaux-et-stabilisation).
+**S3a.2 clôturé A/B/C et visuellement. Le mode exclusif S3a.3 est définitivement abandonné.** Conserver sept sprites simples conditionnels ou trois attachés 16 couleurs, puis n'envisager que la stabilisation classique S3c. S3b (multiplexage) n'est pas engagé. Aucun changement de l'ordre M21/M20 déjà décidé. [Décision](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md).
 
 | Jalon | Objectif approuvé |
 | --- | --- |
@@ -41,7 +41,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | Benchmarks Bob/Sprite, animation groupée et qualification finale ; AMAL facultatif ensuite. |
 
-Alpha.14 : canal1 AUTO conditionnel validé. Masquer le curseur ne libère pas son canal. S3a.3 repris avant S3c sur accord auteur ; preuve de faisabilité Copper distincte, pas de prise de propriété OS.
+Alpha.14 : canal 1 AUTO conditionnel validé avec pointeur OS protégé. Le chantier S3a.3 est clos, sans reprise Copper exclusif ni prise de propriété du canal 0.
 - Les jalons P2a–P2l-c, leurs preuves et refus sont conservés dans [NEXT_SESSION.md](NEXT_SESSION.md), leurs rapports et [la roadmap avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/57a1a9d2085e5d887a1fccc5300a0de5eaeef709/docs/ROADMAP.md).
 
 ## 4. Après Sprite : M21 puis M20
