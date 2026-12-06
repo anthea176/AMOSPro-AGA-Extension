@@ -116,6 +116,8 @@ STAGE="M19_S3A3_OS_DETACHED_UCL_MC68020.s"
 STAGE_BLOB="ed07090ba1fc409afb75ffc858b6a206840e98ba"
 REQUEST="M19_S3A3_OS_FIRST_REQUEST_MC68020.s"
 REQUEST_BLOB="2cfb8107f37eee14978dfa4fd61e168ff5a1acf5"
+CONFIRM="M19_S3A3_OS_LOF_CONFIRM_MC68020.s"
+CONFIRM_BLOB="08c0d3e9a899e555968cbbfec748850ac3f587ab"
 BRIDGE="M19_S3A3_FIRST_LOW_OS_BRIDGE_MC68020.s"
 BRIDGE_BLOB="4a7c8d9264ab1951828ac7dde8ed5882324bcc71"
 P2_BLOB="9f832fdec3d25b79dd1e5baf8c0f9981cdd88ed6"
@@ -168,6 +170,44 @@ def owner_os_build_overlay(original):
         "    bra.w s3x_ow_out\n"
         "s3x_ow_os_request:\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\n"
         "    bra.w s3x_ow_out\n")
+    # Action5 is read-only CPU Copper confirmation after the OS handoff.
+    # It MUST be reachable despite the intentional sticky post-request journal;
+    # neither successful LOF observation nor request ACK clears that journal.
+    s=once(s,
+        "    cmpi.l #4,d4\\n    beq.w s3x_ow_os_request\\n"
+        "    cmpi.l #2,d4\\n",
+        "    cmpi.l #4,d4\\n    beq.w s3x_ow_os_request\\n"
+        "    cmpi.l #5,d4\\n    beq.w s3x_ow_os_confirm\\n"
+        "    cmpi.l #2,d4\\n")
+    s=once(s,
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\\n"
+        "    bmi.w s3x_ow_pending\\n"
+        "    tst.l d4\\n"
+        "    beq.w s3x_ow_new_first\\n",
+        "    cmpi.l #5,d4\\n    beq.w s3x_ow_os_confirm\\n"
+        "    tst.l S3X_ALLOC_JOURNAL(a4)\\n"
+        "    bmi.w s3x_ow_pending\\n"
+        "    tst.l d4\\n"
+        "    beq.w s3x_ow_new_first\\n")
+    s=once(s,
+        "s3x_ow_os_request:\\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\\n"
+        "    bra.w s3x_ow_out\\n",
+        "s3x_ow_os_request:\\n    bsr.l AGSP_S3A3_OS_FIRST_REQUEST\\n"
+        "    bra.w s3x_ow_out\\n"
+        "s3x_ow_os_confirm:\\n"
+        "    move.l S3X_PAIR+32(a4),d0\\n"
+        "    beq.w s3x_ow_pending\\n"
+        "    moveq #84,d1\\n"
+        "    bsr.w s3x_ow_new_span\\n"
+        "    tst.l d0\\n"
+        "    beq.w s3x_ow_pending\\n"
+        "    movea.l S3X_PAIR+32(a4),a0\\n"
+        "    lea 24(a0),a0\\n"
+        "    movea.l S3X_RESERVED(a4),a1\\n"
+        "    bsr.l AGSP_S3A3_OS_LOF_CONFIRM\\n"
+        "    cmpi.l #-211,d0\\n"
+        "    beq.w s3x_ow_pending\\n"
+        "    bra.w s3x_ow_out\\n")
     assert s.count("s3x_ow_os_build:")==1
     assert s.count("AGSP_S3A3_OS_BUILD_DETACHED_UCL")==1
     return s
@@ -186,6 +226,7 @@ def engine_life_source(source_root):
     owner=read_verified(root,OWNER,OWNER_BLOB)
     stage=read_verified(root,STAGE,STAGE_BLOB)
     request=read_verified(root,REQUEST,REQUEST_BLOB)
+    confirm=read_verified(root,CONFIRM,CONFIRM_BLOB)
     bridge=read_verified(root,BRIDGE,BRIDGE_BLOB)
     read_verified(root,"M19_S3A3_HANDOFF_P2_MC68020.s",P2_BLOB)
     assert "AGSP_S3A3_OS_BUILD_DETACHED_UCL:" in stage
@@ -202,6 +243,7 @@ def engine_life_source(source_root):
         "\n"+owner_os_build_overlay(owner)+
         "\n"+stage+
         "\n"+request+
+        "\n"+confirm+
         "\n"+bridge+
         "\neven\n"
     )
