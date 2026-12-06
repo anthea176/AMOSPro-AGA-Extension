@@ -151,7 +151,7 @@ def engine_life_source(source_root):
     return (
         read_verified(root,"M19_S3A3_EXCLUSIVE_ROOT_MC68020.s",
                       "c8c6b6ce12a876c71da27bcc63f6e2373090726f")+
-        "\nS3X_SLOT0 equ 1848\nS3X_SLOT0_BYTES equ 228\n"+
+        "\nS3X_SLOT0 equ 1848\nS3X_SLOT0_BYTES equ 228\nS3X_ROOT_BYTES equ 2076\n"+
         "\n"+(prefix/"M19_S3A3_EXCLUSIVE_BACKEND_DISPATCH_MC68020.s").read_text(encoding="ascii")+
         "".join(base.variant(body,w) for w in (16,32,64))+
         "\n"+(prefix/"M19_S3A3_DETACHED_BANKS_MC68020.s").read_text(encoding="ascii")+
