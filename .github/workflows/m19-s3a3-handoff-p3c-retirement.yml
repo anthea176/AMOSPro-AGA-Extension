@@ -1,0 +1,89 @@
+name: M19 S3a.3 P3c three-phase owned sprite1 Intuition UCL neutral retirement (no free) probe
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/sprite_s3a3_copper/S3A3_P3C_RETIRE_PROBE_MC68020.s'
+      - 'tools/test_m19_s3a3_handoff_p3c_trace.py'
+      - 'tools/test_m19_s3a3_handoff_p3c_cpu.py'
+      - '.github/workflows/m19-s3a3-handoff-p3c-retirement.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  retireprobe-source-only-winuae-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM for MC68020
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Protect active alpha.17 and last good
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/test_m19_s3a3_handoff_p3c_trace.py --self-test
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_HANDOFF_P2_MC68020.s)" = 9f832fdec3d25b79dd1e5baf8c0f9981cdd88ed6
+          test "$(git hash-object tests/proto/sprite_s3a3_copper/S3A3_COPPER_PROBE.s)" = aa85257e4cc2c7f4a68c1e57b86eebb7e33ea302
+          test "$(sha256sum dist/AMOSPro_AGA.Lib | cut -d' ' -f1)" = 5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94
+          test "$(sha256sum dist/AMOSPro_AGA_LAST_GOOD.Lib | cut -d' ' -f1)" = a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc
+      - name: Assemble reproducible independent HUNK and inspect exact code
+        run: |
+          SRC=tests/proto/sprite_s3a3_copper/S3A3_P3C_RETIRE_PROBE_MC68020.s
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p3c.bin" "$SRC"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p3c2.bin" "$SRC"
+          cmp "$RUNNER_TEMP/p3c.bin" "$RUNNER_TEMP/p3c2.bin"
+          python -m pip install --disable-pip-version-check unicorn==2.1.4
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_handoff_p3c_cpu.py --binary "$RUNNER_TEMP/p3c.bin"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fhunkexe -nosym -no-opt -quiet -o "$RUNNER_TEMP/S3A3_P3C_RETIRE_PROBE" "$SRC"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fhunkexe -nosym -no-opt -quiet -o "$RUNNER_TEMP/S3A3_P3C_RETIRE_PROBE2" "$SRC"
+          cmp "$RUNNER_TEMP/S3A3_P3C_RETIRE_PROBE" "$RUNNER_TEMP/S3A3_P3C_RETIRE_PROBE2"
+          python -B - <<'PY'
+          from pathlib import Path
+          import os,struct,hashlib,json,base64
+          root=Path(os.environ['RUNNER_TEMP'])
+          image=(root/'S3A3_P3C_RETIRE_PROBE').read_bytes()
+          raw=(root/'p3c.bin').read_bytes()
+          assert len(image)%4==0
+          words=struct.unpack('>'+str(len(image)//4)+'I',image)
+          assert words[:5]==(1011,0,1,0,0),words[:8]
+          assert words[6]==1001,words[:8]
+          n=words[7]*4
+          assert image[32:32+len(raw)]==raw and 0<=n-len(raw)<4
+          assert words[8+n//4:]==(1010,),words[8+n//4:]
+          print('P3C_HUNK_RECEIPT',json.dumps({'bytes':len(image),
+              'sha256':hashlib.sha256(image).hexdigest(),
+              'git_blob':hashlib.sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest()}))
+          for offset in range(0,len(image),1536):
+              print('P3C_HUNK_CHUNK',offset//1536,base64.b64encode(image[offset:offset+1536]).decode())
+          print('P3C_CPU_BUILD_ONLY_NOT_WINUAE_RUNTIME_OR_DMA')
+          PY
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+      - name: Deliver temporary executable for external WinUAE test
+        uses: actions/upload-artifact@v4
+        with:
+          name: M19-P3c-SPRITE1-NEUTRAL-WINUAE-TEST
+          path: ${{ runner.temp }}/S3A3_P3C_RETIRE_PROBE
+          if-no-files-found: error
+          retention-days: 14
