@@ -19,16 +19,16 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.17 (M19 S3a.3) — candidate de TEST active (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 245 660 octets, SHA256 `5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94`, 119 commandes / 120 signatures / 252 entrées AP20. Mode classique par défaut ; mode exclusif facultatif jusqu'à huit simples ou quatre attachés, sous gardes de propriété, palette, largeur et contexte. [Contrat](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47583245897) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
+**0.15.0-alpha.18 (M19 S3a.3 P24/P25) — candidate expérimentale de TEST livrée à la demande explicite de l'auteur (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 239 100 octets, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`, 120 commandes / 121 signatures / 254 entrées AP20. Mode classique par défaut ; mode exclusif facultatif jusqu'à huit simples ou quatre attachés, sous gardes de propriété, palette, largeur et contexte. [Contrat](docs/M19_S3A3_EXCLUSIVE_INTEGRATION_CONTRACT.md) · [CI source/CPU P25 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47683289117) ; Gate A intégrale incomplète, B/C/D et DMA non validés · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée.
 
-**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Diagnostic court](tests/current/README.md) alpha.17 : parcours Copper optimisé, nettoyage sécurisé des ViewPorts masqués, réessai raster borné inchangé. Gate A PASS ; B/C/D et visuel non testés. Runtime en premier. Échec B alpha.16 historique.
+**Test actif :** [SPRITE_PUBLIC.asc](tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Historique du diagnostic](tests/current/README.md) : ASC/ABK alpha.17 inchangés. Alpha.17 B Runtime FAIL -206 est historique ; **alpha.18 n'a que les tests CPU P25, pas de Gate A/B/C/D intégrale ni de preuve de sûreté DMA**. Aucun RC1 qualifié ni retraite de flux validée.
 
 **Régression historique :** [P2 ALL IN ONE](tests/passed/M19_P2_ALL_IN_ONE.asc) validé sur P2d · [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md).
 **Dernière release publique GitHub :** 0.14.0. **Prochaine cible : 0.14.1 — Stability & Bug Fixes (brouillons, non publiée).** [Notes GitHub](docs/releases/0.14.1_GITHUB_RELEASE.md) · [Notice Aminet](docs/releases/0.14.1/AMOSProAGA.readme) · [Checklist](docs/releases/0.14.1_RELEASE_CHECKLIST.md). Aucune nouvelle commande dans la 0.14.1 ; développement Sprite S2c séparé pour 0.15.0.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.17** — **119 commandes / 120 signatures / 252 entrées AP20**, MC68020 minimum. Dix-neuf commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.18** — **120 commandes / 121 signatures / 254 entrées AP20**, MC68020 minimum. Dix-neuf commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
