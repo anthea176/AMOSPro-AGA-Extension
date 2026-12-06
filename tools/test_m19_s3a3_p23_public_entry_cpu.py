@@ -137,8 +137,10 @@ class Machine:
         self.u.reg_write(D[3],case["arg"]&0xffffffff)
         self.reg_d=[self.u.reg_read(reg) for reg in D]
         self.reg_a=[self.u.reg_read(reg) for reg in A]
-        self.u.reg_write(UC_M68K_REG_A7,STACK)
+        # On MC68020, switching S toggles USP/SSP: set supervisor SR
+        # before assigning the active A7, or the CPU uses the old SSP.
         self.u.reg_write(UC_M68K_REG_SR,0x2000)
+        self.u.reg_write(UC_M68K_REG_A7,STACK)
         self.u.hook_add(UC_HOOK_CODE,self.code)
         self.u.hook_add(UC_HOOK_MEM_WRITE,self.write)
 
