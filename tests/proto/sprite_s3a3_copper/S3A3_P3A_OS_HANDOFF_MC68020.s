@@ -238,7 +238,7 @@ p3_build_ucl:
         move.l d2,d1
         bsr.w p3_move
         move.l #10000,d0
-        moveq #255,d1               ; CEND
+        move.l #255,d1               ; CEND; positive LONG (no sign extension)
         bsr.w p3_wait
         movea.l 4(a2),a0
         tst.l a0
