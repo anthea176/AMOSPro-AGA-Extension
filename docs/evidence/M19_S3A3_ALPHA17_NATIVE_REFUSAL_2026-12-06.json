@@ -1,0 +1,86 @@
+{
+  "source_ref": "7bbc80c1d2e6accb0521bf156b58f6cac1689abc",
+  "active_sha256": "5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94",
+  "dump_hashes": {
+    "uae-fast-before.bin": "dfe2d3b22a4f70b7d44601b86185f3693cad9b264c7320eec9955ac5347142b2",
+    "uae-first-return.bin": "5d3992c0eed72a90c49980ef3813a4adda48362b4d705d1445b2eea0b5567dec",
+    "uae-first-chip.bin": "1725d60f88ec201d01a196e529ecf86b60da03b25d26ec40df67e5fab0cdd36f"
+  },
+  "loaded_life": {
+    "base": "0x40212212",
+    "bytes": 56596,
+    "differences": [
+      47648,
+      47649,
+      47650,
+      47651,
+      47656,
+      47657,
+      47658,
+      47659
+    ],
+    "relocations": "two FE31 group146 -> BSR.W calls; all other LIFE bytes exact"
+  },
+  "first_return": {
+    "pc": "0x4021fa06",
+    "D0": 0,
+    "A0": "0x4045acd4",
+    "root": {
+      "pair": 4,
+      "ctl": 1,
+      "front": 0,
+      "gen": 0,
+      "viewgen": 60,
+      "safegen": 0,
+      "ready": 1,
+      "journal": 16
+    }
+  },
+  "history_observed": {
+    "late_unlock_pc": "0x4021faea",
+    "occurrences": 3,
+    "vpos_after_enable": [
+      18,
+      14,
+      14
+    ],
+    "first_context": {
+      "D0": 18,
+      "D1": 6,
+      "A2": "0x401bcf1c",
+      "A4": "0x4045b3d8",
+      "A5": "0x4045b360",
+      "A6": "0x40000830"
+    },
+    "method": "WinUAE H 70 and HH $4021faea; only breakpoint was first_return, after transaction; not a non-debugger timing benchmark",
+    "qualification": "D0=18 and D1=6 read for first occurrence. Values 14,14 are history VPOS after Enable, not separately recorded VBeamPos return registers."
+  },
+  "graphics": {
+    "base": "0x4000446c",
+    "version": 40,
+    "revision": 24,
+    "view": "0x4000a99e",
+    "cpr": "0x401eab80",
+    "copper": "0x00077d28",
+    "count": 577,
+    "first_words": [
+      "0x0e41fffe",
+      "0x01200007",
+      "0x01223cd8",
+      "0x01240007",
+      "0x01264cd8",
+      "0x2201fffe",
+      "0x01060c40"
+    ],
+    "end_index": 563
+  },
+  "session_outcome": {
+    "Runtime": 1,
+    "ERR": 415,
+    "FIRST_RC": -206,
+    "CLEAN_ERR": 0,
+    "LOG_CLOSE_RC": 0,
+    "source": "observed AMOS final screen"
+  },
+  "log_buffer_excerpt": "SOURCE_TAG M19_S3A3_DIAG_V2\r\nPRG_STATE  1 RUN_MODE RUNTIME\r\nLOAD_PATH DH6:tests/current/AGSP_HOTSPOT_TEST.ABK\r\nCLASSIC SEVENTH RC  1\r\nCLASSIC FIRST GETTERS X  8 Y  200 IMG  25 LAYER  0\r\nCLASSIC MOVING FRAMES  100\r\nCLASSIC BANK_FREE RC  1\r\nCLASSIC CLOSE_MOUSE_X -1\r\nEX WIDTH  16 SELECT  1\r\nEX WIDTH  16 OPEN  1\r\nEX DB RC  1"
+}

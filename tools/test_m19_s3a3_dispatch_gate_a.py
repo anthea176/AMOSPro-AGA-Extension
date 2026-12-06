@@ -2750,6 +2750,59 @@ def qualify_palette_scan(source_root,candidate):
     qualify_mutations(view,info)
 
 
+def require_native_first_publication(source_root,candidate):
+    """Functional blocker, not another expected-refusal PASS.
+
+    WinUAE Runtime on the exact alpha.17 reached the first late branch
+    with D0=18, D1=6; it subsequently exhausted all three attempts.
+    History VPOS after Enable was 18/14/14. Only the FIRST D0 value
+    was separately read. The two 14 samples below are a representative
+    delayed schedule, not claimed as separately measured return values.
+    A second read in the SAME frame advances to 19, rather than replaying
+    the next attempt's 14. This preserves post-write monotonicity checks
+    when testing a future successful publication protocol.
+    All native guards execute. No threshold, palette or DMA proof is
+    bypassed. The old image MUST fail the publication requirement.
+    A future fix must satisfy this check AND the producer/DMA lifetime
+    model appropriate to its new publication protocol.
+    """
+    from pathlib import Path
+    _,_,view,info=candidate
+    abk=(Path(source_root)/'tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()
+    palette=captured_palette_moves(source_root)
+    results=[]
+    class NativeDeadline(PaletteScanFault):
+        def call(self,u,address,size,user):
+            if getattr(self,'native_clock',False) and self.mutation:
+                if address==f.GFX-270 and self.native_read:
+                    self.native_read=False
+                    self.native_next=14
+                elif address==f.GFX-384:
+                    self.schedule=[self.native_next]
+                    self.native_next+=1
+                    self.native_read=True
+            return super().call(u,address,size,user)
+    with prior.v14_addresses():
+        for relay in (False,True):
+            m=NativeDeadline(16,relay,image=view,info=info,abk=abk,late=False)
+            m.palette_moves=palette
+            m.scan_fault=False
+            m.select_bank()
+            m.set_schedule(())
+            m.native_read=False
+            m.native_next=18
+            m.native_clock=True
+            upper=m.upper_snapshot()
+            rc=m.token('aga sprite',7,16,200,25)
+            assert m.upper_snapshot()==upper
+            m.check_source()
+            results.append((relay,rc,list(m.sampled),len(m.patch_writes)))
+            print('M19_NATIVE_FIRST_PUBLICATION',results[-1],flush=True)
+    assert all(rc==1 for _,rc,_,_ in results),(
+        'Native first-exclusive publication remains blocked; '
+        'expected public RC=1, do not classify clean refusal as functionality',results)
+
+
 FINAL_CANDIDATE=None
 COMBINED_CANDIDATE=None
 
@@ -2776,6 +2829,7 @@ def build(*args):
     from m19_s3a3_raster_retry_source import link_palette_scan
     optimized=link_palette_scan(args[0],args[3],rollback,hidden)
     qualify_palette_scan(args[3],optimized)
+    require_native_first_publication(args[3],optimized)
     qualify_hidden_retired_cleanup(args[0],args[3],FINAL_CANDIDATE,fixed=optimized)
     # Replay every remaining linked suite on the exact combined image.
     # The helpers above already exercised public bank/mutation and
