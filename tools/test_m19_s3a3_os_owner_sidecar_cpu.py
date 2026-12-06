@@ -128,6 +128,10 @@ def main():
         full=side.engine_life_source(root)
         assert "AGSP_S3A3_OS_BUILD_DETACHED_UCL:" in full
         assert "s3x_ow_os_build:" in full
+        assert "AGSP_S3A3_OS_FIRST_REQUEST:" in full
+        assert "s3x_ow_os_request:" in full
+        assert "P4_BIND:" in full and "P4_REQUEST:" in full
+        assert "P2_OS:" in full and "P2_RETIRE:" in full
         assert "    moveq #84,d0" in full
         assert "    jsr -594(a6)" in full
         assert "    jsr -372(a6)" in full
