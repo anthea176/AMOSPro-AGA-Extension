@@ -1,4 +1,6 @@
-# Alpha.17 — M19 S3a.3 — diagnostic actif
+# Historique M19 S3a.3 — campagne retiree
+
+**06/12/2026 — DECISION : mode exclusif retire des sources de production, limite classique 7 simples ou 3 attaches (+1 simple conditionnel).** [Motif et statut](../../docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md). Alpha.18 Runtime B FAIL : CLASSIC SEVENTH RC=1, CLASSIC MOVING FRAMES=100, exclusif ID7 RC=-206, CLEAN_ERR=0. L'ASC et l'ABK restent intacts pour preservations des preuves historiques ; ne plus prendre ce test complet comme qualification de la voie classique. Aucune nouvelle Lib.
 
 **06/12/2026 — nouvelle Lib de travail alpha.18 à la demande explicite de l'auteur.** Le fichier `dist/AMOSPro_AGA.Lib` est désormais `0.15.0-alpha.18` (239100o, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`), dérivé des sources P24/P25 MC68020, [commit](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/2e29e0d5252479831637d04817e80929c02dcbd8). **Livraison expérimentale : Gate A intégrale/B/C/D non obtenues, publication RC1 et retraite DMA non prouvées.** L'ASC `SPRITE_PUBLIC.asc` et l'ABK restent byte-identiques aux références alpha.17 ; leurs anciens résultats B FAIL -206 décrivent strictement alpha.17 et ne constituent pas une exécution alpha.18. Ne pas relancer l'ancien test manuel Copper supprimé.
 

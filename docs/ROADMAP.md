@@ -8,9 +8,9 @@ S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | [alpha.18 P24/P25](../dist/AMOSPro_AGA.Lib), 239100o, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a`, 119 commandes/121 signatures/254 AP20. [P25 CPU 26/26 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47683289117) ; A intégrale/B/C/D/DMA non validées. Alpha.17 B FAIL historique. |
+| Lib de travail | [alpha.18 historique](../dist/AMOSPro_AGA.Lib), 239100o, SHA256 `72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a` ; **Runtime B FAIL -206 sur exclusif**. Code S3a.3 retire des sources, [decision 7 canaux](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) ; binaire et LAST_GOOD non modifies. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [AGSP_HOTSPOT_TEST.ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Diagnostic 16px, 7 animés classiques, premier bas exclusif, état Copper et nettoyage. [Protocole](../tests/current/README.md). |
+| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) conservees comme campagne historique ; classique 7 PASS dans le journal alpha.18, exclusif FAIL, ne plus lancer le scenario obsolete. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 ## 2. Clôture du socle 2D
