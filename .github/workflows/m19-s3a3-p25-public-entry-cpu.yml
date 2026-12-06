@@ -171,7 +171,7 @@ jobs:
           assert title.count(b"0.15.0-alpha.18")==2
           assert candidate==repack_ap20(source,tok,parts,title)
           assert hashlib.sha256(candidate).hexdigest()=="72e7b8e83c201f9f87fa147775337f6ba7a5adec9d2bd965546fbf765fdce38a"
-          header=b"blob "+str(len(candidate)).encode()+b"\\0"
+          header=b"blob "+str(len(candidate)).encode()+bytes([0])
           assert hashlib.sha1(header+candidate).hexdigest()=="94c60f47d8b6a8dbc6492f92f9781d5fab943674"
           print("M19_P25_ALPHA18_EXACT_SOURCE_MATCH; GATE_A_PARTIAL; BC_DMA_NOT_PROVEN",flush=True)
           PY
