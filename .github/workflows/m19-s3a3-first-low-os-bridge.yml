@@ -10,6 +10,8 @@ on:
       - 'tools/m19_s3a3_v15_root_source.py'
       - 'tools/test_m19_s3a3_v15_root_cpu.py'
       - 'tools/test_m19_s3a3_v15_root_lifecycle_cpu.py'
+      - 'tools/m19_s3a3_v15_consumer_gate.py'
+      - 'tools/test_m19_s3a3_v15_consumer_gate.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s'
@@ -132,3 +134,11 @@ jobs:
           python -B -m py_compile tools/test_m19_s3a3_v15_root_lifecycle_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_root_lifecycle_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           echo "M19_P11_ROOT_V15_ENTER_LEAVE_MOCK_ONLY_NOT_DMA_OR_RUNTIME"
+      - name: P12 fail-closed v15 source-consumer compatibility gate
+        run: |
+          test "$(git hash-object tools/m19_s3a3_v15_root_source.py)" = 2c18b219043e5bc67ef9bd7cb3fff6d74fe3d18d
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_HANDOFF_P2_MC68020.s)" = 9f832fdec3d25b79dd1e5baf8c0f9981cdd88ed6
+          python -B -m py_compile tools/m19_s3a3_v15_consumer_gate.py tools/test_m19_s3a3_v15_consumer_gate.py
+          PYTHONPATH=tools python -B tools/m19_s3a3_v15_consumer_gate.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_v15_consumer_gate.py
+          echo "M19_P12_V15_CONSUMER_PREFLIGHT_NOT_AP20_READY"
