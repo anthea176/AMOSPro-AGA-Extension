@@ -138,7 +138,7 @@ P3_MAGIC        equ $50334131
         movea.l GFX(a5),a6
         move.l 50(a6),OLD_LOF(a5)    ; CPU-side LOF pointer, not Copper PC
         move.l 34(a6),VIEW(a5)
-        moveq #60,d7
+        move.l #150,d7              ; 3 seconds PAL for phase A
         bsr.w p3_frames
         tst.l d0
         beq.w p3_failed
@@ -173,7 +173,7 @@ P3_MAGIC        equ $50334131
         move.l #2,ATTACH(a5)
         movea.l GFX(a5),a6
         move.l 50(a6),NEW_LOF(a5)
-        moveq #120,d7
+        move.l #600,d7              ; 12 seconds PAL for phase B/debugger
         bsr.w p3_frames
         tst.l d0
         beq.w p3_failed
