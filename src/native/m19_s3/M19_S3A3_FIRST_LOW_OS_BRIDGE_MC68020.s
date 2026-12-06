@@ -112,15 +112,9 @@ p4_check_zero:
     move.l P4_SWAP_FR(a5),d4
     cmpi.l #1,d4
     bhi.w p4_refuse
-    tst.l d4
-    beq.s p4_front_a
-    movem.l P4_SWAP_B0(a5),d0-d3
-    bra.s p4_front_pair
-p4_front_a:
     movem.l P4_SWAP_A0(a5),d0-d3
-p4_front_pair:
-    ; D0/D1=front pair; D2/D3=back pair from exact 32B receipt.
-    ; The B-first variant must swap, avoiding alias of old and new.
+    ; A0/A1/B0/B1 are contiguous. D0/D1=front, D2/D3=back
+    ; after the conditional exchange for a B-front transaction.
     tst.l d4
     beq.s p4_banks_order
     exg d0,d2
