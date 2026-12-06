@@ -154,7 +154,9 @@ def qualify(code,base):
     m.retire();count+=1
     for k,v in (('magic',1),('state',0),('held',0),('epoch',0),
                 ('screen',0),('vp',VP+4),('new_ucl',0),('new_ucl',OLD_UCL),
-                ('new0',0),('new1',NEW0),('new0',OLD0),('new1',OLD1)):
+                ('old0',0),('old1',0),('old1',OLD0),('old0',OLD0+1),
+                ('new0',0),('new1',NEW0),('new0',OLD0),('new1',OLD1),
+                ('new0',NEW0+1),('new1',NEW1+1)):
         m.start(overrides={k:v},expected=0,order=[])
         assert m.ctx(1)==(v if k=='state' else STAGED)
         count+=1
@@ -162,7 +164,7 @@ def qualify(code,base):
     m.start();count+=1
     for changed in ({'magic':0},{'epoch':0},{'view':VIEW+4},
                     {'vp':VP+4},{'ucl':OLD_UCL},{'lof':OLD_LOF},
-                    {'new0':OLD0},{'new1':OLD1},{'flags':3}):
+                    {'new0':OLD0},{'new1':OLD1},{'shf':0x5c000},{'flags':3}):
         m.u.mem_write(CTX,context())
         m.u.mem_write(CTX+4,pack('>I',REQUESTED))
         m.u.mem_write(VP+20,pack('>I',NEW_UCL))
