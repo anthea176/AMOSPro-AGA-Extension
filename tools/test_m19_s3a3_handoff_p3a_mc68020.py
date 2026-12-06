@@ -189,7 +189,7 @@ class Machine:
         rc=u.reg_read(D[0])
         if self.fail is None:
             assert rc==60,rc
-            assert self.frames==180,self.frames
+            assert self.frames==750,self.frames   # PAL 150 + 600 TOF
             assert self.make_count==2 and self.rethink_count==2
             result=validate(self.trace)
             assert result["dos_rc"]==60
