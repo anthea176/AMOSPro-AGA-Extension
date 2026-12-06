@@ -1,7 +1,26 @@
 # M19 S3a.3 — P3c : sprite1 A→B→neutre, preuve Copper/DMA à acquérir
 
-**06/12/2026 — sonde autonome livrée, CI privée PASS, WinUAE réel P3c EN ATTENTE.**
+**06/12/2026 — WinUAE réel : RC=64, rendu OK rapportés par l'auteur ; relevé P3c 320 octets et invariants du parseur PASS.**
 Continuation du [P3b WinUAE RC62/visuel/trace PASS](M19_S3A3_HANDOFF_P3B_SPRITE_WINUAE_PROBE_2026-12-06.md). P3c est une **sonde AmigaDOS, pas un correctif ni un binaire de l'extension**.
+
+## Résultat WinUAE réel du 06/12/2026
+
+L'auteur a exécuté la sonde P3c et rapporte **RC=64, tout est bon** : la séquence visuelle attendue A rouge/bleu → B jaune/magenta → C sprite neutralisé/vert est **PASS selon son observation**. Le fichier fourni `M19_P3C_RETIRE.BIN` fait exactement **320 octets**, SHA256 `bf0aca5b8a5911cec1b546f95786f894d2205b2b94fe9db15488720715478459`. Le [parseur officiel P3c](../tools/test_m19_s3a3_handoff_p3c_trace.py) a été exécuté sur les octets reçus : **PASS** ; ses **52 autotests PASS**. [Reçu JSON détaillé](evidence/M19_S3A3_P3C_WINUAE_NEUTRAL_RECEIPT_2026-12-06.json), sans diffusion du dump brut.
+
+| Témoin CPU | Valeur |
+| --- | --- |
+| Stage / RC / phase / canal | `19 / 64 / 3 / sprite1`, largeur16 |
+| P2 A→B / B→C | `REQUESTED=3` pour les deux, `HELD=1` pour les deux, epochs 1 et 2 |
+| Écran / ViewPort | `$401B0720` / `$401B074C` (Screen +44) |
+| UCL A / B / C | `$40195E30` / `$40195E70` / `$401962B8` |
+| Sprite Chip A rouge / B jaune / C neutre | `$00062478` / `$00064478` / `$00066478` |
+| LOF CPU A / B / C | `$00067478` / `$00067D88` / `$00067478` |
+| En-tête OS POS/CTL | `$8C589C00`, V140–V156 |
+| DMA_RELEASE / DMA_FETCH déclarés | `0 / 0` : aucune preuve de matériel ni de retrait |
+
+**Nuance LOF :** le pointeur CPU du LOF C reprend l'adresse du LOF A. Ce recyclage d'adresse est compatible avec un cycle de reconstruction des listes, mais **ne démontre pas** l'identité, le contenu ou la chronologie de la liste effectivement exécutée. Les UCL A/B/C et les streams Chip A/B/C sont bien distincts ; les trois adresses LOF n'ont pas l'obligation d'être uniques.
+
+**Verdict P3c : OS/trace/visuel PASS ; sûreté de retrait DMA NON QUALIFIÉE.** Ni débogage WinUAE cycle-exact, ni capture de COP1LC/SPR1PT/cycles DMA, ni vérification du hash du HUNK réellement lancé dans l'invité n'ont été fournis. Le programme continue de retenir les trois flux et **P2_RETIRE reste inconditionnellement bloqué**. Les sections d'essai qui suivent décrivent le protocole originel ; la première étape est maintenant réalisée, l'instrumentation matérielle reste à faire.
 
 ## Livraison exacte sur main
 
