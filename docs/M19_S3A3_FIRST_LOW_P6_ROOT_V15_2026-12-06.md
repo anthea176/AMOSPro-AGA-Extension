@@ -28,6 +28,11 @@ Le registre v15 n'est **pas** branché aux builders/API AP20. Ces sources ne don
 
 **P6 ne corrige pas le -206 Runtime de l'alpha.17 et ne convertit pas un OS REQUEST en publication RC1.** Gate B alpha.17 FAIL, C/D non exécutées. Rien à redemander pour P3a/P3b/P3c, déjà WinUAE JIT ON/visuels PASS.
 
+
+## Résultat CI exact (06/12/2026)
+
+[Workflow P4/P5/P6 **47642168147 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47642168147/job/146058791626) sur source `c216cc18db3384a7d1eaf78be0d0f279fb29546f`. VASM épinglé, deux assemblages identiques : **70 octets**, SHA256 `9fd78f7bb31a088a0cff04b4a873a2a966e1e3ccd250e1d0ac491091dff482b2`. Contrat des vrais émetteurs ROOT/REG/CHECK/PLAN validé ; **32/32 appels des deux gardes MC68020 PASS** (deux relocations, 8 situations chacune, deux entrées). L'insertion du propriétaire refuse correctement les chemins empty (tail et slot0), la session non vide refuse le scan complet sans déclencher le scan local slot0 ; zéro écriture hors pile. Les régressions P4 **64/64** et P5 **60/60** restent PASS. [Politique CPU/chemins PASS 47642168184](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47642168184), [docs/API PASS 47642018195](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47642018195). Aucun WinUAE / Compiler exécuté pour P6.
+
 ## Suite
 
 Qualifier la CI source puis traiter l'annulation d'une UCL B détachée, y compris les ressources de sa `CopList` produites par CINIT, avec une preuve d'absence de référence OS/DMA. Ensuite seulement préparer un montage du schéma v15 dans les emitters officiels et le dispatcher, Gate A intégrale avant une candidate. Aucune alpha.18, activation ou promotion de LAST_GOOD. `dist/AMOSPro_AGA.Lib`, LAST_GOOD, ASC et ABK inchangés.
