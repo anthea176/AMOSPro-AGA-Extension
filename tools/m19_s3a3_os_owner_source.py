@@ -111,3 +111,50 @@ def opt_in_backend_flat(source_root):
     result=retire_overlay(flat,root)
     assert result!=flat
     return result
+
+STAGE="M19_S3A3_OS_DETACHED_UCL_MC68020.s"
+STAGE_BLOB="ed07090ba1fc409afb75ffc858b6a206840e98ba"
+
+
+def owner_os_build_overlay(original):
+    """Private action3 creates B list; no public call and no selected LOF edit."""
+    s=owner_overlay(original)
+    s=once(s,
+        "    move.l d0,d4\n    cmpi.l #2,d4\n    bhi.w s3x_ow_no\n",
+        "    move.l d0,d4\n    cmpi.l #3,d4\n"
+        "    beq.w s3x_ow_os_build\n    cmpi.l #2,d4\n    bhi.w s3x_ow_no\n")
+    s=once(s,
+        "s3x_ow_yes:\n    moveq #1,d0\n    bra.s s3x_ow_out\n",
+        "s3x_ow_os_build:\n"
+        "    bsr.l AGSP_S3A3_OS_BUILD_DETACHED_UCL\n"
+        "    bra.w s3x_ow_out\n"
+        "s3x_ow_yes:\n    moveq #1,d0\n    bra.s s3x_ow_out\n")
+    assert s.count("s3x_ow_os_build:")==1
+    assert s.count("AGSP_S3A3_OS_BUILD_DETACHED_UCL")==1
+    return s
+
+
+def engine_life_source(source_root):
+    """Real alternative private engine code, linked as ONE MC68020 module.
+
+    Authoritative original owner/backend/retirement stay byte-identical.
+    This source is not an installable AP20 unit, and action3 has no
+    public caller until explicit owner/borrow + handoff qualification.
+    """
+    import m19_s3a3_backend_source as base
+    root=Path(source_root)
+    prefix=root/"src/native/m19_s3"
+    owner=read_verified(root,OWNER,OWNER_BLOB)
+    stage=read_verified(root,STAGE,STAGE_BLOB)
+    assert "AGSP_S3A3_OS_BUILD_DETACHED_UCL:" in stage
+    body=opt_in_backend_flat(root)
+    return (
+        read_verified(root,"M19_S3A3_EXCLUSIVE_ROOT_MC68020.s",
+                      "46fe8992eb87001a8c634b532ef8feb9459d1774")+
+        "\n"+(prefix/"M19_S3A3_EXCLUSIVE_BACKEND_DISPATCH_MC68020.s").read_text(encoding="ascii")+
+        "".join(base.variant(body,w) for w in (16,32,64))+
+        "\n"+(prefix/"M19_S3A3_DETACHED_BANKS_MC68020.s").read_text(encoding="ascii")+
+        "\n"+owner_os_build_overlay(owner)+
+        "\n"+stage+
+        "\neven\n"
+    )
