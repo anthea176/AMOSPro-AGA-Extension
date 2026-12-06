@@ -72,7 +72,8 @@ def validate(receipt,model,raw_log):
     phases=model["phases"]
     need(type(phases) is list and len(phases)==3,"exact A/B/C phases required")
     out=[]
-    prev_cycle=-1\n    prev_frame=-1
+    prev_cycle=-1
+    prev_frame=-1
     for i,phase in enumerate(phases):
         label=PHASES[i]
         fields(phase,("phase","ucl","cpu_lof","cop1lc","events"),f"phase {label}")
@@ -92,7 +93,9 @@ def validate(receipt,model,raw_log):
         high=low=None
         moves=0
         fetches=0
-        first_frame=None\n        last_previous_phase_frame=prev_frame\n        for j,event in enumerate(events):
+        first_frame=None
+        last_previous_phase_frame=prev_frame
+        for j,event in enumerate(events):
             fields(event,("cycle","frame","source","kind","reg","value","pc","address","channel"),
                    f"{label}.event[{j}]")
             cycle=integer(event["cycle"],f"{label}.cycle")
@@ -100,12 +103,16 @@ def validate(receipt,model,raw_log):
             need(cycle>prev_cycle,f"{label}: events out of order or duplicated cycles")
             need(frame>=prev_frame,f"{label}: nonmonotone frames")
             prev_cycle,prev_frame=cycle,frame
-            if first_frame is None:\n                need(frame>last_previous_phase_frame,\n                     f"{label}: phases overlap in the same video frame")\n                first_frame=frame
+            if first_frame is None:
+                need(frame>last_previous_phase_frame,
+                     f"{label}: phases overlap in the same video frame")
+                first_frame=frame
             need(event["source"]=="v","only WinUAE DMA debugger 'v' event is accepted")
             if event["kind"]=="copper_move":
                 need(event["reg"] in REGS,"only sprite1 pointer moves expected")
                 val=integer(event["value"],f"{label}.value",0,65535)
-                need(event["address"] is None and event["channel"] is None,\n                     "Copper MOVE must not encode a DMA address/channel")
+                need(event["address"] is None and event["channel"] is None,
+                     "Copper MOVE must not encode a DMA address/channel")
                 pc=address(event["pc"],f"{label}.pc")
                 need(cop1lc<=pc<cop1lc+8192,"Copper PC outside sampled LOF range")
                 if event["reg"]=="SPR1PTH": high=val
@@ -113,7 +120,8 @@ def validate(receipt,model,raw_log):
                 moves+=1
                 need(moves<=256,"excessive Copper MOVE events")
             elif event["kind"]=="sprite_fetch":
-                need(event["channel"]==1 and event["reg"] is None\n                     and event["value"] is None and event["pc"] is None,
+                need(event["channel"]==1 and event["reg"] is None
+                     and event["value"] is None and event["pc"] is None,
                      "sprite DMA fetch field collision")
                 addr=address(event["address"],f"{label}.dma_address")
                 need(high is not None and low is not None,
