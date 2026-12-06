@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/proto/sprite_s3a3_copper/S3A3_P3A_OS_HANDOFF_MC68020.s'
       - 'tools/test_m19_s3a3_handoff_p3a_trace.py'
+      - 'tools/test_m19_s3a3_handoff_p3a_mc68020.py'
       - '.github/workflows/m19-s3a3-handoff-p3a-winuae.yml'
   workflow_dispatch:
 permissions:
@@ -53,6 +54,8 @@ jobs:
           "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p3a.bin" "$SRC"
           "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p3a2.bin" "$SRC"
           cmp "$RUNNER_TEMP/p3a.bin" "$RUNNER_TEMP/p3a2.bin"
+          python -m pip install --disable-pip-version-check unicorn==2.1.4
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_handoff_p3a_mc68020.py --binary "$RUNNER_TEMP/p3a.bin"
           "$VASM" -I src/native/m19_s3 -m68020 -Fhunkexe -nosym -no-opt -quiet -o "$RUNNER_TEMP/S3A3_P3A_OS_HANDOFF" "$SRC"
           "$VASM" -I src/native/m19_s3 -m68020 -Fhunkexe -nosym -no-opt -quiet -o "$RUNNER_TEMP/S3A3_P3A_OS_HANDOFF2" "$SRC"
           cmp "$RUNNER_TEMP/S3A3_P3A_OS_HANDOFF" "$RUNNER_TEMP/S3A3_P3A_OS_HANDOFF2"
