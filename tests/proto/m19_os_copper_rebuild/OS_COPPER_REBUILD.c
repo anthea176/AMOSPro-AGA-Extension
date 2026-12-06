@@ -28,6 +28,10 @@
 struct IntuitionBase *IntuitionBase = NULL;
 struct GfxBase *GfxBase = NULL;
 
+/* CMOVE takes &register; this lvalue supplies the COLOR00 ADDRESS only.
+ * There is NO CPU read/write of $DFF180 in this source. */
+#define OSCP_COLOR00 (*(UWORD *)0x00dff180UL)
+
 static struct UCopList *make_bands(UWORD upper,UWORD lower)
 {
     struct UCopList *u;
@@ -35,9 +39,9 @@ static struct UCopList *make_bands(UWORD upper,UWORD lower)
     if(!u) return NULL;
     CINIT(u,8);
     CWAIT(u,20,0);
-    CMOVE(u,custom.color[0],upper);
+    CMOVE(u,OSCP_COLOR00,upper);
     CWAIT(u,112,0);
-    CMOVE(u,custom.color[0],lower);
+    CMOVE(u,OSCP_COLOR00,lower);
     CEND(u);
     if(!u->FirstCopList) {
         FreeMem(u,sizeof(*u));
