@@ -4,7 +4,7 @@
 
 ## Migration exacte à qualifier
 
-Les transformations prennent les emitters source I3c.2a de `tools/m19_s3a3_slot0_source.py` (blob `e12d869ccf23a1741ded9bc4b79e5a11df5dbaa9`) et leurs entrées v13/v14, **jamais** les octets désassemblés d'une `.Lib`. Aucune mutation du builder de production.
+Les transformations prennent les emitters source I3c.2a de `tools/m19_s3a3_slot0_source.py` (blob `a040f319a9f9dec0fb6b4366515f1c312eb427de`) et leurs entrées v13/v14, **jamais** les octets désassemblés d'une `.Lib`. Aucune mutation du builder de production.
 
 | Élément | v14 | v15 prospective |
 |---|---:|---:|
