@@ -4,7 +4,7 @@
 
 [**S3A3_P3B_SPRITE_HANDOFF**](S3A3_P3B_SPRITE_HANDOFF) — **3120 octets**, SHA256 **216ae5c67b9783ccf778728e70233d3ea95b1e32ca0830d11fe1c80ab05cb1c2**, [source MC68020](S3A3_P3B_SPRITE_HANDOFF_MC68020.s), [CI 47636236127 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47636236127) : 28 tests CPU sur deux relocations, 31 tests du parseur, double HUNK identique.
 
-**WinUAE RÉEL EN ATTENTE.** P3b acquiert par l'OS le canal **1** (jamais 0) et publie deux User Copper Lists : sprite rouge + fond bleu environ 3 s, puis sprite jaune + fond magenta environ 12 s. **RC62 attendu**, trace **RAM:M19_P3B_SPRITE.BIN** de 192 octets. Pas de libération des anciens streams, pas de certification fin DMA. **UN SEUL ESSAI PAR SESSION PUIS RESET WINUAE** après sauvegarde de la trace.
+**WinUAE RÉEL : RC=62 et rendu OK rapportés par l'auteur ; [reçu binaire 192 octets PASS](../../../docs/evidence/M19_S3A3_P3B_WINUAE_SPRITE_HANDOFF_RECEIPT_2026-12-06.json)** (SHA256 `555be6d87047b0ba89ca3ef66eff551f24f7a0c539269e6cd06c2417722ce9a0`). P3b acquiert par l'OS le canal **1** (jamais 0) et publie deux User Copper Lists : sprite rouge + fond bleu environ 3 s, puis sprite jaune + fond magenta environ 12 s. **RC62 attendu**, trace **RAM:M19_P3B_SPRITE.BIN** de 192 octets. Pas de libération des anciens streams, pas de certification fin DMA. **UN SEUL ESSAI PAR SESSION PUIS RESET WINUAE** après sauvegarde de la trace.
 
 [Notice P3b détaillée](../../../docs/M19_S3A3_HANDOFF_P3B_SPRITE_WINUAE_PROBE_2026-12-06.md). Les tests historiques P3a/P1b ci-dessous sont inchangés.
 
