@@ -112,12 +112,30 @@ def build(vasm, alpha10, exact, source_root, cache):
     old, oldmeta = p14._baseline(
         vasm,alpha10,exact.read_bytes(),source_root,cache,parent
     )
+    # The historical v14 builder reserves 16 KiB for FUTURE growth
+    # after already checking actual AP20 size and PC16. P20 adds real
+    # CHECKED/LOGICAL code and needs a smaller explicit 8 KiB future
+    # margin. This is P20 private only: never relax default parent CI.
     prior=p14.EXT
+    link_original=p14.pack_linked_revision
+    original_reserve=parent.RESERVE
+    assert original_reserve==16384
+    def p20_link(parent_module, *args, **kwargs):
+        assert parent_module is parent
+        assert parent_module.RESERVE==original_reserve
+        parent_module.RESERVE=8192
+        try:
+            return link_original(parent_module,*args,**kwargs)
+        finally:
+            parent_module.RESERVE=original_reserve
     try:
         p14.EXT=OsLogicalLinked()
+        p14.pack_linked_revision=p20_link
         image, meta=p14._v15(vasm,alpha10,exact.read_bytes(),source_root,parent)
     finally:
+        p14.pack_linked_revision=link_original
         p14.EXT=prior
+        assert parent.RESERVE==original_reserve
     report=p14.audit(old,oldmeta,image,meta)
     tok,parts,title=unpack_ap20(image)
     assert len(parts)==249
@@ -151,6 +169,8 @@ def build(vasm, alpha10, exact, source_root, cache):
         p20_frame_still_holds_both_dma_generations=True,
         p20_public_success_after_os_witness=False,
         p20_source_assembled_in_one_real_life=True,
+        p20_future_growth_reserve_bytes=8192,
+        p20_reserve_is_private_only=True,
         gate_A_complete=False,installable=False,
         safe_to_free_any_stream=False,
     )
