@@ -92,6 +92,18 @@ P2_OS:
     cmpa.l P2_OLD_UCL(a5),a2
     beq.w p2_os_no
     ; Distinct pinned pairs are mandatory even for this first handoff.
+    move.l P2_OLD_S0(a5),d3
+    move.l P2_OLD_S1(a5),d4
+    tst.l d3
+    beq.w p2_os_no
+    tst.l d4
+    beq.w p2_os_no
+    cmp.l d3,d4
+    beq.w p2_os_no
+    move.l d3,d5
+    or.l d4,d5
+    btst #0,d5
+    bne.w p2_os_no
     move.l P2_NEW_S0(a5),d1
     move.l P2_NEW_S1(a5),d2
     tst.l d1
@@ -100,6 +112,10 @@ P2_OS:
     beq.w p2_os_no
     cmp.l d1,d2
     beq.w p2_os_no
+    move.l d1,d5
+    or.l d2,d5
+    btst #0,d5
+    bne.w p2_os_no
     cmp.l P2_OLD_S0(a5),d1
     beq.w p2_os_no
     cmp.l P2_OLD_S1(a5),d1
@@ -187,7 +203,11 @@ P2_OBSERVE:
     beq.w p2_obs_uncertain
     move.l P2_E_SHF(a4),d1
     tst.l P2_SHF_OLD(a5)
-    beq.s p2_obs_shf_none
+    bne.s p2_obs_shf_present
+    tst.l d1
+    bne.w p2_obs_uncertain
+    bra.s p2_obs_shf_none
+p2_obs_shf_present:
     tst.l d1
     beq.w p2_obs_uncertain
     cmp.l P2_SHF_OLD(a5),d1
