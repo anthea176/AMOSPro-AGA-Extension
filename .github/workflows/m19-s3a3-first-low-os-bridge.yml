@@ -11,6 +11,8 @@ on:
       - 'tools/test_m19_s3a3_v15_root_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
+      - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s'
+      - 'tools/test_m19_s3a3_first_low_lof_witness_cpu.py'
       - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
   workflow_dispatch:
 permissions:
@@ -90,3 +92,15 @@ jobs:
           cmp "$RUNNER_TEMP/p7.bin" "$RUNNER_TEMP/p7-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py --binary "$RUNNER_TEMP/p7.bin"
           echo "M19_P7_DETACHED_ONLY_NO_P2_REQUEST_NO_DMA"
+      - name: P8 CPU-visible merged LOF final sprite pointer witness (not DMA)
+        run: |
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_CANCEL_MC68020.s)" = cffe141671baef6ae2ee16d6f959a6061d1eb490
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_FIRST_LOW_UCL_OWNER_MC68020.s)" = 17586aad81bbb61469372b53ff2b52c1556165e9
+          python -B -m py_compile tools/test_m19_s3a3_first_low_lof_witness_cpu.py
+          SRC=src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p8.bin" "$SRC"
+          "$VASM" -I src/native/m19_s3 -m68020 -Fbin -no-opt -quiet -o "$RUNNER_TEMP/p8-second.bin" "$SRC"
+          cmp "$RUNNER_TEMP/p8.bin" "$RUNNER_TEMP/p8-second.bin"
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_lof_witness_cpu.py --binary "$RUNNER_TEMP/p8.bin"
+          echo "M19_P8_CPU_MERGED_LOF_ONLY_NOT_DMA_OR_RUNTIME"
