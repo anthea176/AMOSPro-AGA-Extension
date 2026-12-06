@@ -1,0 +1,41 @@
+name: M19 S3c classic Sprite source preflight (no activation)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/sprite_s3c/**'
+      - '.github/workflows/m19-s3c-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-only:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check canonical classic Lib and S3c source
+        run: |
+          python -B tools/test_m19_classic_binary.py
+          python -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/sprite_s3c/SPRITE_S3C.asc
+          python -B tools/test_amos_preflight.py
+          python -B - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          p=Path('tests/proto/sprite_s3c/AGSP_HOTSPOT_TEST.ABK')
+          q=Path('tests/current/AGSP_HOTSPOT_TEST.ABK')
+          assert p.read_bytes()==q.read_bytes()
+          assert len(p.read_bytes())==8308
+          assert sha256(p.read_bytes()).hexdigest()=='b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'
+          asc=Path('tests/proto/sprite_s3c/SPRITE_S3C.asc').read_bytes()
+          assert b'Aga Sprite Exclusive' not in asc
+          assert b'SOURCE_TAG M19_S3C_CLASSIC_V1' in asc
+          print('S3C_FIXTURE_CLASSIC_ONLY_PASS')
+          PY
+      - name: No mutation of qualified assets
+        run: git diff --exit-code -- dist/ tests/current/ tests/passed/
