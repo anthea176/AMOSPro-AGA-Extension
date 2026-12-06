@@ -528,7 +528,7 @@ def verify_active(root: Path):
         from compiler_bridge_v2_probe import DISPATCH_V2, MAX_UNIT_BYTES
         from ap20_v2_island_dispatch import pc16_displacements
         from audit_ap20 import parse, inspect, token_role_issues, walk_tokens
-        frozen_p2d(good)
+        # LAST_GOOD SHA was checked above; do not rebuild unrelated historical branches.
         tok, parts, title = unpack_ap20(cur)
         assert len(cur)==239100 and len(parts)==254
         assert title.count(b"0.15.0-alpha.18")==2
@@ -537,7 +537,7 @@ def verify_active(root: Path):
         assert len(parts[147])==MAX_UNIT_BYTES
         rows=list(walk_tokens(tok))
         assert not token_role_issues(rows)
-        assert len(rows)==120
+        assert len(rows)==121  # 120 original signatures + new public selector
         for name, entry in (("aga sprite exclusive",143),
                             ("aga screen open",145)):
             row=next(x for x in rows if x["name"]==name)
