@@ -179,7 +179,10 @@ def link_mode(vasm,source_root,image,meta):
     assert old[opener["function"]][6:8]==RTS
     prev_grp,prev_off=unpack_from(">HH",old[opener["function"]],2)
     assert prev_grp==CORE
-    assert opener["instruction"]==opener["function"]-1
+    # AMOS Open is a function-only signature: instruction index is
+    # the fixed no-op sentinel, not the GetP preceding its function.
+    assert opener["instruction"]==1
+    assert old[opener["function"]-1]==GETP
     d=len(DISPATCH_V2)
     endpoints={
         "select":labels["s3x_select"]-d,
@@ -275,7 +278,7 @@ def link_mode(vasm,source_root,image,meta):
         inst=mp[row["instruction"]]
         func=mp[row["function"]]
         if row["name"]=="aga screen open":
-            inst,func=get_open,fun_open
+            func=fun_open
         pack_into(">HH",newtok,row["offset"],inst,func)
     newtok=bytes(newtok[:-6])+token(TOKEN,1,fun_selector,"00")+bytes(newtok[-6:])
     after=list(walk_tokens(newtok))
@@ -285,11 +288,12 @@ def link_mode(vasm,source_root,image,meta):
     ]
     assert (after[-1]["name"],after[-1]["signature"],
             after[-1]["instruction"],after[-1]["function"])==(
-        TOKEN,"00",get_selector,fun_selector
+        TOKEN,"00",1,fun_selector
     )
     opener2=next(row for row in after if row["name"]=="aga screen open")
-    assert (opener2["instruction"],opener2["function"])==(get_open,fun_open)
-    assert out[opener2["instruction"]]==GETP
+    assert (opener2["instruction"],opener2["function"])==(1,fun_open)
+    assert out[fun_open-1]==GETP
+    assert out[fun_selector-1]==GETP
     links=pc16_displacements(out)
     # Exact P20 LIFE code is byte-preserved apart from recognized
     # embedded RBSR group operands, and retains 8 KiB growth margin.
