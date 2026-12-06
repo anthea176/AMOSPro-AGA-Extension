@@ -13,6 +13,9 @@ on:
       - 'tools/test_m19_s3a3_first_low_ucl_cancel_cpu.py'
       - 'src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s'
       - 'tools/test_m19_s3a3_first_low_lof_witness_cpu.py'
+      - 'tools/m19_s3a3_p9_dma_evidence.py'
+      - 'tools/test_m19_s3a3_p9_dma_evidence.py'
+      - 'tools/test_m19_s3a3_handoff_p3c_trace.py'
       - '.github/workflows/m19-s3a3-first-low-os-bridge.yml'
   workflow_dispatch:
 permissions:
@@ -104,3 +107,11 @@ jobs:
           cmp "$RUNNER_TEMP/p8.bin" "$RUNNER_TEMP/p8-second.bin"
           PYTHONPATH=tools python -B tools/test_m19_s3a3_first_low_lof_witness_cpu.py --binary "$RUNNER_TEMP/p8.bin"
           echo "M19_P8_CPU_MERGED_LOF_ONLY_NOT_DMA_OR_RUNTIME"
+      - name: P9 independent P3c receipt and cycle-exact DMA evidence contract (synthetic)
+        run: |
+          test "$(git hash-object tools/test_m19_s3a3_handoff_p3c_trace.py)" = 1d7d24dc485191fe161129827982158111f1b492
+          test "$(git hash-object src/native/m19_s3/M19_S3A3_FIRST_LOW_LOF_WITNESS_MC68020.s)" = aceef72bf673ecd052fc984bd72a213834f564db
+          python -B -m py_compile tools/m19_s3a3_p9_dma_evidence.py tools/test_m19_s3a3_p9_dma_evidence.py
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_handoff_p3c_trace.py --self-test
+          PYTHONPATH=tools python -B tools/test_m19_s3a3_p9_dma_evidence.py
+          echo "M19_P9_SYNTHETIC_ONLY_NO_REAL_WIIN_UAE_DMA_TRACE_NO_RETIRE"
