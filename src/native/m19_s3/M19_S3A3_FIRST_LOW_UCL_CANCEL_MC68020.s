@@ -150,9 +150,11 @@ p7_same_ctx:
     jsr -546(a6)            ; FreeCopList(CopList*) / no result
     movea.l 4.w,a6
     movea.l P5_UCL(a4),a1
-    jsr -210(a6)            ; FreeVec(UCL) 12-byte AllocVec
+    moveq #12,d0            ; non-ABI size witness for CPU harness
+    jsr -210(a6)            ; FreeVec(UCL), ABI A1 only
     movea.l a4,a1
-    jsr -210(a6)            ; FreeVec(owner) 76-byte AllocVec
+    moveq #76,d0            ; non-ABI size witness for CPU harness
+    jsr -210(a6)            ; FreeVec(owner), ABI A1 only
     clr.l P5_SLOT(a5)      ; root+2076 is the last field of v15
     moveq #1,d0
     bra.s p7_out
