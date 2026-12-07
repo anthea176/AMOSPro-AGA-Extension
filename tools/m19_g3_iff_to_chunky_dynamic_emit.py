@@ -17,7 +17,7 @@ from __future__ import annotations
 from m68k_emit import Code, D, A, M, POST, I
 from amos_main_abi import main_index, rjsr
 from build_m5_generic import (
-    STR, FORM, SIZE, DEPTH, MASK, COMP, RAWMODE, W, H, BODY, BS, WRITE,
+    STR, FORM, SIZE, DEPTH, MASK, COMP, RAWMODE, W, H, BODY, BS, WRITE, RB,
     ctx, begin, end, invoke, fail_if, read_file, inspect_file, cleanup,
 )
 
