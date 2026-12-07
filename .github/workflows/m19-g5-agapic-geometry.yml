@@ -1,0 +1,65 @@
+name: G5 AGAPIC geometry source AP20 MC68020 gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/*m19_g5_agapic*.py'
+      - '.github/workflows/m19-g5-agapic-geometry.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  agapic-geometry-source-link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and build pinned VASM 68020
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Check CPU policy and protected active identity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Check G4 Sprite public source variable bounds
+        run: PYTHONPATH=tools python -B tools/test_m19_g4_sprite_public_source.py
+      - name: Audit grouped G2384 CORE/LIFE internal AP20 links
+        run: PYTHONPATH=tools python -B tools/test_m19_g2384_core_lifecycle_map.py
+      - name: Audit grouped G2384 Sprite/Bob internal AP20 link
+        run: PYTHONPATH=tools python -B tools/test_m19_g2384_sprite_bob_map.py
+      - name: Install pinned MC68020 CPU emulators
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Regress P0a Bob capture before AGAPIC qualification
+        run: |
+          python -B tools/test_m19_g2384_bob_batch_link.py
+          python -B tools/test_m19_g4_p0a_bob_cpu.py
+      - name: Rebuild G5-P1 and qualify AGAPIC on one RAM candidate
+        run: |
+          python -B -m py_compile tools/m19_g5_agapic_geometry_source.py tools/build_m19_g5_agapic_geometry_link.py tools/m19_g5_agapic_test_support.py tools/test_m19_g5_agapic_public_cpu.py tools/test_m19_g5_agapic_batch_cpu.py tools/test_m19_g5_agapic_palette_cpu.py tools/test_m19_g5_agapic_geometry_link.py
+          # Plain disposable copy of this exact main revision; no worktree
+          # or branch. Historical git-show providers read the original DB.
+          mkdir -p "$RUNNER_TEMP/g5p2-s2k-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5p2-s2k-sandbox"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p2-s2k-sandbox"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          PYTHONPATH=tools python -B tools/test_m19_g5_agapic_geometry_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+      - name: Protected files unchanged
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/

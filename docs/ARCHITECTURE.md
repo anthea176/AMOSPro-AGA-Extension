@@ -2,6 +2,14 @@
 
 ## État courant — 7 décembre 2026
 
+**[G5-P2 — AGAPIC, Batch et palettes](G5_AGAPIC_GEOMETRY_2026-12-07.md), 07/12/2026 : source liée, qualification CPU locale en cours, CI à publier.** Candidate mémoire de **194956 octets**, SHA256 `d17fd3ef5ec4b6a28ff6c4119b528436f7b69285b3d923cf21162edffe01851d`, après authentification intégrale du parent G5-P1. **28 comparaisons / 56 octets** dans CORE 145, Bob 248 et AGAPIC 249 ; 257 AP20 / 118 noms / 119 signatures, labels, tailles et PC16 conservés. Images AGAPIC chargées v1/v2 : axes **1..65535** ; capture/écran logique : **1..32767**. Budgets d'aire/payload, profondeur 1..8, modes, palettes et capacité Batch 256 conservés. Les deux appels CORE→LIFE restent vers 146, offsets 0/4.
+
+**656 contrôles publics, 122 Batch et 68 Apply/Fade PASS locaux** ; régressions Bob/Sprite en cours. Les fixtures exécutent les vrais octets AP20/MC68020 avec AMOS/OS modélisés. Les contrôles mémoire portent sur les opérandes logiques ; les accès hôte élargis des BFEXTU/BFINS de Musashi sont identifiés et contrôlés séparément. Détail des contrats et limites dans le reçu P2.
+
+**Suite : AGACBLK et les capacités/budgets encore ouverts de G5.** L'alpha.14 active, LAST_GOOD et ASC/ABK restent protégés ; candidate en RAM, sans nouvelle Gate A intégrale ni AMOS B/C/D. Travail sur `main`, aucune nouvelle campagne Sprite/Copper manuelle.
+
+### Historique immédiat — G5-P1 et ses preuves
+
 **[G5-P1 — chaîne Bob à géométrie étendue](G5_BOB_GEOMETRY_2026-12-07.md) : PASS local et [CI native 47919008261](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919008261) sur `5bd72049`.** Candidate mémoire de 194956 octets, SHA256 `8f10883af53ecc9cf75df9dd78610c027f298ac180a7320e585a1794b93cf3b3`. P11 entière authentifiée avant le seul delta Bob 248 : 36 comparaisons et une fenêtre source de 60 octets, 117 octets différents ; tailles, labels, PC16 et 257 AP20 / 118 noms / 119 signatures conservés. Capture, masque, stage, IMAGE, Safe, rendu, hotspot, flip, Bob–Bob et Ins acceptent des axes jusqu'à 32767 sous les budgets existants. Stride compact ≤4096 ; destination paire ≤28670, borne conservatrice des modulos OS/Blitter ; Rows physique UWORD ≤65535.
 
 Deux cycles publics étendus, 142 contrôles ciblés et toutes les régressions P11 PASS locaux et CI : 322 helpers, 68 gardes, 380 contrôles du résolveur, deux cycles actifs, 25 transactions, six cycles de commandes, 18 fermetures et deux cycles mixtes. Alpha.14, LAST_GOOD et ASC/ABK inchangés. Services AMOS/OS/Blitter modélisés ; aucune Gate A intégrale ni AMOS B/C/D. G5 global reste ouvert : capacités, budgets et autres familles. Prochain audit : les six API AGAPIC v1/v2 et leurs consommateurs privés Batch.

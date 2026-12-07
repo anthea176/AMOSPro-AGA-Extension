@@ -13,9 +13,7 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : socle CPU ciblé PASS local/CI (`174c8e73`), 194956o.
-
-**[G5-P1](G5_BOB_GEOMETRY_2026-12-07.md)** : Bob à axes ≤32767, deux cycles étendus, 142 contrôles et régressions P11 PASS locaux/CI (`5bd72049`). Candidate mémoire, mêmes API/tailles. Suite : AGAPIC et consommateurs Batch ; budgets/capacités ouverts. A intégrale/B/C/D non qualifiées.
+**[G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md)** : AGAPIC v1/v2, Batch et palettes : 846 contrôles CPU locaux PASS ; régressions en cours, CI à publier. Axes source ≤65535, capture ≤32767, budgets/capacités conservés. Socle [Bob G5-P1](G5_BOB_GEOMETRY_2026-12-07.md) PASS local/CI. Suite : AGACBLK et capacités. Candidate RAM ; A intégrale/B/C/D non qualifiées.
 
 ## 2. Clôture du socle 2D
 

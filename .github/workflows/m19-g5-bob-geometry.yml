@@ -1,10 +1,5 @@
 name: G5 Bob geometry source AP20 MC68020 gate
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/*m19_g5_bob_geometry*.py'
-      - '.github/workflows/m19-g5-bob-geometry.yml'
   workflow_dispatch:
 permissions:
   contents: read
