@@ -85,9 +85,10 @@ def g4_sprite_source(vasm,folder,master,native,meta):
             assert raw[offsets[key]:offsets[key]+2]==b'\x60\x00',key
         return DISPATCH_V2+raw,offsets
 
-def build(vasm):
+def build(vasm, reference_alpha14=None):
     vasm=Path(vasm).resolve()
-    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    active=(Path(reference_alpha14) if reference_alpha14 is not None
+            else ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
     assert sha256(active).hexdigest()==ACTIVE_SHA
     tokens,installed,_=unpack_ap20(active)
     assert len(installed)==249 and len(installed[SPRITE_GROUP])==32474
@@ -161,7 +162,12 @@ def build(vasm):
             for r in walk_tokens(tok)]==[
            (r['name'],r['signature'],r['instruction'],r['function'])
             for r in walk_tokens(unpack_ap20(image)[0])]
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==active
+    assert sha256(active).hexdigest()==ACTIVE_SHA
+    if reference_alpha14 is not None:
+        from active_library import S2K_SHA
+        assert sha256((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest()==S2K_SHA
+    else:
+        assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==active
     return dict(sha256=sha256(image).hexdigest(),bytes=len(image),
                 sprite_bytes=len(new[SPRITE_GROUP]),
                 sprite_free=MAX_UNIT_BYTES-len(new[SPRITE_GROUP]),
@@ -175,5 +181,7 @@ def build(vasm):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vasm',required=True,type=Path)
-    result=build(p.parse_args().vasm)
+    p.add_argument('--reference-alpha14',type=Path)
+    args=p.parse_args()
+    result=build(args.vasm,args.reference_alpha14)
     print('G4_PUBLIC_ALPHA14_G2384_LINK_PASS',result,flush=True)
