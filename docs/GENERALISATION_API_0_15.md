@@ -1,5 +1,7 @@
 # Généralisation des routines AGA — prérequis à la 0.15
 
+**07/12/2026 — extension explicite du contrat aux nouveaux chantiers : interdiction d'imposer 320×256×8.** Cette règle s'applique dès la conception de M21, M20 et de tous les jalons suivants, et non uniquement aux corrections G0–G7. Toute géométrie de référence est un cas de test, jamais une limitation arbitraire de l'API. Les contraintes matérielles et formats spécialisés acceptés sont conservés ; prévoir une matrice multi-géométries, multi-profondeurs et multi-modes pertinents et un chemin générique derrière les optimisations spécialisées. Voir [règles sources](../EXTENSION_SOURCE_RULES.md) et [audit après sprites](AUDIT_APRES_SPRITES_M21_M20_2026-12-07.md).
+
 **07/12/2026 — décision auteur : chantier engagé, tests Sprite S3c annulés.** Les restrictions de résolution, profondeur et plafonds logiciels injustifiés ne doivent plus être des limitations permanentes de l'extension. La publication 0.15 est reportée jusqu'à la consolidation ; M21/M20 attendent. **16×16 est explicitement accepté pour les Fast Icons ; huit plans imposés ne le sont pas.** La décision ne retire pas les contraintes physiques ni les protections de mémoire, DMA, ABI et Intuition. Elle ne réouvre pas le mode exclusif S3a.3, le multiplexage S3b ni le test manuel Copper refusé.
 
 ## 1. Base et preuves à préserver

@@ -1,5 +1,11 @@
 # Audit après les sprites — M21 Dual Playfield, scrolling et M20 AGTM
 
+## Addendum impératif auteur — 07/12/2026
+
+**Interdiction d'imposer 320×256×8 bitplanes dans tout nouveau chantier.** Les configurations et budgets chiffrés de cet audit sont des exemples de mesure, non des contraintes d'architecture, d'API, de stockage ou d'acceptation. Le P1 initial 4+4 PAL LowRes est une preuve discriminante, pas le seul mode autorisé. M21 doit concevoir les deux surfaces avec dimensions, stride, profondeur effective et clip indépendants, sous les contraintes matérielles du DPF ; ne pas imposer quatre plans sur chaque PF si une autre combinaison est possible. M20 doit accepter des dimensions de viewport et des profondeurs compatibles variables ; la taille de tuile et le format des ressources restent un contrat distinct (Fast Icons 16×16 explicitement accepté, huit plans écran imposés interdits). Pas de constante de pitch, de taille de page, de masque ou de clipping dérivée arbitrairement de 320×256×8. Vérifier les modes et capacités OS/AGA, puis des configurations représentatives de profondeurs, dimensions, alignements, PAL/NTSC, LowRes/HiRes, entrelacé et overscan lorsqu'applicables. Un chemin optimisé spécialisé n'est admissible qu'avec un chemin générique et une équivalence vérifiée.
+
+**Actualisation du contexte après l'audit initial :** la [généralisation API préalable à la 0.15](GENERALISATION_API_0_15.md) est devenue prioritaire ; S3c annulé, M21/M20 en attente. L'ordre M21 puis M20 demeure. Le texte historique ci-dessous reste conservé ; ses propositions de S3c ne sont plus d'actualité. Cette règle documentaire ne lance aucun nouveau chantier ni build. Voir aussi les [règles sources](../EXTENSION_SOURCE_RULES.md).
+
 **07/12/2026 — AUDIT UNIQUEMENT, propositions non approuvées pour développement.** Branche main ; périmètre figé au [commit 11d32044](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/11d32044f0a2f74ce9d9662ef42dde3b30bd43fb). L'auteur demande l'enregistrement de l'audit sur GitHub, pas une implémentation. Ce rapport ne modifie ni roadmap, ni NEXT_SESSION, ni code, ni ASC/ABK, ni builders/workflows, ni Lib, ni LAST_GOOD. Aucune nouvelle Gate, build ou mesure.
 
 ## 1. Référence et décisions déjà prises
