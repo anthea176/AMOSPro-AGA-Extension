@@ -33,11 +33,15 @@ def model_info(image,report,vasm,reference_alpha14):
     new_tok,new_parts,_=unpack_ap20(image)
     protected=Path(reference_alpha14).read_bytes()
     assert sha256(protected).hexdigest()==ACTIVE_SHA
-    _,canonical_parts,_=unpack_ap20(protected)
-    assert canonical_parts[CORE]==new_parts[CORE], 'CORE alpha.14 changed'
-    assert canonical_parts[LIFE]==new_parts[LIFE], 'LIFE alpha.14 changed'
-    assert old_parts[CORE]!=canonical_parts[CORE], (
-        'historical alpha.11 is not a valid proxy for alpha.14')
+    # G2384 is a separately source-authenticated candidate and can
+    # legitimately update CORE. G4 must not alter CORE/LIFE beyond G2384.
+    from build_m19_g2384_bob_dynamic_candidate import build as build_g2384
+    parent,_=build_g2384(parent=protected)
+    _,g2384_parts,_=unpack_ap20(parent)
+    assert new_parts[CORE]==g2384_parts[CORE], 'G4 changed G2384 CORE'
+    assert new_parts[LIFE]==g2384_parts[LIFE], 'G4 changed G2384 LIFE'
+    assert old_parts[CORE]!=new_parts[CORE], (
+        'the historical alpha.11 CORE is not the G2384 source parent')
     oldrows=list(walk_tokens(old_tok))
     newrows=list(walk_tokens(new_tok))
     assert [(r['name'],r['signature']) for r in oldrows]==[
