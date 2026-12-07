@@ -51,16 +51,28 @@ def model_info(image,report,vasm,reference_alpha14):
     result=dict(info)
     for name in ('sprite_select_entry','sprite_capture_entry',
                  'sprite_collision_entry','sprite_mixed_entry',
-                 'playfield_entry','private_entry'):
+                 'playfield_entry'):
         result[name]=mapping[info[name]]
+    # S2g private Sprite5 is an unadvertised AP20 stub, deliberately not
+    # present in the 119 public signatures. Resolve its *source-proven*
+    # RBSR target, not a guessed index shift.
+    private=old_parts[info['private_entry']]
+    assert private[:2]==RBSR
+    old_group,old_offset=unpack_from('>HH',private,2)
+    assert old_group==info['sprite_group']
+    matches=[i for i,part in enumerate(new_parts)
+             if part[:2]==RBSR and unpack_from('>HH',part,2)==(
+               report['sprite_group'],old_offset)]
+    assert len(matches)==1,('missing private S2g Sprite5 stub',matches)
+    result['private_entry']=matches[0]
     for name in ('remapped','ergonomics_entries',
                  'bank_edit_entries','geometry_entries'):
         result[name]={n:mapping[i] for n,i in info[name].items()}
     assert info['sprite_group']!=report['sprite_group']
     result.update(sprite_group=report['sprite_group'],
                   bob_group=report['bob_group'],
-                  playfield_group=mapping.get(info['playfield_group'],
-                                               info['playfield_group']),
+                  playfield_group=unpack_from('>H',
+                                        new_parts[result['playfield_entry']],2)[0],
                   unit142=len(new_parts[CORE]),
                   lifecycle_group=LIFE,
                   lifecycle_sites=(TAIL,TAIL+8),
