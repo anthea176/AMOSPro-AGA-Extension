@@ -7,6 +7,8 @@ on:
       - 'tools/test_m19_g4_sprite_public_cpu.py'
       - 'tools/test_m19_g4_sprite_public_api_cpu.py'
       - 'tools/test_m19_g2384_core_lifecycle_map.py'
+      - 'tools/m19_g2384_core_lifecycle_relocate.py'
+      - 'tools/build_m19_g2384_bob_dynamic_candidate.py'
       - 'tools/test_m19_s1p2i_gate_a.py'
       - 'tools/test_m19_s3a1_integrated_gate_a.py'
       - 'tools/m19_g4_sprite_public_source.py'
