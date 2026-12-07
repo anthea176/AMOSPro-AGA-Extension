@@ -18,6 +18,7 @@ from build_m19_g238_iff_dynamic_candidate import build as build_g238
 from m19_bobs_capture_emit import emit_get_bob
 from m19_g4_bobs_capture_emit import emit_g4_get_bob
 from m19_bobs_ap20_feasibility import emit_bank_select
+from m19_p0a_get_bob_emit import emit_get_bob as emit_p0a
 
 NAMES=("aga bob bank","get aga bob","aga bob","aga bob draw",
        "aga bob update","aga bob auto update")
@@ -38,10 +39,23 @@ def main():
           len([r for r in rows if r["signature"]]),flush=True)
     for r in rows:
         if r["name"] in NAMES and r["signature"]:
-            i=r["function"]
+            i=r["instruction"] if r["instruction"] not in (0,1) else r["function"]
             print("G4 TOKEN",r["name"],r["signature"],
-                  "index",i,"instruction",r["instruction"],
+                  "entry",i,"instruction",r["instruction"],
+                  "function",r["function"],
                   "redirect",probe(parts,parts[i]),flush=True)
+    p0a,plab=emit_p0a()
+    print("G4 P0A EMITTER",len(p0a),sha256(p0a).hexdigest(),
+          "get_entry",plab["get_entry"],flush=True)
+    for i,part in enumerate(parts):
+        found=part.find(p0a[:24])
+        if found<0:continue
+        origin=part[found:found+len(p0a)]
+        diffs=[j for j in range(len(p0a))
+               if j>=len(origin) or origin[j]!=p0a[j]]
+        print("G4 P0A CANDIDATE",i,"offset",found,
+              "candidate_len",len(origin),"diffs",len(diffs),
+              "first",diffs[:30],flush=True)
     old,lab=emit_get_bob()
     new,_=emit_g4_get_bob()
     bank,banklabels=emit_bank_select()
