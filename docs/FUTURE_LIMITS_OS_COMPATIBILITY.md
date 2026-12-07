@@ -1,4 +1,6 @@
-# Chantier futur — limites logicielles et compatibilité AmigaOS
+# Limites logicielles et compatibilité AmigaOS — inventaire historique et chantier engagé
+
+**07/12/2026 — le chantier est désormais prioritaire et autorisé avant 0.15.** Voir le [contrat transversal actif](GENERALISATION_API_0_15.md). Les anciens ordres de priorité (S3a.3/S3c, report des limites) sont obsolètes. Fast Icons : 16×16 accepté, huit plans imposés à supprimer. Les constats ci-dessous restent utiles comme inventaire ; aucune nouvelle validation n'est revendiquée.
 
 **01/12/2026 — demandé par l'auteur. À planifier, non engagé.** Ne change pas l'ordre des jalons existants.
 

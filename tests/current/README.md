@@ -1,4 +1,6 @@
-# Alpha.14 — M19 S3a.2 — campagne de TEST active
+# Alpha.14 — M19 S3a.2 — référence de régression conservée
+
+**07/12/2026 — CAMPAGNE SPRITE ANNULÉE.** Aucun essai Sprite en cours ni nouveau lancement demandé. Le banc et son ABK restent à l'identique pour les contrôles d'identité, la CI et les régressions futures. Le protocole ci-dessous est historique ; ne pas le relancer. Priorité : [généralisation de toutes les routines](../../docs/GENERALISATION_API_0_15.md). S3c annulé ; Lib et LAST_GOOD inchangées.
 
 **06/12/2026 — campagne S3a.2 classique restaurée, sans exclusif.** Lib 0.15.0-alpha.14 et ASC originaux octet pour octet ; S3a.3 supprimé du source et du binaire. [Décision](../../docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md). [Qualification historique alpha.14](../../docs/M19_S3A2_NATIVE_BC_2026-12-02.md) : **Gate A intégrale, Runtime B, Compiler C et visuel PASS**, D physique et interpréteur PRG_STATE 0 non testés. Aucun nouveau test manuel demandé.
 

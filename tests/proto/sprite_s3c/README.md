@@ -1,4 +1,6 @@
-# M19 S3c — banc unique de clôture Sprite classique
+# M19 S3c — banc Sprite classique annulé
+
+**07/12/2026 — ANNULÉ sur décision de l'auteur.** Ne pas lancer le programme, ne pas demander de test ou de journal. Le source et l'ABK restent inchangés comme archive de préparation, sans exécution native. Priorité : [généralisation de toute l'API](../../../docs/GENERALISATION_API_0_15.md). Les objectifs et le protocole qui suivent sont historiques.
 
 **Statut : PREPARE / source seulement.** Aucune nouvelle Gate B/C ni test matériel réalisés sur cette campagne. Source ASCII dans `SPRITE_S3C.asc` et banque AGSP **strictement identique** au fichier qualifié alpha.14 (`AGSP_HOTSPOT_TEST.ABK`, blob Git `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`). La Lib canonique n'est pas modifiée.
 

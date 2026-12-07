@@ -1,10 +1,6 @@
-name: M19 S3c classic Sprite source preflight (no activation)
+name: M19 S3c archived source preflight (manual only)
+# Campaign cancelled by author on 2026-12-07; historical checks only.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/proto/sprite_s3c/**'
-      - '.github/workflows/m19-s3c-preflight.yml'
   workflow_dispatch:
 permissions:
   contents: read
