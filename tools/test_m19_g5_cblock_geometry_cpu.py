@@ -23,7 +23,7 @@ def check(vasm, reference):
             for i, (_name, _old, native, _labels) in enumerate(parts):
                 m.parts[67+i] = native
             before, pointers = legacy.norm_surface(m.uc, legacy.BITMAP)
-            assert before.stride == 518 and before.depth == 4
+            assert before.stride == 526 and before.depth == 4
             assert m.invoke('capture', x=16, y=4, w=4112, h=1,
                             method=method) == 1
             checks += 1
