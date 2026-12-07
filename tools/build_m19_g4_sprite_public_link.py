@@ -203,7 +203,9 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
                 pc16_max=max(map(abs,links.values())),
                 reserve_pc16=max(map(abs,reserve_links.values())),
                 entries=len(new),installable=False,
-                gates_B_C_D='NOT RUN',source_symbols=state['code_receipts'])
+                gates_B_C_D='NOT RUN',source_symbols=state['code_receipts'],
+                public_offsets=state['new_offsets'],
+                sprite_tail_site=site,bob_tail_offset=new_bob_at)
     if return_image:
         return image,report
     return report

@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/build_m19_g4_sprite_public_link.py'
       - 'tools/test_m19_g4_sprite_public_cpu.py'
+      - 'tools/test_m19_g4_sprite_public_api_cpu.py'
       - 'tools/m19_g4_sprite_public_source.py'
       - 'src/native/m19_g4/**'
       - '.github/workflows/m19-g4-sprite-public-link.yml'
@@ -37,7 +38,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4
       - name: Rebuild alpha.14, link G4 AP20 and execute public source helpers
         run: |
-          python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/test_m19_g4_sprite_public_cpu.py
+          python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/test_m19_g4_sprite_public_cpu.py tools/test_m19_g4_sprite_public_api_cpu.py
           # A detached worktree at the SAME main HEAD, not a new branch.
           # Only this disposable test copy receives pinned S2k inputs.
           git worktree add --detach "$RUNNER_TEMP/g4-s2k-sandbox" HEAD

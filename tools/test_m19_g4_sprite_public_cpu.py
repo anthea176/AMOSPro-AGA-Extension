@@ -321,6 +321,8 @@ def main():
                                test_intersect,test_descriptor))
     print('G4_PUBLIC_REAL_LINKED_MC68020_CPU_PASS',total,meta['sha256'],
           'NO AMOS RUNTIME/COMPILER/DMA',flush=True)
+    from test_m19_g4_sprite_public_api_cpu import run as public_run
+    public_run(image,meta,args.vasm)
 
 if __name__=='__main__':
     main()

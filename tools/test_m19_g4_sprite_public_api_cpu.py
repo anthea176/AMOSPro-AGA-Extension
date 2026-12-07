@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""G4 P9: exercise actual AP20 public Sprite API with modeled AmigaOS.
+
+The author-qualified alpha.14 7-channel S3a.2 CPU fixture is reused,
+never altered. The complete G2384+G4 source-linked image is substituted
+and every moved AP20 entry is mapped by unchanged name/signature.
+Runtime/compiled below mean CPU *placement* models, not AMOS B/C.
+No Lib, ASC, ABK, Copper or LAST_GOOD replacement.
+"""
+from __future__ import annotations
+
+import gc
+from itertools import product
+from pathlib import Path
+from struct import unpack_from
+from audit_ap20 import walk_tokens
+from compiler_relocation import unpack_ap20,GETP,RBSR
+from compiler_bridge_v2_probe import DISPATCH_V2
+from build_m19_s3a1_close_split_in_memory import build_split, CORE, LIFE, TAIL
+from build_m19_g4_sprite_public_link import ACTIVE_SHA
+from test_m19_s3a2_public_pointer_gate_a import V12,CHANNELS,NEUTRAL,FAST_TABLE
+from test_m19_s2d_public_display_gate_a import GFX,VP
+from test_m19_s1p2i_gate_a import STATE,CI
+from test_m19_s1p1c_pipeline import COLORMAP
+
+
+def model_info(image,report,vasm):
+    """Authenticate and relocate the historic public fixture, not token guesses."""
+    original,info=build_split(Path(vasm))
+    old_tok,old_parts,_=unpack_ap20(original)
+    new_tok,new_parts,_=unpack_ap20(image)
+    assert old_parts[CORE]==new_parts[CORE] and old_parts[LIFE]==new_parts[LIFE]
+    oldrows=list(walk_tokens(old_tok))
+    newrows=list(walk_tokens(new_tok))
+    assert [(r['name'],r['signature']) for r in oldrows]==[
+           (r['name'],r['signature']) for r in newrows]
+    mapping={}
+    for old,new in zip(oldrows,newrows):
+        for role in ('instruction','function'):
+            before,after=old[role],new[role]
+            if before in mapping:assert mapping[before]==after,(role,old,new)
+            mapping[before]=after
+    result=dict(info)
+    for name in ('sprite_select_entry','sprite_capture_entry',
+                 'sprite_collision_entry','sprite_mixed_entry',
+                 'playfield_entry','private_entry'):
+        result[name]=mapping[info[name]]
+    for name in ('remapped','ergonomics_entries',
+                 'bank_edit_entries','geometry_entries'):
+        result[name]={n:mapping[i] for n,i in info[name].items()}
+    assert info['sprite_group']!=report['sprite_group']
+    result.update(sprite_group=report['sprite_group'],
+                  bob_group=report['bob_group'],
+                  playfield_group=mapping.get(info['playfield_group'],
+                                               info['playfield_group']),
+                  unit142=len(new_parts[CORE]),
+                  lifecycle_group=LIFE,
+                  lifecycle_sites=(TAIL,TAIL+8),
+                  lifecycle_offsets=(0,4),
+                  registry_version=12,registry_bytes=1712,record_bytes=228,
+                  sprite_unit_bytes=report['sprite_bytes'],
+                  mixed_site=report['sprite_tail_site'],
+                  bob_at=report['bob_tail_offset'])
+    result.update(report['public_offsets'])
+    sprite=new_parts[result['sprite_group']]
+    assert sprite.startswith(DISPATCH_V2)
+    assert new_parts[result['sprite_group']][-8:]==(
+        RBSR+__import__('struct').pack('>HH',result['bob_group'],result['bob_at'])
+        +bytes.fromhex('4e75'))
+    for name in ('sprite_select_entry','sprite_capture_entry',
+                 'sprite_collision_entry','sprite_mixed_entry'):
+        stub=new_parts[result[name]]
+        assert stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==result['sprite_group']
+    assert len(new_parts)==257 and result['unit142']<=65534
+    print('G4_PUBLIC_API_FIXTURE_REMAP_PASS',
+          'sprite',result['sprite_group'],'bob',result['bob_group'],
+          'core',result['unit142'],'entry-mapping',len(mapping),flush=True)
+    return result
+
+
+class G4Public(V12):
+    """Keep alpha.14 full native CPU/OS fixture and mutate only video geometry."""
+    def screen_geometry(self,w,h,colors=256,cm_count=256):
+        assert 16<=w<=32767 and 1<=h<=32767 and colors in (16,256)
+        self.screen_w,self.screen_h=w,h
+        self.put32(STATE+12,w)
+        self.put32(STATE+16,h)
+        self.put32(STATE+20,colors)
+        self.put32(STATE+28,4 if colors==16 else 8)
+        self.put16(VP+24,w)
+        self.put16(VP+26,h)
+        self.put16(COLORMAP+2,cm_count)
+
+    def model_move(self,p,x,y):
+        # The old alpha.14 OS fixture used 256 as an artificial
+        # clipping threshold. This synthetic OS Move model must follow
+        # the current test ViewPort, while native code is left unmodified.
+        assert p in self.ext
+        ch=self.word(p+10)
+        data,sw,sh,attached=self.ext[p]
+        assert ch in CHANNELS and (ch!=1 or not attached)
+        self.put16(p+6,x)
+        self.put16(p+8,y)
+        self.put32(FAST_TABLE+4*ch,p)
+        self.copper(ch,NEUTRAL if y>self.screen_h else data)
+        if not ch&1:
+            odd=self.get(FAST_TABLE+4*(ch+1))
+            if odd in self.ext and self.ext[odd][3]:
+                self.model_move(odd,x,y)
+
+    def published(self,ch,ident,x,y,mode=0):
+        """Independent full-screen rectangle/key oracle, no fixed SCREEN."""
+        r=self.record(ch)
+        im=self.original(ch,ident)
+        sw,sh=self.screen_w,self.screen_h
+        hx=im.hotspot_x
+        hy=im.hotspot_y
+        ox=x-(im.width-1-hx if mode&1 else hx)
+        oy=y-(im.height-1-hy if mode&2 else hy)
+        left=max(0,ox)
+        top=max(0,oy)
+        right=min(sw,ox+im.width)
+        bottom=min(sh,oy+im.height)
+        if left>=right or top>=bottom:
+            expected_key=0x80000000
+            expected_lr=expected_tb=0
+        else:
+            px=max(0,min(ox,sw-im.width))
+            py=max(0,min(oy,sh-im.height))
+            dx,dy=ox-px,oy-py
+            expected_key=((dx&65535)<<16)|(dy&65535)
+            expected_lr=((left-px)<<16)|(right-px)
+            expected_tb=((top-py)<<16)|(bottom-py)
+        assert self.get(r+196)==mode,(sw,sh,'mode')
+        assert self.get(r+176)==expected_key,(sw,sh,x,y,'key',
+                         hex(self.get(r+176)),hex(expected_key))
+        assert self.get(r+200)==expected_lr,(sw,sh,x,y,'lr',
+                         hex(self.get(r+200)),hex(expected_lr))
+        assert self.get(r+204)==expected_tb,(sw,sh,x,y,'tb',
+                         hex(self.get(r+204)),hex(expected_tb))
+        assert self.coords(self.get(r+96))==(x,y,ident,ch//2),(
+            sw,sh,self.coords(self.get(r+96)))
+        self.owned()
+
+
+def positive(image,info,layout,width,geometry,colors):
+    w,h=geometry
+    placement='runtime' if layout=='runtime' else 'direct'
+    m=G4Public(image,info,layout,width,40,placement)
+    m.screen_geometry(w,h,colors)
+    pointer=m.os_pointer()
+    x=w-28
+    y=h-28
+    rc=m.sprite5(n=17,image=1,layer=1,x=x,y=y)
+    assert rc==1,('show',layout,width,geometry,colors,rc)
+    m.published(2,1,x,y)
+    assert m.os_pointer()==pointer
+    # Second native public entry; peer and system pointer ownership survive.
+    assert m.sprite5(n=42,image=7,layer=2,x=x-4,y=y-3)==1
+    m.published(4,7,x-4,y-3)
+    assert m.col(17,42,0)==1,('rectangle overlap',layout,geometry)
+    assert m.flip(17,1)==1
+    m.published(2,1,x,y,1)
+    assert m.os_pointer()==pointer
+    assert m.off(17)==1 and m.off(42)==1
+    m.empty_wide()
+    assert m.os_pointer()==pointer
+    del m
+    gc.collect()
+    print('G4_PUBLIC_API_CYCLE_MC68020_PASS',layout,width,w,h,colors,flush=True)
+    return 1
+
+
+def refusals(image,info):
+    m=G4Public(image,info,'runtime',16,40,'runtime')
+    m.screen_geometry(352,288,16,31)
+    original=m.os_pointer()
+    events=tuple(m.ext_events)
+    assert m.sprite5(n=17,image=1,layer=1,x=310,y=274)<0
+    assert tuple(m.ext_events)==events
+    assert m.os_pointer()==original
+    m.empty_wide()
+    m.screen_geometry(352,288,16,32)
+    assert m.sprite5(n=17,image=1,layer=1,x=310,y=274)==1
+    m.published(2,1,310,274)
+    prev=m.peer(2)
+    m.put16(VP+24,319)
+    assert m.sprite5(n=17,image=2,layer=1,x=312,y=276)<0
+    assert m.peer(2)==prev
+    m.put16(VP+24,352)
+    assert m.sprite5(n=17,image=2,layer=1,x=312,y=276)==1
+    m.published(2,2,312,276)
+    assert m.os_pointer()==original
+    assert m.bankfree(29)==1
+    m.empty_wide()
+    del m
+    gc.collect()
+    print('G4_PUBLIC_API_REFUSALS_MC68020_PASS',flush=True)
+    return 4
+
+
+def run(image,report,vasm):
+    info=model_info(image,report,vasm)
+    count=0
+    # Limited first transversals, not a disguised 15,000-case manual test.
+    for layout,width,geometry,colors in (
+      ('runtime',16,(320,256),256),
+      ('runtime',32,(352,288),16),
+      ('compiled',16,(352,288),256),
+      ('compiled',64,(640,480),256),
+    ):
+        count+=positive(image,info,layout,width,geometry,colors)
+    count+=refusals(image,info)
+    print('G4_PUBLIC_API_TRANSACTION_MC68020_PASS',count,
+          'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
+    return count
