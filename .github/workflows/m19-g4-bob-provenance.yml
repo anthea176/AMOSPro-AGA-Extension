@@ -1,0 +1,34 @@
+name: G4 AP20 Bob source provenance audit (read-only)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/audit_m19_g4_bob_in_g238.py'
+      - '.github/workflows/m19-g4-bob-provenance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax-check audit-only code
+        run: python -B -m py_compile tools/audit_m19_g4_bob_in_g238.py
+      - name: Audit exact source emitters vs candidate AP20; NO binary writes
+        run: python -B tools/audit_m19_g4_bob_in_g238.py
+      - name: Immutable distro and campaign identity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
