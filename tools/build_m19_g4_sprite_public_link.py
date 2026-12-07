@@ -71,21 +71,30 @@ def g4_sprite_source(vasm,folder,master,native,meta):
                  '    bra.w s2k_public_sprite\n','    bra.w s2k_public_mixed\n')
         for n,anchor in enumerate(anchors):
             source=once(source,anchor,'s3a_offset_'+str(n)+':\n'+anchor)
+        # Compile-time symbol receipts for real CPU tests. These constants
+        # are stripped, so AP20 native bytes never contain test metadata.
+        marks=('p2i_display_mode','s2j_normalize','s2j_intersect',
+               's2k_sprite_desc','AGSP_I_SPAN','AGSP_S2J_GEOMETRY')
         source+='\n    dc.l '+','.join('s3a_offset_'+str(n)+'-s3a_pub_entry'
                                      for n in range(4))+'\n'
+        source+='    dc.l '+','.join(marks)+'\n'
         write(m,source)
         audit_no_graphics_ceiling(m)
         raw=assemble_bin(vasm,work,m,'g4_sprite.bin')
+        table_bytes=16+4*len(marks)
         offsets=dict(zip(KEYS,(meta['at']+x for x in
-                               unpack_from('>4I',raw,len(raw)-16))))
-        raw=raw[:-16]
+                               unpack_from('>4I',raw,len(raw)-table_bytes))))
+        receipts=dict(zip(marks,unpack_from('>'+str(len(marks))+'I',
+                            raw,len(raw)-4*len(marks))))
+        raw=raw[:-table_bytes]
         assert raw[:meta['at']]==native[:meta['at']]
         assert raw.endswith(SLOT) and raw.count(SLOT)==1
+        assert all(0<=p<len(raw) and p%2==0 for p in receipts.values())
         for key in KEYS:
             assert raw[offsets[key]:offsets[key]+2]==b'\x60\x00',key
-        return DISPATCH_V2+raw,offsets
+        return DISPATCH_V2+raw,offsets,receipts
 
-def build(vasm, reference_alpha14=None):
+def build(vasm, reference_alpha14=None, *, return_image=False):
     vasm=Path(vasm).resolve()
     active=(Path(reference_alpha14) if reference_alpha14 is not None
             else ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
@@ -106,10 +115,11 @@ def build(vasm, reference_alpha14=None):
         prior=prior[:-len(SLOT)]+tail
         assert prior==installed[SPRITE_GROUP],(
             'STOP: S3a.2 source does not reproduce active alpha.14')
-        new,new_offsets=g4_sprite_source(vasm,folder,master,native,meta)
+        new,new_offsets,receipts=g4_sprite_source(vasm,folder,master,native,meta)
         assert new.endswith(SLOT) and len(new)<=MAX_UNIT_BYTES
         state.update(old=prior,new=new[:-len(SLOT)]+tail,
-                     old_offsets=old_offsets,new_offsets=new_offsets,meta=meta)
+                     old_offsets=old_offsets,new_offsets=new_offsets,meta=meta,
+                     code_receipts=receipts)
 
     # The qualified historical builder is invoked solely to provide its
     # already source-backed assembler/include tree to the observer.
@@ -184,7 +194,7 @@ def build(vasm, reference_alpha14=None):
         assert sha256((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest()==S2K_SHA
     else:
         assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==active
-    return dict(sha256=sha256(image).hexdigest(),bytes=len(image),
+    report=dict(sha256=sha256(image).hexdigest(),bytes=len(image),
                 sprite_group=sprite_group,bob_group=new_bob_group,
                 sprite_bytes=len(new[sprite_group]),
                 sprite_free=MAX_UNIT_BYTES-len(new[sprite_group]),
@@ -193,7 +203,10 @@ def build(vasm, reference_alpha14=None):
                 pc16_max=max(map(abs,links.values())),
                 reserve_pc16=max(map(abs,reserve_links.values())),
                 entries=len(new),installable=False,
-                gates_B_C_D='NOT RUN')
+                gates_B_C_D='NOT RUN',source_symbols=state['code_receipts'])
+    if return_image:
+        return image,report
+    return report
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
