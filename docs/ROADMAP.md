@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha.14 : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), D non testée. Preuves et historique dans [NEXT_SESSION.md](NEXT_SESSION.md) et [rapport S3a.2](M19_S3A2_POINTER_CHANNEL.md).
+Alpha.14 : [A/B/C et visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md), D non testée. Historique : [NEXT_SESSION.md](NEXT_SESSION.md).
 
 ## 1. État actuel et objectif
 
@@ -13,7 +13,7 @@ S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**G2384 : 9 routines CPU/AP20 PASS** ; **G4 collision/sprite CPU PASS**, non liées ; **G4-P6 public Sprite source/CI PASS**, non assemblé dans l'unité Sprite. [Preuves](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md). Alpha.14 intacte ; B/C/D non exécutées.
+**G2384 : 9 routines CPU/AP20 PASS** ; **G4 collision CPU PASS**, non lié ; **G4-P6 source/CI PASS**, non assemblé. [Preuves](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md). Alpha.14 protégée ; B/C/D non exécutées.
 
 ## 2. Clôture du socle 2D
 
