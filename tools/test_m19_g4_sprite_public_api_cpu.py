@@ -13,6 +13,9 @@ from __future__ import annotations
 import gc
 from itertools import product
 from pathlib import Path
+from unicorn import UC_HOOK_CODE
+from unicorn.m68k_const import UC_M68K_REG_D0,UC_M68K_REG_A2
+from test_m19_s1p1c_amos_bank_commit import CODE
 from hashlib import sha256
 from struct import unpack_from
 from audit_ap20 import walk_tokens
@@ -98,6 +101,7 @@ def model_info(image,report,vasm,reference_alpha14):
                   mixed_site=report['sprite_tail_site'],
                   bob_at=report['bob_tail_offset'])
     result.update(report['public_offsets'])
+    result['source_symbols']=report['source_symbols']
     sprite=new_parts[result['sprite_group']]
     assert sprite.startswith(DISPATCH_V2)
     assert new_parts[result['sprite_group']][-8:]==(
@@ -118,6 +122,25 @@ def model_info(image,report,vasm,reference_alpha14):
 
 class G4Public(V12):
     """Keep alpha.14 full native CPU/OS fixture and mutate only video geometry."""
+    def __init__(self,*args,**kwargs):
+        self.trace_enabled=False
+        self.native_trace=[]
+        super().__init__(*args,**kwargs)
+        for label in ('s2d_pub_preget','s2d_pub_context_now',
+                      's2d_pub_palette','s2d_pub_expect',
+                      's2d_pub_retire_failed','s2d_pub_new_root'):
+            offset=self.SOURCE_SYMBOLS.get(label)
+            if offset is not None:
+                self.uc.hook_add(UC_HOOK_CODE,self.trace_entry,
+                                 user_data=label,begin=CODE+offset,end=CODE+offset)
+
+    def trace_entry(self,u,address,size,name):
+        if self.trace_enabled:
+            a2=u.reg_read(UC_M68K_REG_A2)
+            d0=u.reg_read(UC_M68K_REG_D0)
+            phase=(self.get(a2+132) if 0x30000<=a2<=0x90000 else None)
+            self.native_trace.append((name,hex(d0),phase))
+
     def screen_geometry(self,w,h,colors=256,cm_count=256):
         assert 16<=w<=32767 and 1<=h<=32767 and colors in (16,256)
         self.screen_w,self.screen_h=w,h
@@ -189,7 +212,27 @@ def positive(image,info,layout,width,geometry,colors):
     pointer=m.os_pointer()
     x=w-28
     y=h-28
+    m.trace_enabled=True
     rc=m.sprite5(n=17,image=1,layer=1,x=x,y=y)
+    m.trace_enabled=False
+    if rc!=1:
+        print('G4_P9_SHOW_REFUSAL',layout,width,geometry,colors,rc,
+              'native_trace',m.native_trace[-25:],
+              'events',m.ext_events[-18:],'root',hex(m.get(m.cell)),
+              'mask',m.read(GFX+166,1).hex(),flush=True)
+        for qw,qh,qc in ((320,256,256),(320,256,16),
+                         (352,288,256),(352,288,16)):
+            probe=G4Public(image,info,layout,width,40,placement)
+            probe.screen_geometry(qw,qh,qc)
+            probe.trace_enabled=True
+            qrc=probe.sprite5(n=17,image=1,layer=1,
+                              x=qw-28,y=qh-28)
+            probe.trace_enabled=False
+            print('G4_P9_DIAGNOSTIC_MATRIX',layout,width,qw,qh,qc,
+                  qrc,probe.native_trace[-8:],probe.ext_events[-12:],
+                  flush=True)
+            del probe
+            gc.collect()
     assert rc==1,('show',layout,width,geometry,colors,rc)
     m.published(2,1,x,y)
     assert m.os_pointer()==pointer
@@ -239,6 +282,7 @@ def refusals(image,info):
 
 def run(image,report,vasm,reference_alpha14):
     info=model_info(image,report,vasm,reference_alpha14)
+    G4Public.SOURCE_SYMBOLS=info['source_symbols']
     count=0
     # Limited first transversals, not a disguised 15,000-case manual test.
     for layout,width,geometry,colors in (

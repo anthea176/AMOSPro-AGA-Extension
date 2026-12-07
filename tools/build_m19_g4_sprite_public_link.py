@@ -74,7 +74,9 @@ def g4_sprite_source(vasm,folder,master,native,meta):
         # Compile-time symbol receipts for real CPU tests. These constants
         # are stripped, so AP20 native bytes never contain test metadata.
         marks=('p2i_display_mode','s2j_normalize','s2j_intersect',
-               's2k_sprite_desc','AGSP_I_SPAN','AGSP_S2J_GEOMETRY')
+               's2k_sprite_desc','AGSP_I_SPAN','AGSP_S2J_GEOMETRY',
+               's2d_pub_preget','s2d_pub_context_now','s2d_pub_palette',
+               's2d_pub_expect','s2d_pub_retire_failed','s2d_pub_new_root')
         source+='\n    dc.l '+','.join('s3a_offset_'+str(n)+'-s3a_pub_entry'
                                      for n in range(4))+'\n'
         source+='    dc.l '+','.join(marks)+'\n'
