@@ -27,7 +27,8 @@ LVO_C2P_SET=-72
 BANK= rjsr(main_index('Bnk.GetAdr'))
 MAGIC=0x43325031  # ASCII 'C2P1' (cookie DBState+40)
 C2P_SDK_MAX_PIXELS=2*1024*1024
-F=dict(bank=0,state=4,db=8,base=12,banklen=16,depth=20,lib=24,ctx=28,bmp=32,\n       width=36,height=40,pixels=44)
+F=dict(bank=0,state=4,db=8,base=12,banklen=16,depth=20,lib=24,ctx=28,bmp=32,
+       width=36,height=40,pixels=44)
 FRAME=64
 
 
