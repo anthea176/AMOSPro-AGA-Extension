@@ -300,7 +300,7 @@ def test_descriptor(m):
                     assert o[:4]==(px+l,py+t,px+r,py+b),(
                         sw,sh,w,mode,x,y,o[:4],g)
                     assert o[4:8]==(ex_ox,ex_oy,w,16),(sw,sh,w,mode,x,y,o)
-                    assert o[8:]==(w//8,2*16,mode,2,CACHE+84,2*w//8*16),(
+                    assert o[8:]==(w//8,(w//8)*16,mode,2,CACHE+84,2*(w//8)*16),(
                         sw,sh,w,mode,x,y,o)
                     assert m.data(REC,228)==old
                     count+=1
