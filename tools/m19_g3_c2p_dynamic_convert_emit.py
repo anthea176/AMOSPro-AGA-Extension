@@ -143,7 +143,7 @@ def emit_g3_convert():
     get('bankptr',D(0));get('pixels',D(1))
     c.quick(1,D(1),sub=True)
     c.alu('add',D(1),0);B(5,'reject')
-    typemem(D(0)
+    typemem(D(0))
     # Query SDK bitmap, then validate source+destination fully before conversion.
     get('ctx',A(0));c.move(I(5),D(0));get('lib',A(6));c.call_os(LVO_C2P_GET)
     c.tst(D(0));B(7,'reject');put(D(0),'srcbm')
