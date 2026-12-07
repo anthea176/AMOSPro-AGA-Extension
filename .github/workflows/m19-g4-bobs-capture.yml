@@ -1,0 +1,38 @@
+name: G4 Bob capture variable screen coordinates CPU Gate A (source-only)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g4_bobs_capture_emit.py'
+      - 'tools/test_m19_g4_bobs_capture.py'
+      - '.github/workflows/m19-g4-bobs-capture.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bob-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin native MC68020 test emulator and decoder
+        run: python -m pip install unicorn==2.1.4 capstone==5.0.9
+      - name: Python source syntax and CPU policy
+        run: |
+          python -B -m py_compile tools/m19_g4_bobs_capture_emit.py tools/test_m19_g4_bobs_capture.py
+          python -B tools/native_cpu_policy.py --self-test
+      - name: Verify native legacy and >4095 Bob capture pixels
+        run: python -B tools/test_m19_g4_bobs_capture.py
+      - name: Verify exact active alpha.14 and protect all user artifacts
+        run: |
+          python -B tools/test_m19_classic_binary.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
