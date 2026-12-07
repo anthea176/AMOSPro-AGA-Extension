@@ -54,6 +54,10 @@ jobs:
         run: PYTHONPATH=tools python -B tools/test_m19_g2384_sprite_bob_map.py
       - name: Install pinned MC68020 CPU emulator
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Regress P0a Bob capture before public Sprite and lifecycle qualification
+        run: |
+          python -B tools/test_m19_g2384_bob_batch_link.py
+          python -B tools/test_m19_g4_p0a_bob_cpu.py
       - name: Rebuild alpha.14, link G4 AP20 and execute commands and lifecycle
         run: |
           python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/test_m19_g4_sprite_public_cpu.py tools/test_m19_g4_sprite_public_api_cpu.py tools/test_m19_g4_sprite_commands_cpu.py tools/test_m19_g4_sprite_lifecycle_cpu.py tools/test_m19_g4_sprite_bob_cpu.py tools/test_m19_g4_pointer_guard_cpu.py
