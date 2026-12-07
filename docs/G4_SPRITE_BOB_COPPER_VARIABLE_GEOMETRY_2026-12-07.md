@@ -7,7 +7,7 @@
 - Base protégée : `dist/AMOSPro_AGA.Lib` **0.15.0-alpha.14**, 180636 octets, blob Git `ceb5dab85ae1c69c1c8aa0ac2fe38fd0d221b3ff`. `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc`, son ABK, archives et preuves historiques sont inchangés.
 - Cible native **MC68020/68EC020 minimum**, AGA coopératif avec AmigaOS/Intuition. Aucun changement de branche et aucune API publique ajoutée.
 - **S3c annulé**, pas de retour au mode Sprite Exclusive S3a.3, aucun test manuel Copper `OS_COPPER_REBUILD` à reproposer.
-- Le builder source-candidat **G238** contient toujours huit corrections Fast Icons/C2P/IFF ; G4 est séparé jusqu'au raccordement simultané des chemins de placement, affichage, limites, collisions et des Bobs. Ne pas confondre deux modules de noyau avec une neuvième/dixième routine déjà intégrée.
+- **G2384** est maintenant la candidate AP20 groupée en mémoire : 9 corrections (Fast Icons 3, C2P 4, IFF 1, **Get AGA Bob P0a 1**) et 257 entrées, sans Lib installée. Les noyaux Sprite G4 (géométrie et collision) restent séparés jusqu'au raccordement cohérent du contexte public, des limites, de l'affichage, de la propriété Intuition et de la palette.
 
 ## G4-P1 : placement et clipping des sprites sur écran variable
 
@@ -20,7 +20,7 @@
 
 **CI Gate A** : [47849818098 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47849818098). Assembleur VASM épinglé, cible 68020, octets natifs exécutés sous Unicorn/MC68020, oracle original 320×256 + cas de nouveaux écrans 64×64 à 1280×720, clipping et sorties canari, géométries invalides et registres préservés. [Banc source](../tools/test_m19_g4_sprite_geometry_dynamic.py). Aucune validation B/C/D.
 
-## G4-P2 : `Get AGA Bob` au-delà de 4 095
+## G4-P2 historique : prototype R89, NON utilisé pour intégrer le Bob courant
 
 **Source d'origine** `tools/m19_bobs_capture_emit.py` blob Git `ff1b26bbab7416b8059509d9859d877c32abf1ae`. **Nouveau candidat** [m19_g4_bobs_capture_emit.py](../tools/m19_g4_bobs_capture_emit.py), provenance R89, ancien emitter et builder intacts.
 
@@ -30,6 +30,33 @@
 - Les émissions sont source et isolées. Pour le banc CPU, la Lib **R84 originale** est lue temporairement à partir du commit officiel `56733658de27533533e4ce86cd3ea4f4dfd2b13a`, son SHA256 est vérifié puis elle est supprimée avec le répertoire temporaire. **La LAST_GOOD actuellement protégée n'est jamais remplacée.**
 
 **CI Gate A** : [47850629238 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47850629238). **6 équivalences byte à byte** des banques historiques 1/4/8 plans sous deux dispositions AP20 + **10 captures de coordonnées X/Y supérieures à 4095**, pixels vérifiés, refus atomiques et contrôle mémoire. [Banc source](../tools/test_m19_g4_bobs_capture.py). La relocation vraie du Compiler et la coexistence G238 restent à qualifier.
+
+
+## G4-P3/P4 — vraie capture Bob P0a/AGBO raccordée dans G2384
+
+**Rectification importante de provenance :** le prototype G4-P2 R89 et son format **AGABOB01** ne correspondent **pas** au chemin Bob principal de l'alpha.14. Celui-ci est le moteur **P0a AGBO** avec transactions de banques, répertoire jusqu'à **4096 images** et taille totale jusqu'à **16 Mio**. Ne jamais substituer le prototype R89 à la routine courante ni mélanger ses formats.
+
+[Audit de provenance AP20 47868172723 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47868172723) : la commande publique `Get AGA Bob I,X1,Y1,X2,Y2` utilise le Rbsr de son entrée native vers le même groupe Compiler V2 que `Aga Bob Bank` et les services Bob. Le groupe de G238 contient à l'offset prouvé `7038` **la totalité des 4550 octets** émis par [m19_p0a_get_bob_emit.py](../tools/m19_p0a_get_bob_emit.py), SHA source native `d511e4997718d29062a0c5bfc781a440abc705bf0bb62c6da03250ac6a6bb4ac`. Ce constat est une comparaison de **source émise à l'octet**, pas une sémantique reconstruite à partir du binaire.
+
+[Source G4 P0a](../tools/m19_g4_p0a_get_bob_emit.py) : les **huit** comparaisons `4096` liées aux coordonnées demandées, largeur/hauteur d'images déjà stockées et dimensions écran sont généralisées à **32767**. Les limites **de format** (maximum 4096 IDs/entrées et taille 16 Mio) et les contrôles de profondeur, Chip RAM, Safe, transaction atomique, alloc/free, validation des pointeurs et propriété de banque restent inchangés. Tous les labels et octets du Bank Select partagé restent identiques. La valeur 32767 désigne le domaine numérique contrôlé de cet état privé : elle ne garantit pas l'existence de tels modes vidéo sur un Amiga donné.
+
+[Builder G2384 groupé](../tools/build_m19_g2384_bob_dynamic_candidate.py) : prend l'image exacte G238 en mémoire, vérifie le SHA et les labels de l'émetteur P0a original, puis remplace **à longueur strictement identique** ce segment par sa version G4. Les **16 octets différents** correspondent aux huit opérandes immédiats `$1000 → $7FFF` ; aucune cible Rbsr, aucun autre groupe natif et aucune signature publique modifiés. Image : **257 entrées, 118 noms/119 signatures, neuf commandes corrigées**.
+
+[CI G2384 47868874499 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47868874499) : deux jobs verts, **48 scénarios CPU MC68020** incluant équivalences des données anciennes sous deux dispositions AP20, X/Y supérieurs à 4095, bordures, invalides, rollback et fuites ; test AP20 déterministe opt020 oui/non et contrôle des archives immuables. [Tests CPU](../tools/test_m19_g4_p0a_bob_cpu.py) · [Liaison AP20](../tools/test_m19_g2384_bob_batch_link.py). **Aucune nouvelle Gate B Runtime / C vrai Compiler / D physique.**
+
+## G4-P5 — Collision Sprite/Bob : coordonnées écran réelles, CPU PASS
+
+[Noyau MC68020](../src/native/m19_g4/M19_G4_COLLISION_DYNAMIC_MC68020.s) dérivé octet/source de `M19_S2K_COLLISION_MC68020.s`, blob `32c4336f1135e5104b569bb74daa84ccd415a026`. Seules quatre comparaisons de bornes changent : `W/H<=4096`, `ClipRight<=320`, `ClipBottom<=256` deviennent des bornes **32767**. Les formats Planar, modes de flip, masques, profondeur Sprite **2 ou 4** et limites de largeur matérielles **16/32/64** et hauteur Sprite **256** demeurent. Le noyau ne fait ni DMA, ni allocation, ni appel OS.
+
+[CI Collision G4 47869519527 — PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47869519527) : **530 cas CPU Unicorn MC68020**, deux relocations, oracles pixel historiques et grands écrans jusqu'aux coordonnées 32767, masques et images de dimensions supérieures à 4096, refus, ABI et canaris. **Source seule** : collision publique S2k et descripteur Sprite encore sur 320×256, pas de liaison à G2384.
+
+## Blocage restant avant raccordement Sprite public
+
+L'audit du chemin **effectivement appelé par S3a.2/alpha.14** montre d'autres constantes : dans `M19_S2D_PUBLIC_MC68020.s`, `p2i_display_mode` exige toujours **320×256 et 256 couleurs**, ainsi que des conditions `ViewPort.Modes` et `ColorMap` propres à la campagne initiale. La procédure `s2j_normalize` de `M19_S2J_PUBLIC_MC68020.s` borne les limites Sprite sur 320×256 **avant** que `p2i_context` ne vérifie l'état écran ; `s2k_sprite_desc` reconstruit toujours l'origine physique avec 320×256. Ces chemins ne deviennent **pas compatibles** par simple changement du noyau privé.
+
+**Point de mémoire important :** l'ancien bloc d'entrée du noyau géométrique fait 44 octets (`K_G_IN` à 504), immédiatement suivi du résultat `K_G_OUT` à 548. Le nouveau bloc G4 fait **52 octets** : avant tout raccordement public, il faut décaler `K_G_OUT` à 556 et augmenter `I_FRAME` de 580 à au moins 588, de façon source-vérifiée, sans chevauchement ni débordement Compiler.
+
+Ne pas supprimer aveuglément le contrôle de `ColorMap` ou du mode pour des écrans à moins de 5 plans : la palette des sprites matériels (registres 16..31) est distincte de celle du playfield et sa propriété doit être résolue pour les modes effectivement pris en charge. La résolution d'un bitmap et la **position physique DMA** sont aussi des contraintes différentes. Garder les canaux classiques conditionnels d'Intuition et le septième simple sous preuve, sans réintroduire le mode exclusif S3a.3.
 
 ## G5 — Copper : limites examinées, **pas encore corrigées en natif**
 
