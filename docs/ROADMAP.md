@@ -13,7 +13,7 @@ S2j–S3a.1 : A/B/C et visuel PASS historiques. Alpha.11/13 : -206 V40.24. Alpha
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**G23 en source : 7 routines corrigées (FICON 3, C2P 4), CPU/AP20 ciblés PASS**, 256 AP20 en mémoire. [Preuves](GENERALISATION_API_0_15.md). Lib alpha.14 inchangée ; B/C/D ouverts.
+**G238 source : 8 routines (Fast Icons 3, C2P 4, IFF chunky 1), Gate A CPU/AP20 ciblée PASS**, 257 entrées en mémoire. [Preuves](GENERALISATION_API_0_15.md). Lib alpha.14 intacte ; B/C/D non exécutées.
 
 ## 2. Clôture du socle 2D
 
