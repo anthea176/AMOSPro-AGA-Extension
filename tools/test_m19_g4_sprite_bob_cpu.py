@@ -6,8 +6,8 @@ Sprite publication, the public mixed entry, Bob bridge/resolver and the
 collision kernel are candidate MC68020 instructions. The six existing Bob
 service callbacks remain explicit fixture models, with ownership assertions;
 this is not coexistence with Bobs actually painted on an Amiga screen.
-The Bob resolver still requires 320x256. Characterize its 352x288 refusal
-without changing that native code or claiming general G4 mixed collision.
+Exercise the G4 variable-geometry Bob resolver on legacy and extended
+screens. Actual Bob creation/rendering is a separate coexistence fixture.
 Run on the already-built image; no VASM, Lib or manual artifact write.
 """
 from __future__ import annotations
@@ -91,7 +91,6 @@ class MixedTransactions(Commands):
 
 def bob_geometry(m):
     """Independent screen-space geometry for the explicitly modeled Bob."""
-    assert (m.screen_w, m.screen_h) == (320, 256)
     im = m.bob_image
     hx, hy = m.bob_hot
     if m.bob_mode & 1:
@@ -99,7 +98,7 @@ def bob_geometry(m):
     if m.bob_mode & 2:
         hy = im.h - 1 - hy
     origin = m.bob_x - hx, m.bob_y - hy
-    clip = (0, 0, 320, 256)
+    clip = (0, 0, m.screen_w, m.screen_h)
     for limit in (m.bob_global, m.bob_local):
         if limit != EMPTY:
             clip = intersection(clip, limit)
@@ -214,27 +213,33 @@ def cycle(image, info, receipt, layout, width):
     m.checked_query(17, 17, 0, -1, bridge=0, reads=0)
     assert m.os_pointer() == pointer
 
-    # A fresh Sprite registry pins the larger geometry before querying;
-    # this must reach the native Bob resolver, not fail a stale Sprite
-    # receipt. Its first context callback then sees the known 320x256
-    # ceiling and refuses before either Bob identity read.
-    m.screen_geometry(352, 288, 16)
-    m.case_label = ('G4 native mixed known refusal', layout, width, '352x288')
-    assert m.sprite(n=17, image=1, x=330, y=270) == 1
-    m.check_sprite(17, 1, 330, 270)
-    m.bob_mode = 0
-    anchor_bob(m, (330, 270))
-    m.bob_setup()
-    for mode in (0, 1):
-        m.checked_query(17, 17, mode, -1, bridge=1, reads=0, callbacks=1)
-    assert m.off(17) == 1
-    m.empty_wide()
-    assert m.os_pointer() == pointer
+    # Each fresh registry pins the new geometry. Both public queries
+    # must reach the real resolver and its dynamic validator beyond the
+    # old X=320/Y=256 boundary, with two checked Bob identity reads.
+    for w, h, colors in ((352, 288, 16), (640, 480, 256)):
+        m.screen_geometry(w, h, colors)
+        m.case_label = ('G4 native mixed variable geometry', layout, width, w, h)
+        x, y = w-22, h-18
+        assert m.sprite(n=17, image=1, x=x, y=y) == 1
+        av = m.check_sprite(17, 1, x, y)
+        # A wide Sprite has a centered hotspot and may start below320.
+        # Place the Bob so the entire queried overlap is beyond both
+        # former screen bounds, independently of that Sprite origin.
+        origin = max(321, av.rect[0]), max(257, av.rect[1])
+        assert origin[0] < av.rect[2] and origin[1] < av.rect[3]
+        m.bob_mode = 0
+        m.bob_image = Image(17, 9, 0, b'')
+        anchor_bob(m, origin)
+        m.bob_setup()
+        compare(m, (1, 1))
+        assert m.off(17) == 1
+        m.empty_wide()
+        assert m.os_pointer() == pointer
     print('G4_SPRITE_BOB_NATIVE_LINK_CYCLE_MC68020_PASS', layout, width,
           'public queries', m.public_query_visits,
           'native bridge visits', m.bridge_visits,
           '320x256 rectangle/pixel/absence/invalid/identity-drift',
-          '352x288 known resolver refusal unchanged', flush=True)
+          '352x288/16 and 640x480/256 rectangle/pixel PASS', flush=True)
     del m
     gc.collect()
     return 1
@@ -248,5 +253,5 @@ def run(image, info):
     assert count == 2
     print('G4_SPRITE_BOB_NATIVE_LINK_MC68020_PASS', count,
           'native public bridge/resolver; Bob services modeled',
-          'G4 mixed geometry remains limited to 320x256; AMOS B/C/D NOT RUN', flush=True)
+          'variable geometry; AMOS B/C/D NOT RUN', flush=True)
     return count

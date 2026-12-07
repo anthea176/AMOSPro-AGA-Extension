@@ -10,6 +10,9 @@ on:
       - 'tools/test_m19_g4_sprite_commands_cpu.py'
       - 'tools/test_m19_g4_sprite_lifecycle_cpu.py'
       - 'tools/test_m19_g4_sprite_bob_cpu.py'
+      - 'tools/test_m19_g4_sprite_bob_active_cpu.py'
+      - 'tools/test_m19_g4_bob_resolve_cpu.py'
+      - 'tools/m19_g4_bob_resolve_source.py'
       - 'tools/test_m19_g4_pointer_guard_cpu.py'
       - 'tools/test_m19_g2384_sprite_bob_map.py'
       - 'tools/m19_g2384_sprite_bob_relocate.py'
@@ -58,9 +61,9 @@ jobs:
         run: |
           python -B tools/test_m19_g2384_bob_batch_link.py
           python -B tools/test_m19_g4_p0a_bob_cpu.py
-      - name: Rebuild alpha.14, link G4 AP20 and execute commands and lifecycle
+      - name: Rebuild alpha.14, link G4 AP20 and execute Sprite and Bob transactions
         run: |
-          python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/test_m19_g4_sprite_public_cpu.py tools/test_m19_g4_sprite_public_api_cpu.py tools/test_m19_g4_sprite_commands_cpu.py tools/test_m19_g4_sprite_lifecycle_cpu.py tools/test_m19_g4_sprite_bob_cpu.py tools/test_m19_g4_pointer_guard_cpu.py
+          python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/m19_g4_bob_resolve_source.py tools/test_m19_g4_bob_resolve_cpu.py tools/test_m19_g4_sprite_public_cpu.py tools/test_m19_g4_sprite_public_api_cpu.py tools/test_m19_g4_sprite_commands_cpu.py tools/test_m19_g4_sprite_lifecycle_cpu.py tools/test_m19_g4_sprite_bob_cpu.py tools/test_m19_g4_sprite_bob_active_cpu.py tools/test_m19_g4_pointer_guard_cpu.py
           # Plain disposable copy of this exact main revision; no worktree
           # or branch. Historical git-show providers read the original DB.
           mkdir -p "$RUNNER_TEMP/g4-s2k-sandbox"

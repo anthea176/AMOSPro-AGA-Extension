@@ -342,8 +342,15 @@ def main():
     args=parser.parse_args()
     assert sha256(args.reference_alpha14.read_bytes()).hexdigest()==ACTIVE_SHA
     image,meta=build(args.vasm,args.reference_alpha14,return_image=True)
-    assert meta['sha256']=='a34a19e17e96d661d79304af1c05a65d44ff24e724e40612bad94aac9e16af8d',(
+    assert meta['sha256']=='024bf4e91dc7c1d0af5690ef260f60a45a2b11067793aeb7a4d5d052dfe34ff2',(
         'candidate changed without explicit review',meta['sha256'])
+    bob=meta['bob_dynamic_source']
+    print('G4_P11_SOURCE_CHAIN_PASS',
+          'alpha14',meta['alpha14_source'],'P10',meta['p10_source'],
+          meta['previous_p10_sha256'],'Bob',meta['bob_group'],
+          'prefix',bob['earlier_bob_bytes_unchanged'],
+          'tail',bob['tail_bytes'],'unit',meta['bob_bytes'],
+          'image',meta['bytes'],meta['sha256'],flush=True)
     m=CPU(image,meta)
     total=sum(fn(m) for fn in (test_display,test_hidden_y,test_normalize,
                                test_intersect,test_descriptor))

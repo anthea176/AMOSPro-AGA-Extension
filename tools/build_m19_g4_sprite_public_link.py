@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""G4: authenticate alpha.14 Sprite from original source, then link G2384.
+"""G4: authenticate alpha.14 Sprite/Bob sources, then link G2384.
 
 Historical source builders are read-only providers, not modified. No dist
 write, Lib activation, Runtime, AMOS Compiler or hardware qualification.
@@ -29,13 +29,94 @@ from m19_g4_sprite_public_source import (
     pointer_guard as g4_pointer_guard,
 )
 from m19_s2f_clip_source import once
+from m19_g4_bob_resolve_source import tail_sources
 
 ROOT=Path(__file__).resolve().parents[1]
 G4=ROOT/'src/native/m19_g4'
 ACTIVE_SHA='e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7'
+P10_SHA='a34a19e17e96d661d79304af1c05a65d44ff24e724e40612bad94aac9e16af8d'
 SPRITE_GROUP=194
 RESERVE=16384
 COUNTS=(3,2,1,1)
+
+
+def g4_bob_source(vasm, canonical, grouped, bridge_offset):
+    """Rebuild the exact S2k tail before replacing its resolver/kernel.
+
+    The historical emitters supply the six callback addresses; the
+    installed alpha.14 bytes are only the equality witness. All earlier
+    Bob code, including G2384's eight P0a corrections, stays unchanged.
+    Offsets below address the complete V2 group, including its dispatcher.
+    """
+    from build_m19_p2d_in_memory import build_p2d
+    from build_m19_p1e_bank_edit_in_memory import build_p1e
+    from build_m19_p2d_l2_first_bind_in_memory import GROUP_SIZE
+    from m19_p2d_bob_auto_update_emit import emit_bob_auto_update
+    from m19_p2a_public_bob_col_emit import IDENTITY_DELTA
+    from build_m19_s2k_mixed_in_memory import CALLBACKS
+
+    frozen, receipt = build_p2d()
+    _, historical, _ = unpack_ap20(frozen)
+    _, p1e = build_p1e()
+    native, labels, _ = emit_bob_auto_update(p1e['context_delta'])
+    prior = historical[receipt['group']]
+    assert receipt['group'] == 202 and len(prior) == GROUP_SIZE == 60928
+    prefix = len(prior) - len(native)
+    assert prior[prefix:] == native and prefix >= len(DISPATCH_V2)
+    assert IDENTITY_DELTA == 0xe9a4 and p1e['context_delta'] == 0xef08
+    callbacks = {key: prefix + labels[label] for key, label in CALLBACKS.items()}
+    start = len(DISPATCH_V2) + bridge_offset
+    assert start == 61008 and len(canonical) == len(grouped) == 63322
+    assert canonical[start:] == grouped[start:]
+    for key, at in callbacks.items():
+        assert prefix <= at < len(prior), key
+        assert canonical[at:at+32] == grouped[at:at+32] == prior[at:at+32], key
+
+    names = ('M19_S2K_BOB_BRIDGE_MC68020.s', 'M19_S2K_COLLISION_MC68020.s',
+             'M19_S2K_BOB_RESOLVE_MC68020.s')
+    marks = ('s2k_bob_bridge', 's2k_bob_resolve', 'br_context', 'br_geometry',
+             'br_limit', 'AGSP_S2K_COLLISION', 's2k_validate')
+    with tempfile.TemporaryDirectory(prefix='g4_bob_source_') as tmp:
+        work = Path(tmp)
+        for name in names:
+            shutil.copyfile(ROOT/'src/native/m19_s2'/name, work/name)
+        master = work/'master.s'
+        source = ''.join('S2K_BC_'+key+' equ '+str(off-start)+'\n'
+                         for key, off in callbacks.items())
+        source += 'S2K_BC_IDENTITY equ '+str(IDENTITY_DELTA)+'\n'
+        source += ''.join('    include "'+name+'"\n' for name in names)
+        write(master, source)
+        old = assemble_bin(vasm, work, master, 'historical_bob_tail.bin')
+        assert old == canonical[start:] == grouped[start:], (
+            'STOP: S2k source does not reproduce the alpha.14/G2384 Bob tail')
+        sources = tail_sources(callbacks, start, IDENTITY_DELTA)
+        assert set(sources) == {'master.s', names[0],
+                                'M19_G4_COLLISION_DYNAMIC_MC68020.s',
+                                'M19_G4_BOB_RESOLVE_MC68020.s'}
+        for name, text in sources.items():
+            write(work/name, text)
+        # Symbol receipts are stripped before the native group is linked.
+        write(master, read(master)+'\n    dc.l '+','.join(marks)+'\n')
+        raw = assemble_bin(vasm, work, master, 'g4_bob_tail.bin')
+        n = 4*len(marks)
+        offsets = unpack_from('>'+str(len(marks))+'I', raw, len(raw)-n)
+        new = raw[:-n]
+        assert offsets[0] == 0
+        assert all(0 <= at < len(new) and at % 2 == 0 for at in offsets)
+    updated = grouped[:start] + new
+    assert updated[:start] == grouped[:start]
+    assert len(updated) <= MAX_UNIT_BYTES
+    return updated, dict(
+        alpha14_tail_source='BYTE EXACT', tail_start=start,
+        old_tail_bytes=len(old), tail_bytes=len(new),
+        old_tail_sha256=sha256(old).hexdigest(),
+        tail_sha256=sha256(new).hexdigest(),
+        bob_callbacks=callbacks, bob_prefix=prefix,
+        bob_context_delta=p1e['context_delta'], identity_delta=IDENTITY_DELTA,
+        symbols={name: start+at for name, at in zip(marks, offsets)},
+        tail_symbols=dict(zip(marks, offsets)),
+        snapshot_bytes=56, resolver_frame_bytes=368,
+        descriptor_bytes=56, earlier_bob_bytes_unchanged=start)
 
 def g4_sprite_source(vasm,folder,master,native,meta):
     with tempfile.TemporaryDirectory(prefix='g4_sprite_public_') as tmp:
@@ -181,9 +262,15 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
         else:
             assert offset<state['meta']['at']+36,(i,offset)
     assert seen==set(remap),(seen,remap)
+    # Reproduce the complete P10 image before the only P11 native delta.
+    p10 = repack_ap20(parent,tok,new,title)
+    assert len(p10)==194936 and sha256(p10).hexdigest()==P10_SHA, (
+        'STOP: G4 source no longer reproduces the qualified P10 image')
+    new[new_bob_group], bob_dynamic = g4_bob_source(
+        vasm, installed[bob_group], parts[new_bob_group], new_bob_at)
     assert all(len(p)<=MAX_UNIT_BYTES for p in new)
     assert all(a==b for i,(a,b) in enumerate(zip(parts,new))
-               if i!=sprite_group and not a.startswith(RBSR))
+               if i not in (sprite_group,new_bob_group) and not a.startswith(RBSR))
     links=pc16_displacements(new)
     trial=list(new);trial[sprite_group]+=bytes(RESERVE)
     assert len(trial[sprite_group])<=MAX_UNIT_BYTES
@@ -214,7 +301,11 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
                 sprite_group=sprite_group,bob_group=new_bob_group,
                 sprite_bytes=len(new[sprite_group]),
                 sprite_free=MAX_UNIT_BYTES-len(new[sprite_group]),
+                bob_bytes=len(new[new_bob_group]),
+                bob_free=MAX_UNIT_BYTES-len(new[new_bob_group]),
+                bob_dynamic_source=bob_dynamic,
                 alpha14_source='BYTE EXACT',public_stubs=len(seen),
+                p10_source='BYTE EXACT',previous_p10_sha256=P10_SHA,
                 internal_pc16=direct,reserve_internal_pc16=reserved,
                 pc16_max=max(map(abs,links.values())),
                 reserve_pc16=max(map(abs,reserve_links.values())),

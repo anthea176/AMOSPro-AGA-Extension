@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""G4 P9/P10: exercise source-linked Sprite paths with modeled AmigaOS.
+"""G4 P9/P10/P11: source-linked Sprite/Bob paths with modeled AmigaOS.
 
 The author-qualified alpha.14 7-channel S3a.2 CPU fixture is reused,
 never altered. The complete G2384+G4 source-linked image is substituted
@@ -114,6 +114,14 @@ def model_info(image,report,vasm,reference_alpha14):
                   bob_at=report['bob_tail_offset'])
     result.update(report['public_offsets'])
     result['source_symbols']=report['source_symbols']
+    dynamic=report['bob_dynamic_source']
+    for key in ('bob_callbacks','bob_prefix','bob_context_delta','identity_delta'):
+        assert dynamic[key]==info[key], ('Bob source callback drift',key)
+    assert dynamic['tail_start']==info['bob_tail_start']
+    result.update(bob_unit_bytes=report['bob_bytes'],
+                  bob_group_free=report['bob_free'],
+                  bob_source_symbols=dynamic['symbols'],
+                  bob_tail_symbols=dynamic['tail_symbols'])
     sprite=new_parts[result['sprite_group']]
     assert sprite.startswith(DISPATCH_V2)
     assert new_parts[result['sprite_group']][-8:]==(
@@ -454,7 +462,14 @@ def transactions(image,info):
 
 def run(image,report,vasm,reference_alpha14):
     info=model_info(image,report,vasm,reference_alpha14)
+    from test_m19_g4_bob_resolve_cpu import run as resolver_run
+    resolver=resolver_run(image,info)
+    assert resolver==380, ('G4 P11 Bob resolver coverage',resolver)
+    from test_m19_g4_sprite_bob_active_cpu import run as active_run
+    active=active_run(image,info)
+    assert active==2, ('G4 P11 active Sprite/Bob coverage',active)
     count=transactions(image,info)
+    assert count==25, ('G4 P9 public transaction coverage',count)
     from test_m19_g4_sprite_commands_cpu import run as command_run
     from test_m19_g4_sprite_lifecycle_cpu import run as lifecycle_run
     from test_m19_g4_sprite_bob_cpu import run as mixed_run
@@ -465,4 +480,8 @@ def run(image,report,vasm,reference_alpha14):
     print('G4_P10_PUBLIC_TOKEN_LIFECYCLE_MC68020_PASS',commands+lifecycle+mixed,
           'commands',commands,'lifecycle',lifecycle,'mixed',mixed,
           report['sha256'],'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
-    return count+commands+lifecycle+mixed
+    print('G4_P11_DYNAMIC_BOB_COEXISTENCE_MC68020_PASS',
+          'resolver',resolver,'active cycles',active,'public transactions',count,
+          'commands',commands,'lifecycle',lifecycle,'mixed',mixed,
+          report['sha256'],'AMOS/OS/BLITTER MODELED; AMOS B/C/D NOT RUN',flush=True)
+    return resolver+active+count+commands+lifecycle+mixed

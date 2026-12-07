@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-Alpha.14 : [A/B/C et visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md), D non testée. Historique : [NEXT_SESSION.md](NEXT_SESSION.md).
+Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
 ## 1. État actuel et objectif
 
@@ -14,6 +14,8 @@ Alpha.14 : [A/B/C et visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md),
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **G4-P10 CPU ciblée PASS local/CI (`52ee4a2a`)** : garde canal 1 et lien Sprite→Bob corrigés ; 194936o, 322+68 helpers et 25+6+2+18 cas PASS. Alpha.14 protégée ; Gate A intégrale/B/C/D non qualifiées. [Reçu et limites](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p10).
+
+**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : **régressions et deux cycles Sprite/Bob actifs PASS locaux**, modèle OS. CI non publiée ; Gate A intégrale/B/C/D non qualifiées ; mémoire seule.
 
 ## 2. Clôture du socle 2D
 
@@ -43,7 +45,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | [ANNULÉ le 07/12](../tests/proto/sprite_s3c/README.md) ; préflight historique PASS, aucune exécution native. |
 
-Alpha.14 : canal 1 AUTO conditionnel validé avec pointeur OS protégé. Le chantier S3a.3 est clos, sans reprise Copper exclusif ni prise de propriété du canal 0.
+Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Copper exclusif ni de prise du canal 0.
 - Les jalons P2a–P2l-c, leurs preuves et refus sont conservés dans [NEXT_SESSION.md](NEXT_SESSION.md), leurs rapports et [la roadmap avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/57a1a9d2085e5d887a1fccc5300a0de5eaeef709/docs/ROADMAP.md).
 
 ## 4. Après généralisation : M21 puis M20
@@ -55,4 +57,4 @@ M21 Dual Playfield avant M20 AGTM : plans indépendants, palettes, DB, défileme
 
 ## 5. Règles et historique
 
-Un seul ASC actif, tests/passed protégés, prototypes uniquement tests/proto, exemples publics exclusivement examples. [Règles](../EXTENSION_SOURCE_RULES.md). [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md) · [archive 23/11](history/ROADMAP_BEFORE_PROTOTYPE_SPLIT_2026-11-23.md) · [état détaillé avant condensation](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e7216b51960220d03561c1a6874849bdf104fec4/docs/ROADMAP.md). Les preuves datées restent dans les rapports et NEXT_SESSION.md ; ne pas recopier les journaux dans la roadmap.
+ASC unique ; tests/passed protégés ; prototypes tests/proto, exemples examples. [Règles](../EXTENSION_SOURCE_RULES.md). [Archive 17/11](ROADMAP_HISTORY_2026-11-17.md) · [archive 23/11](history/ROADMAP_BEFORE_PROTOTYPE_SPLIT_2026-11-23.md) · [état antérieur](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e7216b51960220d03561c1a6874849bdf104fec4/docs/ROADMAP.md). Preuves dans les rapports et NEXT_SESSION.md ; journaux exclus de cette roadmap.
