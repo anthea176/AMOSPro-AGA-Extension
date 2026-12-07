@@ -13,9 +13,9 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**G4-P10 CPU ciblée PASS local/CI (`52ee4a2a`)** : garde canal 1 et lien Sprite→Bob corrigés ; 194936o, 322+68 helpers et 25+6+2+18 cas PASS. Alpha.14 protégée ; Gate A intégrale/B/C/D non qualifiées. [Reçu et limites](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p10).
+**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : socle CPU ciblé PASS local/CI (`174c8e73`), 194956o.
 
-**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : **régressions et deux cycles Sprite/Bob actifs PASS locaux/CI (`174c8e73`)**, modèle OS. Gate A intégrale/B/C/D non qualifiées ; mémoire seule.
+**[G5-P1](G5_BOB_GEOMETRY_2026-12-07.md)** : chaîne Bob à axes≤32767, deux cycles publics étendus et142 contrôles PASS locaux ; régressions/CI en cours. Candidate mémoire, mêmes API/tailles. Budgets/capacités et autres familles G5 restent ouverts ; A intégrale/B/C/D non qualifiées.
 
 ## 2. Clôture du socle 2D
 
