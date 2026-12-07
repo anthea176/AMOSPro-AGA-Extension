@@ -113,6 +113,12 @@ def emit_g3_blit():
     c.tst(D(0));B(7,'reject')
     c.imm('cmp',C2P_SDK_MAX_PIXELS,D(0));B(14,'reject')
     put(D(0),'pixels')
+    # A rectangle starting outside right/bottom is not partially visible.
+    # The historical fixed-320 precheck must be replaced with this dynamic
+    # guard BEFORE any clipping can reduce W/H to zero and wrap DBRA.
+    for coord,limit in (('dstx','scrw'),('dsty','scrh')):
+        get(coord,D(0));get(limit,D(1))
+        c.alu('cmp',D(1),0);B(12,'reject')
     get("state",A(4));c.move(M(4,32),A(4))
     c.move(A(4),D(0));c.tst(D(0));B(7,"reject");put(A(4),"db")
     get("db",A(4));c.move(M(4,40),D(0))
@@ -156,7 +162,8 @@ def emit_g3_blit():
     L("clip_right")
     get("dstx",D(0));get("w",D(1));c.alu("add",D(0),1)
     get('scrw',D(4));c.alu('cmp',D(4),1);B(3,"clip_top")
-    c.move(D(4),D(1));c.alu("sub",D(0),1);put(D(1),"w")
+    c.move(D(4),D(1));c.alu("sub",D(0),1)
+    c.tst(D(1));B(15,"reject");put(D(1),"w")
     L("clip_top")
     get("dsty",D(0));c.tst(D(0));B(10,"clip_bottom")
     c.move(I(0),D(1));c.alu("sub",D(0),1)
@@ -167,7 +174,8 @@ def emit_g3_blit():
     L("clip_bottom")
     get("dsty",D(0));get("h",D(1));c.alu("add",D(0),1)
     get('scrh',D(4));c.alu('cmp',D(4),1);B(3,"clip_done")
-    c.move(D(4),D(1));c.alu("sub",D(0),1);put(D(1),"h")
+    c.move(D(4),D(1));c.alu("sub",D(0),1)
+    c.tst(D(1));B(15,"reject");put(D(1),"h")
     L("clip_done")
     # The source bounds were checked for the larger original rectangle,
     # and each clipped rectangle is contained in it.

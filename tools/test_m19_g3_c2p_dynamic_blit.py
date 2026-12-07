@@ -125,7 +125,12 @@ def run_reject(label,*,alter=None,width=320,height=256,**kwargs):
         before=harn.mem.r_block(BANKPTR,harn.dest_bytes)
         if alter:alter(harn)
         before=harn.mem.r_block(BANKPTR,harn.dest_bytes)
-        assert harn.blit(**kwargs)==0,(label,harn.calls)
+        try:
+            status=harn.blit(**kwargs)
+        except Exception as exc:
+            raise AssertionError(("G3 rejected geometry did not return",
+                                  label,kwargs)) from exc
+        assert status==0,(label,harn.calls)
         assert harn.mem.r_block(BANKPTR,harn.dest_bytes)==before,("wrote on rejected call",label)
         return 1
     finally:harn.cleanup()
