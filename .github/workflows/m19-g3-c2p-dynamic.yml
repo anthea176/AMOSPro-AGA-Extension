@@ -8,10 +8,12 @@ on:
       - 'tools/m19_g3_c2p_dynamic_blit_emit.py'
       - 'tools/m19_g3_c2p_dynamic_zoom_emit.py'
       - 'tools/m19_g3_c2p_dynamic_convert_emit.py'
+      - 'tools/build_m19_g23_multiplane_batch_candidate.py'
       - 'tools/test_m19_g3_c2p_dynamic_open.py'
       - 'tools/test_m19_g3_c2p_dynamic_blit.py'
       - 'tools/test_m19_g3_c2p_dynamic_zoom.py'
       - 'tools/test_m19_g3_c2p_dynamic_convert.py'
+      - 'tools/test_m19_g23_batch_link.py'
       - '.github/workflows/m19-g3-c2p-dynamic.yml'
   workflow_dispatch:
 
@@ -47,3 +49,20 @@ jobs:
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/test_m19_classic_binary.py
           git diff --exit-code -- dist/ tests/current/ tests/passed/
+
+  g23-ap20-seven-routines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax-check source-only combined builder
+        run: python -B -m py_compile tools/build_m19_g23_multiplane_batch_candidate.py tools/test_m19_g23_batch_link.py
+      - name: Link seven source-verified routines into one read-only AP20 image
+        run: python -B tools/test_m19_g23_batch_link.py
+      - name: Protected library and ASC immutable
+        run: git diff --exit-code -- dist/ tests/current/ tests/passed/
