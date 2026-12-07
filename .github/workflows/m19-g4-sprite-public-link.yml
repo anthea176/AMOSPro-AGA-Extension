@@ -49,9 +49,11 @@ jobs:
       - name: Rebuild alpha.14, link G4 AP20 and execute public source helpers
         run: |
           python -B -m py_compile tools/build_m19_g4_sprite_public_link.py tools/test_m19_g4_sprite_public_cpu.py tools/test_m19_g4_sprite_public_api_cpu.py
-          # A detached worktree at the SAME main HEAD, not a new branch.
-          # Only this disposable test copy receives pinned S2k inputs.
-          git worktree add --detach "$RUNNER_TEMP/g4-s2k-sandbox" HEAD
+          # Plain disposable copy of this exact main revision; no worktree
+          # or branch. Historical git-show providers read the original DB.
+          mkdir -p "$RUNNER_TEMP/g4-s2k-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g4-s2k-sandbox"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g4-s2k-sandbox"
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc

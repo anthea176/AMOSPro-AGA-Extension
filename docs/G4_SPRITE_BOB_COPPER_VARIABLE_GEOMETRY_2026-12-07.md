@@ -2,6 +2,67 @@
 
 **État au 7 décembre 2026 · branche `main` · sources uniquement, pas de publication de Lib.**
 
+## G4-P9
+
+**État courant : correctif de placement caché assemblé ; 322 helpers MC68020 PASS locaux ; 25 scénarios publics CPU PASS locaux. La nouvelle CI reste à constater.** Les sections P1 à P8 ci-dessous conservent leurs états et leurs preuves historiques ; leurs anciens SHA et limites ne constituent pas le reçu courant.
+
+### Cause précise du refus restant
+
+La [CI publique 47891263079 — FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47891263079), au commit parent [`1225314db02b290a74d9c90cd7faa653e02552fa`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa), refuse encore le premier affichage en 352×288 avec `-208`. Les dimensions du premier affichage et du déplacement/échange avaient déjà été généralisées par les commits [`5a856cf8`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/5a856cf8db6976294826123194c6de34c5dc4d97), [`3faecb44`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/3faecb445319c340a7f3b9903c57e61be8f2059a) et [`1225314d`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa).
+
+Le défaut restant est distinct : `s2d_c_hide` prépare les descripteurs avec `MoveSprite(0,257)`, puis exige le pointeur Copper neutre avant `ChangeExtSpriteA`. **Y=257 est dans le ViewPort de 288 lignes** : le modèle OS publie donc les données du descripteur, et la garde de neutralité refuse correctement la transaction. La matrice de diagnostic confirme 320×256 PASS et 352×288 FAIL en 16 comme en 256 couleurs ; la profondeur n'explique pas ce refus.
+
+Le contrat utilisé provient du source V40 [`simplesprites.asm` 39.41](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/simplesprites.asm), blob Git `9795ab23dfb810f04511002fc05d20df48203027` : vers les lignes 1043–1045, Change copie les coordonnées de l'ancien descripteur avant Move ; autour de 1109 et 1169–1170, Move traite les coordonnées et les écrit en WORD ; vers 1471–1478, le masquage utilise `y > DHeight` signé ou la somme WORD négative `(y >> LACE) + hauteur`. **L'égalité `y == DHeight` ne constitue pas le critère de pointeur neutre.** Ces sources étayent le modèle CPU ; elles ne certifient pas toutes les ROM ni le DMA physique.
+
+### Delta natif opt-in
+
+[`m19_g4_sprite_public_source.py`](../tools/m19_g4_sprite_public_source.py) ajoute le helper privé `g4_hidden_y` à la copie source S3a.2 assemblée par le builder G4 :
+
+| Cas | Coordonnée de préparation cachée |
+| --- | --- |
+| `1 ≤ ViewPort.DHeight < 32767` | `DHeight + 1` ; conserve 257 pour l'ancien écran de 256 lignes |
+| `ViewPort.DHeight = 32767` | `-2 × hauteur_image - 1`, soit −513 à −3 pour une image de 1 à 256 lignes |
+
+Ce repli demeure représentable en WORD signé et masque le blank de hauteur 1, l'image et le partenaire attaché, avec ou sans LACE. Le receipt, son ViewPort et la hauteur d'image sont déjà validés par les appels précédents. Le helper conserve D1–D7/A0–A6 et la pile ; A0 est sauvegardé parce que les gardes doivent ensuite relire leur témoin Copper. Les deux contrôles de coordonnées cachées utilisent le même helper que la préparation Move. Les gardes de neutralité Copper, de propriété des canaux, de palette, de durée de vie et de mémoire restent en place. Aucun vecteur OS ni nouvelle signature publique n'est ajouté.
+
+La qualification hôte utilise désormais une **copie temporaire simple de la révision via `git archive`**, avec accès en lecture aux objets historiques par `GIT_DIR`. Seule cette copie reçoit les trois inputs S2k épinglés ; le checkout principal et la paire alpha.14 restent intacts. Le workflow ne crée plus de worktree ni de branche.
+
+### Reçu source actuel
+
+| Propriété vérifiée localement | Valeur |
+| --- | --- |
+| Source de référence Sprite S3a.2 | Unité alpha.14 reconstruite BYTE EXACT avant application G4 |
+| Image groupée G2384 + G4 | 194924 octets, uniquement en mémoire |
+| SHA256 | `3a0147f719f04526f26fe70e2a91716d1767f08199e64be021aeb6aa20b1fe21` |
+| Inventaire | 257 entrées AP20 ; 118 noms / 119 signatures inchangées |
+| CORE → LIFE | Groupe 145 → groupe 146, LIFE 2194 octets ; les deux références corrigées sont conservées |
+| Sprite | Groupe 202, 32938 octets ; 32596 octets libres |
+| Lien interne Sprite → Bob | PC16 234 ; 16618 avec réserve 16 Kio |
+| Plus grand PC16 public | 6390 |
+
+### Qualification constatée et restante
+
+| Contrôle | Statut au présent relevé |
+| --- | --- |
+| Reconstruction alpha.14, assemblage VASM MC68020 et liaison G4 | **PASS local** |
+| Mode / State / ViewPort / ColorMap | **80 helpers CPU PASS locaux** |
+| Coordonnée cachée, WORD signé, avec/sans LACE | **36 helpers CPU PASS locaux** |
+| Limites Sprite / intersections / descripteurs | **56 + 30 + 120 helpers CPU PASS locaux** |
+| Total sous-routines de la vraie unité liée | **322 helpers MC68020 PASS locaux** |
+| Mapping CORE→LIFE et liaison groupée G2384 | **PASS local** |
+| Capture Bob P0a, bornes et transactions | **48 cas MC68020 PASS locaux** |
+| Transactions publiques, oracle pixel, refus et nettoyages | **25 scénarios CPU PASS locaux** |
+| Nouvelle CI sur le commit livré | **À constater ; aucun lien de réussite anticipé** |
+| Gate A intégrale / Runtime B / vrai Compiler C / Amiga D / visuel | **Non qualifiés pour G4** |
+
+Le [banc public](../tools/test_m19_g4_sprite_public_api_cpu.py) exécute neuf cycles complets, quatre contrôles de refus et douze scénarios d'échec/nettoyage : première publication, deuxième sprite, changement d'image, flip, collision, sortie/rentrée d'écran, Off, allocations partielles et refus de Change après un vrai Move caché. Il conserve les assertions de propriété du fixture S3a.2 et contrôle les pixels produits. Les géométries incluent 160×128, 320×256, 352×288, 640×480 et les **bornes numériques** 32766/32767 en hauteur. Ces dernières testent les calculs WORD, pas l'existence de tels modes vidéo sur Amiga. Les dispositions « runtime » et « compiled » du banc sont des placements CPU, **pas** des exécutions AMOS B/C. Les appels OS sont modélisés.
+
+**Suite :** constater la CI ciblée sur la révision exacte, puis intégrer ces preuves à la qualification transversale. `dist/AMOSPro_AGA.Lib` alpha.14, `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc`, son ABK et les archives restent inchangés. Aucun binaire installable, promotion, test manuel intermédiaire, reprise S3c ou test Copper refusé.
+
+## Historique G4-P1 à P8 — états et preuves conservés
+
+Les sections suivantes décrivent les étapes antérieures. Leurs constats « non lié », « non testé » et leurs méthodes de copie sont datés ; l'état courant et le reçu de référence sont ceux de G4-P9 ci-dessus.
+
 ## Socle et périmètre autorisé
 
 - Base protégée : `dist/AMOSPro_AGA.Lib` **0.15.0-alpha.14**, 180636 octets, blob Git `ceb5dab85ae1c69c1c8aa0ac2fe38fd0d221b3ff`. `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc`, son ABK, archives et preuves historiques sont inchangés.

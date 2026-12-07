@@ -3,7 +3,7 @@
 """G4 public source-only ancestry and bounds regression; no AP20 link."""
 from pathlib import Path
 from m19_g4_sprite_public_source import public,geometry_public,sprite_desc,first_show,frame as g4_frame
-from m19_s3a2_lifecycle_source import frame as alpha14_frame
+from m19_s3a2_lifecycle_source import frame as alpha14_frame,show as alpha14_show
 ROOT=Path(__file__).resolve().parents[1]
 S2=ROOT/'src/native/m19_s2'
 def run():
@@ -40,7 +40,8 @@ def run():
     assert 'move.l 12(a0),d1' in desc and 'move.l 16(a0),d6' in desc
     assert desc==sprite_desc(d)
     old_show=(S2/'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s').read_text(encoding='ascii')
-    revised_show=first_show(old_show)
+    parent_show=alpha14_show(old_show)
+    revised_show=first_show(parent_show)
     assert 'move.l #320,d0' not in revised_show
     assert '    move.l #256,d0\n    sub.l d7,d0' not in revised_show
     assert 'cmpi.w #320,24(a0)' not in revised_show
@@ -52,7 +53,9 @@ def run():
         assert guard in revised_show,guard
     # The dimensions of the actual native Sprite remain the same.
     assert 'cmpi.l #256,d7' in revised_show
-    assert first_show(old_show)==revised_show
+    assert '#257' not in revised_show
+    assert revised_show.count('    bsr.w g4_hidden_y\n')==3
+    assert first_show(parent_show)==revised_show
     original_frame=(S2/'M19_S2D_EXT_FRAME_MC68020.s').read_text(encoding='ascii')
     revised_frame=g4_frame(alpha14_frame(original_frame))
     assert 'addi.l #320,d0' not in revised_frame

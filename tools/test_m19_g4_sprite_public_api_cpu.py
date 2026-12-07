@@ -14,7 +14,10 @@ import gc
 from itertools import product
 from pathlib import Path
 from unicorn import UC_HOOK_CODE
-from unicorn.m68k_const import UC_M68K_REG_D0,UC_M68K_REG_A2
+from unicorn.m68k_const import (
+    UC_M68K_REG_D0,UC_M68K_REG_A0,UC_M68K_REG_A1,
+    UC_M68K_REG_A2,UC_M68K_REG_A3,
+)
 from test_m19_s1p1c_amos_bank_commit import CODE
 from hashlib import sha256
 from struct import unpack_from
@@ -27,6 +30,13 @@ from test_m19_s3a2_public_pointer_gate_a import V12,CHANNELS,NEUTRAL,FAST_TABLE
 from test_m19_s2d_public_display_gate_a import GFX,VP
 from test_m19_s1p2i_gate_a import STATE,CI
 from test_m19_s1p1c_pipeline import COLORMAP
+from test_m19_s2d_ext_prepare_cpu import plane
+from m19_s2j_geometry import plane as raster
+
+
+def signed_word(value):
+    """The MoveSprite ABI and SimpleSprite positions are signed WORDs."""
+    return (value & 65535) - (65536 if value & 32768 else 0)
 
 
 def model_info(image,report,vasm,reference_alpha14):
@@ -125,6 +135,7 @@ class G4Public(V12):
     def __init__(self,*args,**kwargs):
         self.trace_enabled=False
         self.native_trace=[]
+        self.os_moves=[]
         super().__init__(*args,**kwargs)
         for label in ('s2d_pub_preget','s2d_pub_context_now',
                       's2d_pub_palette','s2d_pub_expect',
@@ -153,21 +164,67 @@ class G4Public(V12):
         self.put16(COLORMAP+2,cm_count)
 
     def model_move(self,p,x,y):
-        # The old alpha.14 OS fixture used 256 as an artificial
-        # clipping threshold. This synthetic OS Move model must follow
-        # the current test ViewPort, while native code is left unmodified.
+        # V40 simplesprites.asm 39.41, blob 9795ab23dfb810f04511002fc05d20df48203027:
+        # positions are WORDs (1169-1170), and pointer clipping is signed
+        # y>DHeight OR signed16((y>>LACE)+height)<0 (1471-1478).
+        # In particular y==DHeight is NOT the neutral-pointer condition.
         assert p in self.ext
         ch=self.word(p+10)
         data,sw,sh,attached=self.ext[p]
         assert ch in CHANNELS and (ch!=1 or not attached)
-        self.put16(p+6,x)
-        self.put16(p+8,y)
+        x,y=signed_word(x),signed_word(y)
+        self.put16(p+6,x & 65535)
+        self.put16(p+8,y & 65535)
         self.put32(FAST_TABLE+4*ch,p)
-        self.copper(ch,NEUTRAL if y>self.screen_h else data)
+        hidden=self.os_hidden(y,self.word(p+4))
+        self.copper(ch,NEUTRAL if hidden else data)
+        self.os_moves.append((ch,x,y,hidden))
         if not ch&1:
             odd=self.get(FAST_TABLE+4*(ch+1))
             if odd in self.ext and self.ext[odd][3]:
                 self.model_move(odd,x,y)
+
+    def os_hidden(self,y,height):
+        mode=self.word(VP+32)
+        y=signed_word(y)
+        return (bool(mode & 0x2000) or
+                y>signed_word(self.word(VP+26)) or
+                signed_word((y>>1 if mode & 4 else y)+height)<0)
+
+    def on_code(self,uc,address,size,user):
+        if address!=GFX-1026 or not getattr(self,'pointer_ready',False):
+            return super().on_code(uc,address,size,user)
+        # Retain the qualified parent's ownership/phase/peer assertions;
+        # only its fixed (0,257) ChangeExtSpriteA model is generalized.
+        # V40 source lines1043-1045 copies old ss_x/ss_y, then MoveSprite.
+        before=self.os_pointer()
+        a0=uc.reg_read(UC_M68K_REG_A0)
+        a1=uc.reg_read(UC_M68K_REG_A1)
+        a2=uc.reg_read(UC_M68K_REG_A2)
+        assert a0==VP and a1 in self.ext and self.depth==0
+        ch=self.word(a1+10)
+        r,part=self.owner(ch)
+        mask=self.read(GFX+166,1)[0]
+        assert self.get(r+24)==15 and mask & (1<<ch)
+        primary=self.get(r+20)
+        affected=(primary,primary+1) if self.get(r+16)==4 else (primary,)
+        peers={c:self.snapshot_channel(c) for c in CHANNELS if c not in affected}
+        assert a2 in self.ext and a1!=a2
+        assert self.read(uc.reg_read(UC_M68K_REG_A3),8)==bytes(8)
+        assert all(self.pointer(c)==NEUTRAL for c in affected)
+        x=signed_word(self.word(a1+6))
+        y=signed_word(self.word(a1+8))
+        assert x==0 and self.os_hidden(y,self.word(a1+4))
+        assert self.os_hidden(y,self.word(a2+4))
+        result=0
+        if not self.change_fail:
+            self.put16(a2+10,ch)
+            self.model_move(a2,x,y)
+            self.ext_events.append(('change',ch))
+            result=0xffffffff
+        assert all(self.snapshot_channel(c)==v for c,v in peers.items())
+        assert self.os_pointer()==before
+        self.volatile(uc,result)
 
     def published(self,ch,ident,x,y,mode=0):
         """Independent full-screen rectangle/key oracle, no fixed SCREEN."""
@@ -185,6 +242,8 @@ class G4Public(V12):
         if left>=right or top>=bottom:
             expected_key=0x80000000
             expected_lr=expected_tb=0
+            px=py=dx=dy=0
+            clip=(0,0,0,0)
         else:
             px=max(0,min(ox,sw-im.width))
             py=max(0,min(oy,sh-im.height))
@@ -192,6 +251,7 @@ class G4Public(V12):
             expected_key=((dx&65535)<<16)|(dy&65535)
             expected_lr=((left-px)<<16)|(right-px)
             expected_tb=((top-py)<<16)|(bottom-py)
+            clip=(left-px,top-py,right-px,bottom-py)
         assert self.get(r+196)==mode,(sw,sh,'mode')
         assert self.get(r+176)==expected_key,(sw,sh,x,y,'key',
                          hex(self.get(r+176)),hex(expected_key))
@@ -201,14 +261,37 @@ class G4Public(V12):
                          hex(self.get(r+204)),hex(expected_tb))
         assert self.coords(self.get(r+96))==(x,y,ident,ch//2),(
             sw,sh,self.coords(self.get(r+96)))
+        assert self.get(r+24)==31 and self.get(r+104)==ident
+        # Pixel oracle uses original planes plus independently calculated
+        # viewport intersection. It also checks a fully clipped blank.
+        stride=im.width//8
+        planes=[raster(plane(im,i),im.width,im.height,mode,dx,dy,clip)
+                for i in range(im.depth)]
+        for part,offset in enumerate((52,56) if im.depth==4 else (52,)):
+            ext=self.get(r+offset)
+            data,width,height,attached=self.ext[ext]
+            assert (width,height,attached)==(im.width,im.height,bool(part))
+            assert self.get(FAST_TABLE+4*(ch+part))==ext
+            assert self.pointer(ch+part)==data
+            assert (signed_word(self.word(ext+6)),signed_word(self.word(ext+8)))==(px,py)
+            want=b''.join(planes[2*part][row*stride:(row+1)*stride]+
+                          planes[2*part+1][row*stride:(row+1)*stride]
+                          for row in range(height))
+            assert self.read(data+2*stride,len(want))==want,(sw,sh,ch,'pixels')
+            assert self.read(data+3,1)[0]>>7==int(attached)
+            assert self.read(data+stride+1,1)[0]>>7==int(attached)
+        if im.depth==2:
+            assert all(not self.get(r+i) for i in (8,56,76))
         self.owned()
 
 
-def positive(image,info,layout,width,geometry,colors):
+def positive(image,info,layout,width,geometry,colors,lace=False):
     w,h=geometry
     placement='runtime' if layout=='runtime' else 'direct'
     m=G4Public(image,info,layout,width,40,placement)
     m.screen_geometry(w,h,colors)
+    if lace:
+        m.put16(VP+32,m.word(VP+32) | 4)
     pointer=m.os_pointer()
     x=w-28
     y=h-28
@@ -240,15 +323,32 @@ def positive(image,info,layout,width,geometry,colors):
     assert m.sprite5(n=42,image=7,layer=2,x=x-4,y=y-3)==1
     m.published(4,7,x-4,y-3)
     assert m.col(17,42,0)==1,('rectangle overlap',layout,geometry)
+    assert m.sprite5(n=17,image=2,layer=1,x=x-8,y=y-6)==1
+    m.published(2,2,x-8,y-6)
     assert m.flip(17,1)==1
-    m.published(2,1,x,y,1)
+    m.published(2,2,x-8,y-6,1)
+    # Fully outside uses a blank at a valid physical origin; moving
+    # back must rebuild the visible pixels without stale cache contents.
+    assert m.sprite5(n=17,image=2,layer=1,x=w+width,y=h+20)==1
+    m.published(2,2,w+width,h+20,1)
+    assert m.sprite5(n=17,image=2,layer=1,x=x-8,y=y-6)==1
+    m.published(2,2,x-8,y-6,1)
+    hidden=[y for _,_,y,is_hidden in m.os_moves if is_hidden]
+    assert hidden,('missing hidden publication',layout,geometry)
+    if h==32767:
+        # A negative sentinel derived from the <=256-line image is in
+        # [-513,-3]. A wrapped positive H+1 would become -32768 instead.
+        assert all(-513<=y<=-3 for y in hidden),('signed WORD fallback',hidden)
+    else:
+        assert all(y>h for y in hidden),('off-viewport hide',h,hidden)
     assert m.os_pointer()==pointer
     assert m.off(17)==1 and m.off(42)==1
     m.empty_wide()
     assert m.os_pointer()==pointer
     del m
     gc.collect()
-    print('G4_PUBLIC_API_CYCLE_MC68020_PASS',layout,width,w,h,colors,flush=True)
+    print('G4_PUBLIC_API_CYCLE_MC68020_PASS',layout,width,w,h,colors,
+          'lace-bit',int(lace),flush=True)
     return 1
 
 
@@ -280,19 +380,68 @@ def refusals(image,info):
     return 4
 
 
+def failure_cleanup(image,info,layout,geometry):
+    """Exercise failures after allocation and after a real hidden Move."""
+    placement='runtime' if layout=='runtime' else 'direct'
+    w,h=geometry
+    count=0
+    for allocation in (1,2,3,4):
+        m=G4Public(image,info,layout,32,40,placement)
+        m.screen_geometry(w,h,16)
+        pointer=m.os_pointer()
+        m.fail_ext_at=allocation
+        assert m.sprite5(n=17,image=7,layer=1,x=w-28,y=h-28)<0
+        assert m.ext_allocs==allocation
+        m.empty_wide()
+        assert m.os_pointer()==pointer
+        count+=1
+        del m
+        gc.collect()
+    for first_show in (True,False):
+        m=G4Public(image,info,layout,32,40,placement)
+        m.screen_geometry(w,h,16)
+        pointer=m.os_pointer()
+        if not first_show:
+            assert m.sprite5(n=17,image=7,layer=1,x=w-28,y=h-28)==1
+            m.published(2,7,w-28,h-28)
+        moves=len(m.os_moves)
+        changes=sum(e[0]=='change' for e in m.ext_events)
+        m.change_fail=True
+        ident=7 if first_show else 8
+        assert m.sprite5(n=17,image=ident,layer=1,x=w-24,y=h-24)<0
+        assert any(hidden for _,_,_,hidden in m.os_moves[moves:])
+        assert sum(e[0]=='change' for e in m.ext_events)==changes
+        assert any(e[0]=='release' for e in m.ext_events)
+        m.empty_wide()
+        assert m.os_pointer()==pointer
+        count+=1
+        del m
+        gc.collect()
+    print('G4_PUBLIC_API_FAILURE_CLEANUP_MC68020_PASS',layout,geometry,count,
+          'allocation/first-change/exchange',flush=True)
+    return count
+
+
 def run(image,report,vasm,reference_alpha14):
     info=model_info(image,report,vasm,reference_alpha14)
     G4Public.SOURCE_SYMBOLS=info['source_symbols']
     count=0
     # Limited first transversals, not a disguised 15,000-case manual test.
-    for layout,width,geometry,colors in (
-      ('runtime',16,(320,256),256),
-      ('runtime',32,(352,288),16),
-      ('compiled',16,(352,288),256),
-      ('compiled',64,(640,480),256),
+    for layout,width,geometry,colors,lace in (
+      ('runtime',16,(320,256),256,False),
+      ('runtime',32,(160,128),16,False),
+      ('runtime',32,(352,288),16,False),
+      ('compiled',16,(352,288),256,False),
+      ('compiled',64,(640,480),256,False),
+      ('runtime',16,(352,32766),16,False),
+      ('compiled',32,(352,32766),256,False),
+      ('runtime',16,(352,32767),16,False),
+      ('compiled',64,(640,32767),256,True),
     ):
-        count+=positive(image,info,layout,width,geometry,colors)
+        count+=positive(image,info,layout,width,geometry,colors,lace)
     count+=refusals(image,info)
+    count+=failure_cleanup(image,info,'runtime',(352,288))
+    count+=failure_cleanup(image,info,'compiled',(352,32767))
     print('G4_PUBLIC_API_TRANSACTION_MC68020_PASS',count,
           'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
     return count

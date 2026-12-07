@@ -193,7 +193,8 @@ def first_show(source: str) -> str:
     pinned receipt's ViewPort pointer is revalidated by s2d_c_span before
     its size is used; do not read an unvalidated or foreign pointer.
     The Sprite native height <=256 and 16/32/64 widths remain unchanged.
-    No OS/DMA access, ownership or V39/V40 vector is altered here.
+    Keep the OS vectors and ownership/neutrality checks. Hidden placement
+    follows the validated ViewPort, including signed-WORD coordinate limits.
     """
     source=replace_once(source,
         's2d_c_width_ok:\n'
@@ -254,6 +255,50 @@ def first_show(source: str) -> str:
         '    move.w 32(a0),d0\n'
         '    andi.w #$0cc0,d0\n'
         '    bne.w s2d_c_no')
+    # V40 simplesprites.asm 39.41 (blob 9795ab23dfb810f04511002fc05d20df48203027):
+    # MoveSprite stores ss_y as WORD and hides only when signed y>DHeight,
+    # or when (y >> LACE) + ss_height is negative (lines 1467..1478).
+    # DHeight+1 preserves the historical 257 on a 256-line ViewPort.
+    # At DHeight=32767, use -2*image_height-1, which also hides the shorter
+    # blank and an attached partner, with or without LACE, without overflow.
+    # Callers already validated/pinned VP and image_height in 1..256.
+    # Preserve A0: hidden_refs still needs its Copper witness afterwards.
+    source=replace_once(source,
+        's2d_c_hide:\n'
+        '    movea.l 36(a3),a0\n'
+        '    moveq #0,d0\n'
+        '    move.l #257,d1\n'
+        '    jsr -426(a6)\n'
+        '    rts',
+        's2d_c_hide:\n'
+        '    movea.l 36(a3),a0\n'
+        '    bsr.w g4_hidden_y\n'
+        '    move.l d0,d1\n'
+        '    moveq #0,d0\n'
+        '    jsr -426(a6)\n'
+        '    rts\n'
+        'g4_hidden_y:\n'
+        '    move.l a0,-(sp)\n'
+        '    movea.l 36(a3),a0\n'
+        '    moveq #0,d0\n'
+        '    move.w 26(a0),d0\n'
+        '    addq.l #1,d0\n'
+        '    cmpi.l #32767,d0\n'
+        '    bls.s g4_hidden_y_return\n'
+        '    move.l 60(a3),d0\n'
+        '    add.l d0,d0\n'
+        '    addq.l #1,d0\n'
+        '    neg.l d0\n'
+        'g4_hidden_y_return:\n'
+        '    movea.l (sp)+,a0\n'
+        '    rts')
+    for register in ('a4','a2'):
+        source=replace_once(source,
+            f'    cmpi.w #257,8({register})\n'
+            '    bne.w s2d_c_no',
+            '    bsr.w g4_hidden_y\n'
+            f'    cmp.w 8({register}),d0\n'
+            '    bne.w s2d_c_no')
     return source
 
 

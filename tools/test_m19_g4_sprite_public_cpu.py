@@ -2,8 +2,8 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """G4 public Sprite MC68020 execution of the actual linked source island.
 
-Test only State/ViewPort mode gate, limit normalization, intersection,
-geometry and S2k published collision descriptor. The complete G2384+G4
+Test State/ViewPort mode gate, hidden placement, limit normalization,
+intersection, geometry and S2k published collision descriptor. The complete G2384+G4
 group is source-built/linked with label receipts stripped from the image.
 Only TypeOfMem-span proof is modeled; all other listed functions execute
 their real VASM instructions. Not an AMOS Runtime or Compiler test.
@@ -178,6 +178,34 @@ def test_display(m):
     print('G4_PUBLIC_DISPLAY_MC68020_PASS',count,flush=True)
     return count
 
+def test_hidden_y(m):
+    """Real shared helper; independent signed-WORD MoveSprite clip oracle."""
+    count=0
+    for height in (1,64,200,256,288,480,720,32766,32767):
+        for image_height in (1,16,40,256):
+            m.screen(352,height)
+            m.uc.mem_write(REC,bytes(96))
+            m.put(REC+36,VP)
+            m.put(REC+60,image_height)
+            before=m.data(REC,96),m.data(VP,64)
+            result=m.call('g4_hidden_y',regs={UC_M68K_REG_A3:REC},
+                          expected_preserve=D[1:]+A)
+            y=i32(result)
+            expected=height+1 if height<32767 else -2*image_height-1
+            assert y==expected,(height,image_height,y,expected)
+            assert -32768<=y<=32767
+            for lace in (0,1):
+                for descriptor_height in (1,image_height):
+                    # The OS compares ss_y and DHeight as signed WORDs,
+                    # then tests the WORD sum of y>>LACE and ss_height.
+                    bottom=((y>>lace)+descriptor_height)&0xffff
+                    assert y>height or bottom&0x8000,(
+                        height,image_height,y,lace,descriptor_height)
+            assert before==(m.data(REC,96),m.data(VP,64))
+            count+=1
+    print('G4_PUBLIC_HIDDEN_Y_MC68020_PASS',count,flush=True)
+    return count
+
 def normalized(rect,sw,sh):
     x,y,w,h=rect
     if not any(rect):return 1,(0,0)
@@ -314,10 +342,10 @@ def main():
     args=parser.parse_args()
     assert sha256(args.reference_alpha14.read_bytes()).hexdigest()==ACTIVE_SHA
     image,meta=build(args.vasm,args.reference_alpha14,return_image=True)
-    assert meta['sha256']=='7eacbff993fc9793c993469fab29face5035e7996af769106cfb011ebb430dfc',(
+    assert meta['sha256']=='3a0147f719f04526f26fe70e2a91716d1767f08199e64be021aeb6aa20b1fe21',(
         'candidate changed without explicit review',meta['sha256'])
     m=CPU(image,meta)
-    total=sum(fn(m) for fn in (test_display,test_normalize,
+    total=sum(fn(m) for fn in (test_display,test_hidden_y,test_normalize,
                                test_intersect,test_descriptor))
     print('G4_PUBLIC_REAL_LINKED_MC68020_CPU_PASS',total,meta['sha256'],
           'NO AMOS RUNTIME/COMPILER/DMA',flush=True)
