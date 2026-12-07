@@ -13,6 +13,7 @@ from __future__ import annotations
 import gc
 from itertools import product
 from pathlib import Path
+from hashlib import sha256
 from struct import unpack_from
 from audit_ap20 import walk_tokens
 from compiler_relocation import unpack_ap20,GETP,RBSR
@@ -25,12 +26,18 @@ from test_m19_s1p2i_gate_a import STATE,CI
 from test_m19_s1p1c_pipeline import COLORMAP
 
 
-def model_info(image,report,vasm):
+def model_info(image,report,vasm,reference_alpha14):
     """Authenticate and relocate the historic public fixture, not token guesses."""
     original,info=build_split(Path(vasm))
     old_tok,old_parts,_=unpack_ap20(original)
     new_tok,new_parts,_=unpack_ap20(image)
-    assert old_parts[CORE]==new_parts[CORE] and old_parts[LIFE]==new_parts[LIFE]
+    protected=Path(reference_alpha14).read_bytes()
+    assert sha256(protected).hexdigest()==ACTIVE_SHA
+    _,canonical_parts,_=unpack_ap20(protected)
+    assert canonical_parts[CORE]==new_parts[CORE], 'CORE alpha.14 changed'
+    assert canonical_parts[LIFE]==new_parts[LIFE], 'LIFE alpha.14 changed'
+    assert old_parts[CORE]!=canonical_parts[CORE], (
+        'historical alpha.11 is not a valid proxy for alpha.14')
     oldrows=list(walk_tokens(old_tok))
     newrows=list(walk_tokens(new_tok))
     assert [(r['name'],r['signature']) for r in oldrows]==[
@@ -200,8 +207,8 @@ def refusals(image,info):
     return 4
 
 
-def run(image,report,vasm):
-    info=model_info(image,report,vasm)
+def run(image,report,vasm,reference_alpha14):
+    info=model_info(image,report,vasm,reference_alpha14)
     count=0
     # Limited first transversals, not a disguised 15,000-case manual test.
     for layout,width,geometry,colors in (
