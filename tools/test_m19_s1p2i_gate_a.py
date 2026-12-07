@@ -33,7 +33,8 @@ class SpriteMachine(ContractMachine):
         indices=(info.get('sprite_select_entry',204),info.get('sprite_capture_entry',206))
         sg=unpack_from('>H',parts[indices[0]],2)[0]
         super().__init__(parts[sg][len(DISPATCH_V2):],parts,layout,entry_indices=indices)
-        self.uc.mem_write(GROUP,parts[142])
+        # Historical default is 142; G2384 remaps the CORE AP20 group.
+        self.uc.mem_write(GROUP,parts[info.get('core_group',142)])
         self.cell=GROUP+info['root']
         self.put32(AMOS+456,STATE)
         self.put32(STATE,SCREEN)

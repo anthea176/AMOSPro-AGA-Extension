@@ -18,7 +18,7 @@ from struct import unpack_from
 from audit_ap20 import walk_tokens
 from compiler_relocation import unpack_ap20,GETP,RBSR
 from compiler_bridge_v2_probe import DISPATCH_V2
-from build_m19_s3a1_close_split_in_memory import build_split, CORE, LIFE, TAIL
+from build_m19_s3a1_close_split_in_memory import build_split, CORE, LIFE, TAIL, ROOT_AT
 from build_m19_g4_sprite_public_link import ACTIVE_SHA
 from test_m19_s3a2_public_pointer_gate_a import V12,CHANNELS,NEUTRAL,FAST_TABLE
 from test_m19_s2d_public_display_gate_a import GFX,VP
@@ -38,10 +38,20 @@ def model_info(image,report,vasm,reference_alpha14):
     from build_m19_g2384_bob_dynamic_candidate import build as build_g2384
     parent,_=build_g2384(parent=protected)
     _,g2384_parts,_=unpack_ap20(parent)
-    assert new_parts[CORE]==g2384_parts[CORE], 'G4 changed G2384 CORE'
-    assert new_parts[LIFE]==g2384_parts[LIFE], 'G4 changed G2384 LIFE'
-    assert old_parts[CORE]!=new_parts[CORE], (
-        'the historical alpha.11 CORE is not the G2384 source parent')
+    # G2384 moves AP20 positions. Never infer the CORE unit from old
+    # index 142: locate the *actual* source-qualified registry signature.
+    marker=bytes.fromhex('00000000414753490001001000000000')
+    cores=[i for i,p in enumerate(new_parts)
+           if len(p)>=TAIL+16 and p[ROOT_AT:TAIL]==marker]
+    assert len(cores)==1,('unique CORE receipt not found',cores)
+    core_group=cores[0]
+    core=new_parts[core_group]
+    assert core[TAIL:TAIL+2]==RBSR and core[TAIL+6:TAIL+8]==bytes.fromhex('4e75')
+    life_group,first_life_off=unpack_from('>HH',core,TAIL+2)
+    assert first_life_off==0 and core_group<life_group<len(new_parts)
+    assert new_parts[core_group]==g2384_parts[core_group], 'G4 changed G2384 CORE'
+    assert new_parts[life_group]==g2384_parts[life_group], 'G4 changed G2384 LIFE'
+    assert core_group!=CORE,('expected verified G2384 reindex of CORE',core_group)
     oldrows=list(walk_tokens(old_tok))
     newrows=list(walk_tokens(new_tok))
     assert [(r['name'],r['signature']) for r in oldrows]==[
@@ -77,8 +87,9 @@ def model_info(image,report,vasm,reference_alpha14):
                   bob_group=report['bob_group'],
                   playfield_group=unpack_from('>H',
                                         new_parts[result['playfield_entry']],2)[0],
-                  unit142=len(new_parts[CORE]),
-                  lifecycle_group=LIFE,
+                  core_group=core_group,
+                  unit142=len(new_parts[core_group]),
+                  lifecycle_group=life_group,
                   lifecycle_sites=(TAIL,TAIL+8),
                   lifecycle_offsets=(0,4),
                   registry_version=12,registry_bytes=1712,record_bytes=228,
@@ -95,10 +106,12 @@ def model_info(image,report,vasm,reference_alpha14):
                  'sprite_collision_entry','sprite_mixed_entry'):
         stub=new_parts[result[name]]
         assert stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==result['sprite_group']
-    assert len(new_parts)==257 and result['unit142']<=65534
+    assert len(new_parts)==257 and 0<result['unit142']<=65534
+    assert result['core_group']<result['sprite_group']
     print('G4_PUBLIC_API_FIXTURE_REMAP_PASS',
+          'core-group',core_group,'life-group',life_group,
           'sprite',result['sprite_group'],'bob',result['bob_group'],
-          'core',result['unit142'],'entry-mapping',len(mapping),flush=True)
+          'core-bytes',result['unit142'],'entry-mapping',len(mapping),flush=True)
     return result
 
 

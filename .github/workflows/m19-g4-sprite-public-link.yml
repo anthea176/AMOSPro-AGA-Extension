@@ -6,6 +6,8 @@ on:
       - 'tools/build_m19_g4_sprite_public_link.py'
       - 'tools/test_m19_g4_sprite_public_cpu.py'
       - 'tools/test_m19_g4_sprite_public_api_cpu.py'
+      - 'tools/test_m19_s1p2i_gate_a.py'
+      - 'tools/test_m19_s3a1_integrated_gate_a.py'
       - 'tools/m19_g4_sprite_public_source.py'
       - 'src/native/m19_g4/**'
       - '.github/workflows/m19-g4-sprite-public-link.yml'

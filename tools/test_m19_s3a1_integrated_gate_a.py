@@ -35,7 +35,9 @@ class V11(Mixed):
         self.case_label=(placement,width,version,'init')
         super().__init__(image,info,layout,width,version)
         _,parts,_=unpack_ap20(image)
-        core,child=parts[CORE],parts[LIFE]
+        core_group=info.get('core_group',CORE)
+        life_group=info.get('lifecycle_group',LIFE)
+        core,child=parts[core_group],parts[life_group]
         assert self.get(STATE)==display.SCREEN
         expected=bytearray(self.read(GROUP,len(core)))
         self.life_start=FAR if placement=='relay' else GROUP+len(core)
@@ -50,7 +52,7 @@ class V11(Mixed):
         self.life_visits=[]
         self.uc.mem_write(self.life_start,child)
         for site,offset in zip(info['lifecycle_sites'],info['lifecycle_offsets']):
-            assert self.read(GROUP+site,8)==RBSR+pack('>HH',LIFE,offset)+b'\x4e\x75'
+            assert self.read(GROUP+site,8)==RBSR+pack('>HH',life_group,offset)+b'\x4e\x75'
             disp=(self.relay_start or self.life_start)-(GROUP+site+2)
             assert disp==info['lifecycle_pc16'][offset//4]
             raw=pack('>Hh',0x6100,disp)
