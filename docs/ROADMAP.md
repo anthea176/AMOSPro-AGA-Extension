@@ -15,7 +15,7 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 
 **G4-P10 CPU ciblée PASS local/CI (`52ee4a2a`)** : garde canal 1 et lien Sprite→Bob corrigés ; 194936o, 322+68 helpers et 25+6+2+18 cas PASS. Alpha.14 protégée ; Gate A intégrale/B/C/D non qualifiées. [Reçu et limites](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p10).
 
-**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : **régressions et deux cycles Sprite/Bob actifs PASS locaux**, modèle OS. CI non publiée ; Gate A intégrale/B/C/D non qualifiées ; mémoire seule.
+**[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : **régressions et deux cycles Sprite/Bob actifs PASS locaux/CI (`174c8e73`)**, modèle OS. Gate A intégrale/B/C/D non qualifiées ; mémoire seule.
 
 ## 2. Clôture du socle 2D
 

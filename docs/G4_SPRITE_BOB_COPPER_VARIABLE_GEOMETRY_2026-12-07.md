@@ -4,7 +4,7 @@
 
 ## G4-P11
 
-**Résolveur Bob dynamique et régressions publiques P11 PASS locaux sur la candidate exacte ; deux cycles complets de coexistence Sprite/Bob observés PASS locaux sous modèle OS. CI P11 NON PUBLIÉE.** Cette preuve porte sur la nouvelle image décrite ici ; le reçu P10 ci-dessous reste conservé avec son SHA, sa CI et son périmètre propres.
+**Résolveur Bob dynamique, régressions publiques et deux cycles complets de coexistence Sprite/Bob : PASS locaux et en CI sur la candidate exacte, sous modèle OS.** Cette preuve porte sur la nouvelle image décrite ici ; le reçu P10 ci-dessous reste conservé avec son SHA, sa CI et son périmètre propres.
 
 ### Delta natif et provenance
 
@@ -31,13 +31,14 @@ Le [banc du résolveur](../tools/test_m19_g4_bob_resolve_cpu.py) reçoit directe
 
 | Bloc | Preuve locale sur P11 | CI P11 |
 | --- | --- | --- |
-| Provenance et liaison | **PASS** : image P10 entière BYTE EXACT avant delta, ancienne queue S2k authentifiée, préfixe Bob identique, unité AP20 et PC16 contrôlés ; build frais P11 identique | NON PUBLIÉE |
-| Résolveur dynamique, banc final durci | **94 descripteurs + 96 comparaisons rectangle/pixel par placement, deux placements : 380 PASS** | NON PUBLIÉE |
-| Helpers Sprite et garde canal 1 | **322 helpers + 68 contrôles natifs PASS** | NON PUBLIÉE |
-| [Pont mixte public](../tools/test_m19_g4_sprite_bob_cpu.py) | **Deux cycles PASS**, runtime/Sprite16 et direct/Sprite64 ; chacun **27 requêtes publiques / 19 passages du pont** ; positifs 320×256, 352×288/16 couleurs et 640×480/256 ; callbacks Bob modélisés | NON PUBLIÉE |
-| Régressions publiques sur la nouvelle image | **25 scénarios P9, six cycles de commandes et dix-huit fermetures PASS** ; nouvelle exécution locale sur P11, distincte du reçu P10 | NON PUBLIÉE |
-| [Coexistence Sprite/Bob actifs](../tools/test_m19_g4_sprite_bob_active_cpu.py) | **Deux cycles complets PASS locaux observés** : runtime 352×288/16, Close ; direct 640×480/256, End. Services Bob natifs ; confirmation finale indépendante PASS | NON PUBLIÉE |
-| Preuves distinctes de capture et liaison | **48 cas P0a + banc autonome G2384 PASS locaux**, séparés des comptes précédents | Aucune nouvelle preuve attribuée |
+| Provenance et liaison | **PASS** : image P10 entière BYTE EXACT avant delta, ancienne queue S2k authentifiée, préfixe Bob identique, unité AP20 et PC16 contrôlés ; build frais P11 identique | **PASS** |
+| Résolveur dynamique, banc final durci | **94 descripteurs + 96 comparaisons rectangle/pixel par placement, deux placements : 380 PASS** | **PASS** |
+| Helpers Sprite et garde canal 1 | **322 helpers + 68 contrôles natifs PASS** | **PASS** |
+| [Pont mixte public](../tools/test_m19_g4_sprite_bob_cpu.py) | **Deux cycles PASS**, runtime/Sprite16 et direct/Sprite64 ; chacun **27 requêtes publiques / 19 passages du pont** ; positifs 320×256, 352×288/16 couleurs et 640×480/256 ; callbacks Bob modélisés | **PASS** |
+| Régressions publiques sur la nouvelle image | **25 scénarios P9, six cycles de commandes et dix-huit fermetures PASS** ; nouvelle exécution locale sur P11, distincte du reçu P10 | **PASS** |
+| [Coexistence Sprite/Bob actifs](../tools/test_m19_g4_sprite_bob_active_cpu.py) | **Deux cycles complets PASS locaux et CI** : runtime 352×288/16, Close ; direct 640×480/256, End. Services Bob natifs ; confirmation finale indépendante PASS | **PASS** |
+| Mapping interne et protection | Onze contrôles Sprite→Bob ; CORE 145 → LIFE 146 aux offsets 0/4 ; fichiers protégés inchangés | **PASS** |
+| Preuves distinctes de capture et liaison | **48 cas P0a + banc autonome G2384 PASS locaux**, séparés des comptes précédents | **PASS** |
 
 Les cas du résolveur couvrent 352×288, 640×480 et les bornes WORD, les images au-delà de 4096, les masques impairs et leur padding, les flips/hotspots, les limites invalides même pour un Bob invisible, les dépassements signés, les owners invalides et les dérives W/H/contexte/identité entre lectures. Le marqueur observé sur le banc final durci est `G4_BOB_RESOLVE_DYNAMIC_MC68020_PASS 380` ; les destinations des buffers des modèles et les comptes 94/96/380 sont aussi verrouillés. L'oracle de collision utilise les plans originaux ; les requêtes rectangle/pixel sont exécutées dans les deux ordres. ABI, pile, canaries, neutralité du code et du contexte, puis sortie inchangée sur refus sont contrôlés.
 
@@ -49,11 +50,24 @@ Le scénario de récupération **Safe porte sur des pages dont les fonds ont dé
 
 **AMOS Main, AmigaOS et les opérations graphiques Blt* restent modélisés.** Le modèle graphique lit les vrais plans et masques produits par le natif, contrôle BitMap, BACK, Safe et WaitBlit ; les écritures qualifiées portent sur tous les plans. Ce n'est pas une mesure de DMA, de scanout ou du matériel, ni une exécution AMOS Runtime/Compiler. Les deux marqueurs `G4_PUBLIC_SPRITE_BOB_ACTIVE_CASE_PASS` et l'agrégat `G4_PUBLIC_SPRITE_BOB_ACTIVE_MC68020_PASS 2` ont été observés, puis confirmés par une exécution indépendante sur le même SHA256 P11. Les comptes des callbacks natifs et des lectures/écritures de pages sont identiques entre les deux passages. La revue indépendante des frontières et gardes n'a identifié aucun défaut concret restant.
 
+### Reçu CI P11 exact
+
+Le [run natif 47910720500](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720500) et son [job 146947125889](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720500/job/146947125889) sont **SUCCESS sur `main` au commit [`174c8e731c3de078dab5afc5187f6be026e87c89`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/174c8e731c3de078dab5afc5187f6be026e87c89)**, terminé le 7 décembre 2026 à **21:38:24 heure de Paris** (20:38:24 UTC). `SOURCE_CHAIN_PASS` confirme les reconstructions **alpha.14 et P10 BYTE EXACT**. La candidate contrôlée est bien **194956 octets**, SHA256 `024bf4e91dc7c1d0af5690ef260f60a45a2b11067793aeb7a4d5d052dfe34ff2` ; Bob 248 conserve son préfixe 61008, sa queue 2334 et son unité 63342 octets.
+
+Les logs donnent exactement **322 helpers, 68 contrôles canal 1, 380 contrôles du résolveur (94 descripteurs + 96 comparaisons par placement), deux cycles actifs, 25 scénarios P9, six cycles de commandes, 18 fermetures et deux cycles mixtes**. Ces derniers conservent **27 requêtes publiques/19 passages du pont chacun**. Les cycles actifs runtime 352×288/16 Close et direct 640×480/256 End reproduisent les mêmes lectures/écritures de pages et compteurs de callbacks que les passages locaux. Le marqueur final `G4_P11_DYNAMIC_BOB_COEXISTENCE_MC68020_PASS` confirme `resolver 380`, `active cycles 2`, `public transactions 25`, `commands 6`, `lifecycle 18`, `mixed 2` avec le même SHA256. Le mapping Sprite→Bob (11 contrôles), CORE 145 → LIFE 146 (offsets 0/4), le banc autonome G2384 et les 48 cas P0a passent également ; l'étape finale **Protected files SUCCESS** confirme les actifs inchangés.
+
+| Contrôle complémentaire sur le même commit | Reçu exact | Résultat |
+| --- | --- | --- |
+| Politique CPU et livraison | [Run 47910720548](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720548) / [job 146947127666](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720548/job/146947127666) | **SUCCESS** : sept fichiers source contrôlés, politique de livraison PASS |
+| Documentation | [Run 47910720438](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720438) / [job 146947127801](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47910720438/job/146947127801) | **SUCCESS** : API 118, ROADMAP 8970 caractères sur ce commit |
+
+Ces reçus CI sont attribués au seul commit source `174c8e73` et à l'image ci-dessus. La présente mise à jour documentaire ne transfère aucun statut à un autre binaire.
+
 ### Limite restante du pipeline Bob
 
 L'acceptation d'un descripteur d'image supérieur à 4096 dans ce banc **ne généralise pas encore la chaîne AGBO réelle**. Le [résolveur P0d utilisé par le callback IMAGE](../tools/m19_p0d_bank_image_resolve_emit.py) conserve W/H≤4096 et stride≤512 ; le [dessin Safe P0j](../tools/m19_p0j_explicit_safe_draw_emit.py) conserve un plafond écran 4096. Ces dépendances relèvent du chantier **G5**. Les deux cycles actifs utilisent 352×288 et 640×480, dans le domaine de ces gardes préservées ; ils ne qualifient pas un pipeline Bob au-delà de 4096.
 
-La candidate reste uniquement en mémoire. Alpha.14, `LAST_GOOD`, ASC/ABK et archives sont protégés ; aucune activation de Lib ni nouvelle campagne manuelle. **Gate A intégrale et Gates B/C/D non qualifiées.** La CI P11 n'est pas encore publiée ; aucun PASS CI n'est attribué. Les PASS locaux ciblés ci-dessus ne réécrivent aucune preuve P10.
+La candidate reste uniquement en mémoire. Alpha.14, `LAST_GOOD`, ASC/ABK et archives sont protégés ; aucune activation de Lib ni nouvelle campagne manuelle. **Gate A intégrale et Gates B/C/D non qualifiées.** Les PASS locaux et CI ciblés ci-dessus sont attachés à leur SHA exact et ne réécrivent aucune preuve P10.
 
 ## G4-P10
 
