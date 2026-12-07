@@ -4,11 +4,11 @@
 
 ## G4-P9
 
-**État courant : correctif de placement caché assemblé ; 322 helpers MC68020 PASS locaux ; 25 scénarios publics CPU PASS locaux. La nouvelle CI reste à constater.** Les sections P1 à P8 ci-dessous conservent leurs états et leurs preuves historiques ; leurs anciens SHA et limites ne constituent pas le reçu courant.
+**État courant : [CI CPU/AP20 47894014105 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014105) sur le commit [`57dd37b0d230e4a0677ae453646519f77f840d85`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/57dd37b0d230e4a0677ae453646519f77f840d85).** Les 322 helpers MC68020 et les 25 scénarios publics CPU passent localement et en CI sur la même image. Les sections P1 à P8 ci-dessous conservent leurs états et leurs preuves historiques ; leurs anciens SHA et limites ne constituent pas le reçu courant.
 
 ### Cause précise du refus restant
 
-La [CI publique 47891263079 — FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47891263079), au commit parent [`1225314db02b290a74d9c90cd7faa653e02552fa`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa), refuse encore le premier affichage en 352×288 avec `-208`. Les dimensions du premier affichage et du déplacement/échange avaient déjà été généralisées par les commits [`5a856cf8`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/5a856cf8db6976294826123194c6de34c5dc4d97), [`3faecb44`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/3faecb445319c340a7f3b9903c57e61be8f2059a) et [`1225314d`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa).
+La [CI publique 47891263079 — FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47891263079), au commit parent [`1225314db02b290a74d9c90cd7faa653e02552fa`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa), refusait encore le premier affichage en 352×288 avec `-208`. Les dimensions du premier affichage et du déplacement/échange avaient déjà été généralisées par les commits [`5a856cf8`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/5a856cf8db6976294826123194c6de34c5dc4d97), [`3faecb44`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/3faecb445319c340a7f3b9903c57e61be8f2059a) et [`1225314d`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/1225314db02b290a74d9c90cd7faa653e02552fa).
 
 Le défaut restant est distinct : `s2d_c_hide` prépare les descripteurs avec `MoveSprite(0,257)`, puis exige le pointeur Copper neutre avant `ChangeExtSpriteA`. **Y=257 est dans le ViewPort de 288 lignes** : le modèle OS publie donc les données du descripteur, et la garde de neutralité refuse correctement la transaction. La matrice de diagnostic confirme 320×256 PASS et 352×288 FAIL en 16 comme en 256 couleurs ; la profondeur n'explique pas ce refus.
 
@@ -29,7 +29,7 @@ La qualification hôte utilise désormais une **copie temporaire simple de la r�
 
 ### Reçu source actuel
 
-| Propriété vérifiée localement | Valeur |
+| Propriété reconstruite localement et vérifiée en CI | Valeur |
 | --- | --- |
 | Source de référence Sprite S3a.2 | Unité alpha.14 reconstruite BYTE EXACT avant application G4 |
 | Image groupée G2384 + G4 | 194924 octets, uniquement en mémoire |
@@ -42,22 +42,25 @@ La qualification hôte utilise désormais une **copie temporaire simple de la r�
 
 ### Qualification constatée et restante
 
+La CI principale [47894014105](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014105) et son [job 146891576994](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014105/job/146891576994) sont terminés avec succès. Les logs donnent `G4_PUBLIC_REAL_LINKED_MC68020_CPU_PASS 322`, le SHA256 ci-dessus, `G4_PUBLIC_API_TRANSACTION_MC68020_PASS 25` et `G2384_CORE_LIFECYCLE_RELOCATION_PASS` pour les deux appels CORE 145 → LIFE 146 ; la dernière étape confirme les fichiers protégés inchangés. Sur la même révision, les contrôles [source G4 47894014109](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014109), [documentation 47894014110](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014110) et [politique CPU/chemins 47894014077](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014077) sont également **PASS**.
+
 | Contrôle | Statut au présent relevé |
 | --- | --- |
-| Reconstruction alpha.14, assemblage VASM MC68020 et liaison G4 | **PASS local** |
-| Mode / State / ViewPort / ColorMap | **80 helpers CPU PASS locaux** |
-| Coordonnée cachée, WORD signé, avec/sans LACE | **36 helpers CPU PASS locaux** |
-| Limites Sprite / intersections / descripteurs | **56 + 30 + 120 helpers CPU PASS locaux** |
-| Total sous-routines de la vraie unité liée | **322 helpers MC68020 PASS locaux** |
-| Mapping CORE→LIFE et liaison groupée G2384 | **PASS local** |
+| Reconstruction alpha.14, assemblage VASM MC68020 et liaison G4 | **PASS local et CI** |
+| Mode / State / ViewPort / ColorMap | **80 helpers CPU PASS locaux et CI** |
+| Coordonnée cachée, WORD signé, avec/sans LACE | **36 helpers CPU PASS locaux et CI** |
+| Limites Sprite / intersections / descripteurs | **56 + 30 + 120 helpers CPU PASS locaux et CI** |
+| Total sous-routines de la vraie unité liée | **322 helpers MC68020 PASS locaux et CI** |
+| Mapping CORE→LIFE | **PASS local et CI** |
+| Liaison groupée G2384 | **PASS local** |
 | Capture Bob P0a, bornes et transactions | **48 cas MC68020 PASS locaux** |
-| Transactions publiques, oracle pixel, refus et nettoyages | **25 scénarios CPU PASS locaux** |
-| Nouvelle CI sur le commit livré | **À constater ; aucun lien de réussite anticipé** |
+| Transactions publiques, oracle pixel, refus et nettoyages | **25 scénarios CPU PASS locaux et CI** |
+| CI ciblées sur le commit livré | **4 workflows PASS : CPU/AP20, source, documentation, politique CPU/chemins** |
 | Gate A intégrale / Runtime B / vrai Compiler C / Amiga D / visuel | **Non qualifiés pour G4** |
 
 Le [banc public](../tools/test_m19_g4_sprite_public_api_cpu.py) exécute neuf cycles complets, quatre contrôles de refus et douze scénarios d'échec/nettoyage : première publication, deuxième sprite, changement d'image, flip, collision, sortie/rentrée d'écran, Off, allocations partielles et refus de Change après un vrai Move caché. Il conserve les assertions de propriété du fixture S3a.2 et contrôle les pixels produits. Les géométries incluent 160×128, 320×256, 352×288, 640×480 et les **bornes numériques** 32766/32767 en hauteur. Ces dernières testent les calculs WORD, pas l'existence de tels modes vidéo sur Amiga. Les dispositions « runtime » et « compiled » du banc sont des placements CPU, **pas** des exécutions AMOS B/C. Les appels OS sont modélisés.
 
-**Suite :** constater la CI ciblée sur la révision exacte, puis intégrer ces preuves à la qualification transversale. `dist/AMOSPro_AGA.Lib` alpha.14, `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc`, son ABK et les archives restent inchangés. Aucun binaire installable, promotion, test manuel intermédiaire, reprise S3c ou test Copper refusé.
+**Suite :** intégrer ces preuves ciblées à la qualification transversale et poursuivre les dépendances restantes de la généralisation. `dist/AMOSPro_AGA.Lib` alpha.14, `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc`, son ABK et les archives restent inchangés. Aucun binaire installable, promotion, test manuel intermédiaire, reprise S3c ou test Copper refusé.
 
 ## Historique G4-P1 à P8 — états et preuves conservés
 

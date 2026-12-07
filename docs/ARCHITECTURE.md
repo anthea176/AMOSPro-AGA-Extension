@@ -8,7 +8,7 @@ La bibliothèque de travail est **S3a.2 classique `0.15.0-alpha.14`**, 180636 oc
 
 La source G4 utilise les dimensions vérifiées du State/ViewPort pour la géométrie, puis `DHeight+1` pour le placement OS caché ; à `DHeight=32767`, le repli `-2×hauteur_image-1` respecte le WORD signé. Le même helper sert aux gardes des descripteurs cachés et préserve le témoin Copper A0. Les contrôles de palette, propriété Intuition, mémoire et DMA sont conservés. Une copie temporaire simple issue de `git archive`, avec objets historiques accessibles en lecture, remplace le worktree de CI.
 
-**Qualification locale au présent relevé :** reconstruction de l'unité alpha.14 depuis ses sources BYTE EXACT, assemblage/lien, 322 helpers MC68020, mapping/liaison G2384 et 48 cas Bob P0a PASS. **25 scénarios publics CPU PASS locaux ; CI nouvelle à constater.** Cela ne qualifie ni l'ensemble de la Gate A, ni AMOS Runtime B, ni le vrai Compiler C, ni le rendu/DMA ou le matériel D. Aucune activation ou promotion de Lib ; aucun test manuel intermédiaire.
+**Qualification ciblée : [CI 47894014105 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014105) sur [`57dd37b0`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/57dd37b0d230e4a0677ae453646519f77f840d85).** Reconstruction de l'unité alpha.14 depuis ses sources BYTE EXACT, assemblage/lien, 322 helpers MC68020, 25 scénarios publics CPU et mapping CORE 145 → LIFE 146 PASS. La liaison groupée G2384 et les 48 cas Bob P0a sont également PASS locaux. Cela ne qualifie ni l'ensemble de la Gate A, ni AMOS Runtime B, ni le vrai Compiler C, ni le rendu/DMA ou le matériel D. Aucune activation ou promotion de Lib ; aucun test manuel intermédiaire.
 
 ## Historique — états antérieurs à la généralisation G4
 
