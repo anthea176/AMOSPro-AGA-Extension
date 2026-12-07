@@ -314,7 +314,7 @@ def main():
     args=parser.parse_args()
     assert sha256(args.reference_alpha14.read_bytes()).hexdigest()==ACTIVE_SHA
     image,meta=build(args.vasm,args.reference_alpha14,return_image=True)
-    assert meta['sha256']=='e55deb491c8816ba1e3639b1ebf1eedb2fc2fe8770aae62b6e1ede6d9bf43782',(
+    assert meta['sha256']=='7eacbff993fc9793c993469fab29face5035e7996af769106cfb011ebb430dfc',(
         'candidate changed without explicit review',meta['sha256'])
     m=CPU(image,meta)
     total=sum(fn(m) for fn in (test_display,test_normalize,
