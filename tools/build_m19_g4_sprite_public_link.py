@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""G4: authenticate alpha.14 Sprite from original source, then link G2384.
+
+Historical source builders are read-only providers, not modified. No dist
+write, Lib activation, Runtime, AMOS Compiler or hardware qualification.
+"""
+from __future__ import annotations
+import argparse, re, shutil, tempfile
+from hashlib import sha256
+from pathlib import Path
+from struct import pack, unpack_from
+from audit_ap20 import inspect,parse,token_role_issues,walk_tokens
+from ap20_v2_island_dispatch import pc16_displacements
+from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
+from compiler_relocation import RBSR,repack_ap20,unpack_ap20
+from build_m19_g2384_bob_dynamic_candidate import build as build_g2384
+from build_m19_s2d_in_memory import build_s2d,assemble_bin
+from build_m19_s3a2_in_memory import (
+    sprite_source as historical_sprite_source, registry,REG,PERSIST,
+    CHECK,PLAN,GUARD,BLANK,S3,SLOT,KEYS,blank_source,show,frame,
+    sprite_retire,priority,public,geometry_public,without_graphics_ceiling,
+    audit_no_graphics_ceiling,write,read,
+)
+from m19_g4_sprite_public_source import (
+    public as g4_public,geometry_public as g4_geometry,
+    sprite_desc as g4_sprite_desc,
+)
+from m19_s2f_clip_source import once
+
+ROOT=Path(__file__).resolve().parents[1]
+G4=ROOT/'src/native/m19_g4'
+ACTIVE_SHA='e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7'
+SPRITE_GROUP=194
+RESERVE=16384
+COUNTS=(3,2,1,1)
+
+def g4_sprite_source(vasm,folder,master,native,meta):
+    with tempfile.TemporaryDirectory(prefix='g4_sprite_public_') as tmp:
+        work=Path(tmp)/'source'
+        shutil.copytree(folder,work)
+        write(work/REG,registry(REG))
+        write(work/PERSIST,registry(PERSIST))
+        for name in (CHECK,PLAN,GUARD):
+            shutil.copyfile(S3/name,work/name)
+        updates=(
+            ('M19_S2D_PUBLIC_MC68020.s',lambda s:g4_public(public(s))),
+            (BLANK,blank_source),
+            ('M19_S2F_PREPARE_PLANES_MC68020.s',without_graphics_ceiling),
+            ('M19_S2D_EXT_HIDDEN_SHOW_MC68020.s',show),
+            ('M19_S2D_EXT_FRAME_MC68020.s',frame),
+            ('M19_S2D_EXT_RETIRE_MC68020.s',sprite_retire),
+            ('M19_S2G_PRIORITY_MC68020.s',priority),
+            ('M19_S2J_PUBLIC_MC68020.s',lambda s:g4_geometry(geometry_public(s))),
+            ('M19_S2K_SPRITE_DESC_MC68020.s',g4_sprite_desc),
+        )
+        for name,fn in updates:
+            path=work/name
+            write(path,fn(read(path)))
+        shutil.copyfile(G4/'M19_G4_SPRITE_GEOMETRY_DYNAMIC_MC68020.s',
+                        work/'M19_S2J_GEOMETRY_MC68020.s')
+        kernel=read(G4/'M19_G4_COLLISION_DYNAMIC_MC68020.s')
+        kernel=re.sub(r'\b(?:C|F)_[A-Z_]+\b',
+                      lambda m:'S2K_'+m[0],kernel)
+        write(work/'s2k_kernel.s',kernel)
+        m=work/master.name
+        source=once(read(m),'    include "M19_S2D_PUBLIC_MC68020.s"\n',
+                    's3a_pub_entry:\n    include "M19_S2D_PUBLIC_MC68020.s"\n')
+        anchors=('    include "M19_S2I_AGSP_EDIT_MC68020.s"\n',
+                 '    bra.w s2j_flip\n    bra.w s2j_limit\n',
+                 '    bra.w s2k_public_sprite\n','    bra.w s2k_public_mixed\n')
+        for n,anchor in enumerate(anchors):
+            source=once(source,anchor,'s3a_offset_'+str(n)+':\n'+anchor)
+        source+='\n    dc.l '+','.join('s3a_offset_'+str(n)+'-s3a_pub_entry'
+                                     for n in range(4))+'\n'
+        write(m,source)
+        audit_no_graphics_ceiling(m)
+        raw=assemble_bin(vasm,work,m,'g4_sprite.bin')
+        offsets=dict(zip(KEYS,(meta['at']+x for x in
+                               unpack_from('>4I',raw,len(raw)-16))))
+        raw=raw[:-16]
+        assert raw[:meta['at']]==native[:meta['at']]
+        assert raw.endswith(SLOT) and raw.count(SLOT)==1
+        for key in KEYS:
+            assert raw[offsets[key]:offsets[key]+2]==b'\x60\x00',key
+        return DISPATCH_V2+raw,offsets
+
+def build(vasm):
+    vasm=Path(vasm).resolve()
+    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert sha256(active).hexdigest()==ACTIVE_SHA
+    tokens,installed,_=unpack_ap20(active)
+    assert len(installed)==249 and len(installed[SPRITE_GROUP])==32474
+    assert installed[SPRITE_GROUP].startswith(DISPATCH_V2)
+    tail=installed[SPRITE_GROUP][-len(SLOT):]
+    assert tail[:2]==RBSR and tail[6:]==b'\x4e\x75'
+    bob_group,bob_at=unpack_from('>HH',tail,2)
+    assert bob_group==240 and bob_at>32767
+
+    state={}
+    def observe(folder,master,native,meta):
+        assert not state
+        prior,old_offsets=historical_sprite_source(
+            vasm,folder,master,native,meta)
+        prior=prior[:-len(SLOT)]+tail
+        assert prior==installed[SPRITE_GROUP],(
+            'STOP: S3a.2 source does not reproduce active alpha.14')
+        new,new_offsets=g4_sprite_source(vasm,folder,master,native,meta)
+        assert new.endswith(SLOT) and len(new)<=MAX_UNIT_BYTES
+        state.update(old=prior,new=new[:-len(SLOT)]+tail,
+                     old_offsets=old_offsets,new_offsets=new_offsets,meta=meta)
+
+    # The qualified historical builder is invoked solely to provide its
+    # already source-backed assembler/include tree to the observer.
+    build_s2d(vasm,hotspots=True,clipping=True,priority=True,
+              ergonomics=True,bank_edit=True,geometry=True,
+              sprite_collision=True,sprite_mixed=True,
+              sprite_source_observer=observe)
+    assert state
+    parent,meta=build_g2384(parent=active)
+    tok,parts,title=unpack_ap20(parent)
+    assert tok==tokens and len(parts)==257
+    assert parts[SPRITE_GROUP]==state['old']
+    new=list(parts);new[SPRITE_GROUP]=state['new']
+    remap={}
+    for key,n in zip(KEYS,COUNTS):
+        old,new_at=state['old_offsets'][key],state['new_offsets'][key]
+        for j in range(n):
+            old_site,new_site=old+4*j,new_at+4*j
+            assert old_site not in remap
+            remap[old_site]=new_site
+    seen=set()
+    for i,stub in enumerate(parts):
+        if not stub.startswith(RBSR):continue
+        group,offset=unpack_from('>HH',stub,2)
+        if group!=SPRITE_GROUP:continue
+        if offset in remap:
+            new[i]=RBSR+pack('>HH',group,remap[offset])+stub[6:]
+            seen.add(offset)
+        else:
+            assert offset<state['meta']['at']+36,(i,offset)
+    assert seen==set(remap),(seen,remap)
+    assert all(len(p)<=MAX_UNIT_BYTES for p in new)
+    assert all(a==b for i,(a,b) in enumerate(zip(parts,new))
+               if i!=SPRITE_GROUP and not a.startswith(RBSR))
+    links=pc16_displacements(new)
+    trial=list(new);trial[SPRITE_GROUP]+=bytes(RESERVE)
+    assert len(trial[SPRITE_GROUP])<=MAX_UNIT_BYTES
+    reserve_links=pc16_displacements(trial)
+    site=len(new[SPRITE_GROUP])-len(SLOT)
+    def internal(units):
+        displacement=sum(map(len,units[SPRITE_GROUP:bob_group]))-site-2
+        assert displacement%2==0 and -32766<displacement<32766
+        return displacement
+    direct=internal(new);reserved=internal(trial)
+    image=repack_ap20(parent,tok,new,title)
+    assert unpack_ap20(image)==(tok,new,title)
+    audit=inspect(parse(image))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    assert [(r['name'],r['signature'],r['instruction'],r['function'])
+            for r in walk_tokens(tok)]==[
+           (r['name'],r['signature'],r['instruction'],r['function'])
+            for r in walk_tokens(unpack_ap20(image)[0])]
+    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==active
+    return dict(sha256=sha256(image).hexdigest(),bytes=len(image),
+                sprite_bytes=len(new[SPRITE_GROUP]),
+                sprite_free=MAX_UNIT_BYTES-len(new[SPRITE_GROUP]),
+                alpha14_source='BYTE EXACT',public_stubs=len(seen),
+                internal_pc16=direct,reserve_internal_pc16=reserved,
+                pc16_max=max(map(abs,links.values())),
+                reserve_pc16=max(map(abs,reserve_links.values())),
+                entries=len(new),installable=False,
+                gates_B_C_D='NOT RUN')
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--vasm',required=True,type=Path)
+    result=build(p.parse_args().vasm)
+    print('G4_PUBLIC_ALPHA14_G2384_LINK_PASS',result,flush=True)

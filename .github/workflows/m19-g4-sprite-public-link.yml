@@ -1,0 +1,40 @@
+name: G4 public Sprite alpha.14 to G2384 source AP20 MC68020 gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m19_g4_sprite_public_link.py'
+      - 'tools/m19_g4_sprite_public_source.py'
+      - 'src/native/m19_g4/**'
+      - '.github/workflows/m19-g4-sprite-public-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sprite-ap20-source-link:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch and build pinned VASM 68020
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Check CPU policy and protected active identity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Rebuild alpha.14 native source and link G4 into source-only AP20
+        run: |
+          python -B -m py_compile tools/build_m19_g4_sprite_public_link.py
+          PYTHONPATH=tools python -B tools/build_m19_g4_sprite_public_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Protected files unchanged
+        run: git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/
