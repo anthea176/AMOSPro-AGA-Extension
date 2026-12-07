@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/build_m19_g4_sprite_public_link.py'
       - 'tools/test_m19_g4_sprite_public_cpu.py'
+      - 'tools/test_m19_g4_sprite_public_source.py'
       - 'tools/test_m19_g4_sprite_public_api_cpu.py'
       - 'tools/test_m19_g2384_core_lifecycle_map.py'
       - 'tools/m19_g2384_core_lifecycle_relocate.py'
@@ -39,6 +40,8 @@ jobs:
         run: |
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/test_m19_classic_binary.py
+      - name: Check G4 Sprite public source variable bounds
+        run: PYTHONPATH=tools python -B tools/test_m19_g4_sprite_public_source.py
       - name: Audit grouped G2384 CORE/LIFE internal AP20 links
         run: PYTHONPATH=tools python -B tools/test_m19_g2384_core_lifecycle_map.py
       - name: Install pinned MC68020 CPU emulator

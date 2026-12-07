@@ -255,3 +255,62 @@ def first_show(source: str) -> str:
         '    andi.w #$0cc0,d0\n'
         '    bne.w s2d_c_no')
     return source
+
+
+def frame(source: str) -> str:
+    """G4 physical Sprite move/exchange uses current validated ViewPort size.
+
+    Keep hardware sprite Height<=256 and 16/32/64 widths. The alpha.14
+    S2d exchange and move paths call s2d_x_geometry with a pinned receipt.
+    Preserve D1/A0 around the new ViewPort lookup; do not modify OS or DMA.
+    """
+    return replace_once(source,
+        's2d_x_geometry:\n'
+        '    move.l d4,d0\n'
+        '    lsl.l #4,d0\n'
+        '    neg.l d0\n'
+        '    addi.l #320,d0\n'
+        '    cmp.l d0,d2\n'
+        '    bhi.w s2d_c_no\n'
+        '    move.l #256,d0\n'
+        '    sub.l d7,d0\n'
+        '    cmp.l d0,d3\n'
+        '    bhi.w s2d_c_no\n'
+        '    moveq #1,d0\n'
+        '    rts',
+        's2d_x_geometry:\n'
+        '    movem.l d1/a0,-(sp)\n'
+        '    movea.l 36(a3),a0\n'
+        '    moveq #40,d0\n'
+        '    bsr.w s2d_c_span\n'
+        '    tst.l d0\n'
+        '    beq.w g4_xgeo_bad\n'
+        '    moveq #0,d1\n'
+        '    move.w 24(a0),d1\n'
+        '    cmpi.l #16,d1\n'
+        '    bcs.w g4_xgeo_bad\n'
+        '    cmpi.l #32767,d1\n'
+        '    bhi.w g4_xgeo_bad\n'
+        '    move.l d4,d0\n'
+        '    lsl.l #4,d0\n'
+        '    sub.l d0,d1\n'
+        '    bcs.w g4_xgeo_bad\n'
+        '    cmp.l d1,d2\n'
+        '    bhi.w g4_xgeo_bad\n'
+        '    moveq #0,d0\n'
+        '    move.w 26(a0),d0\n'
+        '    tst.l d0\n'
+        '    beq.w g4_xgeo_bad\n'
+        '    cmpi.l #32767,d0\n'
+        '    bhi.w g4_xgeo_bad\n'
+        '    sub.l d7,d0\n'
+        '    bcs.w g4_xgeo_bad\n'
+        '    cmp.l d0,d3\n'
+        '    bhi.w g4_xgeo_bad\n'
+        '    moveq #1,d0\n'
+        '    bra.s g4_xgeo_return\n'
+        'g4_xgeo_bad:\n'
+        '    moveq #0,d0\n'
+        'g4_xgeo_return:\n'
+        '    movem.l (sp)+,d1/a0\n'
+        '    rts')
