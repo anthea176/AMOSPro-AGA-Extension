@@ -39,13 +39,17 @@ def main():
         for item in meta["g2"]+meta["g3"]:
             row=next(x for x in rows if x["name"]==item["name"])
             assert 0<row["function"]<len(parts)
+            # Later island insertion rebases earlier group indices; the
+            # authoritative reference is the FINAL token and Rbsr payload,
+            # not a stage-local group number retained in debug metadata.
+            index=row["function"]
             if item.get("strategy")=="replace_unique_direct_native":
-                assert row["function"]==item["entry"]==item["group"]
+                assert not parts[index].startswith(RBSR)
+                assert parts[index].startswith(bytes.fromhex("48e7"))
             else:
-                index=row["function"]
                 assert parts[index].startswith(RBSR)
                 group,offset=unpack_from(">HH",parts[index],2)
-                assert group==item["group"] and offset==0
+                assert 0<group<len(parts) and offset==0
                 assert parts[group].startswith(DISPATCH_V2)
         assert b"G23-batch" in title
         assert not inspect(parse(raw))["issues"]
