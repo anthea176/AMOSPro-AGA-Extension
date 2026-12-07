@@ -7,6 +7,8 @@ real candidate instructions. The bank list and staged Chip registry are
 explicit fixtures; only AMOS Bnk.GetAdr and Exec/graphics are modeled.
 This focused bench does not claim public bank creation, B8 coexistence,
 real AmigaOS/Blitter DMA, WinUAE, or AMOS Runtime/Compiler qualification.
+CPU read-span checks cover 0x400000..0xafffff; write snapshots and canaries
+are checked separately.
 
 The caller supplies the one already-built image and source-authenticated
 P2d symbol offsets in geometry_report['symbols']; this module never builds
@@ -172,8 +174,11 @@ class Machine:
         self.put(AMOS + CUR_BANKS_A5, HEAD)
         self.put(AMOS + 0x1c8, STATE)
         self.put(HEAD, BANK_NODE)
-        self.uc.mem_write(BANK_NODE, pack('>IIHHHH8s', 0, len(self.raw) + 16,
-                                        BANK, 0, 3, 0, b'AGABOBS '))
+        # AMOS DATA node: next.l, size.l, bank_number.l, flags.w,
+        # reserved.w, name[8]; payload starts at node+24.
+        self.uc.mem_write(BANK_NODE, pack('>IIIHH8s', 0, len(self.raw) + 16,
+                                        BANK, 3, 0, b'AGABOBS '))
+        assert self.get(BANK_NODE + 8) == BANK, 'AMOS bank number must be a LONG'
         self.uc.mem_write(PAYLOAD, self.raw + GUARD)
         self.uc.mem_write(CHIP - len(GUARD), GUARD + self.chip + GUARD)
         self.uc.mem_write(VARIANT - len(GUARD), GUARD + b'\xa7' * len(self.chip) + GUARD)
@@ -217,11 +222,23 @@ class Machine:
             self.chip_regions.extend((p, p + self.physical_bytes) for p in pointers[:d.depth])
 
     def on_read(self, _uc, _access, address, count, _value, _user):
-        if CHIP <= address < CHIP + len(self.chip):
-            assert address + count <= CHIP + len(self.chip)
+        # This hook covers 0x400000..0xafffff only. Within that area every
+        # CPU read must fit completely in an allocation used by this phase;
+        # starting directly in a canary or an allocation gap fails.
+        if self.in_model or self.phase == 'idle':
+            return
+        end = address + count
+        if CHIP <= address and end <= CHIP + len(self.chip):
             self.native_chip_reads += 1
-        if any(p <= address < p + self.physical_bytes for p in BACK + FRONT):
+            return
+        if self.phase == 'flip' and VARIANT <= address and end <= VARIANT + len(self.chip):
+            return
+        if self.phase in ('paint', 'safe') and any(
+                lo <= address and end <= hi for lo, hi in self.chip_regions[1:]):
             assert not self.pending_blit, 'native page read before WaitBlit'
+            return
+        raise AssertionError((self.case, self.phase, 'CPU read outside declared watched span',
+                              hex(address), count))
 
     def on_write(self, _uc, _access, address, count, _value, _user):
         if self.in_model or self.phase == 'idle':
