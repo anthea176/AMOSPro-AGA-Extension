@@ -461,7 +461,7 @@ def run(image,report,vasm,reference_alpha14):
     commands=command_run(image,info)
     lifecycle=lifecycle_run(image,info)
     mixed=mixed_run(image,info)
-    assert commands>0 and lifecycle>0 and mixed>0
+    assert (commands,lifecycle,mixed)==(6,18,2), (commands,lifecycle,mixed)
     print('G4_P10_PUBLIC_TOKEN_LIFECYCLE_MC68020_PASS',commands+lifecycle+mixed,
           'commands',commands,'lifecycle',lifecycle,'mixed',mixed,
           report['sha256'],'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
