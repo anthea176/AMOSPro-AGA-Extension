@@ -15,7 +15,7 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 
 **[G4-P11](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p11)** : socle CPU ciblé PASS local/CI (`174c8e73`), 194956o.
 
-**[G5-P1](G5_BOB_GEOMETRY_2026-12-07.md)** : chaîne Bob à axes≤32767, deux cycles publics étendus et142 contrôles PASS locaux ; régressions/CI en cours. Candidate mémoire, mêmes API/tailles. Budgets/capacités et autres familles G5 restent ouverts ; A intégrale/B/C/D non qualifiées.
+**[G5-P1](G5_BOB_GEOMETRY_2026-12-07.md)** : Bob à axes ≤32767, deux cycles étendus, 142 contrôles et régressions P11 PASS locaux/CI (`5bd72049`). Candidate mémoire, mêmes API/tailles. Suite : AGAPIC et consommateurs Batch ; budgets/capacités ouverts. A intégrale/B/C/D non qualifiées.
 
 ## 2. Clôture du socle 2D
 

@@ -2,7 +2,9 @@
 
 ## État courant — 7 décembre 2026
 
-**[G5-P1 — chaîne Bob à géométrie étendue](G5_BOB_GEOMETRY_2026-12-07.md)**, candidate mémoire SHA256 `8f10883af53ecc9cf75df9dd78610c027f298ac180a7320e585a1794b93cf3b3`, 194956 octets. P11 entière authentifiée avant le seul delta Bob248 : 36 comparaisons et une fenêtre source de 60 octets, 117 octets différents, tailles/labels et 257 AP20/118 noms/119 signatures conservés. Capture, masque, stage, IMAGE, Safe, rendu, hotspot, flip, Bob–Bob et Ins acceptent des axes jusqu'à32767 sous budgets existants. Stride compact≤4096 ; destination paire≤28670, borne conservatrice des modulos OS/Blitter ; Rows physique UWORD≤65535. Les deux cycles publics étendus et142 contrôles ciblés passent localement ; régressions P11 et CI restent en qualification. Aucun binaire activé ni B/C/D.
+**[G5-P1 — chaîne Bob à géométrie étendue](G5_BOB_GEOMETRY_2026-12-07.md) : PASS local et [CI native 47919008261](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919008261) sur `5bd72049`.** Candidate mémoire de 194956 octets, SHA256 `8f10883af53ecc9cf75df9dd78610c027f298ac180a7320e585a1794b93cf3b3`. P11 entière authentifiée avant le seul delta Bob 248 : 36 comparaisons et une fenêtre source de 60 octets, 117 octets différents ; tailles, labels, PC16 et 257 AP20 / 118 noms / 119 signatures conservés. Capture, masque, stage, IMAGE, Safe, rendu, hotspot, flip, Bob–Bob et Ins acceptent des axes jusqu'à 32767 sous les budgets existants. Stride compact ≤4096 ; destination paire ≤28670, borne conservatrice des modulos OS/Blitter ; Rows physique UWORD ≤65535.
+
+Deux cycles publics étendus, 142 contrôles ciblés et toutes les régressions P11 PASS locaux et CI : 322 helpers, 68 gardes, 380 contrôles du résolveur, deux cycles actifs, 25 transactions, six cycles de commandes, 18 fermetures et deux cycles mixtes. Alpha.14, LAST_GOOD et ASC/ABK inchangés. Services AMOS/OS/Blitter modélisés ; aucune Gate A intégrale ni AMOS B/C/D. G5 global reste ouvert : capacités, budgets et autres familles. Prochain audit : les six API AGAPIC v1/v2 et leurs consommateurs privés Batch.
 
 ### Historique immédiat — P11 qualifiée
 

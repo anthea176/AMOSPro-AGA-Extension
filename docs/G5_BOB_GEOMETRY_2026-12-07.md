@@ -2,7 +2,7 @@
 
 ## État de qualification
 
-**7 décembre 2026 — source MC68020 émise, deux cycles publics étendus et 142 contrôles ciblés PASS locaux ; reconstruction fraîche BYTE EXACT PASS ; régressions P11 en cours. CI G5 non encore lancée.** Ce reçu concerne une candidate en mémoire, sans remplacement de la Lib alpha.14, de LAST_GOOD, des ASC/ABK ni des tests historiques.
+**7 décembre 2026 — source fraîche BYTE EXACT, deux cycles publics étendus, 142 contrôles ciblés et toutes les régressions P11 PASS locaux et en [CI finale 47919008261](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919008261) sur `5bd72049`.** Ce reçu concerne une candidate en mémoire, sans remplacement de la Lib alpha.14, de LAST_GOOD, des ASC/ABK ni des tests historiques.
 
 | Élément | Valeur |
 | --- | --- |
@@ -72,7 +72,7 @@ Les callbacks IMAGE et LOOKUP gardent les offsets de groupe **26246** et **25214
 
 ## Bancs et résultats
 
-### Deux cycles publics étendus — PASS locaux
+### Deux cycles publics étendus — PASS locaux et CI
 
 [Banc public G5](../tools/test_m19_g5_bob_geometry_cpu.py), vrais tokens de la candidate et services Bob/B8 natifs :
 
@@ -81,20 +81,33 @@ Les callbacks IMAGE et LOOKUP gardent les offsets de groupe **26246** et **25214
 | runtime | **4113×17 / 4** | **4097×9**, stride 514 | 46350 octets | Close | **7** | **150184 / 123284** |
 | direct | **49×4113 / 8** | **17×4097**, stride 4 | 295146 octets | End | **7** | **1381784 / 1151640** |
 
-Capture Get, Make Mask, Ins Bob, staging intégral avec deux grandes images inutilisées, Set/Update, transparence, limites publiques, collisions rectangle/pixel Bob–Bob, Flip XY, deux pages physiques, Clear/Off et fermeture idempotente sont vérifiés. Les canaries et les fonds complets constituent l'oracle ; aucune allocation Bob ne reste après Close/End. Ins hors axe et allocation refusée préservent banque, pages et allocations antérieures. Le refus public **Ins 2049×2049** distingue le budget de 4 Mio pixels des axes admissibles ; banque, pages, contexte et allocations Bob/AMOS restent identiques. Ce dernier contrôle a été ajouté après les deux cycles complets puis qualifié par un nouveau prepare ; la CI exécutera le banc final complet.
+Capture Get, Make Mask, Ins Bob, staging intégral avec deux grandes images inutilisées, Set/Update, transparence, limites publiques, collisions rectangle/pixel Bob–Bob, Flip XY, deux pages physiques, Clear/Off et fermeture idempotente sont vérifiés. Les canaries et les fonds complets constituent l'oracle ; aucune allocation Bob ne reste après Close/End. Ins hors axe et allocation refusée préservent banque, pages et allocations antérieures. Le refus public **Ins 2049×2049** distingue le budget de 4 Mio pixels des axes admissibles ; banque, pages, contexte et allocations Bob/AMOS restent identiques. Ce dernier contrôle a été ajouté après les premiers cycles locaux, qualifié par un nouveau prepare, puis confirmé avec les deux cycles complets du banc final en CI.
 
 Il n'existe pas de setter public Hotspot Bob dans ces tokens. Le banc fournit donc un hotspot AGBO de fixture **après** avoir vérifié Get/Mask et **avant** le premier staging ; seules sa génération et deux métadonnées signées sont modifiées. La lecture native, le placement, le flip et les collisions utilisent ensuite ce vrai payload. Ce geste n'est pas présenté comme une commande publique.
 
-### Bornes ciblées — 142 PASS locaux
+### Bornes ciblées — 142 PASS locaux et CI
 
-[Banc limites G5](../tools/test_m19_g5_bob_geometry_limits_cpu.py) : **20 cas IMAGE, 27 hotspot/flip/collision et 24 painter/Safe** sur chacun des placements **0x10000 et 0x50000**, soit **142 PASS**. Formats et registres de fixture sont déclarés, seuls AMOS GetAdr/Exec/graphics sont modélisés. Sont vérifiés 32767/32768, pitch28670/28672 et impair, Rows65535 à petite hauteur logique, spans, identité, génération, carry, ABI, canaries, pixels BACK et FRONT intact.
+[Banc limites G5](../tools/test_m19_g5_bob_geometry_limits_cpu.py) : **20 cas IMAGE, 27 hotspot/flip/collision et 24 painter/Safe** sur chacun des placements **0x10000 et 0x50000**, soit **142 PASS**. Formats et registres de fixture sont déclarés, seuls AMOS GetAdr/Exec/graphics sont modélisés. Sont vérifiés 32767/32768, pitch 28670/28672 et impair, Rows 65535 à petite hauteur logique, spans, identité, génération, carry, ABI, canaries, pixels BACK et FRONT intact.
 
-### Régressions P11 — en cours
+### Régressions P11 — PASS locales et CI
+
+La candidate G5 repasse les bancs P11 gelés : **322 helpers, 68 gardes, 380 contrôles de résolveur, deux cycles actifs Sprite/Bob, 25 transactions, six cycles de commandes, 18 fermetures et deux cycles mixtes**. Ces derniers conservent chacun 27 requêtes publiques et 19 passages du pont. Les cycles actifs 352×288/16 Close et 640×480/256 End restent distincts des deux nouveaux cycles G5.
+
+La fixture ciblée finale encode le numéro de banque AMOS en **LONG à +8** (`>IIIHH8s`), avec assertion du champ. Son garde des lectures CPU couvre explicitement **0x400000..0xafffff** et exige l'inclusion complète dans un span déclaré, selon la phase ; il est distinct des snapshots et canaries d'écriture. Les **142 cas ont été rejoués PASS** après ces deux corrections de banc, sans changement natif. SHA256 du banc final : `ebc146a91754b470fa666a46d9cc2059cacf9f34d48e1f64ff4317117f54f1cf`.
 
 [Entrée CI unique](../tools/test_m19_g5_bob_geometry_link.py) et [workflow](../.github/workflows/m19-g5-bob-geometry.yml) construisent une seule image puis exécutent ces deux nouveaux bancs ainsi que les régressions P11 historiques. Le SHA G5 attendu est explicite ; les anciens tests ne sont pas assouplis.
+
+## CI de référence — PASS
+
+- Implémentation : [`474eedc2`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/474eedc2733a51181f6b8b3c0936f311742889fa). Banc corrigé et révision de qualification : [`5bd72049`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/5bd72049946b12180ed4e85ec70e7f7f602c1e2e). Les octets de candidate sont identiques sur ces deux révisions.
+- [CI native finale 47919008261](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919008261), [job 146976601315](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919008261/job/146976601315) : **SUCCESS** sur `main`, commit `5bd72049946b12180ed4e85ec70e7f7f602c1e2e`, fin le 7 décembre 2026 à **22:17:03 heure de Paris** (21:17:03 UTC). Les 513 lignes du journal complet, 62144 caractères, ont été relues intégralement avec confirmation indépendante. Le SHA G5 et les comptes 322/68/142/2/380/2/25/6/18/2 sont exacts. La reconstruction alpha.14/P11, CORE 145 → LIFE 146, le mapping Sprite/Bob (11), le batch G2384, les 48 captures P0a et la protection finale des fichiers sont PASS. Cette exécution qualifie le banc corrigé ; le run initial 47918221248 est remplacé par ce reçu.
+- [Politique CPU/livraison 47919007977](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47919007977), job 146976600975 : **PASS**, journal relu ; neuf autotests CPU et dix-sept tests de livraison. L'implémentation initiale avait également passé le contrôle des cinq fichiers source dans 47918221293.
+- [Documentation 47918221207](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47918221207), job 146973845241 : **PASS**, API 118 et ROADMAP 8880 caractères sur l'implémentation initiale. Le commit documentaire de ce reçu déclenche un contrôle final distinct, sans nouveau changement natif.
 
 ## Suite et limites
 
 Ce bloc ferme les plafonds d'axes du pipeline Bob courant, sous ses contrats graphics et ses budgets existants. **G5 global reste ouvert** : capacités 64 objets/4096 images, budgets de mémoire, profondeur/conversions, AGAPIC, AGACBLK, Batch et banques/palettes demandent encore leur propre audit et qualification.
+
+**Prochain lot recommandé : les six API publiques AGAPIC v1/v2**, en auditant leurs consommateurs privés Batch avant clôture. Les routes actives sont CORE 145 pour Image Draw/Capture, Bank Image Draw et Region ; l'îlot249 contient Bank Image Info/Capture. Le noyau partagé `m16_capture_r47_core_emit.py::emit_scanline_rle` conserve quatre gardes 4096 (X, Y, largeur, X+largeur). Draw/Region bornent encore les images à 4096 ; les copies privées `backend_image`/`backend_agapic` de Batch 206→Bob 248 ne seront pas corrigées automatiquement par les fournisseurs publics. **Aucune modification de ce lot n'est incluse ici.** `Aga Pic Info` est distinct : lecteur FORM/ILBM de la famille IFF. Capacités Bob, Batch 256, AGACBLK et AGPC spécialisé restent des sujets séparés.
 
 Alpha.14 active : `e968c76a…` ; LAST_GOOD : `a7ed96e9…`. Pas d'installation de candidate, pas de nouveau test manuel, pas de relance S3c/exclusif ou du test Copper refusé. La campagne B/C transversale unique reste prévue après résolution des dépendances.
