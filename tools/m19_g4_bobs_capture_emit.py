@@ -12,17 +12,6 @@ TypeOfMem/Chip checks and exact native AP20 ABI. Old source unchanged.
 This standalone routine requires same-unit selection-word relocation by
 the SOURCE-VERIFIED R89 builder, and is not installable on its own.
 """
-"""M19 native Get AGA Bob I,X1,Y1,X2,Y2 (inclusive), MC68020-ready.
-
-Captures 1..8 private AGA back-buffer planes into one AMOS-owned, planar,
-uncompressed multi-image bank. No conversion on PC, no other bank numbers,
-no implicit swap. Planar layout: for each row, plane0..plane(depth-1),
-each plane row word-aligned. Zero mask offset means fully opaque.
-This is an experimental command: real WinUAE and Compiler are separate gates.
-
-Generated PC-relative selection-state reference is linked by the builder;
-the caller must never execute this emitter without linking that reference.
-"""
 from __future__ import annotations
 
 from m68k_emit import Code, D, A, M, POST, PRE, I
