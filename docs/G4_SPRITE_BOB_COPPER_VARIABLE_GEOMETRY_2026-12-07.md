@@ -90,3 +90,25 @@ Aucun de ces modules G4 n'est intégré au binaire `dist/`, aucun fichier `tests
 - `sprite_desc()` : l'origine publiée par S2k utilise les mêmes dimensions écran validées que le calcul S2j, sans retirer le contrôle des largeurs 16/32/64 ni la hauteur de frame 256.
 
 **Qualification obtenue** : test statique des trois transformations, protection d'identité alpha.14 et politique CPU/delivery sur le SHA du commit. **NON TESTÉ / NON LIÉ** : compilation du groupe Sprite public VASM complet, image AP20 G2384+G4, reprise Intuition/Copper/partage de palettes, Runtime B, vrai Compiler C et physique D. La source P6 **ne rend pas la Lib active multi-résolutions**. Les prochaines étapes sont le raccordement source + assemblage MC68020, les contrôles de frame/PC16/ABI et les tests CPU publics ; ensuite seulement l'intégration in-memory de la candidate globale avec autorisation distincte pour tout binaire installable.
+
+## G4-P7 — liaison complète du groupe Sprite public dans G2384 (07/12/2026)
+
+**CI ciblée : [47880132852 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47880132852)** · [Commit de builder `90095a4`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/90095a431380e7ec79be4931634bae7e48d837f7).
+
+Le builder opt-in `tools/build_m19_g4_sprite_public_link.py` utilise le builder historique uniquement comme fournisseur d'arbres source en lecture. Un **worktree Git détaché sur le même HEAD que main**, avec la paire historique S2k épinglée, permet de satisfaire les gardes des anciens builders sans écraser la Lib alpha.14 du checkout principal ni créer de branche. Le groupe Sprite alpha.14 est d'abord recompilé depuis les sources S3a.2 et comparé **octet pour octet** à l'unité 194 protégée. L'adaptateur G4-P6, le nouveau noyau géométrique 52 octets et le noyau collision dynamique sont ensuite assemblés ensemble par le VASM MC68020 épinglé.
+
+| Propriété vérifiée | Valeur |
+| --- | --- |
+| Image G2384 + Sprite G4 | 194 740 octets, en mémoire uniquement |
+| SHA256 | `6c357f8163a87952e00c29795acb78c4e56bcde3015cae22c2ec19082c4408ef` |
+| AP20 | 257 entrées ; 118 noms, 119 signatures inchangées |
+| Groupe Sprite après réindexation G2384 | 202, 32 752 octets, 32 782 octets libres |
+| Groupe Bob | 240, lien interne préservé |
+| Stubs Sprite RBSR recalculés | 7, identité publique vérifiée |
+| PC16 interne Sprite→Bob | 234 ; 16 618 avec réserve 16 Kio |
+| Plus grand déplacement PC16 public | 6 390, réserve incluse |
+
+**Périmètre du PASS :** provenance source, VASM MC68020, composition AP20 en mémoire, tokens/signatures, stubs, limites d'unités, contrôles de déplacement et absence de modification de `dist/`/ASC/ABK. Les tests MC68020 indépendants des noyaux G4 précédents restent valables sur leurs sources exactes, mais **aucune campagne d'exécution de l'API Sprite publique G4 n'a encore été effectuée**. Ne pas annoncer une Gate A intégrale, ni des essais Runtime B, vrai Compiler C, Amiga D ou rendu visuel.
+
+**Suite :** exercices CPU publics du Sprite en géométries et profondeurs variables, plus contrôle de propriété Intuition et palettes Sprite sur petits ColorMap, modes spéciaux/overscan et allocations, puis rassemblement G2384/G4 dans la qualification transversale. Aucun nouveau binaire installé/promu et aucun essai manuel intermédiaire.
+
