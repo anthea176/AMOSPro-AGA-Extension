@@ -1,0 +1,35 @@
+name: G2 FICON 16x16 multiplane MC68020 Gate A (no activation)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g2_ficon_multiplane_cpu_emit.py'
+      - 'tools/test_m19_g2_ficon_multiplane_cpu.py'
+      - '.github/workflows/m19-g2-ficon-multiplane.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  g2-native-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned MC68020 CPU and disassembler
+        run: python -m pip install machine68k==0.4.0 capstone==5.0.9
+      - name: Run FICON 1..8 plane native source CPU tests
+        run: python -B tools/test_m19_g2_ficon_multiplane_cpu.py
+      - name: Keep source and active binary policies
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
