@@ -8,6 +8,8 @@ on:
       - 'tools/m19_g2_ficon_multiplane_ap20_emit.py'
       - 'tools/m19_g2_ficon_chip_blit_emit.py'
       - 'tools/m19_g2_ficon_chip_ap20_emit.py'
+      - 'tools/m19_g2_ficon_capture_emit.py'
+      - 'tools/test_m19_g2_ficon_capture.py'
       - 'tools/test_m19_g2_ficon_chip_blit.py'
       - 'tools/test_m19_g2_ficon_chip_ap20.py'
       - 'tools/build_m19_g2_ficon_multiplane_candidate.py'
@@ -44,6 +46,8 @@ jobs:
         run: python -B tools/test_m19_g2_ficon_chip_blit.py
       - name: Run 1..8 plane CHIP F Blit public AP20 CPU tests
         run: python -B tools/test_m19_g2_ficon_chip_ap20.py
+      - name: Run 1..8 plane FICON Capture native MC68020 test
+        run: python -B tools/test_m19_g2_ficon_capture.py
       - name: Keep source and active binary policies
         run: |
           python -B tools/native_cpu_policy.py --self-test
