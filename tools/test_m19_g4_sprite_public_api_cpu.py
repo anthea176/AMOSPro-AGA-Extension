@@ -92,6 +92,7 @@ def model_info(image,report,vasm,reference_alpha14):
                   lifecycle_group=life_group,
                   lifecycle_sites=(TAIL,TAIL+8),
                   lifecycle_offsets=(0,4),
+                  lifecycle_pc16=report['embedded_core_lifecycle_relocation']['core_life_pc16'],
                   registry_version=12,registry_bytes=1712,record_bytes=228,
                   sprite_unit_bytes=report['sprite_bytes'],
                   mixed_site=report['sprite_tail_site'],

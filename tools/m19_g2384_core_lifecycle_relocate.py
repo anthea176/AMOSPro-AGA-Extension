@@ -69,7 +69,9 @@ def repair(canonical:bytes, old:list[bytes], grouped:list[bytes]):
     assert len(result[dest_core])==len(old_core)<=MAX_UNIT_BYTES
     links=[]
     for site,entry in zip(SITES,(0,4)):
-        disp=sum(map(len,result[dest_core:dest_life]))-site-2+entry
+        # RBSR BSR.W reaches the LIFE V2 dispatch entry at group base;
+        # its inline offset field selects entry 0/4, NOT extra PC16 bytes.
+        disp=sum(map(len,result[dest_core:dest_life]))-site-2
         if not (disp%2==0 and 0<disp<32766):
             raise ValueError(("CORE/LIFE BSR.W offset overflows",site,disp))
         links.append(disp)

@@ -205,7 +205,8 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
                 entries=len(new),installable=False,
                 gates_B_C_D='NOT RUN',source_symbols=state['code_receipts'],
                 public_offsets=state['new_offsets'],
-                sprite_tail_site=site,bob_tail_offset=new_bob_at)
+                sprite_tail_site=site,bob_tail_offset=new_bob_at,
+                embedded_core_lifecycle_relocation=meta['embedded_core_lifecycle_relocation'])
     if return_image:
         return image,report
     return report
