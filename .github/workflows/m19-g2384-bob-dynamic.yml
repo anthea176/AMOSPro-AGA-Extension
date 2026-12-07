@@ -1,0 +1,58 @@
+name: G2384 P0a AGBO Bob dynamic screen source + AP20 Gate A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g4_p0a_get_bob_emit.py'
+      - 'tools/build_m19_g2384_bob_dynamic_candidate.py'
+      - 'tools/test_m19_g4_p0a_bob_cpu.py'
+      - 'tools/test_m19_g2384_bob_batch_link.py'
+      - '.github/workflows/m19-g2384-bob-dynamic.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-ap20:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify G4 new native source syntax and CPU marker
+        run: |
+          python -B -m py_compile tools/m19_g4_p0a_get_bob_emit.py tools/build_m19_g2384_bob_dynamic_candidate.py tools/test_m19_g2384_bob_batch_link.py
+          python -B tools/native_cpu_policy.py --self-test
+      - name: Link current P0a source into G238 with exact original source proof
+        run: python -B tools/test_m19_g2384_bob_batch_link.py
+      - name: Exact current alpha.14 and protected files
+        run: |
+          python -B tools/test_m19_classic_binary.py
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
+
+  p0a-real-68020-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pin native MC68020 test and disassembly libraries
+        run: python -m pip install unicorn==2.1.4 capstone==5.0.9
+      - name: Legacy bytes and high screen X/Y with actual P0a native instructions
+        run: |
+          python -B -m py_compile tools/test_m19_g4_p0a_bob_cpu.py
+          python -B tools/test_m19_g4_p0a_bob_cpu.py
+      - name: Source and distribution immutable
+        run: git diff --exit-code -- dist/ tests/current/ tests/passed/
