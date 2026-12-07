@@ -26,6 +26,7 @@ from m19_g4_sprite_public_source import (
     public as g4_public,geometry_public as g4_geometry,
     sprite_desc as g4_sprite_desc,
     first_show as g4_first_show,frame as g4_frame,
+    pointer_guard as g4_pointer_guard,
 )
 from m19_s2f_clip_source import once
 
@@ -45,6 +46,7 @@ def g4_sprite_source(vasm,folder,master,native,meta):
         for name in (CHECK,PLAN,GUARD):
             shutil.copyfile(S3/name,work/name)
         updates=(
+            (GUARD,g4_pointer_guard),
             ('M19_S2D_PUBLIC_MC68020.s',lambda s:g4_public(public(s))),
             (BLANK,blank_source),
             ('M19_S2F_PREPARE_PLANES_MC68020.s',without_graphics_ceiling),
@@ -78,7 +80,9 @@ def g4_sprite_source(vasm,folder,master,native,meta):
                's2k_sprite_desc','AGSP_I_SPAN','AGSP_S2J_GEOMETRY',
                's2d_pub_preget','s2d_pub_context_now','s2d_pub_palette',
                's2d_pub_expect','s2d_pub_retire_failed','s2d_pub_new_root',
-               'g4_hidden_y')
+               'g4_hidden_y','AGSP_S3A2_POINTER_PROOF',
+               'AGSP_S3A2_GET_ONE','AGSP_S2D_ACQUIRE_BLANK_PAIR',
+               'AGSP_S3A2_POINTER_RECEIPT')
         source+='\n    dc.l '+','.join('s3a_offset_'+str(n)+'-s3a_pub_entry'
                                      for n in range(4))+'\n'
         source+='    dc.l '+','.join(marks)+'\n'
@@ -151,6 +155,12 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
     assert candidate_tail[:2]==RBSR and candidate_tail[6:]==b'\x4e\x75'
     new_bob_group,new_bob_at=unpack_from('>HH',candidate_tail,2)
     assert sprite_group<new_bob_group<len(parts) and new_bob_at>32767
+    bob_receipt=meta['embedded_sprite_bob_relocation']
+    assert (sprite_group,new_bob_group,new_bob_at)==(
+        bob_receipt['sprite_group'],bob_receipt['bob_group'],
+        bob_receipt['bob_offset'])
+    assert parts[new_bob_group].startswith(DISPATCH_V2)
+    assert len(DISPATCH_V2)+new_bob_at<len(parts[new_bob_group])
     new=list(parts)
     new[sprite_group]=state['new'][:-len(SLOT)]+candidate_tail
     remap={}
@@ -184,6 +194,8 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
         assert displacement%2==0 and -32766<displacement<32766
         return displacement
     direct=internal(new);reserved=internal(trial)
+    assert (direct,reserved)==(bob_receipt['sprite_bob_pc16'],
+                               bob_receipt['reserve_sprite_bob_pc16'])
     image=repack_ap20(parent,tok,new,title)
     assert unpack_ap20(image)==(tok,new,title)
     audit=inspect(parse(image))
@@ -210,7 +222,8 @@ def build(vasm, reference_alpha14=None, *, return_image=False):
                 gates_B_C_D='NOT RUN',source_symbols=state['code_receipts'],
                 public_offsets=state['new_offsets'],
                 sprite_tail_site=site,bob_tail_offset=new_bob_at,
-                embedded_core_lifecycle_relocation=meta['embedded_core_lifecycle_relocation'])
+                embedded_core_lifecycle_relocation=meta['embedded_core_lifecycle_relocation'],
+                embedded_sprite_bob_relocation=bob_receipt)
     if return_image:
         return image,report
     return report

@@ -2,6 +2,43 @@
 
 **État au 7 décembre 2026 · branche `main` · sources uniquement, pas de publication de Lib.**
 
+## G4-P10
+
+**Candidate P10 assemblée et authentifiée ; qualification CPU ciblée PASS locale, CI à constater.** Le premier passage sur l'image P9 a validé les quatre cycles ordinaires de commandes, puis refusé le septième canal sur écran étendu. L'audit a aussi trouvé une liaison interne Sprite→Bob restée sur son ancien groupe. Les deux corrections source décrites ci-dessous sont maintenant intégrées dans une nouvelle image unique en mémoire. Sur cette image : **322 helpers existants, 68 contrôles natifs de garde canal 1, 25 régressions P9, six cycles de commandes, deux cycles du pont Sprite/Bob et dix-huit fermetures PASS locaux**. Tous les contrôles locaux prévus pour P10 ont réussi ; la CI P10 reste à constater.
+
+### Portée exacte de P9 et complément P10
+
+La [preuve P9 ci-dessous](#g4-p9) reste acquise : 322 helpers et 25 scénarios CPU PASS dans la CI 47894014105. Son banc utilisait toutefois **le stub privé S2g `Sprite5` pour créer, déplacer et changer les sprites** ; ce stub n'appartient pas aux 119 signatures publiques. Il exécutait déjà le moteur transactionnel natif et certaines commandes publiques (`Flip`, collision rectangulaire, `Off`, libération de banque). Ce résultat ne prouvait pas encore l'entrée annoncée **`Aga Sprite` à quatre arguments**, ni les commandes de limites et les fermetures actuellement ajoutées.
+
+### Défauts supplémentaires découverts par les vrais chemins publics
+
+La garde S3a.2 du **canal 1** contient encore les comparaisons ViewPort `DWidth=320` et `DHeight=256`, après ses preuves de pointeur, d'étendue mémoire et de chaîne ViewPort. Le builder G4 copiait cette garde sans adaptation. Le nouvel overlay opt-in remplace uniquement ces deux dimensions par le domaine WORD signé validé : largeur 16..32767, hauteur 1..32767. Le mode, la palette, les réservations OS, FMODE, les slots et les listes Copper restent contrôlés ; la hauteur physique des sprites reste bornée à 256.
+
+La queue native `Aga Sprite Bob Col` du **Sprite 202 visait encore le groupe 240**, devenu `GetP` après les insertions AP20. Les tokens publics `Get AGA Bob` et `Aga Screen Close` désignent le **Bob 248**. Le [correctif de relocation](../tools/m19_g2384_sprite_bob_relocate.py) authentifie l'alpha.14, les groupes complets et les routes publiques, puis change uniquement l'UWORD de groupe dans cette queue RBSR ; offset et payload Bob sont conservés, hors les huit bornes P0a déjà corrigées. Le [banc de mapping](../tools/test_m19_g2384_sprite_bob_map.py) contrôle deux variantes 020 et neuf corruptions/refus. Les références CORE 145 → LIFE 146 restent distinctes et protégées.
+
+| Banc P10 sur la même image liée | Cas et critères contrôlés | Statut |
+| --- | --- | --- |
+| Sous-routines liées P9 + garde canal 1 | 322 helpers existants ; 68 contrôles natifs nouveaux en deux placements, V39/V40, dimensions positives/refus, Get1/receipt, propriété des canaux et Copper | **PASS locaux sur la candidate P10** |
+| Régressions du banc P9 | 25 scénarios transactionnels réexécutés sur la nouvelle image, distincts de leur preuve CI P9 historique | **PASS locaux** |
+| [Commandes publiques](../tools/test_m19_g4_sprite_commands_cpu.py) | 4 cycles en placements CPU runtime/direct : 352×288/16 couleurs et 640×480/256 ; `Sprite4`, limites globales avant le premier sprite, limites locales, différées, vides et remise à zéro ; flips H/V/HV ; rendu planar et collisions rectangle/pixel comparés à un oracle indépendant ; refus atomiques | **4 cycles PASS locaux** |
+| Même banc, canal conditionnel | 2 cycles supplémentaires : six canaux ordinaires puis canal 1 compatible, réservation étrangère et saturation refusées, limites/flip/changement d'image sans altération des pairs ni du pointeur OS | **2 cycles PASS locaux** |
+| [Fermetures publiques et callback End](../tools/test_m19_g4_sprite_lifecycle_cpu.py) | 18 cas : token public `Aga Screen Close`, wrapper authentifié par la chaîne source finale P2b/P2d, route native Bob → CORE → LIFE ; callback End authentifié dans l'initialiseur CORE ; placements runtime/direct/relay, état vide, mixte et sept canaux ; unité Sprite rendue inexécutable avant fermeture, puis idempotence | **PASS locaux** |
+| Collision Sprite/Bob par la queue RBSR corrigée | 2 cycles en 320×256, chacun 25 requêtes publiques et 17 passages du pont natif, callbacks Bob modélisés ; refus en 352×288 conservé car le résolveur Bob impose encore ses dimensions historiques | **PASS locaux** |
+
+Le modèle de fermeture traverse le **préambule natif Bob**, mais **n'instancie aucun Bob actif** : il ne qualifie ni la coexistence Sprite/Bob ni la restauration de leurs fonds. De même, les deux cycles de collision mixte utilisent des callbacks Bob modélisés : ils qualifient le chemin natif et la liaison, pas des Bobs réellement rendus. L'oracle de commandes lit les plans originaux ; il ne réutilise ni les helpers natifs à tester ni le raster historique à écran fixe. Les cas pixel distinguent explicitement rectangle chevauchant/pixels transparents et collision réelle au-delà de X=320/Y=256. Les limites désirées ne changent le rendu et les collisions qu'après publication par `Sprite` ou `Flip`.
+
+### Identité et protections conservées
+
+**Nouvelle image P10 en mémoire : 194936 octets**, SHA256 `a34a19e17e96d661d79304af1c05a65d44ff24e724e40612bad94aac9e16af8d` ; **257 entrées AP20, 118 noms / 119 signatures**. Sprite groupe 202 : **32948 octets, 32586 libres** ; Bob groupe 248 : **63322 octets**, pont S2k de 2314 octets inchangé à l'offset natif 60974. PC16 Sprite→Bob **310**, **16694 avec réserve de 16 Kio** ; maximum public 6390. CORE 145 → LIFE 146 (2194 octets) reste identique à P9.
+
+La comparaison avec P9 conserve les tokens et le titre ; seuls le Sprite 202 et ses sept stubs publics 189..201 changent. Les huit corrections de bornes de `Get AGA Bob`, le payload Bob et les deux appels CORE→LIFE restent intactes. L'alpha.14 source demeure la référence reconstruite BYTE EXACT avant les overlays. Les 322 helpers, les 68 contrôles de garde canal 1 et les 25 régressions P9 passent localement sur la nouvelle image, ainsi que les six cycles de commandes, les deux cycles du pont mixte et les dix-huit fermetures. Le marqueur final `G4_PUBLIC_SPRITE_LIFECYCLE_MC68020_PASS 18` confirme tous les placements et profils de fermeture. Les reçus CI P9 restent distincts : la CI P10 est encore à constater. Les 48 cas Bob P0a et la liaison G2384 ont une preuve locale séparée.
+
+La **Gate A intégrale et les Gates B/C/D restent non qualifiées** pour G4. Les termes runtime/direct/relay désignent des placements CPU, pas AMOS Runtime ni le vrai Compiler. Alpha.14, `LAST_GOOD`, ASC/ABK et archives restent protégés ; aucune nouvelle Lib, promotion ni campagne manuelle intermédiaire. S3c/exclusif et le test Copper refusé restent fermés.
+
+**Suite :** relever la CI exacte avant de lui attribuer un PASS ; poursuivre ensuite les interdépendances restant réellement ouvertes, dont le résolveur Bob encore à écran fixe, la coexistence Sprite/Bob actifs, capture AGSP, palette/Playfield et modes pertinents. G4 n'est pas entièrement clos. La matrice canonique du [contrat global](GENERALISATION_API_0_15.md) place Bobs/AGAPIC/Batch en G5 et Copper en G6 ; les anciennes étiquettes des relevés historiques ne changent pas cet ordre.
+
+Les sections P9 et antérieures ci-dessous sont conservées comme preuves datées, dans leur périmètre exact.
+
 ## G4-P9
 
 **État courant : [CI CPU/AP20 47894014105 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47894014105) sur le commit [`57dd37b0d230e4a0677ae453646519f77f840d85`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/57dd37b0d230e4a0677ae453646519f77f840d85).** Les 322 helpers MC68020 et les 25 scénarios publics CPU passent localement et en CI sur la même image. Les sections P1 à P8 ci-dessous conservent leurs états et leurs preuves historiques ; leurs anciens SHA et limites ne constituent pas le reçu courant.

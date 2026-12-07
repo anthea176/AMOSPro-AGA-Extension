@@ -14,6 +14,30 @@ def replace_once(source: str, old: str, new: str) -> str:
         raise ValueError(f'G4 source ancestry mismatch: expected one, got {n}: {old[:80]!r}')
     return source.replace(old,new,1)
 
+
+def pointer_guard(source: str) -> str:
+    """Keep the complete S3a.2 channel-1 proof on variable ViewPorts.
+
+    The private ViewPort has already passed the exact pointer and span
+    checks in s3a2_pg_common. Its dimensions must remain within the same
+    signed-WORD geometry domain as the validated G4 State. The caller
+    checks their equality with State before entering this OS proof.
+    No mode, Copper, palette, reservation or width-ownership guard changes.
+    """
+    return replace_once(source,
+        '    cmpi.w #320,24(a4)\n'
+        '    bne.w s3a2_pg_no\n'
+        '    cmpi.w #256,26(a4)\n'
+        '    bne.w s3a2_pg_no\n',
+        '    moveq #0,d0\n'
+        '    move.w 24(a4),d0\n'
+        '    cmpi.w #16,d0\n'
+        '    bcs.w s3a2_pg_no\n'
+        '    cmpi.w #32767,d0\n'
+        '    bhi.w s3a2_pg_no\n'
+        '    move.w 26(a4),d0\n'
+        '    ble.w s3a2_pg_no\n')
+
 # State+12/+16/+20: dimensions and color count. ViewPort+24/+26:
 # DWidth/DHeight; +32 Modes, +20 user Copper. ColorMap+2 Count.
 # $5000=EXTENDED_MODE|SPRITES, not an exact display mode identity.

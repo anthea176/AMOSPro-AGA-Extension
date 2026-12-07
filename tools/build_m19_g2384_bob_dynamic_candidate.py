@@ -7,6 +7,8 @@ of the original P0a 4550-byte source emitter, alongside live Bank Select,
 transaction and newer Bob code. A full source-derived, length-preserving
 replacement changes ONLY eight geometry bound operands. The entire group
 remains at identical length and all public Rbsr targets retain offsets.
+Source-proven embedded CORE/LIFE and Sprite/Bob links are separately
+remapped after the G2/G23 island insertions; their code stays unchanged.
 No dist writes; new image is in-memory only, with full structural guards.
 """
 from __future__ import annotations
@@ -22,6 +24,7 @@ from build_m19_g238_iff_dynamic_candidate import build as build_g238
 from m19_p0a_get_bob_emit import emit_get_bob as old_source
 from m19_g4_p0a_get_bob_emit import emit_g4_p0a_get_bob as new_source
 from m19_g2384_core_lifecycle_relocate import repair as repair_embedded_life
+from m19_g2384_sprite_bob_relocate import repair as repair_embedded_sprite_bob
 
 NAME="get aga bob"
 SIGNATURE="I0,0,0,0,0"
@@ -88,6 +91,8 @@ def build(parent:bytes|None=None,*,opt020=True):
                (Path(__file__).resolve().parents[1]/"dist/AMOSPro_AGA.Lib").read_bytes())
     _,source_parts,_=unpack_ap20(canonical)
     amended,life_report=repair_embedded_life(canonical,source_parts,amended)
+    amended,sprite_bob_report=repair_embedded_sprite_bob(
+        canonical,source_parts,tokens,amended)
     newtitle=title.replace(b"G238-iff",b"G2384-bob")
     if newtitle==title:
         raise ValueError("source-only G238 parent title missing")
@@ -113,6 +118,7 @@ def build(parent:bytes|None=None,*,opt020=True):
         native_bytes=len(new),changed_offsets=differences,
         changed_ceilings=CHANGED_CEILINGS,
         embedded_core_lifecycle_relocation=life_report,
+        embedded_sprite_bob_relocation=sprite_bob_report,
         max_pc16=max(map(abs,reaches.values())),
         installable=False,gate_b="NOT RUN",gate_c="NOT RUN",gate_d="NOT RUN",
     )

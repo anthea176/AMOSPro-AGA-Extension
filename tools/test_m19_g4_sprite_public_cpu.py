@@ -342,13 +342,15 @@ def main():
     args=parser.parse_args()
     assert sha256(args.reference_alpha14.read_bytes()).hexdigest()==ACTIVE_SHA
     image,meta=build(args.vasm,args.reference_alpha14,return_image=True)
-    assert meta['sha256']=='3a0147f719f04526f26fe70e2a91716d1767f08199e64be021aeb6aa20b1fe21',(
+    assert meta['sha256']=='a34a19e17e96d661d79304af1c05a65d44ff24e724e40612bad94aac9e16af8d',(
         'candidate changed without explicit review',meta['sha256'])
     m=CPU(image,meta)
     total=sum(fn(m) for fn in (test_display,test_hidden_y,test_normalize,
                                test_intersect,test_descriptor))
     print('G4_PUBLIC_REAL_LINKED_MC68020_CPU_PASS',total,meta['sha256'],
           'NO AMOS RUNTIME/COMPILER/DMA',flush=True)
+    from test_m19_g4_pointer_guard_cpu import run as pointer_run
+    pointer_run(image,meta)
     from test_m19_g4_sprite_public_api_cpu import run as public_run
     public_run(image,meta,args.vasm,args.reference_alpha14)
 

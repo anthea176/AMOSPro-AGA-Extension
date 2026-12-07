@@ -8,6 +8,8 @@ on:
       - 'tools/build_m19_g2384_bob_dynamic_candidate.py'
       - 'tools/test_m19_g4_p0a_bob_cpu.py'
       - 'tools/test_m19_g2384_bob_batch_link.py'
+      - 'tools/m19_g2384_sprite_bob_relocate.py'
+      - 'tools/test_m19_g2384_sprite_bob_map.py'
       - '.github/workflows/m19-g2384-bob-dynamic.yml'
   workflow_dispatch:
 
@@ -28,10 +30,12 @@ jobs:
           python-version: '3.12'
       - name: Verify G4 new native source syntax and CPU marker
         run: |
-          python -B -m py_compile tools/m19_g4_p0a_get_bob_emit.py tools/build_m19_g2384_bob_dynamic_candidate.py tools/test_m19_g2384_bob_batch_link.py
+          python -B -m py_compile tools/m19_g4_p0a_get_bob_emit.py tools/build_m19_g2384_bob_dynamic_candidate.py tools/test_m19_g2384_bob_batch_link.py tools/m19_g2384_sprite_bob_relocate.py tools/test_m19_g2384_sprite_bob_map.py
           python -B tools/native_cpu_policy.py --self-test
       - name: Link current P0a source into G238 with exact original source proof
         run: python -B tools/test_m19_g2384_bob_batch_link.py
+      - name: Verify native Sprite to Bob link and corrupt input refusals
+        run: python -B tools/test_m19_g2384_sprite_bob_map.py
       - name: Exact current alpha.14 and protected files
         run: |
           python -B tools/test_m19_classic_binary.py

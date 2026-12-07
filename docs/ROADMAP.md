@@ -13,7 +13,7 @@ Alpha.14 : [A/B/C et visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md),
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**G2384 + G4-P9** : Y caché corrigé ; CI CPU/AP20 PASS (322 helpers, 25 scénarios publics) ; 48 Bob CPU PASS locaux. Image mémoire 194924 o / 257 AP20 ; B/C/D non qualifiées, alpha.14 intacte. [CI et reçu](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p9).
+**G4-P10 CPU ciblée PASS locale** : garde canal 1 et lien Sprite→Bob corrigés ; 194936o, 322+68 helpers et 25+6+2+18 cas PASS ; CI à constater. Alpha.14 protégée ; Gate A intégrale/B/C/D non qualifiées. [Reçu et suite](G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md#g4-p10).
 
 ## 2. Clôture du socle 2D
 

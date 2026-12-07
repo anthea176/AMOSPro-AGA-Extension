@@ -3,7 +3,8 @@
 
 Native delta contains exactly eight source-authored 4096->32767 CMP.L
 immediate operands in the original P0a AGBO unit, plus two source-proven
-embedded CORE->LIFE RBSR group-index changes after G2/G23 reindexing.
+embedded CORE->LIFE and one Sprite->Bob RBSR group-index changes after
+G2/G23 reindexing.
 All other AP20 units and the public grammar remain unchanged. Do not write
 a library or alter LAST_GOOD. B/C/D remain distinct.
 """
@@ -50,13 +51,16 @@ def main():
         assert meta["entry"]==instruction
         link=meta["embedded_core_lifecycle_relocation"]
         core,life=link["core_group"],link["life_group"]
+        sprite_link=meta["embedded_sprite_bob_relocation"]
+        sprite=sprite_link["sprite_group"]
+        assert sprite_link["bob_group"]==group
         assert core not in (group,life) and parts[life].startswith(
             bytes.fromhex("598f48e78080206f"))
         changed_groups={i for i,(before,after) in enumerate(zip(older,parts))
                         if before!=after}
-        assert changed_groups=={group,core},changed_groups
+        assert changed_groups=={group,core,sprite},changed_groups
         assert all(parts[i]==older[i] for i in range(len(parts))
-                   if i not in (group,core))
+                   if i not in (group,core,sprite))
         assert len(parts[core])==len(older[core])
         delta=[i for i,(a,b) in enumerate(zip(older[core],parts[core]))
                if a!=b]
@@ -66,6 +70,15 @@ def main():
         for site,entry in zip(SITES,(0,4)):
             assert parts[core][site:site+8]==(
                 RBSR+pack(">HH",life,entry)+bytes.fromhex("4e75"))
+        sprite_site=sprite_link["sprite_tail_site"]
+        assert len(parts[sprite])==len(older[sprite])
+        sprite_delta=[i for i,(a,b) in enumerate(zip(older[sprite],parts[sprite]))
+                      if a!=b]
+        assert sprite_delta==sprite_link["group_operands_changed"]==[sprite_site+3]
+        assert parts[sprite][sprite_site:]==(
+            RBSR+pack(">HH",group,sprite_link["bob_offset"])+bytes.fromhex("4e75"))
+        assert (sprite_link["sprite_bob_pc16"],
+                sprite_link["reserve_sprite_bob_pc16"])==(310,16694)
         assert len(parts[group])==len(older[group])==meta["group_bytes"]
         oldsrc,ol=emit_get_bob()
         newsrc,nl=emit_g4_p0a_get_bob()
@@ -87,7 +100,7 @@ def main():
     print("G2384 NINE CORRECTED PUBLIC ROUTINES SOURCE AP20 GATE A PASS",
           len(parts),"entries, 118 commands, 119 signatures",
           "exact 8 CMP.L screen/bank geometry ceilings")
-    print("Only P0a AGBO and the two embedded CORE/LIFE links changed",
+    print("Only P0a AGBO, two embedded CORE/LIFE links and one Sprite/Bob link changed",
           "Runtime B / Compiler C / physical D NOT RUN")
 
 

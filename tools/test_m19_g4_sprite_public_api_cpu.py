@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""G4 P9: exercise actual AP20 public Sprite API with modeled AmigaOS.
+"""G4 P9/P10: exercise source-linked Sprite paths with modeled AmigaOS.
 
 The author-qualified alpha.14 7-channel S3a.2 CPU fixture is reused,
 never altered. The complete G2384+G4 source-linked image is substituted
 and every moved AP20 entry is mapped by unchanged name/signature.
 Runtime/compiled below mean CPU *placement* models, not AMOS B/C.
 No Lib, ASC, ABK, Copper or LAST_GOOD replacement.
+P9 publication uses the private S2g five-argument stub. P10 explicitly
+adds the advertised four-argument token, limits and CORE/LIFE teardown.
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from unicorn.m68k_const import (
     UC_M68K_REG_D0,UC_M68K_REG_A0,UC_M68K_REG_A1,
     UC_M68K_REG_A2,UC_M68K_REG_A3,
 )
-from test_m19_s1p1c_amos_bank_commit import CODE
+from test_m19_s1p1c_amos_bank_commit import CODE,STACK
 from hashlib import sha256
 from struct import unpack_from
 from audit_ap20 import walk_tokens
@@ -142,14 +144,17 @@ class G4Public(V12):
                       's2d_pub_retire_failed','s2d_pub_new_root'):
             offset=self.SOURCE_SYMBOLS.get(label)
             if offset is not None:
+                # VASM receipts address the native payload; this public
+                # fixture maps its V2 dispatcher before that payload.
+                entry=CODE+len(DISPATCH_V2)+offset
                 self.uc.hook_add(UC_HOOK_CODE,self.trace_entry,
-                                 user_data=label,begin=CODE+offset,end=CODE+offset)
+                                 user_data=label,begin=entry,end=entry)
 
     def trace_entry(self,u,address,size,name):
         if self.trace_enabled:
             a2=u.reg_read(UC_M68K_REG_A2)
             d0=u.reg_read(UC_M68K_REG_D0)
-            phase=(self.get(a2+132) if 0x30000<=a2<=0x90000 else None)
+            phase=(self.get(a2+132) if STACK-4096<=a2<=STACK-136 else None)
             self.native_trace.append((name,hex(d0),phase))
 
     def screen_geometry(self,w,h,colors=256,cm_count=256):
@@ -422,8 +427,8 @@ def failure_cleanup(image,info,layout,geometry):
     return count
 
 
-def run(image,report,vasm,reference_alpha14):
-    info=model_info(image,report,vasm,reference_alpha14)
+def transactions(image,info):
+    """Replay P9 on the caller's authenticated image and entry receipts."""
     G4Public.SOURCE_SYMBOLS=info['source_symbols']
     count=0
     # Limited first transversals, not a disguised 15,000-case manual test.
@@ -445,3 +450,19 @@ def run(image,report,vasm,reference_alpha14):
     print('G4_PUBLIC_API_TRANSACTION_MC68020_PASS',count,
           'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
     return count
+
+
+def run(image,report,vasm,reference_alpha14):
+    info=model_info(image,report,vasm,reference_alpha14)
+    count=transactions(image,info)
+    from test_m19_g4_sprite_commands_cpu import run as command_run
+    from test_m19_g4_sprite_lifecycle_cpu import run as lifecycle_run
+    from test_m19_g4_sprite_bob_cpu import run as mixed_run
+    commands=command_run(image,info)
+    lifecycle=lifecycle_run(image,info)
+    mixed=mixed_run(image,info)
+    assert commands>0 and lifecycle>0 and mixed>0
+    print('G4_P10_PUBLIC_TOKEN_LIFECYCLE_MC68020_PASS',commands+lifecycle+mixed,
+          'commands',commands,'lifecycle',lifecycle,'mixed',mixed,
+          report['sha256'],'OS MODELED; AMOS B/C/D NOT RUN',flush=True)
+    return count+commands+lifecycle+mixed

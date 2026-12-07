@@ -2,7 +2,7 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """G4 public source-only ancestry and bounds regression; no AP20 link."""
 from pathlib import Path
-from m19_g4_sprite_public_source import public,geometry_public,sprite_desc,first_show,frame as g4_frame
+from m19_g4_sprite_public_source import public,geometry_public,sprite_desc,first_show,frame as g4_frame,pointer_guard
 from m19_s3a2_lifecycle_source import frame as alpha14_frame,show as alpha14_show
 ROOT=Path(__file__).resolve().parents[1]
 S2=ROOT/'src/native/m19_s2'
@@ -67,6 +67,17 @@ def run():
                   'bsr.w s2d_c_span'):
         assert guard in revised_frame,guard
     assert revised_frame==g4_frame(alpha14_frame(original_frame))
+    pointer=(ROOT/'src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s').read_text(encoding='ascii')
+    revised_pointer=pointer_guard(pointer)
+    assert 'cmpi.w #320,24(a4)' not in revised_pointer
+    assert 'cmpi.w #256,26(a4)' not in revised_pointer
+    assert revised_pointer==pointer_guard(pointer)
+    start=pointer.index('    cmpi.w #320,24(a4)\n')
+    end=pointer.index('    cmpi.w #$5000,32(a4)\n',start)
+    changed_end=revised_pointer.index('    cmpi.w #$5000,32(a4)\n',start)
+    assert revised_pointer[:start]==pointer[:start]
+    assert revised_pointer[changed_end:]==pointer[end:]
+    assert 'cmpi.l #256,d7' in revised_pointer  # physical Sprite height
     kernel=(ROOT/'src/native/m19_g4/M19_G4_SPRITE_GEOMETRY_DYNAMIC_MC68020.s').read_text(encoding='ascii')
     assert 'G_SW    equ 44' in kernel and 'G_SH    equ 48' in kernel
     assert 'addi.l #52,d6' in kernel
