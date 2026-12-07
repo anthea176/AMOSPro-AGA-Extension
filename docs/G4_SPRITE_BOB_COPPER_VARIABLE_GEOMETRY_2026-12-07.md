@@ -112,3 +112,21 @@ Le builder opt-in `tools/build_m19_g4_sprite_public_link.py` utilise le builder 
 
 **Suite :** exercices CPU publics du Sprite en géométries et profondeurs variables, plus contrôle de propriété Intuition et palettes Sprite sur petits ColorMap, modes spéciaux/overscan et allocations, puis rassemblement G2384/G4 dans la qualification transversale. Aucun nouveau binaire installé/promu et aucun essai manuel intermédiaire.
 
+## G4-P8 — 286 tests CPU MC68020 des sous-routines Sprite dans l'image AP20 liée (07/12/2026)
+
+[CI source + CPU 47882754308 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47882754308) sur `dfc70296` ; [CI politique CPU / chemins 47882754267 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47882754267). Script : `tools/test_m19_g4_sprite_public_cpu.py`. Le runner reconstruit d'abord exactement l'unité Sprite alpha.14 depuis les sources S3a.2, puis le même candidat G2384+G4 avec **SHA256 inchangé** `6c357f8163a87952e00c29795acb78c4e56bcde3015cae22c2ec19082c4408ef` (194740 octets). Des symboles VASM explicitement émis comme témoins sont retirés avant création de l'image AP20 : les tests appellent **les octets de la vraie unité Sprite liée**.
+
+| Sous-routine exécutée | Cas réels MC68020 |
+| --- | ---: |
+| `p2i_display_mode` (dimensions, couleurs, ViewPort, ColorMap, modes spéciaux/refus) | 80 |
+| `s2j_normalize` (`Aga Limit Sprite`, rectangles hors écran, débordements, effacement des limites) | 56 |
+| `s2j_intersect` (intersection et limites packées, refus des entrées hors bornes) | 30 |
+| `AGSP_S2J_GEOMETRY` et `s2k_sprite_desc` (descripteurs publiés, clipping, flips, largeurs 16/32/64) | 120 |
+| **Total** | **286 PASS** |
+
+Jeux de dimensions : 64x64, 320x256, 352x288, 640x480 et 1280x720 ; profondeur logique 2, 4, 16, 32, 64 ou 256 couleurs avec ColorMap adaptée ; garde SP et registres selon ABI du helper ; contrôles de non-mutation de State/ViewPort/ColorMap ou cache de reçu selon l'entrée. Le banc **modélise uniquement** le résultat de `AGSP_I_SPAN`/TypeOfMem pour les pointeurs ColorMap, et ne constitue pas un AmigaOS réel.
+
+**À ne pas surqualifier :** ces tests **n'appellent pas encore la transaction complète** des commandes publiques `Aga Sprite`, `Aga Limit Sprite`, `Aga Sprite Flip`, `Aga Sprite Col` ni `Aga Sprite Bob Col` via leurs tokens. Seuls leurs helpers MC68020 de la candidate assemblée sont exécutés. La palette matérielle Sprite sur les ColorMap de moins de 32 entrées reste explicitement refusée en source ; l'ownership Intuition, le Copper, le DMA, les callbacks OS, l'allocation/lifetime, le retour systeme et les Gates B/C/D nécessitent une qualification ultérieure. Aucun test WinUAE, AMOS Runtime ou vrai Compiler réalisé pour cette candidate.
+
+**Suite** : tester les appels publics et cycles de vie au niveau AP20/ABI avec des versions de State et ViewPort variables en conservant les sept canaux classiques conditionnels, puis intégrer cette famille dans la qualification transversale unique. `dist/AMOSPro_AGA.Lib`, `LAST_GOOD`, `tests/current/SPRITE_PUBLIC.asc` et `AGSP_HOTSPOT_TEST.ABK` intacts.
+
