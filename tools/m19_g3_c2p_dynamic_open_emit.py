@@ -116,7 +116,7 @@ def emit_g3_c2p_open():
     get('base',D(0));get('pixels',D(1))
     c.quick(1,D(1),sub=True)
     c.alu('add',D(1),0);B(5,'reject')
-    ensure_type_mem(D(0)
+    ensure_type_mem(D(0))
 
     # The SDK explicitly permits a user-provided chunky pointer at init.
     c.raw('2c780004');c.lea(1,'c2p_library_name')
