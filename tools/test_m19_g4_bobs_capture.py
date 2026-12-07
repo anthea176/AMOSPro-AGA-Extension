@@ -17,6 +17,10 @@ from __future__ import annotations
 from contextlib import ExitStack
 from hashlib import sha256
 from unittest.mock import patch
+from tempfile import TemporaryDirectory
+from functools import lru_cache
+from pathlib import Path
+from subprocess import check_output
 from capstone import Cs,CS_ARCH_M68K,CS_MODE_BIG_ENDIAN,CS_MODE_M68K_000
 import build_m19_bobs_native_r89 as builder
 import test_m19_bobs_native_r89_gate_a as historic
@@ -26,11 +30,27 @@ from test_m5_generic import STATE
 from compiler_relocation import unpack_ap20
 
 
+R84_REF="56733658de27533533e4ce86cd3ea4f4dfd2b13a"
+
+@lru_cache(maxsize=1)
+def qualified_r84():
+    # R89 requires exact R84, which is not the current protected LAST_GOOD.
+    # Recover it strictly from its published historical promotion commit.
+    # NEVER replace the active repository's LAST_GOOD file.
+    raw=check_output(["git","show",
+                      f"{R84_REF}:dist/AMOSPro_AGA_LAST_GOOD.Lib"])
+    assert len(raw)==67904 and sha256(raw).hexdigest()==builder.R84_SHA
+    return raw
+
 def invoke_source(emitter,fn):
-    with patch.object(builder,'emit_get_bob',emitter),\
-         patch.object(historic,'emit_get_bob',emitter):
-        candidate,report=builder.build()
-        return fn(candidate,report)
+    with TemporaryDirectory(prefix="g4_r84_") as folder:
+        historical=Path(folder)/"R84_LAST_GOOD_HISTORY_ONLY.Lib"
+        historical.write_bytes(qualified_r84())
+        with patch.object(builder,'R84',historical),\
+             patch.object(builder,'emit_get_bob',emitter),\
+             patch.object(historic,'emit_get_bob',emitter):
+            candidate,report=builder.build()
+            return fn(candidate,report)
 
 
 def captured(image,layout,depth):
