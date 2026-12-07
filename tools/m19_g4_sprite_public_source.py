@@ -184,3 +184,74 @@ def sprite_desc(source: str) -> str:
     return replace_once(source,'    move.l #256,d6\n    sub.l d5,d6',
         '    movea.l I_STATE(a2),a0\n    move.l 16(a0),d6\n'
         '    sub.l d5,d6\n    bmi.w s2k_sd_bad')
+
+
+def first_show(source: str) -> str:
+    """Generalize historical first publication and private context guards.
+
+    The caller has already checked the AGA State/ViewPort geometry. The
+    pinned receipt's ViewPort pointer is revalidated by s2d_c_span before
+    its size is used; do not read an unvalidated or foreign pointer.
+    The Sprite native height <=256 and 16/32/64 widths remain unchanged.
+    No OS/DMA access, ownership or V39/V40 vector is altered here.
+    """
+    source=replace_once(source,
+        's2d_c_width_ok:\n'
+        '    move.l #320,d0\n'
+        '    sub.l d4,d0\n'
+        '    cmp.l d0,d2\n'
+        '    bhi.w s2d_c_bad',
+        's2d_c_width_ok:\n'
+        '    movea.l 36(a3),a0\n'
+        '    moveq #40,d0\n'
+        '    bsr.w s2d_c_span\n'
+        '    tst.l d0\n'
+        '    beq.w s2d_c_bad\n'
+        '    moveq #0,d0\n'
+        '    move.w 24(a0),d0\n'
+        '    cmp.l d4,d0\n'
+        '    bcs.w s2d_c_bad\n'
+        '    sub.l d4,d0\n'
+        '    cmp.l d0,d2\n'
+        '    bhi.w s2d_c_bad')
+    # A0 still points to the pinned, span-checked ViewPort. No calls
+    # or A0 writes occur between the width and height guard.
+    source=replace_once(source,
+        '    move.l #256,d0\n'
+        '    sub.l d7,d0\n'
+        '    cmp.l d0,d3\n'
+        '    bhi.w s2d_c_bad',
+        '    moveq #0,d0\n'
+        '    move.w 26(a0),d0\n'
+        '    cmp.l d7,d0\n'
+        '    bcs.w s2d_c_bad\n'
+        '    sub.l d7,d0\n'
+        '    cmp.l d0,d3\n'
+        '    bhi.w s2d_c_bad')
+    source=replace_once(source,
+        '    cmpi.w #320,24(a0)\n'
+        '    bne.w s2d_c_no\n'
+        '    cmpi.w #256,26(a0)\n'
+        '    bne.w s2d_c_no\n'
+        '    cmpi.w #$5000,32(a0)\n'
+        '    bne.w s2d_c_no',
+        '    moveq #0,d0\n'
+        '    move.w 24(a0),d0\n'
+        '    cmpi.l #16,d0\n'
+        '    bcs.w s2d_c_no\n'
+        '    cmpi.l #32767,d0\n'
+        '    bhi.w s2d_c_no\n'
+        '    moveq #0,d0\n'
+        '    move.w 26(a0),d0\n'
+        '    tst.l d0\n'
+        '    beq.w s2d_c_no\n'
+        '    cmpi.l #32767,d0\n'
+        '    bhi.w s2d_c_no\n'
+        '    move.w 32(a0),d0\n'
+        '    andi.w #$5000,d0\n'
+        '    cmpi.w #$5000,d0\n'
+        '    bne.w s2d_c_no\n'
+        '    move.w 32(a0),d0\n'
+        '    andi.w #$0cc0,d0\n'
+        '    bne.w s2d_c_no')
+    return source

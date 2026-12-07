@@ -2,7 +2,7 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """G4 public source-only ancestry and bounds regression; no AP20 link."""
 from pathlib import Path
-from m19_g4_sprite_public_source import public,geometry_public,sprite_desc
+from m19_g4_sprite_public_source import public,geometry_public,sprite_desc,first_show
 ROOT=Path(__file__).resolve().parents[1]
 S2=ROOT/'src/native/m19_s2'
 def run():
@@ -38,6 +38,20 @@ def run():
     assert 'move.l #320,d1' not in desc and 'move.l #256,d6' not in desc
     assert 'move.l 12(a0),d1' in desc and 'move.l 16(a0),d6' in desc
     assert desc==sprite_desc(d)
+    old_show=(S2/'M19_S2D_EXT_HIDDEN_SHOW_MC68020.s').read_text(encoding='ascii')
+    revised_show=first_show(old_show)
+    assert 'move.l #320,d0' not in revised_show
+    assert '    move.l #256,d0\n    sub.l d7,d0' not in revised_show
+    assert 'cmpi.w #320,24(a0)' not in revised_show
+    assert 'cmpi.w #256,26(a0)' not in revised_show
+    for guard in ('movea.l 36(a3),a0','moveq #40,d0',
+                  'bsr.w s2d_c_span','cmp.l d4,d0','cmp.l d7,d0',
+                  'move.w 24(a0),d0','move.w 26(a0),d0',
+                  'andi.w #$5000,d0','andi.w #$0cc0,d0'):
+        assert guard in revised_show,guard
+    # The dimensions of the actual native Sprite remain the same.
+    assert 'cmpi.l #256,d7' in revised_show
+    assert first_show(old_show)==revised_show
     kernel=(ROOT/'src/native/m19_g4/M19_G4_SPRITE_GEOMETRY_DYNAMIC_MC68020.s').read_text(encoding='ascii')
     assert 'G_SW    equ 44' in kernel and 'G_SH    equ 48' in kernel
     assert 'addi.l #52,d6' in kernel

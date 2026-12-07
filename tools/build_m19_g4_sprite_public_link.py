@@ -25,6 +25,7 @@ from build_m19_s3a2_in_memory import (
 from m19_g4_sprite_public_source import (
     public as g4_public,geometry_public as g4_geometry,
     sprite_desc as g4_sprite_desc,
+    first_show as g4_first_show,
 )
 from m19_s2f_clip_source import once
 
@@ -47,7 +48,7 @@ def g4_sprite_source(vasm,folder,master,native,meta):
             ('M19_S2D_PUBLIC_MC68020.s',lambda s:g4_public(public(s))),
             (BLANK,blank_source),
             ('M19_S2F_PREPARE_PLANES_MC68020.s',without_graphics_ceiling),
-            ('M19_S2D_EXT_HIDDEN_SHOW_MC68020.s',show),
+            ('M19_S2D_EXT_HIDDEN_SHOW_MC68020.s',lambda s:g4_first_show(show(s))),
             ('M19_S2D_EXT_FRAME_MC68020.s',frame),
             ('M19_S2D_EXT_RETIRE_MC68020.s',sprite_retire),
             ('M19_S2G_PRIORITY_MC68020.s',priority),
