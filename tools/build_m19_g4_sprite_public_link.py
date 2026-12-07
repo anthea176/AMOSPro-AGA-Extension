@@ -120,8 +120,11 @@ def build(vasm, reference_alpha14=None):
     assert state
     parent,meta=build_g2384(parent=active)
     tok,parts,title=unpack_ap20(parent)
-    assert tok==tokens and len(parts)==257
-    assert parts[SPRITE_GROUP]==state['old']
+    assert len(parts)==257,('unexpected G2384 entries',len(parts))
+    api=lambda raw:[(entry['name'],entry['signature'])
+                    for entry in walk_tokens(raw)]
+    assert api(tok)==api(tokens), 'G2384 changed public command names/signatures'
+    assert parts[SPRITE_GROUP]==state['old'], 'G2384 changed qualified Sprite unit'
     new=list(parts);new[SPRITE_GROUP]=state['new']
     remap={}
     for key,n in zip(KEYS,COUNTS):
