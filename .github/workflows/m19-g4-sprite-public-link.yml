@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'tools/build_m19_g4_sprite_public_link.py'
+      - 'tools/test_m19_g4_sprite_public_cpu.py'
       - 'tools/m19_g4_sprite_public_source.py'
       - 'src/native/m19_g4/**'
       - '.github/workflows/m19-g4-sprite-public-link.yml'
