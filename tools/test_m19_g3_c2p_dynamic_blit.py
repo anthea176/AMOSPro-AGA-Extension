@@ -124,7 +124,7 @@ def run_reject(label,*,alter=None,width=320,height=256,**kwargs):
         harn.mem.w_block(BANKPTR,bytes([91])*harn.dest_bytes)
         before=harn.mem.r_block(BANKPTR,harn.dest_bytes)
         if alter:alter(harn)
-        before=harn.mem.r_block(BANKPTR,DEST_BYTES)
+        before=harn.mem.r_block(BANKPTR,harn.dest_bytes)
         assert harn.blit(**kwargs)==0,(label,harn.calls)
         assert harn.mem.r_block(BANKPTR,harn.dest_bytes)==before,("wrote on rejected call",label)
         return 1
