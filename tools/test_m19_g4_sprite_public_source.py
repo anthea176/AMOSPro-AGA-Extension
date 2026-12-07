@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""G4 public source-only ancestry and bounds regression; no AP20 link."""
+from pathlib import Path
+from m19_g4_sprite_public_source import public,geometry_public,sprite_desc
+ROOT=Path(__file__).resolve().parents[1]
+S2=ROOT/'src/native/m19_s2'
+def run():
+    raw=(S2/'M19_S2D_PUBLIC_MC68020.s').read_text(encoding='ascii')
+    assert raw.count('I_FRAME equ 448')==1
+    # Fixture reproduces the v10 stack header; only G4 delta is tested.
+    parent=raw.replace('I_FRAME equ 448',
+        'K_G_IN equ 504\nK_G_OUT equ 548\nI_FRAME equ 580')
+    revised=public(parent)
+    for x in ('K_G_OUT equ 556','I_FRAME equ 588',
+              'g4_mode_fail:', 'g4_now_bad:', 'andi.w #$5000,d0',
+              'andi.w #$0cc0,d0','cmpi.l #32,d0'):
+        assert x in revised,x
+    for old in ('cmpi.l #320,12(a0)','cmpi.l #256,16(a0)',
+                'cmpi.l #256,20(a0)','cmpi.w #256,2(a0)'):
+        assert old not in revised,old
+    assert public(parent)==revised
+    g=(S2/'M19_S2J_PUBLIC_MC68020.s').read_text(encoding='ascii')
+    changed=geometry_public(g)
+    for x in ('G_SW(a0)','G_SH(a0)','cmp.l 12(a0),d2',
+              'cmp.l 16(a0),d3','move.l 12(a0),d4',
+              'move.l 16(a0),d5'):
+        assert x in changed,x
+    limit=changed[changed.index('s2j_limit:\n'):
+                  changed.index('s2j_limit_linked:\n')]
+    assert limit.index('bsr.w p2i_context')<limit.index('bsr.w p2i_display_mode')
+    assert limit.index('bsr.w p2i_display_mode')<limit.index('bsr.w s2j_normalize')
+    assert 'move.l #320,G_R(a0)' not in changed
+    assert 'move.l #256,G_B(a0)' not in changed
+    assert changed==geometry_public(g)
+    d=(S2/'M19_S2K_SPRITE_DESC_MC68020.s').read_text(encoding='ascii')
+    desc=sprite_desc(d)
+    assert 'move.l #320,d1' not in desc and 'move.l #256,d6' not in desc
+    assert 'move.l 12(a0),d1' in desc and 'move.l 16(a0),d6' in desc
+    assert desc==sprite_desc(d)
+    kernel=(ROOT/'src/native/m19_g4/M19_G4_SPRITE_GEOMETRY_DYNAMIC_MC68020.s').read_text(encoding='ascii')
+    assert 'G_SW    equ 44' in kernel and 'G_SH    equ 48' in kernel
+    assert 'addi.l #52,d6' in kernel
+    model=0
+    for sw,sh in ((64,64),(320,256),(352,288),(640,480),
+                  (1280,720),(32767,32767)):
+        for l,t,r,b in ((0,0,sw,sh),(-10,-20,32,55),
+                        (sw-9,sh-7,sw+8,sh+3),
+                        (sw+1,sh+1,sw+12,sh+12)):
+            x1=max(0,l);y1=max(0,t);x2=min(sw,r);y2=min(sh,b)
+            if x1<x2 and y1<y2:
+                assert 0<=x1<x2<=32767 and 0<=y1<y2<=32767
+                packed=(0x80000000|((x1&0x7fff)<<16)|x2,
+                        (y1<<16)|y2)
+                assert ((packed[0]>>16)&0x7fff)==x1
+                assert (packed[0]&0xffff)==x2
+            model+=1
+    print('G4_PUBLIC_OVERLAY_SOURCE_STATIC_PASS',model,'rect-model scenarios')
+    print('G4 source-only, no native public AP20/WinUAE/Compiler claim')
+if __name__=='__main__':
+    run()

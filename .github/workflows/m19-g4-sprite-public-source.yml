@@ -1,0 +1,40 @@
+name: G4 public Sprite variable geometry source gate (not linked)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g4_sprite_public_source.py'
+      - 'tools/test_m19_g4_sprite_public_source.py'
+      - 'src/native/m19_g4/M19_G4_SPRITE_GEOMETRY_DYNAMIC_MC68020.s'
+      - 'src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s'
+      - 'src/native/m19_s2/M19_S2J_PUBLIC_MC68020.s'
+      - 'src/native/m19_s2/M19_S2K_SPRITE_DESC_MC68020.s'
+      - '.github/workflows/m19-g4-sprite-public-source.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native policy, protected alpha.14 integrity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Source ancestry, frame safety and variable-screen contract
+        run: |
+          python -B -m py_compile tools/m19_g4_sprite_public_source.py tools/test_m19_g4_sprite_public_source.py
+          PYTHONPATH=tools python -B tools/test_m19_g4_sprite_public_source.py
+      - name: Source-only changes never rewrite protected assets
+        run: git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/
