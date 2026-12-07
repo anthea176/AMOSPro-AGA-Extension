@@ -6,6 +6,9 @@ on:
     paths:
       - 'tools/m19_g2_ficon_multiplane_cpu_emit.py'
       - 'tools/m19_g2_ficon_multiplane_ap20_emit.py'
+      - 'tools/m19_g2_ficon_chip_blit_emit.py'
+      - 'tools/m19_g2_ficon_chip_ap20_emit.py'
+      - 'tools/test_m19_g2_ficon_chip_blit.py'
       - 'tools/build_m19_g2_ficon_multiplane_candidate.py'
       - 'tools/test_m19_g2_ficon_link.py'
       - 'tools/test_m19_g2_ficon_multiplane_cpu.py'
@@ -29,13 +32,15 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install pinned MC68020 CPU and disassembler
-        run: python -m pip install machine68k==0.4.0 capstone==5.0.9
+        run: python -m pip install machine68k==0.4.0 capstone==5.0.9 unicorn==2.1.4
       - name: Run FICON 1..8 plane native source CPU tests
         run: python -B tools/test_m19_g2_ficon_multiplane_cpu.py
       - name: Run public F Icon AP20 wrapper CPU tests
         run: python -B tools/test_m19_g2_ficon_multiplane_ap20.py
       - name: Verify the full AP20 link without writing any library
         run: python -B tools/test_m19_g2_ficon_link.py
+      - name: Run 1..8 plane CHIP FICON native Blitter with simulated graphics.library
+        run: python -B tools/test_m19_g2_ficon_chip_blit.py
       - name: Keep source and active binary policies
         run: |
           python -B tools/native_cpu_policy.py --self-test
