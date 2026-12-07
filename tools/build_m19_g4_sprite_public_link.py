@@ -124,8 +124,21 @@ def build(vasm, reference_alpha14=None):
     api=lambda raw:[(entry['name'],entry['signature'])
                     for entry in walk_tokens(raw)]
     assert api(tok)==api(tokens), 'G2384 changed public command names/signatures'
-    assert parts[SPRITE_GROUP]==state['old'], 'G2384 changed qualified Sprite unit'
-    new=list(parts);new[SPRITE_GROUP]=state['new']
+    # G2384 inserts AP20 entries and renumbers native groups. Locate
+    # the exact source-proven Sprite unit by its code, not index 194.
+    candidates=[i for i,p in enumerate(parts)
+                if p.startswith(DISPATCH_V2) and len(p)==len(state['old'])
+                and p[:-len(SLOT)]==state['old'][:-len(SLOT)]]
+    assert len(candidates)==1,('G2384 changed Sprite code outside relocation',
+                               candidates,[(i,len(p)) for i,p in enumerate(parts)
+                                           if len(p)==len(state['old'])])
+    sprite_group=candidates[0]
+    candidate_tail=parts[sprite_group][-len(SLOT):]
+    assert candidate_tail[:2]==RBSR and candidate_tail[6:]==b'\x4e\x75'
+    new_bob_group,new_bob_at=unpack_from('>HH',candidate_tail,2)
+    assert sprite_group<new_bob_group<len(parts) and new_bob_at>32767
+    new=list(parts)
+    new[sprite_group]=state['new'][:-len(SLOT)]+candidate_tail
     remap={}
     for key,n in zip(KEYS,COUNTS):
         old,new_at=state['old_offsets'][key],state['new_offsets'][key]
@@ -137,7 +150,7 @@ def build(vasm, reference_alpha14=None):
     for i,stub in enumerate(parts):
         if not stub.startswith(RBSR):continue
         group,offset=unpack_from('>HH',stub,2)
-        if group!=SPRITE_GROUP:continue
+        if group!=sprite_group:continue
         if offset in remap:
             new[i]=RBSR+pack('>HH',group,remap[offset])+stub[6:]
             seen.add(offset)
@@ -146,14 +159,14 @@ def build(vasm, reference_alpha14=None):
     assert seen==set(remap),(seen,remap)
     assert all(len(p)<=MAX_UNIT_BYTES for p in new)
     assert all(a==b for i,(a,b) in enumerate(zip(parts,new))
-               if i!=SPRITE_GROUP and not a.startswith(RBSR))
+               if i!=sprite_group and not a.startswith(RBSR))
     links=pc16_displacements(new)
-    trial=list(new);trial[SPRITE_GROUP]+=bytes(RESERVE)
-    assert len(trial[SPRITE_GROUP])<=MAX_UNIT_BYTES
+    trial=list(new);trial[sprite_group]+=bytes(RESERVE)
+    assert len(trial[sprite_group])<=MAX_UNIT_BYTES
     reserve_links=pc16_displacements(trial)
-    site=len(new[SPRITE_GROUP])-len(SLOT)
+    site=len(new[sprite_group])-len(SLOT)
     def internal(units):
-        displacement=sum(map(len,units[SPRITE_GROUP:bob_group]))-site-2
+        displacement=sum(map(len,units[sprite_group:new_bob_group]))-site-2
         assert displacement%2==0 and -32766<displacement<32766
         return displacement
     direct=internal(new);reserved=internal(trial)
@@ -172,8 +185,9 @@ def build(vasm, reference_alpha14=None):
     else:
         assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==active
     return dict(sha256=sha256(image).hexdigest(),bytes=len(image),
-                sprite_bytes=len(new[SPRITE_GROUP]),
-                sprite_free=MAX_UNIT_BYTES-len(new[SPRITE_GROUP]),
+                sprite_group=sprite_group,bob_group=new_bob_group,
+                sprite_bytes=len(new[sprite_group]),
+                sprite_free=MAX_UNIT_BYTES-len(new[sprite_group]),
                 alpha14_source='BYTE EXACT',public_stubs=len(seen),
                 internal_pc16=direct,reserve_internal_pc16=reserved,
                 pc16_max=max(map(abs,links.values())),
