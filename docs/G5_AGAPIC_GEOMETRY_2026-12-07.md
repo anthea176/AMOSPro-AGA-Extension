@@ -2,7 +2,7 @@
 
 ## État de qualification
 
-**7 décembre 2026 — candidate source en mémoire construite ; **656 contrôles publics, 122 Batch et 68 palette PASS locaux**. Les régressions G5-P1 sont en cours ; la CI reste à constater.** Aucun résultat prévu n'est assimilé à un résultat exécuté.
+**7 décembre 2026 — qualification CPU locale et CI PASS.** La [CI native 47931765114](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931765114) / [job 147021774380](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931765114/job/147021774380) est **SUCCESS** sur [`e43ebe69`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/e43ebe695bf0f3faf1af8415f3f6dcc64932e593). Elle reconstruit la même candidate RAM et confirme **656 contrôles publics, 122 Batch, 68 palette et 967 vérifications et scénarios G5-P1/P11**, soit **1813 dans l'agrégateur P2**. Les 526 lignes du journal final ont été relues intégralement, avec confirmation indépendante.
 
 | Élément | Reçu courant |
 | --- | --- |
@@ -97,20 +97,20 @@ Les instructions modifiées sont relevées au moment de leur émission source, s
 
 Les services Bob G5-P1, les huit corrections Get P0a, le pont Sprite/Bob P11 et la queue du groupe Bob restent intacts. Le delta Batch est situé dans son préfixe image, avant `Aga Cache Blit`. Les capacités **64 objets Bob / 4096 IDs et entrées d'image**, le budget Bob **4 Mi pixels**, les banques/stages **16 Mio** et la sauvegarde B8 **2 Mio par page** ne sont pas élargis ; cette dernière borne concerne B8 et ne devient pas un nouveau budget AGAPIC.
 
-## Bancs et résultats locaux
+## Bancs et résultats locaux et CI
 
 | Preuve | Banc | État au présent reçu |
 | --- | --- | --- |
-| Réémission de la source, delta et AP20 | [Builder / adaptateur](../tools/build_m19_g5_agapic_geometry_link.py) | **PASS local**, candidate SHA ci-dessus |
-| Six API image publiques | [Banc public](../tools/test_m19_g5_agapic_public_cpu.py) | **656 PASS locaux** |
-| Batch public et copie AGAPIC privée | [Banc Batch](../tools/test_m19_g5_agapic_batch_cpu.py) | **122 PASS locaux**, 61 par placement |
-| Apply/Fade publics | [Banc palette](../tools/test_m19_g5_agapic_palette_cpu.py) | **68 PASS locaux** |
-| Régressions G5-P1/P11 | [Agrégateur unique](../tools/test_m19_g5_agapic_geometry_link.py) | **À constater sur P2** |
-| CI P2 | [Workflow dédié](../.github/workflows/m19-g5-agapic-geometry.yml) | **À publier puis constater** |
+| Réémission de la source, delta et AP20 | [Builder / adaptateur](../tools/build_m19_g5_agapic_geometry_link.py) | **PASS local et CI**, candidate SHA ci-dessus |
+| Six API image publiques | [Banc public](../tools/test_m19_g5_agapic_public_cpu.py) | **656 PASS locaux et CI** |
+| Batch public et copie AGAPIC privée | [Banc Batch](../tools/test_m19_g5_agapic_batch_cpu.py) | **122 PASS locaux et CI**, 61 par placement |
+| Apply/Fade publics | [Banc palette](../tools/test_m19_g5_agapic_palette_cpu.py) | **68 PASS locaux et CI** |
+| Régressions G5-P1/P11 | [Agrégateur unique](../tools/test_m19_g5_agapic_geometry_link.py) | **967 PASS locaux et CI sur P2** |
+| CI P2 | [Workflow dédié](../.github/workflows/m19-g5-agapic-geometry.yml) | **Run 47931765114 SUCCESS**, source `e43ebe69` |
 
-Le banc public a exécuté les deux montages runtime/direct, les cycles **4113×17 / 4 plans** avec capture **4097×9**, et **49×4113 / 8 plans** avec capture **17×4097**. Il compare le contenu capturé, les palettes v2, les modes de masque, les pixels réellement dessinés et tous les octets de padding. Les profondeurs 1..8, les axes chargés 32767/32768/65535, les captures limitées à 32767, le crop source au-delà de 32767, les refus et les échecs d'allocation sont distincts.
+Le banc public a exécuté les deux montages runtime/direct, les cycles **4113×17 / 4 plans** avec capture **4097×9**, et **49×4113 / 8 plans** avec capture **17×4097**. Il compare le contenu capturé, les palettes v2, les modes de masque, les pixels réellement dessinés et tous les octets de padding. Les profondeurs 1..8, les axes chargés 32767/32768/65535, le crop source au-delà de 32767, les refus et les échecs d'allocation sont distincts. À la borne d'écran logique 32767, le banc capture le dernier pixel ; il refuse 32768. Il ne prétend pas avoir capturé chaque combinaison de rectangles maximaux.
 
-Les 122 cas Batch déjà passés couvrent versions 1/2, plans 1/4/8, images et écrans au-delà de 4096, sources d'axe 65535 réellement clippées et dessinées, masques, Safe, répétition, FLAGS=0, capacité 256, précontrôle des descripteurs et refus tardif de source. L'oracle compare tous les octets physiques des plans, FRONT et toutes les banques/enveloppes.
+Les 122 cas Batch passés localement et en CI couvrent versions 1/2, plans 1/4/8, images et écrans au-delà de 4096, sources d'axe 65535 réellement clippées et dessinées, masques, Safe, répétition, FLAGS=0, capacité 256, précontrôle des descripteurs et refus tardif de source. L'oracle compare tous les octets physiques des plans, FRONT et toutes les banques/enveloppes.
 
 Le banc palette a exécuté 16 appels valides aux axes 32768/65535 dans les deux placements, quatre acceptations explicites d'un padding RLE malformé sous des métadonnées valides, deux Fade d'une trame, 44 refus et deux durées invalides. Chaque trame RGB32 est comparée à un oracle d'interpolation indépendant. Les services modélisés sont `GetRGB32`, `LoadRGB32`, `WaitTOF`, AMOS GetAdr et Exec ; les banques, les pages, les contrôles d'écran et les couleurs hors palette sont conservés. Le banc interdit toute lecture des octets RLE par ces lecteurs de palette et toute écriture CPU dans une banque ou une page.
 
@@ -122,11 +122,26 @@ L'exception du banc est limitée aux opcodes indirects par registre reconnus dan
 
 ## CI et suites
 
-[L'agrégateur](../tools/test_m19_g5_agapic_geometry_link.py) construit une seule candidate et exige les comptes **656 publics / 122 Batch / 68 palette**, puis les régressions **322 helpers / 68 gardes / 142 limites Bob / 2 cycles G5-P1 / 380 résolveur / 2 cycles actifs / 25 transactions / 6 commandes / 18 fermetures / 2 cycles mixtes**. Ces comptes de régression sont des attentes tant qu'un reçu P2 n'est pas consigné.
+[L'agrégateur](../tools/test_m19_g5_agapic_geometry_link.py) construit une seule candidate et exige les comptes **656 publics / 122 Batch / 68 palette**, puis les régressions **322 helpers / 68 gardes / 142 limites Bob / 2 cycles G5-P1 / 380 résolveur / 2 cycles actifs / 25 transactions / 6 commandes / 18 fermetures / 2 cycles mixtes**. Ces comptes ont tous été constatés localement et en CI sur la candidate P2 `d17fd3ef…`, pour un total de **1813 vérifications et scénarios CPU** avec les trois nouveaux bancs.
 
 La fixture publique G4 exige historiquement un CORE identique à G2384, tandis que son banc de limites Bob exige le SHA complet du groupe Bob G5-P1. Ces préconditions restent intactes dans leurs fichiers d'origine. Le nouvel agrégateur conserve le parent P1 déjà construit en RAM pour obtenir uniquement les métadonnées de fixture. Il authentifie les deux images complètes, tokens, tailles, offsets, liens et services Bob inchangés à partir de l'offset 5220 ; il adapte le SHA de Bob248 dans une copie du reçu. **Les dix bancs de régression reçoivent et exécutent les octets P2**, jamais P1 à leur place. Aucun second build du parent ni affaiblissement des tests historiques n'est nécessaire.
 
-[Le workflow](../.github/workflows/m19-g5-agapic-geometry.yml) prévoit aussi les mappings CORE/LIFE et Sprite/Bob, le batch G2384, les **48 captures P0a**, le contrôle CPU et le contrôle final des fichiers protégés. Les contrôles de politique de livraison du projet restent des reçus distincts. La reconstruction utilise une copie simple `git archive` avec accès en lecture à la base Git ; aucun nouveau worktree ou branche n'est créé. Le futur reçu doit donner le commit exact, le run/job réels, le SHA de candidate et les marqueurs effectivement lus, sans transférer automatiquement les PASS G5-P1 à P2.
+[Le workflow](../.github/workflows/m19-g5-agapic-geometry.yml) a également exécuté avec succès les mappings CORE/LIFE et Sprite/Bob, le batch G2384, les **48 captures P0a**, le contrôle CPU et le contrôle final des fichiers protégés. Les contrôles de politique de livraison du projet restent des reçus distincts. La reconstruction utilise une copie simple `git archive` avec accès en lecture à la base Git ; aucun nouveau worktree ou branche n'est créé. Les résultats G5-P1 ont été rejoués sur P2, sans transfert automatique de leur ancien PASS.
+
+### Reçu CI du 7 décembre 2026
+
+Le [run 47931765114](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931765114) et le [job 147021774380](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931765114/job/147021774380) ont réussi leurs quinze étapes sur [`main e43ebe695bf0f3faf1af8415f3f6dcc64932e593`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/e43ebe695bf0f3faf1af8415f3f6dcc64932e593), tree `9dea5b1343e4a8f23e3a2cdff06c0a5ca2bb2c05`. Le marqueur final est émis à **23:29:40 heure de Paris** (22:29:40 UTC).
+
+- `G5_AGAPIC_SOURCE_CHAIN_PASS` : parent G5-P1 complet BYTE EXACT, candidate **194956 octets / d17fd3ef…**, huit composants, **28 CMP / 56 octets**, **257 AP20 / 118 noms / 119 signatures**, CORE 145 → LIFE 146 aux offsets 0/4, PC16 690/682.
+- `G5_AGAPIC_PUBLIC_CPU_PASS 656` : 64 captures, 250 Info, 124 Draw, 60 Region, 158 refus. Les quatre cycles étendus donnent les mêmes compteurs mémoire qu'en local.
+- `G5_AGAPIC_BATCH_CPU_PASS 122` : 61 cas runtime et 61 direct. `G5_PUBLIC_AGAPIC_PALETTE_MC68020_PASS 68` confirme les trames RGB32, DDA, métadonnées et invariance des pages/banques.
+- `G5_AGAPIC_REGRESSION_FIXTURE_PASS` : métadonnées P1 authentifiées, octets **P2 exécutés**, services Bob identiques après 5220 ; SHA Bob248 `ef90a5cc…` → `94907c43…` explicitement distingués.
+- `G5_AGAPIC_GEOMETRY_CPU_PASS` : public **656**, Batch **122**, palette **68**, puis helpers **322**, pointer **68**, limits **142**, geometry_cycles **2**, resolver **380**, active **2**, transactions **25**, commands **6**, lifecycle **18**, mixed **2**. Total du banc groupé : **1813**, dont **967** régressions.
+- Identité alpha.14, mapping Sprite/Bob **11**, banc G2384, **48 captures P0a** et contrôles finaux `git diff HEAD^ HEAD` puis `git diff HEAD` sur `dist/`, `tests/current/`, `tests/passed/` : **PASS**.
+
+Le journal public expose **76 événements `bfextu_model_overfetch`**, **0 `bfins_model_overread`** et **0 `bfins_model_overwrite`** ; les étendues logiques et les données restent contrôlées conformément à la limite du modèle décrite ci-dessus.
+
+[Politique CPU/livraison 47931764924](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931764924), job **147021774579** : **SUCCESS**, sept nouveaux fichiers source contrôlés. [Documentation 47931764876](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931764876), job **147021775281** : **SUCCESS**, API active 118 et ROADMAP 8826 caractères à ce commit source. Ces deux reçus sont distincts du banc natif.
 
 **Gate A intégrale, AMOS Runtime B, véritable Compiler C et matériel/DMA D ne sont pas qualifiés par ce bloc.** Les anciennes preuves conservent leur périmètre. La Lib alpha.14 active, LAST_GOOD, ASC/ABK et tests historiques restent protégés. Aucun nouveau test manuel, chantier S3c/exclusif ou test Copper refusé n'est ouvert ici.
 

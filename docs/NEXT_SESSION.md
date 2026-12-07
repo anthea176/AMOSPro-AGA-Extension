@@ -1,10 +1,22 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**[G5-P2 — AGAPIC, Batch et palettes](G5_AGAPIC_GEOMETRY_2026-12-07.md), 07/12/2026 : source liée, qualification CPU locale en cours, CI à publier.** Candidate mémoire de **194956 octets**, SHA256 `d17fd3ef5ec4b6a28ff6c4119b528436f7b69285b3d923cf21162edffe01851d`, après authentification intégrale du parent G5-P1. **28 comparaisons / 56 octets** dans CORE 145, Bob 248 et AGAPIC 249 ; 257 AP20 / 118 noms / 119 signatures, labels, tailles et PC16 conservés. Images AGAPIC chargées v1/v2 : axes **1..65535** ; capture/écran logique : **1..32767**. Budgets d'aire/payload, profondeur 1..8, modes, palettes et capacité Batch 256 conservés. Les deux appels CORE→LIFE restent vers 146, offsets 0/4.
+**[G5-P2 — AGAPIC, Batch et palettes](G5_AGAPIC_GEOMETRY_2026-12-07.md), 07/12/2026 : qualification CPU locale et [CI native 47931765114 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47931765114) sur `e43ebe69`.** Candidate mémoire de **194956 octets**, SHA256 `d17fd3ef5ec4b6a28ff6c4119b528436f7b69285b3d923cf21162edffe01851d`, après authentification intégrale du parent G5-P1. **28 comparaisons / 56 octets** dans CORE 145, Bob 248 et AGAPIC 249 ; 257 AP20 / 118 noms / 119 signatures, labels, tailles et PC16 conservés. Images AGAPIC chargées v1/v2 : axes **1..65535** ; capture/écran logique : **1..32767**. Budgets d'aire/payload, profondeur 1..8, modes, palettes et capacité Batch 256 conservés. Les deux appels CORE→LIFE restent vers 146, offsets 0/4.
 
-**656 contrôles publics, 122 Batch et 68 Apply/Fade PASS locaux** ; régressions Bob/Sprite en cours. Les fixtures exécutent les vrais octets AP20/MC68020 avec AMOS/OS modélisés. Les contrôles mémoire portent sur les opérandes logiques ; les accès hôte élargis des BFEXTU/BFINS de Musashi sont identifiés et contrôlés séparément. Détail des contrats et limites dans le reçu P2.
+**656 contrôles publics, 122 Batch et 68 Apply/Fade PASS locaux et CI**, avec les **967 vérifications et scénarios Bob/Sprite** du socle, dont les 18 fermetures Close/End. Le journal final de 526 lignes confirme la même image, soit **1813** cas dans l'agrégateur P2 ; mappings, 48 captures P0a et protection finale également PASS. Les fixtures exécutent les vrais octets AP20/MC68020 avec AMOS/OS modélisés. Les contrôles mémoire portent sur les opérandes logiques ; les accès hôte élargis des BFEXTU/BFINS de Musashi sont identifiés et contrôlés séparément. Détail des contrats et limites dans le reçu P2.
 
 **Suite : AGACBLK et les capacités/budgets encore ouverts de G5.** L'alpha.14 active, LAST_GOOD et ASC/ABK restent protégés ; candidate en RAM, sans nouvelle Gate A intégrale ni AMOS B/C/D. Travail sur `main`, aucune nouvelle campagne Sprite/Copper manuelle.
+
+### Repérage préparatoire du prochain lot AGACBLK
+
+Lecture seule de la candidate P2 après les tests : les trois corps émis par `m18_cblock_bank_emit.emit_capture/draw/restore` correspondent intégralement aux octets P2. Leurs noyaux privés proviennent de `m18_cblock_copy_emit.emit_cblock_copy_core`.
+
+| Commande | Token fonction | Groupe | Offset RBSR | Début natif dans le groupe | Octets du corps | SHA256 natif source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `Aga C Block Capture` | 128 | 145 | 42068 | 42102 | 2752 | `b2c85634a5f8da668a45dd09dc743f79ff77ab2acf8ebff08113d3e2ab9dffe3` |
+| `Aga C Block Draw` | 130 | 145 | 44824 | 44858 | 2496 | `c9ea84e24e545b0c85c1f58248172f27ae4047dd37cef0cfe63dfb48946b5355` |
+| `Aga C Block Restore` | 132 | 145 | 47324 | 47358 | 2500 | `4f5f55c86cf2f77a82c2d837f81dedfe687c1afd3e5d1eb837c05d698bf3f02c` |
+
+Dix-huit contrôles fixes à 4096 sont repérés : quatre par wrapper et deux dans chacune des trois copies du noyau. Les méthodes 0/1 copient par CPU ; la méthode 2 appelle `BltBitMapRastPort` puis `WaitBlit`. Avant toute généralisation, vérifier ensemble les bornes, alignements 8/16 pixels, strides, Rows et contraintes graphics/Blitter. Préserver le budget de banque `40 + Depth × 2 × ceil(W/16) × H ≤ 1048576`, la profondeur réelle, Chip, Safe et l'identité AMOS. **Ce relevé est une preuve de provenance source, sans modification ni qualification CPU AGACBLK nouvelle.**
 
 ### Historique immédiat — G5-P1 et ses preuves
 
