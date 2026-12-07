@@ -6,6 +6,8 @@ on:
     paths:
       - 'tools/m19_g2_ficon_multiplane_cpu_emit.py'
       - 'tools/m19_g2_ficon_multiplane_ap20_emit.py'
+      - 'tools/build_m19_g2_ficon_multiplane_candidate.py'
+      - 'tools/test_m19_g2_ficon_link.py'
       - 'tools/test_m19_g2_ficon_multiplane_cpu.py'
       - 'tools/test_m19_g2_ficon_multiplane_ap20.py'
       - '.github/workflows/m19-g2-ficon-multiplane.yml'
@@ -32,6 +34,8 @@ jobs:
         run: python -B tools/test_m19_g2_ficon_multiplane_cpu.py
       - name: Run public F Icon AP20 wrapper CPU tests
         run: python -B tools/test_m19_g2_ficon_multiplane_ap20.py
+      - name: Verify the full AP20 link without writing any library
+        run: python -B tools/test_m19_g2_ficon_link.py
       - name: Keep source and active binary policies
         run: |
           python -B tools/native_cpu_policy.py --self-test
