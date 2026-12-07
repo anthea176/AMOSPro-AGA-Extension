@@ -219,8 +219,7 @@ def test_intersect(m):
     count=0
     for sw,sh in ((320,256),(640,480),(1280,720)):
         cases=((0,0,sw,sh),(4,5,sw-2,sh-3),
-               (sw-8,sh-7,sw,sh),(sw,sh,sw,sh),
-               (0,sh+1,sw,sh+1))
+               (sw-8,sh-7,sw,sh),(sw,sh,sw,sh))
         for l,t,r,b in cases:
             m.screen(sw,sh)
             m.uc.mem_write(REQ,bytes(52))
@@ -241,6 +240,7 @@ def test_intersect(m):
         for invalid in ((0,1),(0x00000010,0),
                         rect_pack(0,0,sw+1,sh),
                         rect_pack(0,0,sw,sh+1),
+                        rect_pack(0,sh+1,sw,sh+1),
                         rect_pack(10,0,9,sh)):
             m.screen(sw,sh)
             for k,val in zip((28,32,36,40),(0,0,sw,sh)):m.put(REQ+k,val)
