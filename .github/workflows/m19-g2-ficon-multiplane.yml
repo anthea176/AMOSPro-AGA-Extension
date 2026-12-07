@@ -10,6 +10,8 @@ on:
       - 'tools/m19_g2_ficon_chip_ap20_emit.py'
       - 'tools/m19_g2_ficon_capture_emit.py'
       - 'tools/test_m19_g2_ficon_capture.py'
+      - 'tools/build_m19_g2_multiplane_batch_candidate.py'
+      - 'tools/test_m19_g2_batch_link.py'
       - 'tools/test_m19_g2_ficon_chip_blit.py'
       - 'tools/test_m19_g2_ficon_chip_ap20.py'
       - 'tools/build_m19_g2_ficon_multiplane_candidate.py'
@@ -48,6 +50,8 @@ jobs:
         run: python -B tools/test_m19_g2_ficon_chip_ap20.py
       - name: Run 1..8 plane FICON Capture native MC68020 test
         run: python -B tools/test_m19_g2_ficon_capture.py
+      - name: Link F Icon, F Blit and F Icon Capture into one source-only AP20 candidate
+        run: python -B tools/test_m19_g2_batch_link.py
       - name: Keep source and active binary policies
         run: |
           python -B tools/native_cpu_policy.py --self-test
