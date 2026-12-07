@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """G2384: source-proven P0a Bob integrated into one G238 AP20 memory image.
 
-Native delta must be exactly eight source-authored 4096->32767 CMP.L
-immediate operands, inside original current P0a shared AGBO unit, with all
-other AP20 unit bytes and the 118 command grammar preserved. Do not write
+Native delta contains exactly eight source-authored 4096->32767 CMP.L
+immediate operands in the original P0a AGBO unit, plus two source-proven
+embedded CORE->LIFE RBSR group-index changes after G2/G23 reindexing.
+All other AP20 units and the public grammar remain unchanged. Do not write
 a library or alter LAST_GOOD. B/C/D remain distinct.
 """
 from __future__ import annotations
 
 from hashlib import sha256
-from struct import unpack_from
+from struct import unpack_from,pack
 from audit_ap20 import parse,inspect,walk_tokens
 from compiler_relocation import unpack_ap20,RBSR
 from ap20_v2_island_dispatch import pc16_displacements
@@ -18,6 +19,7 @@ from build_m19_g2384_bob_dynamic_candidate import build as build_g2384,NAME,SIGN
 from build_m19_g2_ficon_multiplane_candidate import ROOT,PARENT_SHA
 from m19_p0a_get_bob_emit import emit_get_bob
 from m19_g4_p0a_get_bob_emit import emit_g4_p0a_get_bob
+from m19_g2384_core_lifecycle_relocate import TAIL,SITES
 
 
 def main():
@@ -46,7 +48,24 @@ def main():
         assert parts[instruction].startswith(RBSR)
         assert group==meta["group"] and offset==meta["entry_offset"]
         assert meta["entry"]==instruction
-        assert all(parts[i]==older[i] for i in range(len(parts)) if i!=group)
+        link=meta["embedded_core_lifecycle_relocation"]
+        core,life=link["core_group"],link["life_group"]
+        assert core not in (group,life) and parts[life].startswith(
+            bytes.fromhex("598f48e78080206f"))
+        changed_groups={i for i,(before,after) in enumerate(zip(older,parts))
+                        if before!=after}
+        assert changed_groups=={group,core},changed_groups
+        assert all(parts[i]==older[i] for i in range(len(parts))
+                   if i not in (group,core))
+        assert len(parts[core])==len(older[core])
+        delta=[i for i,(a,b) in enumerate(zip(older[core],parts[core]))
+               if a!=b]
+        assert delta==[TAIL+3,TAIL+11],(
+            "Only two verified embedded RBSR group WORDs may change",delta)
+        assert link["group_operands_changed"]==delta
+        for site,entry in zip(SITES,(0,4)):
+            assert parts[core][site:site+8]==(
+                RBSR+pack(">HH",life,entry)+bytes.fromhex("4e75"))
         assert len(parts[group])==len(older[group])==meta["group_bytes"]
         oldsrc,ol=emit_get_bob()
         newsrc,nl=emit_g4_p0a_get_bob()
@@ -68,7 +87,7 @@ def main():
     print("G2384 NINE CORRECTED PUBLIC ROUTINES SOURCE AP20 GATE A PASS",
           len(parts),"entries, 118 commands, 119 signatures",
           "exact 8 CMP.L screen/bank geometry ceilings")
-    print("All unrelated Compiler V2 groups and protected files are unchanged",
+    print("Only P0a AGBO and the two embedded CORE/LIFE links changed",
           "Runtime B / Compiler C / physical D NOT RUN")
 
 
