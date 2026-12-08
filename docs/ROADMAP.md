@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5g](G5_FRAME_GEOMETRY_128_2026-12-08.md)** : 128 Bobs, AGBO géométrie/masques précontrôlés, 406 CPU PASS. B7/B8 toujours 64 (`BLOCKED_PUBLIC_128`) ; suite répertoire/padding et liaison B7/Close.
+**[G5-P5h](G5_FULL_AGBO_128_2026-12-08.md)** : 128 Bobs, AGBO tri/contiguïté/padding intégral précontrôlés, 482 CPU PASS ; B7/B8 toujours 64 (`BLOCKED_PUBLIC_128`). Suite P5i raccordement vrai moteur.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
