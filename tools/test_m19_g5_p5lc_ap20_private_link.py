@@ -16,7 +16,7 @@ from build_m19_g5_p5lb_ap20_128_private_in_memory import link as link_p5lb
 from build_m19_g5_p5lc_ap20_128_private_in_memory import (
     link as link_p5lc,NEW_GROUP,FIRST_STUB,PRIVATE_KEYS,
 )
-from m19_g5_b7_128_painter_bridge_emit import emit as emit_b7
+from build_m19_g5_p5k_ap20_128_private_in_memory import link as link_p5k
 from m19_g5_p5lc_consumers_128_emit import emit as emit_p5lc
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 
@@ -33,10 +33,9 @@ def check(vasm,reference):
     assert parts[:263]==old_parts[:263]
     assert parts[264:268]==old_parts[264:268]
     assert parts[263].startswith(old_parts[263])
-    _,b7,_=emit_b7()
+    _,p5k_meta=link_p5k(parent,report)
     native,labels,sm=emit_p5lc(
-        b7["p5i_b7_callback_entry"]-b7["bank_active_state"],
-        b7["p5i_b7_callback_entry"]-b7["frame_guard_state"])
+        p5k_meta["selected_bank_delta"],p5k_meta["b5_guard_delta"])
     assert parts[263]==DISPATCH_V2+native
     assert len(parts[263])<MAX_UNIT_BYTES
     before,after=inspect(parse(old)),inspect(parse(image))

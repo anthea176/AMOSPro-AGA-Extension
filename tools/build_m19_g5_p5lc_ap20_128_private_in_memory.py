@@ -19,7 +19,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
 from compiler_relocation import RBSR,repack_ap20,unpack_ap20
 from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5lb_ap20_128_private_in_memory import link as link_p5lb,NEW_GROUP
-from m19_g5_b7_128_painter_bridge_emit import emit as emit_b7
+from build_m19_g5_p5k_ap20_128_private_in_memory import link as link_p5k
 from m19_g5_p5lb_two_page_bridge_emit import emit as emit_p5lb
 from m19_g5_p5lc_consumers_128_emit import emit as emit_p5lc
 
@@ -43,9 +43,11 @@ def link(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
     if len(parts)!=FIRST_STUB or NEW_GROUP!=263:
         raise ValueError("P5lb AP20 HUNK native group layout changed")
 
-    _,b7,_=emit_b7()
-    bank_delta=b7["p5i_b7_callback_entry"]-b7["bank_active_state"]
-    guard_delta=b7["p5i_b7_callback_entry"]-b7["frame_guard_state"]
+    # The *linked* P4b/P5k Bob248 native labels are authoritative:
+    # standalone B7 offsets are NOT the same placement.
+    _,p5k_meta=link_p5k(parent,parent_report)
+    bank_delta=p5k_meta["selected_bank_delta"]
+    guard_delta=p5k_meta["b5_guard_delta"]
     prior,_,_=emit_p5lb(bank_delta,guard_delta)
     if parts[NEW_GROUP]!=DISPATCH_V2+prior:
         raise ValueError("source-verified P5lb group263 parent not exact")
