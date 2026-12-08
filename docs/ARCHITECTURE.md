@@ -1,6 +1,8 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
-## État courant — 7 décembre 2026
+## État courant — 8 décembre 2026
+
+**[G5-P5d-a — cycle de vie privé 128 Bobs externes](G5_OBJECT_LIFECYCLE_2026-12-08.md), 08/12/2026 : [CI native 48066645750 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48066645750).** Préfixe P5c 876 octets conservé ; nouvelles entrées privées MC68020 protégées par propriétaire A5, double pointeur, `TypeOfMem` et allocation Exec de 3072 octets. Source native 1446 octets SHA256 `8cf9e89cc05df10289353a752450314debcec5710df3314f9d234535d250301c`, 86 contrôles CPU et 562 régressions P5c PASS. **Non lié AP20 / P0f / P1e / P2d / B8 / Close/End.** Budget CORE145 projeté P5d-a 64180 octets (marge 1354) avant liaison effective ; rectification P5c à 63610 octets (marge 1924). Lib alpha.14 et LAST_GOOD inchangées ; B/C/D non exécutées.
 
 **[G5-P5a — prototype privé 128 Bobs](G5_OBJECT_CAPACITY_2026-12-08.md), 08/12/2026 : [CI native 48020212749 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48020212749) sur 8b53a431.** 542 contrôles CPU nouveaux (2 placements × 271), régression 64 slots 316 PASS ; routines privées sourcées 128×24 octets, +1536 octets, identité/Off/Read/Reset/owner testés. **PAS INTÉGRÉ à l'AP20** : estampilles (16 octets/objet), P1e banque, P2d Swap, double restitution et Close/End encore limités à 64. Candidate P4b RAM f7390a30… inchangée, alpha.14 et LAST_GOOD protégées. Suite P5b : relogement sourcé de toutes les tables et des appels, puis campagnes CPU et B/C/D séparées.
 
