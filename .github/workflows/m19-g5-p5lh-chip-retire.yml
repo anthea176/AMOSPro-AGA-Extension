@@ -6,6 +6,8 @@ on:
       - 'tools/m19_g5_p5lh_b7_retire_chip_128_emit.py'
       - 'tools/m19_g5_p5li_p1e_retire_then_edit_128_emit.py'
       - 'tools/m19_g5_p5lj_p2d_update_swap_128_emit.py'
+      - 'tools/build_m19_g5_p5lj_ap20_128_private_in_memory.py'
+      - 'tools/test_m19_g5_p5lj_ap20_private_link.py'
       - 'tools/test_m19_g5_p5lj_p2d_update_swap_128_cpu.py'
       - 'tools/build_m19_g5_p5li_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5li_ap20_private_link.py'
@@ -88,6 +90,7 @@ jobs:
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lh_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5li_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lj_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit public 64 dependency remains blocked
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Protected files unchanged
