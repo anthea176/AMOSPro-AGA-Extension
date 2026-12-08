@@ -318,8 +318,17 @@ def main():
         assert m.status()==2 and m.selected_triple()==selected
         assert tuple(bytes(m.uc.mem_read(p,SIZE)) for p in m.screen_planes)==front
         assert m.chip_allocs==2 and len(m.chip_live)==2
-        assert sum(event[0] in ("BltMask","BltOpaque")
-                   for event in m.paint_blits)==128
+        # All 128 object callbacks run; fully offscreen objects are
+        # correctly clipped BEFORE the original Blitter, so count only
+        # intersections with the actual 65x45 model screen.
+        expected_blits=sum(
+            x<65 and x+bank_images[bank].width>0
+            and y<45 and y+bank_images[bank].height>0
+            for ident,bank,x,y in items128)
+        observed_blits=sum(event[0] in ("BltMask","BltOpaque")
+                           for event in m.paint_blits)
+        assert observed_blits==expected_blits,(layout,observed_blits,
+                                              expected_blits)
         assert m.swap_count==0 and m.native_swap_visits==0
         checks+=10
 
