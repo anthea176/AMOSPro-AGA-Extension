@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/m19_g5_object_consumers_128_emit.py'
       - 'tools/test_m19_g5_object_consumers_128_cpu.py'
+      - 'tools/m19_g5_b7_128_dependency_audit.py'
       - '.github/workflows/m19-g5-object-consumers-128.yml'
   workflow_dispatch:
 permissions:
@@ -31,6 +32,8 @@ jobs:
         run: |
           python -B -m py_compile tools/m19_g5_object_consumers_128_emit.py tools/test_m19_g5_object_consumers_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_object_consumers_128_cpu.py
+      - name: Audit still-64 public B7/B8/P1e/P2d dependencies, refuse premature AP20 claim
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Previous P5d lifecycle CPU regression
         run: PYTHONPATH=tools python -B tools/test_m19_g5_object_lifecycle_cpu.py
       - name: Confirm protected outputs unchanged
