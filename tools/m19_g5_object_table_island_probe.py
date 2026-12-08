@@ -29,9 +29,14 @@ def emit():
     assert text.count("MAX_OBJECTS = 64")==1
     assert text.count("c.lea(0,'object_table')")==2
     assert text.count("    c.raw('00'*(MAX_OBJECTS*SLOT_BYTES))")==1
+    assert text.count("    c.move(I(0),M(0,4))")==1
     assert text.count("    assert c.labels['object_root']<c.labels['object_table']<len(binary)")==1
     assert text.count("    assert binary[c.labels['object_root']:] == bytes(ROOT_BYTES+MAX_OBJECTS*SLOT_BYTES)")==1
     text=text.replace("MAX_OBJECTS = 64","MAX_OBJECTS = 128")
+    # root+4 was historically reserved and reset to zero; it now holds
+    # the trusted external table pointer and must survive object_reset.
+    text=text.replace("    c.move(I(0),M(0,4))",
+                      "    # Root +4 points to the external record island.")
     # Original D0 is slot offset from MULU.W #24. Verify A0 before
     # adding it. Test for null/unaligned, fail closed via common epilogue.
     slot_addr="""c.lea(0,'object_root')
