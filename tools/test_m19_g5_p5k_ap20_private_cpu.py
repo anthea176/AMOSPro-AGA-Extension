@@ -16,6 +16,8 @@ from pathlib import Path
 from struct import unpack_from
 
 from unicorn import UC_HOOK_CODE
+from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
+from test_m5_generic import DR,AR,AMOS,STACK,STOP
 from compiler_relocation import unpack_ap20,RBSR
 from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
 from ap20_v2_island_dispatch import pc16_displacements
@@ -30,6 +32,38 @@ from test_m19_g5_p5k_public_compat_128_cpu import ready
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
+
+
+def linked_bank_select(m,bank):
+    # The actual P4b Bob group contains a 7038-byte historical prefix
+    # before the source-emitted P0a selector. The older standalone fixture
+    # invokes at group byte zero; that would execute the WRONG entry after
+    # AP20 group loading, despite a plausible numeric 1 return. Use the
+    # exact P4b source receipt label within the linked V2 group.
+    assert "bank_select" in m.labels and m.labels["bank_select"]>0
+    for i,r in enumerate(DR):
+        m.uc.reg_write(r,0x1200+i)
+    for i,r in enumerate(AR[:7]):
+        m.uc.reg_write(r,0x40000+i*256)
+    m.uc.reg_write(AR[5],AMOS)
+    m.uc.reg_write(AR[3],0x58000)
+    m.uc.reg_write(DR[3],bank&0xffffffff)
+    before={r:m.uc.reg_read(r) for r in DR+AR[:7]}
+    m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+    m.uc.reg_write(AR[7],STACK)
+    m.put(STACK,STOP)
+    try:
+        m.uc.emu_start(m.entry+m.labels["bank_select"],STOP,count=350000)
+    except Exception as error:
+        raise AssertionError(("P5k actual AP20 bank selection failed",
+            bank,hex(m.uc.reg_read(UC_M68K_REG_PC)),str(error))) from error
+    assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+    assert m.a(7)==STACK+4
+    for r,value in before.items():
+        if r not in (DR[2],DR[3]):
+            assert m.uc.reg_read(r)==value,("linked P0a bank ABI",r)
+    assert m.d(2)==0 and m.d(3) in (0,1)
+    return m.d(3)
 
 
 def attach(m,ps,meta,parent):
@@ -51,10 +85,13 @@ def attach(m,ps,meta,parent):
     m.uc.hook_del(m.callback_hook)
     m.callback_hook=m.uc.hook_add(UC_HOOK_CODE,m._bridge_hook,
         begin=m.bridge_ptr,end=m.bridge_ptr)
-    # Replacing the complete BOBS group correctly resets all of its
-    # source-persistent data, including the selected-bank shadow. Re-select
-    # a real existing AMOS AGBO bank with the new group before first Bob.
+    # The source-pinned P0a bank selector lives after the AP20 Bob248
+    # historical prefix, NOT at the start of this group. Wire our fixture
+    # to the true source label; NEVER patch the AP20 native code bytes.
+    m.run_select=lambda bank: linked_bank_select(m,bank)
     assert m.run_select(10)==1
+    assert m.selected_triple()[0]==10,(
+        "AP20 P0a actual selection not stored",m.selected_triple())
     assert m.get(m.entry+m.labels["frame_guard_state"])==0
     assert m.status()==0
     return m
