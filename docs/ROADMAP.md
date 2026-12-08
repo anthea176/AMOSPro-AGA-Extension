@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**[G5-P4b — Batch sans plafond arbitraire 512](G5_BATCH_WORD_CAPACITY_2026-12-08.md), 08/12/2026 : [CI native 48018582747 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747) sur d69af66a.** Candidate RAM 194956 octets, SHA256 f7390a306a685eb0d032ebb345ebeff4aedf6af8680a2d6d49a7cc7f3659ded1 ; source épinglée, seulement 2 octets de CMPI.L modifiés dans Bob 248 (Count 512→65535, borne du MULU.W 16 bits). 257 AP20 / 118 commandes / 119 signatures et backends inchangés. **14 scénarios CPU publics PASS** : 513/1024 rendus, 4097 précontrôlés, limites 65535/65536, 0 et -1 ; B/C/D et Gate A intégrale non exécutées. Le format BOB1 LONG n'est pas entièrement exploité au-delà de 65535 : arithmétique 32 bits à étudier séparément. Suites : 64 Bobs persistants, 4096 images AGBO, budgets mémoire. Alpha.14, LAST_GOOD, ASC/ABK inchangés.
+
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
 ## 1. État actuel et objectif
