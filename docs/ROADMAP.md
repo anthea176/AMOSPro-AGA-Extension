@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2c3](G5_P5L_C2C3_P5LJ_UPDATE_SWAP_128_2026-12-08.md)** : 60 CPU/12 AP20 PASS, P5lj RAM prive 223908o SHA256 2459e9d7b065f8063303f329b0a64413c8d27134ca093de0ce2bb1bb9f734a1e ; 119 signatures intactes. 10 consommateurs publics 64 bloquants ; B/C/D non executes. Alpha.14/LAST_GOOD protegees.
+**[G5-P5l-c2c4](G5_P5L_C2C4_P5LK_CLOSE_RETIRE_128_2026-12-08.md)** : B7 original Close -> B8 deux snapshots/P5d/P5k retrait prive ; CPU/AP20 c2c4 a qualifier. 10 consommateurs publics 64 bloquants ; A integrale/B/C/D non executes. Alpha.14/LAST_GOOD protegees.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
