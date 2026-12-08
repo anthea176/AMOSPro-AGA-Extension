@@ -124,9 +124,14 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
     c.move(I(1),M(2,F["result"]))
 
     L("p5i_draw_refuse")
-    c.move(M(2,F["result"]),D(3))
+    c.move(M(2,F["result"]),D(0))
+    c.tst(D(0))
+    B(6,"p5i_draw_accept")
     c.word(0x4fef);c.word(FRAME)
-    c.raw("4cdf7fff74004e75")      # MOVEQ #0,D2; preserve numeric D3
+    c.raw("4cdf7fff760074004e75")  # restore then D3=0,D2=0
+    L("p5i_draw_accept")
+    c.word(0x4fef);c.word(FRAME)
+    c.raw("4cdf7fff760174004e75")  # restore then D3=1,D2=0
 
     raw=c.out()
     assert raw.startswith(prev)
