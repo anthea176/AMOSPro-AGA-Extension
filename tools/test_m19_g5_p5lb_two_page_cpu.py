@@ -153,6 +153,25 @@ def check():
         assert m.get(m.pool()+POOL["ptr1"])==SNAP1
         count+=6
 
+        # A true ID 128 uses the SAME P5d/P0f object owner as B8, not a
+        # duplicated 64-slot table or a second island allocation.
+        assert m.run_select(10)==1
+        assert m.public_compat("p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
+        from test_m19_g5_frame_preflight_128_cpu import ISLAND
+        assert m.get(ISLAND+127*24+16)==1
+        assert m.island_allocs==1
+        assert m.public_compat("p5k_bob_off_entry",ident=128)==1
+        count+=4
+
+        # B5 DIRTY / READY prohibit copying either physical page.
+        guard=m.entry+m.labels["frame_guard_state"]
+        for status in (1,2):
+            m.put(guard,status)
+            assert m.page("capture")==0
+            assert m.get(root+B8["valid"])==0
+            m.put(guard,0)
+            count+=2
+
         before=m.bitmap_bytes(1)
         assert m.page("capture",owner=AMOS+0x2000)==0
         assert m.page("capture")==1
