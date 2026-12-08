@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2c1](G5_P5LI_PRIVATE_RETIRE_EDIT_128_2026-12-08.md)** : 44 CPU MC68020 PASS sur retrait cache B7 original -> P5lg AGBO 128, prive append-only. Pas encore lie AP20/public, 10 anciens consommateurs 64 bloquants ; aucune Gate A integrale/B/C/D. Poursuivre c2c public/quiescence. Lib alpha.14 et LAST_GOOD protegees.
+**[G5-P5l-c2c2](G5_P5L_C2C2_P5LI_RAM_AP20_2026-12-08.md)** : liaison P5li privee AP20 RAM, stub276 ; CPU c2c1 44 PASS, AP20 c2c2 en qualification. 10 consommateurs publics 64 bloquants, Gate B/C/D non executees. Alpha.14/LAST_GOOD protegees.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
