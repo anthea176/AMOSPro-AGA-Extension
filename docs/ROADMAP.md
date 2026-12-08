@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P4b — Batch sans plafond arbitraire 512](G5_BATCH_WORD_CAPACITY_2026-12-08.md), 08/12/2026 : [CI native 48018582747 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747) sur d69af66a.** Candidate RAM 194956 octets, SHA256 f7390a306a685eb0d032ebb345ebeff4aedf6af8680a2d6d49a7cc7f3659ded1 ; source épinglée, seulement 2 octets de CMPI.L modifiés dans Bob 248 (Count 512→65535, borne du MULU.W 16 bits). 257 AP20 / 118 commandes / 119 signatures et backends inchangés. **14 scénarios CPU publics PASS** : 513/1024 rendus, 4097 précontrôlés, limites 65535/65536, 0 et -1 ; B/C/D et Gate A intégrale non exécutées. Le format BOB1 LONG n'est pas entièrement exploité au-delà de 65535 : arithmétique 32 bits à étudier séparément. Suites : 64 Bobs persistants, 4096 images AGBO, budgets mémoire. Alpha.14, LAST_GOOD, ASC/ABK inchangés.
+**[G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md)** : Batch 1..65535 selon MULU.W et banque réelle ; [14 tests CPU CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747). Suite : 64 Bobs, AGBO et budgets.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
@@ -15,7 +15,7 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : BOB1 Batch 256→512, 10 scénarios CPU/CI [48012248433 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48012248433), candidat RAM c692e10f… ; plafond logiciel intermédiaire, capacités/budgets encore ouverts. [G5-P3 CBlock](G5_CBLOCK_GEOMETRY_2026-12-07.md) : 24 scénarios/CI PASS ; [G5-P2 AGAPIC](G5_AGAPIC_GEOMETRY_2026-12-07.md) : 1813 CPU/CI PASS. Gate A intégrale/B/C/D non qualifiées ; alpha.14 et LAST_GOOD protégées.
+**[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C/D ouverts.
 
 ## 2. Clôture du socle 2D
 
