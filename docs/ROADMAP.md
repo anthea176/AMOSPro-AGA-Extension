@@ -13,7 +13,7 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 | ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**[G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md)** : AGACBLK Capture/Draw/Restore et noyaux, 18 comparaisons/36 octets, 24 scénarios CPU PASS et [CI 47936759217 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/47936759217), candidate RAM ce66eac9… ; budget 1 Mio conservé. [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : 846+967 CPU PASS, CI 47931765114 ; axes image 65535, capture 32767. Suite : capacités/budgets G5. Gate A intégrale/B/C/D encore ouvertes ; Lib alpha.14 et LAST_GOOD protégées.
+**[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : BOB1 Batch 256→512, 10 scénarios CPU/CI [48012248433 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48012248433), candidat RAM c692e10f… ; plafond logiciel intermédiaire, capacités/budgets encore ouverts. [G5-P3 CBlock](G5_CBLOCK_GEOMETRY_2026-12-07.md) : 24 scénarios/CI PASS ; [G5-P2 AGAPIC](G5_AGAPIC_GEOMETRY_2026-12-07.md) : 1813 CPU/CI PASS. Gate A intégrale/B/C/D non qualifiées ; alpha.14 et LAST_GOOD protégées.
 
 ## 2. Clôture du socle 2D
 
