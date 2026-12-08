@@ -93,6 +93,20 @@ def check():
         assert len(m.snap_frees)==1
         count+=9
 
+        # Guard DIRTY after a nominal Close must refuse BEFORE P5d Free,
+        # otherwise checked P5l unbind would leave a half-retired owner.
+        z,_=loaded(layout)
+        assert z.public_compat("p5k_boot_entry")==1
+        z.fail_snap_at=2
+        assert z.page("bind")==0 and not z.snap_allocs
+        assert z.invoke_guard("close")==1
+        guard=z.entry+z.labels["frame_guard_state"]
+        z.put(guard,1)
+        assert invoke(z)==0 and z.island_live and z.island_frees==0
+        z.put(guard,0)
+        assert invoke(z)==1 and not z.island_live and z.island_frees==1
+        count+=7
+
         # A successful B8 binding has to use P5lk, never P5ll.
         x,_=loaded(layout)
         assert x.public_compat("p5k_boot_entry")==1
