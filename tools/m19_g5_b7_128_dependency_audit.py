@@ -56,7 +56,7 @@ SOURCES = {
     "tools/m19_b8_clear_update_tx_emit.py": (
         "3dce3a3dc07caf87fc6de7aa4fa4db074a82d451",
         ("b7['image_frame_preflight_entry']", "Reuse B7's exact 64-source/image native preflight",
-         "b8_service_update_prepare_entry"),
+         "prologue('update_prepare')"),
     ),
     "tools/m19_b8_atomic_registered_update_emit.py": (
         "a6f5705b352d62f7e380228af2c8255aebf46207",
