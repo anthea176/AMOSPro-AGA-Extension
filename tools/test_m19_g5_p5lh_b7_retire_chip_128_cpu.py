@@ -27,7 +27,7 @@ from test_m19_p0a_r88_get_gate_a import CaptureMachine
 # This changes the MOCK, not the native 68020 TypeOfMem safety gate.
 _capture_typeofmem=CaptureMachine.os_call
 def _mapped_gfx_typeofmem(self,uc,address,size,user):
-    if address==EXEC-534 and self.a(1)==GFX:
+    if address==EXEC-534 and GFX<=self.a(1)<=GFX+3:
         return self._os_return(1)
     return _capture_typeofmem(self,uc,address,size,user)
 CaptureMachine.os_call=_mapped_gfx_typeofmem
