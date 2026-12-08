@@ -2,10 +2,6 @@
 
 **[G5-P5l-c2c1](G5_P5LI_PRIVATE_RETIRE_EDIT_128_2026-12-08.md)** : 44 CPU MC68020 PASS sur retrait cache B7 original -> P5lg AGBO 128, prive append-only. Pas encore lie AP20/public, 10 anciens consommateurs 64 bloquants ; aucune Gate A integrale/B/C/D. Poursuivre c2c public/quiescence. Lib alpha.14 et LAST_GOOD protegees.
 
-**[G5-P5l-c2b3](G5_P5L_C2B3_EMPTY_128_B7_CACHE_SAFE_2026-12-08.md)** : 98+62 CPU/12 AP20 PASS ; P1e vide + B7 Chip prive, public bloque.
-
-**[G5-P5k](G5_SHARED_PUBLIC_ABI_128_2026-12-08.md)** : 205104-o AP20 RAM ; Bob/Off/Draw privés sur 128 objets, 63 CPU PASS (42 sur vrais groupes liés). Public et B8/Close bloqués. Suite P5l.
-
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
 ## 1. État actuel et objectif
@@ -55,7 +51,6 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 ## 4. Après généralisation : M21 puis M20
 
 M21 Dual Playfield avant M20 AGTM : plans indépendants, palettes, DB, défilement. Prototypes AGTM DATA Save/Load Runtime B PASS ; benchmark de tuiles B/C historique PASS. Scrolling fin horizontal 1/8/16 px **B Runtime et C Compiler PASS** (26/11), 983 040 octets planaires sans écart par mode. [Preuves initiales](AGTM_WINUAE_PROTOTYPES_2026-11-23.md) · [preuves scrolling fin](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md). [Prototype deux pages/scrolling 2D/édits/overlays](../tests/proto/agtm_prototype/AGTM_DB_DIRTY_BENCH.asc) : **Runtime B et Compiler C PASS** (26/11), gain global ×5,17 / ×4,68, [preuves](AGTM_DB_DIRTY_WINUAE_2026-11-26.md). [Comparatif CPU/Blitter/hybride](../tests/proto/agtm_prototype/AGTM_BACKEND_BENCH.asc) : préflight et modèle hôte PASS, Runtime/Compiler non testés. [Spécification](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Après M21 et avant M20 : Aga Print, procédure IFF/fermeture, accès C2P simplifié. Puis input/joystick M22, C2P/Copper M23/M24 et optimisations mesurées.
-
 
 **Prérequis 0.15 :** [généralisation API](GENERALISATION_API_0_15.md), [inventaire limites/OS](FUTURE_LIMITS_OS_COMPATIBILITY.md). Fast Icons 16×16 conservé, 8 plans non imposés.
 
