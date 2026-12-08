@@ -85,6 +85,8 @@ def check():
         assert signature(m,10)==before and dict(m.chip_live)==cache
         assert m.invoke_guard("swap")==1
         assert m.status()==0
+        # A successful Swap also advances frame state: snapshot after it.
+        before=signature(m,10)
         count+=5
 
         # Foreign AMOS A5 fails before B7 frees anything.
