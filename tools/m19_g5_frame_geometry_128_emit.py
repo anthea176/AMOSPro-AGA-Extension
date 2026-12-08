@@ -99,7 +99,7 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
 
     c.lea(0, "object_root")
     c.move(M(0, 4), A(4))          # P5d external table
-    c.lea(6, "identity_stamp_table")
+    c.lea(3, "identity_stamp_table")  # A3 survives ExecBase loads into A6
     c.move(I(1), D(6))              # first ID
     c.move(I(COUNT), D(7))          # remaining records
 
@@ -125,9 +125,9 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.imm("cmp", 4096, D(0))        # AGBO image ID UWORD contract
     B(2, "geometry_128_refuse")
     S(D(0), "image")
-    c.move(M(6, 0), D(0))           # independently stamped payload
+    c.move(M(3, 0), D(0))           # independently stamped payload
     S(D(0), "payload")
-    c.move(M(6, 12), D(0))          # authenticated payload length
+    c.move(M(3, 12), D(0))          # authenticated payload length
     S(D(0), "payload_size")
 
     G("payload", A(0))
@@ -280,7 +280,7 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
 
     L("geometry_128_next")
     c.raw("d9fc00000018")          # ADDA.L #24,A4
-    c.raw("ddfc00000010")          # ADDA.L #16,A6
+    c.raw("d7fc00000010")          # ADDA.L #16,A3 (never A6 ExecBase)
     c.quick(1, D(6))
     c.quick(1, D(7), sub=True)
     B(6, "geometry_128_loop")
