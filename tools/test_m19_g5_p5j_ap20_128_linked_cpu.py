@@ -15,6 +15,7 @@ from amos_link_test_support import relocate
 from compiler_bridge_v2_probe import DISPATCH_V2
 from compiler_relocation import unpack_ap20
 from m19_p0a_multi_bob_abk import parse_payload
+from m19_g5_frame_paint_128_emit import emit as emit_p5i
 from test_m19_g5_frame_paint_128_cpu import prepare as prepare_private
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
 from test_m19_p0j_swap_barrier_gate_a import DB
@@ -28,6 +29,11 @@ def check(image:bytes,parent_meta:dict,link_meta:dict)->int:
     group_bob=parts[248][len(DISPATCH_V2):]
     group_128=parts[258][len(DISPATCH_V2):]
     assert len(group_128)==8216
+    # The fixture already installed this EXACT source-pinned AP20 P5i
+    # code before object_open/binds. Reloading it afterwards would zero
+    # object_root, lifecycle owner, and all 128 identity stamps, making
+    # the test reject an otherwise valid frame for a test-only reason.
+    assert group_128==emit_p5i()[0]
     checks=0
     for layout in ("interpreted","compiled"):
         # First use the existing independent, source-executed P5i fixture
@@ -45,8 +51,6 @@ def check(image:bytes,parent_meta:dict,link_meta:dict)->int:
         # capture created the source AGBO banks. No newly made source
         # stand-in is used for either drawn routine.
         m.uc.mem_write(m.entry,relocate(group_bob,m.entry,{},m.uc))
-        m.uc.mem_write(m.frame_base,
-                       relocate(group_128,m.frame_base,{},m.uc))
         for name,offset in src.items():
             m.labels[name]=offset-len(DISPATCH_V2)
         m.bridge_ptr=(m.entry+link_meta["b7_callback_local_offset"])
@@ -87,8 +91,6 @@ def check(image:bytes,parent_meta:dict,link_meta:dict)->int:
         for ident,bank,x,y in items128:
             expected=oracle(expected,banks[bank],x,y)
         m.uc.mem_write(m.entry,relocate(group_bob,m.entry,{},m.uc))
-        m.uc.mem_write(m.frame_base,
-                       relocate(group_128,m.frame_base,{},m.uc))
         for name,offset in src.items():
             m.labels[name]=offset-len(DISPATCH_V2)
         m.bridge_ptr=m.entry+link_meta["b7_callback_local_offset"]
