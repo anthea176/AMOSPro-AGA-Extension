@@ -1,0 +1,41 @@
+name: G5 P5le prepared P1e bank edit 128 shared P5d stamps
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_p5le_p1e_prepared_128_emit.py'
+      - 'tools/test_m19_g5_p5le_p1e_prepared_128_cpu.py'
+      - '.github/workflows/m19-g5-p5le-p1e-128.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mc68020-p1e-atomic-prepared:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU and alpha.14 binaries
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Pinned MC68020 emulation
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Native private P1e detached-node transaction and old 128 B8 regressions
+        run: |
+          python -B -m py_compile tools/m19_g5_p5le_p1e_prepared_128_emit.py tools/test_m19_g5_p5le_p1e_prepared_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5le_p1e_prepared_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5ld_back_update_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lc_consumers_128_cpu.py
+      - name: Block old public 64 consumers until migrated
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: Protected files unchanged
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ archive/
