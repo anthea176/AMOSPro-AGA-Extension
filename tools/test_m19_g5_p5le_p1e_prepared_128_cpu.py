@@ -125,7 +125,7 @@ def check():
 
         # P5h full validation: corrupt a byte in the complete staged AGBO,
         # reject before node relink, public notification or 128-stamp write.
-        off=NEW0+24+32+28 # directory reserved
+        off=NEW0+24+32+32 # directory reserved long at +32
         prior=m.get(off)
         m.put(off,1)
         assert invoke(m,10,node)==0 and signature(m,10)==prev
