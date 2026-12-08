@@ -6,6 +6,8 @@ on:
       - 'tools/m19_g5_b7_128_painter_bridge_emit.py'
       - 'tools/build_m19_g5_p5j_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5j_ap20_128_private_cpu.py'
+      - 'tools/test_m19_g5_p5j_ap20_128_linked_cpu.py'
+      - 'tools/test_m19_g5_frame_paint_128_cpu.py'
       - '.github/workflows/m19-g5-p5j-ap20-private-128.yml'
   workflow_dispatch:
 permissions:
@@ -39,6 +41,7 @@ jobs:
           python -B -m py_compile tools/m19_g5_b7_128_painter_bridge_emit.py
           python -B -m py_compile tools/build_m19_g5_p5j_ap20_128_private_in_memory.py
           python -B -m py_compile tools/test_m19_g5_p5j_ap20_128_private_cpu.py
+          python -B -m py_compile tools/test_m19_g5_p5j_ap20_128_linked_cpu.py
       - name: Source build complete G5-P4b + P5j once in RAM, AP20 ABI PC16 and modeled Compiler
         run: |
           mkdir -p "$RUNNER_TEMP/g5p5j-sandbox"
