@@ -8,6 +8,8 @@ on:
       - 'tools/m19_g5_p5lj_p2d_update_swap_128_emit.py'
       - 'tools/m19_g5_p5lk_close_retire_128_emit.py'
       - 'tools/m19_g5_p5ll_unbound_open_rollback_emit.py'
+      - 'tools/build_m19_g5_p5ll_ap20_128_private_in_memory.py'
+      - 'tools/test_m19_g5_p5ll_ap20_private_link.py'
       - 'tools/test_m19_g5_p5ll_unbound_open_rollback_cpu.py'
       - 'tools/build_m19_g5_p5lk_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5lk_ap20_private_link.py'
@@ -100,6 +102,7 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5li_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lj_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lk_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5ll_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit public 64 dependency remains blocked
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Protected files unchanged
