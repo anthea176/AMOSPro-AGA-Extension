@@ -247,8 +247,11 @@ def main():
         assert m.private("object_put_entry",
                          ident=128,bank=10,image=4096,x=-3,y=29)==1
         before=m.read_back()
+        before_blits=list(m.paint_blits) # capture/mask setup already WaitBlits
         assert m.draw128()[0]==0
-        assert not m.guard_visits and not m.paint_blits, (layout,"unexpected B7 callbacks/blits on missing image",m.guard_visits,m.paint_blits[-15:],m.b7_paints,m.status())
+        assert not m.guard_visits and m.paint_blits==before_blits, (layout,
+            "unexpected B7 callbacks/new blits on missing image",
+            m.guard_visits,m.paint_blits[-15:],m.b7_paints,m.status())
         assert m.read_back()==before and m.status()==0
         checks+=4
 
