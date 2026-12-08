@@ -74,9 +74,21 @@ def link(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         raise ValueError("P5lb native byte-exact prefix changed")
     old_pc16=pc16_displacements(parts)
     new_pc16=pc16_displacements(new)
+    growth=len(new[NEW_GROUP])-len(parts[NEW_GROUP])
     for i,offset in old_pc16.items():
-        if new_pc16[i]!=offset:
-            raise ValueError(f"public or prior private PC16 changed: {i}")
+        if i<NEW_GROUP:
+            # The public BSR offsets and P5k prior private stubs are
+            # located BEFORE the grown group263 and must stay byte-exact.
+            if new_pc16[i]!=offset:
+                raise ValueError(f"public/P5k private PC16 changed: {i}")
+        elif NEW_GROUP<i<FIRST_STUB:
+            # Previous P5lb private RBSR stubs are AFTER group263. Their
+            # source-to-target PC16 legitimately grows by group growth,
+            # while the stubs' HUNK bytes/target remain EXACTLY identical.
+            if new_pc16[i]!=offset-growth:
+                raise ValueError(f"P5lb private RBSR displacement drift: {i}")
+        else:
+            raise ValueError(f"unrecognized prior PC16 dispatch: {i}")
     for i in range(len(stubs)):
         if abs(new_pc16[FIRST_STUB+i])>=32766:
             raise ValueError("P5lc new private PC16 out of range")
