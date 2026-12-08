@@ -172,6 +172,25 @@ def check():
         assert signature(m,12)==emptysnap
         count+=4
 
+        # AGBO image geometry is NOT a hardcoded 320x256x8 screen.
+        # Mixed image sizes/depths and non-16px width (actual stride and
+        # padding) go through the native repack and P5h full validation.
+        for width,height,depth in ((17,9,1),(39,11,4),(64,19,8)):
+            geom,_=loaded(layout)
+            assert geom.public_compat("p5k_boot_entry")==1
+            assert geom.run_select(10)==1
+            assert geom.public_compat("p5k_bob_set_entry",
+                       ident=128,image=1,x=5,y=7)==1
+            original_geom=geom.bank_payload(10)
+            expected_geom=insert_blank_image(original_geom,2,width,height,depth)
+            assert edit(geom,10,2,0,width,height,depth)==1,(
+                layout,width,height,depth,geom.calls[-10:])
+            assert geom.bank_payload(10)==expected_geom
+            assert geom.get(ISLAND+127*24+16)==1
+            assert geom.get(geom.frame_base+
+                    geom.frame_labels["identity_stamp_table"]+127*16)==geom.find(10)+24
+            count+=4
+
     print("G5_P5LF_P1E_NATIVE_ALLOC_REPACK_COMMIT_128_MC68020_CPU_PASS",count,
           dict(placements=2,amos_services="Lst.Cree/Lst.Del/Bnk.Change MOCKED",
           p5lf="NATIVE size+copy, 128 stamps, rollback after allocation",
