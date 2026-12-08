@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5j](G5_AP20_PRIVATE_LINK_128_2026-12-08.md)** : 203824-o AP20 RAM, B7+128 groupe privé reliés, PC16 vérifié et 30 CPU dispatch PASS ; 128 public/B8/Close encore bloqués. Suite : état public partagé.
+**[G5-P5j](G5_AP20_PRIVATE_LINK_128_2026-12-08.md)** : 203824-o AP20 RAM, B7+128 groupe privé ; **60 CPU PASS (30 vrais groupes liés, 128 actifs pixel-exacts)** ; AP20 public/B8/Close bloqués. Suite P5k état partagé.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
