@@ -230,6 +230,19 @@ def check():
             for name, pos, fmt, value in invalid:
                 corrupt_and_restore(m, node10, pos, fmt, value, name)
 
+            # Exec TypeOfMem failures at both endpoints of the planar
+            # payload and independent mask must reject BEFORE any draw.
+            for name, relative in (
+                ("pix first", pix_off),
+                ("pix last", pix_off + pix_len - 1),
+                ("mask first", mask_off),
+                ("mask last", mask_off + mask_len - 1),
+            ):
+                m.refuse_type_at = node10 + 24 + relative
+                expect(m, 0, "TypeOfMem refused " + name)
+                m.refuse_type_at = None
+                expect(m, 1, "TypeOfMem restored " + name)
+
             # No-mask image 1: nonzero mask address/len or flag must refuse.
             for name, pos, fmt, val in (
                 ("unmasked image forged mask offset", ENTRY1+20, "l", 72),
