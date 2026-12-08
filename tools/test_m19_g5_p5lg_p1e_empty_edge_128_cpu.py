@@ -135,7 +135,18 @@ def check():
         count+=3
 
         oldnode=m.find(10)
-        assert edit(m,10,1,1)==1,("P5lg last delete refused",layout,m.calls[-12:])
+        history=[]
+        start=m.frame_base+m.frame_labels["p5lg_commit_canonical_empty"]
+        end=m.frame_base+m.frame_labels["p5lg_commit_refuse"]
+        def trace_commit(uc,address,size,user):
+            if start<=address<=end:
+                history.append((address-m.frame_base,
+                                bytes(uc.mem_read(address,size)).hex(),
+                                m.d(0),m.d(1),m.d(3)))
+                if len(history)>14: del history[0]
+        m.uc.hook_add(UC_HOOK_CODE,trace_commit,begin=start,end=end)
+        assert edit(m,10,1,1)==1,("P5lg last delete refused",layout,m.calls[-12:],
+                                 history,m.get(root),m.get(root+4))
         assert m.find(10)!=oldnode and oldnode not in m.alive
         assert m.bank_payload(10)==expected
         assert m.get(ISLAND+127*24+16)==0
