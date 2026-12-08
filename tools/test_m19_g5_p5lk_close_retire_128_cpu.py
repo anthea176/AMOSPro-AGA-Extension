@@ -97,7 +97,15 @@ def check():
             x,_=loaded(layout)
             assert x.public_compat("p5k_boot_entry")==1
             assert x.page("bind")==1
-            x.put(x.entry+x.labels["frame_guard_state"],status)
+            assert x.run_select(10)==1
+            assert x.public_compat(
+                "p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
+            assert x.public_compat("p5k_bob_draw_entry")==1
+            assert x.status()==2
+            # Keep the original frame ownership metadata intact. DIRTY
+            # models a subsequent partial paint failure, not a fake guard.
+            if status==1:
+                x.put(x.entry+x.labels["frame_guard_state"],1)
             assert invoke(x)==1
             assert x.get(x.real_state)==0
             assert len(x.snap_frees)==2 and x.island_frees==1
