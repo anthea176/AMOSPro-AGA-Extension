@@ -93,6 +93,17 @@ def attach(m,ps,meta,parent):
     m.run_select=lambda bank: linked_bank_select(m,bank)
     visited=[]
     trace_hooks=[]
+    instructions=[]
+    select_pc=m.entry+m.labels["bank_bank_select"]
+    def trace_cpu(uc,address,size,user):
+        if len(instructions)<80:
+            instructions.append((
+                hex(address-select_pc),
+                bytes(m.uc.mem_read(address,size)).hex(),
+                hex(m.d(0)),hex(m.d(3)),
+                hex(m.uc.reg_read(UC_M68K_REG_SR)),hex(m.a(0))))
+    trace_hooks.append(m.uc.hook_add(UC_HOOK_CODE,trace_cpu,
+                                    begin=select_pc,end=select_pc+250))
     for key in ("bank_bank_select","bank_existing","bank_flags_ok",
                 "bank_commit","bank_done"):
         if key in m.labels:
@@ -108,7 +119,10 @@ def attach(m,ps,meta,parent):
         for h in trace_hooks:m.uc.hook_del(h)
     assert selected==1,("P5k linked P0a bank selection returned 0",
         m.selected_triple(),m.calls[calls_before:][-30:],visited,
-        m.find(10),m.bank_payload(10)[:32].hex())
+        m.find(10),m.bank_payload(10)[:32].hex(),
+        "CPU trace",instructions,
+        "Exec AttnFlags",bytes(m.uc.mem_read(0x20000+0x128,2)).hex(),
+        "P0a source prologue",bytes(m.uc.mem_read(select_pc,16)).hex())
     assert m.selected_triple()[0]==10,(
         "AP20 P0a actual selection not stored",m.selected_triple())
     assert m.get(m.entry+m.labels["frame_guard_state"])==0
