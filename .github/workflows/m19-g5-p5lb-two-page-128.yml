@@ -1,0 +1,44 @@
+name: G5 P5lb two physical B8 pages and 128 shared owner
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_p5lb_two_page_bridge_emit.py'
+      - 'tools/test_m19_g5_p5lb_two_page_cpu.py'
+      - 'tools/m19_g5_p5l_checked_unbind_emit.py'
+      - 'tools/m19_b8_safe_lifecycle_emit.py'
+      - 'tools/m19_b8_page_manager_emit.py'
+      - '.github/workflows/m19-g5-p5lb-two-page-128.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  two-pages-shared-128:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned CPU target and canonical alpha.14 still untouched
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Install pinned MC68020 emulator
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Syntax, native B8 two page lifecycle, B8 source regressions
+        run: |
+          python -B -m py_compile tools/m19_g5_p5lb_two_page_bridge_emit.py tools/test_m19_g5_p5lb_two_page_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lb_two_page_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_b8_page_manager_gate_a.py
+          PYTHONPATH=tools python -B tools/test_m19_b8_safe_lifecycle_gate_a.py
+      - name: Public 128 still deliberately blocked
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: Protected files not replaced
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ archive/
