@@ -1,6 +1,8 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
 
+**[G5-P5l-b](G5_P5LB_TWO_PAGE_SHARED_128_2026-12-08.md), [CI 48132591466 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48132591466)** : B8 deux snapshots physiques relies a l'UNIQUE table P5d/P0f 128 dans groupe AP20 natif263 prolonge octet pour octet ; 4 stubs prives 264..267, image RAM **216212o SHA256 44e8ad176f7497a9a72c9a79a9c7daaa11d4efed321ed02dd6cf5f27fd857565**, 268 sections, groupe263 20534o, PC16 max20560. **106 CPU natifs, 58+36 B8 et 21 AP20 PASS**, vrais bits d'image, owner/epoch/guard, quiescence OS MODELEE, 2 frees snapshots + 1 P5d apres Close natif. Public P1e/P2d/B8/Close/End encore 64 et aucune Gate A integrale/B/C/D. Suite P5l-c.
+
 **[G5-P5l-a](G5_P5L_A_CHECKED_UNBIND_2026-12-08.md), [CI 48129516269 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48129516269)** : suffixe MC68020 source-pinned a P5k, entree privee de des-enregistrement controlee (A5, P5d libere, callback B7, guard B5 IDLE, TypeOfMem aux deux extremites), **56 CPU PASS** sur deux placements. Ancien prefixe P5k exact ; **pas de liaison AP20 P5l**, pas de B8 Safe/WaitBlit/deux snapshots ni fermeture publique. Suite P5l-b, aucune Gate A integrale/B/C/D. P5k RAM 205104 octets et binaires proteges inchanges.
 
 ## État courant — 8 décembre 2026

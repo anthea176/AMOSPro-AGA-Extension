@@ -8,6 +8,14 @@ on:
       - 'tools/build_m19_g5_p5lb_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5lb_ap20_private_link.py'
       - 'tools/m19_g5_p5l_checked_unbind_emit.py'
+      - 'tools/m19_g5_p5k_public_compat_128_emit.py'
+      - 'tools/build_m19_g5_p5k_ap20_128_private_in_memory.py'
+      - 'tools/test_m19_g5_p5k_public_compat_128_cpu.py'
+      - 'tools/m19_g5_b7_128_painter_bridge_emit.py'
+      - 'tools/m19_g5_frame_paint_128_emit.py'
+      - 'tools/m19_b8_snapshot_pool_emit.py'
+      - 'tools/m19_b8_back_selector_emit.py'
+      - 'tools/m19_b8_planar_snapshot_emit.py'
       - 'tools/m19_b8_safe_lifecycle_emit.py'
       - 'tools/m19_b8_page_manager_emit.py'
       - '.github/workflows/m19-g5-p5lb-two-page-128.yml'
@@ -36,6 +44,7 @@ jobs:
         run: |
           python -B -m py_compile tools/m19_g5_p5lb_two_page_bridge_emit.py tools/test_m19_g5_p5lb_two_page_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lb_two_page_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5k_public_compat_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_b8_page_manager_gate_a.py
           PYTHONPATH=tools python -B tools/test_m19_b8_safe_lifecycle_gate_a.py
       - name: Build pinned VASM for source-built AP20 RAM candidate

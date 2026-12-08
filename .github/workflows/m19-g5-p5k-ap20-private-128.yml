@@ -1,15 +1,5 @@
 name: G5 P5k full AP20 RAM Bob/Off/Draw 128 shared owner
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_g5_p5k_public_compat_128_emit.py'
-      - 'tools/build_m19_g5_p5k_ap20_128_private_in_memory.py'
-      - 'tools/test_m19_g5_p5k_ap20_private_cpu.py'
-      - 'tools/test_m19_g5_p5k_public_compat_128_cpu.py'
-      - 'tools/m19_g5_p5l_checked_unbind_emit.py'
-      - 'tools/test_m19_g5_p5l_checked_unbind_cpu.py'
-      - '.github/workflows/m19-g5-p5k-ap20-private-128.yml'
   workflow_dispatch:
 permissions:
   contents: read
