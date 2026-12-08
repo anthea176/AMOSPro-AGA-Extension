@@ -28,9 +28,11 @@ from test_m19_p0j_public_draw_gate_a import dispatch_models
 
 
 def check(vasm,reference):
-    result, report=build(vasm,reference,return_image=True)
+    from m19_g5_batch_word_capacity_source import build as build_p4b
+    original,meta=build_p4b(vasm,reference,return_image=True)
+    result,report=link(original,meta)
     assert sha256(result).hexdigest()==report["sha256"]
-    assert result==build(vasm,reference,return_image=True)[0], "nondeterministic source build"
+    assert result==link(original,meta)[0], "nondeterministic source link"
     tokens,parts,_=unpack_ap20(result)
     assert len(parts)==259 and report["ap20_entries"]==259
     assert len(parts[AGA_GROUP])==CORE_BYTES and len(parts[BOBS_GROUP])<MAX_UNIT_BYTES
@@ -86,8 +88,6 @@ def check(vasm,reference):
 
     # Mutation fail-closed: a changed parent byte or missing source label
     # cannot be treated as an accepted integrated candidate.
-    from m19_g5_batch_word_capacity_source import build as build_p4b
-    original,meta=build_p4b(vasm,reference,return_image=True)
     assert sha256(original).hexdigest()==PARENT_SHA
     tampered=bytearray(original);tampered[-30]^=1
     try:
