@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**[G5-P5d-a](G5_OBJECT_LIFECYCLE_2026-12-08.md)** : 128 Bobs, allocation/libération privée et garde de propriétaire, **86 CPU PASS** ([CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48066645750)). **Pas intégré AP20**. P5d-b : P0f stamps, P1e/P2d/B8, deux fonds, Close/End puis linkage/AP20/CPU publics. Limite 128 provisoire, pas la généralisation finale.
+
 **[G5-P5c](G5_OBJECT_ISLAND_2026-12-08.md)** : 128 Bobs en mémoire externe, [562 CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48034744000) ; prototype isolé, **NON intégré AP20**. G5-P5d : gestion mémoire, P0f/P1e/P2d, Close/End et deux pages.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
