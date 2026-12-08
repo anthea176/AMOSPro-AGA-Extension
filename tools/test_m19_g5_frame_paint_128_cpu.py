@@ -248,7 +248,7 @@ def main():
                          ident=128,bank=10,image=4096,x=-3,y=29)==1
         before=m.read_back()
         assert m.draw128()[0]==0
-        assert not m.guard_visits and not m.paint_blits
+        assert not m.guard_visits and not m.paint_blits, (layout,"unexpected B7 callbacks/blits on missing image",m.guard_visits,m.paint_blits[-15:],m.b7_paints,m.status())
         assert m.read_back()==before and m.status()==0
         checks+=4
 
