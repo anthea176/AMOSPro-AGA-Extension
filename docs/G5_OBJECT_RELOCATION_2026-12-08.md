@@ -11,7 +11,7 @@
 | --- | ---: |
 | Groupe AGA CORE 145 réel de P4b | **64 042** |
 | Ancien assemblage isolé P0e/P0f | 61 604 |
-| Code supplémentaire de la candidate réelle | **1 438** |
+| Code supplémentaire de la candidate réelle | **2 438** |
 | Table privée P0e 64 → 128 | **+1 536** |
 | Signatures d'identité 64 → 128 | **+1 024** |
 | Extension totale à prévoir | **+2 560** |

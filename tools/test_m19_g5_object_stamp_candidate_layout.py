@@ -41,12 +41,12 @@ def verify(vasm,reference):
     projected=length+expansion
     layout=generate()
     assert layout["layout_fits_compiler_unit"]
-    # The earlier isolated 61604-byte layout omits 1438 bytes of subsequent
+    # The earlier isolated 61604-byte layout omits 2438 bytes of subsequent
     # native code in the real qualified P4b group. Refuse an in-place growth:
     # full P4b needs a new group/data island and reviewed relay relocations.
     assert length==64042 and projected==66602,("source/current group drift",length,projected)
-    assert length-layout["total_old"]==1438
-    assert projected-layout["total_new"]==1438
+    assert length-layout["total_old"]==2438
+    assert projected-layout["total_new"]==2438
     assert projected>MAX_UNIT_BYTES
     assert len(marker)==len(object64)+len(AGA_CORE)+len(old)
     suffix_bytes=len(groups[group_id])-offset_after
