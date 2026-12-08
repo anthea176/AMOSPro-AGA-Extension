@@ -80,6 +80,14 @@ def attach(m,ps,meta,parent):
     m.uc.mem_write(m.frame_base,relocate(group_128,m.frame_base,{},m.uc))
     m.frame_labels=labels
     m.uc.mem_write(m.entry,relocate(group_bob,m.entry,{},m.uc))
+    # Unicorn 2.1.4 FAQ: host mem_write DOES NOT invalidate cached
+    # translated CPU blocks. This fixture had already EXECUTED the old
+    # standalone P0a Bank Select at the same memory base, so TB cache
+    # instructions could cross new instruction boundaries in group248.
+    # Invalidate BOTH modified code regions before restarting emulation.
+    # This is a MODEL-ONLY reload fix, not a native Lib/runtime patch.
+    m.uc.ctl_remove_cache(m.entry,m.entry+len(group_bob))
+    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(group_128))
     for name,offset in src.items():
         m.labels[name]=offset-len(DISPATCH_V2)
     m.bridge_ptr=m.entry+meta["registered_b7_callback_offset"]-len(DISPATCH_V2)
