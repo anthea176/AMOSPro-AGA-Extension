@@ -109,6 +109,11 @@ def check(vasm,reference):
     else:
         raise AssertionError("missing B7 source symbol allowed")
 
+    # Execute ACTUAL linked AP20 group 248 (G5/P2d/B7) and group 258
+    # (P5i), not merely the independent source emitters.
+    from test_m19_g5_p5j_ap20_128_linked_cpu import check as linked_cpu
+    checks+=linked_cpu(result,meta,report)
+
     print("G5_P5J_FULL_P4B_AP20_PRIVATE_128_MC68020_LINK_PASS",checks,dict(
         sha256=report["sha256"],bytes=report["bytes"],
         source_parent=report["source_parent_sha"],
