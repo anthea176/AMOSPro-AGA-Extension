@@ -20,6 +20,7 @@ unit relocation has NOT been qualified. DO NOT install or expose publicly.
 from __future__ import annotations
 
 from hashlib import sha256
+from struct import pack
 from m68k_emit import A, Code, D, I, M
 from m19_b7m2_close_reset_emit import emit_close_reset
 from m19_p0j_swap_barrier_emit import F as GF, G as GG, DIRTY, READY
@@ -28,17 +29,51 @@ FRAME=80
 F=dict(mode=32,bank=36,image=40,x=44,y=48,result=52,gfx=56)
 assert max(F.values())+4<=FRAME and all(k in GF for k in ("state","db","front","screen"))
 
-def emit() -> tuple[bytes,dict[str,int],dict]:
-    old, labels=emit_close_reset()
+def emit(base=None) -> tuple[bytes,dict[str,int],dict]:
+    # The standard P5i CPU fixture uses the exact historical B7-m2 prefix.
+    # An AP20 builder may instead pass a SOURCE-PINNED G5 P4b BOBS
+    # native group and its already relocated *group-relative* symbol map.
+    # No reassembled or disassembled Lib bytes are accepted by the builder.
+    old, labels = emit_close_reset() if base is None else base
+    labels = dict(labels)
     c=Code()
     c.raw(old.hex())
     c.labels.update(labels)
     B,L=c.branch,c.label
 
+    def _distant(label):
+        # The validated P4b Bob group is 63342 bytes, so an appended
+        # callback cannot reach P0c/P0d/B5 helpers via PC16 BSR.W/LEA.W.
+        # MC68020 supports ADDA.L immediate: compute source-relative
+        # address from LEA 0(PC),A0. No absolute address or relocation
+        # needed, regardless of Runtime/Compiler placement.
+        here=len(c.b)
+        distance=c.labels[label]-(here+2)
+        if not -0x80000000 <= distance <= 0x7fffffff:
+            raise ValueError("P5j long source-relative target overflow")
+        c.raw("41fa0000")             # LEA 0(PC),A0
+        c.raw("d1fc"+pack(">i",distance).hex())
+        return here
+
+    def CALL(label):
+        at=len(c.b)
+        if label not in c.labels or -32768<=c.labels[label]-(at+2)<=32767:
+            B(1,label)
+        else:
+            _distant(label)
+            c.raw("4e90")            # JSR (A0): MC68020, full 32-bit delta
+
+    def LEA0(label):
+        at=len(c.b)
+        if label not in c.labels or -32768<=c.labels[label]-(at+2)<=32767:
+            c.lea(0,label)
+        else:
+            _distant(label)
+
     def S(src,field):c.move(src,M(2,F[field]))
     def G(field,dst):c.move(M(2,F[field]),dst)
     def matched(reject):
-        c.lea(0,"frame_guard_state")
+        LEA0("frame_guard_state")
         for field,reg in (("owner",A(5)),("state",M(2,GF["state"])),
                           ("db",M(2,GF["db"])),("front",M(2,GF["front"])),
                           ("screen",M(2,GF["screen"]))):
@@ -58,7 +93,7 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
     S(D(1),"x");S(D(4),"y")
     S(I(0),"result")
     # Same exact source-pinned B7 live state and Safe/Disp check.
-    B(1,"frame_guard_context_entry")
+    CALL("frame_guard_context_entry")
     c.tst(D(3));B(7,"p5i_b7_return")
     G("mode",D(0))
     c.imm("cmp",2,D(0));B(2,"p5i_b7_return")
@@ -67,7 +102,7 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
     B(0,"p5i_b7_finish")
 
     L("p5i_b7_begin")
-    c.lea(0,"frame_guard_state")
+    LEA0("frame_guard_state")
     c.move(M(0,GG["status"]),D(0))
     c.imm("cmp",DIRTY,D(0))
     B(7,"p5i_b7_return")  # unresolved prior frame, never unlock
@@ -97,19 +132,19 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
     B(6,"p5i_b7_return")
     S(D(0),"gfx")
     G("bank",D(3));G("gfx",A(4))
-    B(1,"explicit_registry_prepare_entry") # original P0c Chip cache
+    CALL("explicit_registry_prepare_entry") # original P0c Chip cache
     c.tst(D(3));B(7,"p5i_b7_return")
-    B(1,"program_end_arm_entry")          # original End owner
+    CALL("program_end_arm_entry")          # original End owner
     c.tst(D(3));B(7,"p5i_b7_unwind")
     G("bank",D(3));G("image",D(0))
     G("x",D(1));G("y",D(4))
-    B(1,"explicit_safe_blit_entry")       # original P0d Safe painter
+    CALL("explicit_safe_blit_entry")       # original P0d Safe painter
     c.tst(D(3));B(7,"p5i_b7_return")
     S(I(1),"result")
     B(0,"p5i_b7_return")
     L("p5i_b7_unwind")
     G("bank",D(3));G("gfx",A(4))
-    B(1,"registry_free_entry")
+    CALL("registry_free_entry")
     B(0,"p5i_b7_return")
 
     L("p5i_b7_finish")
@@ -138,6 +173,8 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
         painter="REAL P0c explicit_registry_prepare, P0d Safe Blitter",
         guard="B5 DIRTY/READY + original guarded_swap",
         selected_bank="UNCHANGED",public="NOT LINKED; B/C/D NOT RUN",
+        prefix_source="B7-m2 standalone" if base is None else "G5 P4b source-pinned BOBS AP20 group",
+        long_pc_relative_68020=base is not None,
     )
 
 if __name__=="__main__":
