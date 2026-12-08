@@ -77,6 +77,8 @@ def check():
             "p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
         assert m.public_compat("p5k_bob_draw_entry")==1
         assert m.status()==READY and m.chip_live
+        # P5k registration/selection may change bank metadata before edit.
+        before=signature(m,10)
         cache=dict(m.chip_live)
         # READY is non-quiescent: do not free or modify the AGBO bank.
         assert edit(m,10,1,1)==0
