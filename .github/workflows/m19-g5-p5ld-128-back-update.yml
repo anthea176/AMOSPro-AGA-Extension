@@ -1,22 +1,5 @@
 name: G5 P5ld 128 Bob back refresh two physical B8 pages
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_g5_p5ld_back_update_128_emit.py'
-      - 'tools/test_m19_g5_p5ld_back_update_128_cpu.py'
-      - 'tools/build_m19_g5_p5ld_ap20_128_private_in_memory.py'
-      - 'tools/test_m19_g5_p5ld_ap20_private_link.py'
-      - 'tools/m19_g5_p5lc_consumers_128_emit.py'
-      - 'tools/build_m19_g5_p5lc_ap20_128_private_in_memory.py'
-      - 'tools/test_m19_g5_p5lc_consumers_128_cpu.py'
-      - 'tools/m19_g5_p5lb_two_page_bridge_emit.py'
-      - 'tools/m19_g5_p5k_public_compat_128_emit.py'
-      - 'tools/test_m19_g5_p5k_public_compat_128_cpu.py'
-      - 'tools/m19_b8_page_manager_emit.py'
-      - 'tools/m19_b8_safe_lifecycle_emit.py'
-      - 'tools/m19_g5_object_consumers_128_emit.py'
-      - '.github/workflows/m19-g5-p5ld-128-back-update.yml'
   workflow_dispatch:
 permissions:
   contents: read

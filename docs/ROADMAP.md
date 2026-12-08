@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2a](G5_P5LD_BACK_UPDATE_128_2026-12-08.md)** : 104 CPU/12 AP20 PASS, P2d B8 prive ; P1e/public 128 bloque.
+**[G5-P5l-c2b1](G5_P5LE_P1E_PREPARED_128_2026-12-08.md)** : 80 CPU/12 AP20 PASS, P1e prepared 128 ; public et Chip bloques.
 
 **[G5-P5k](G5_SHARED_PUBLIC_ABI_128_2026-12-08.md)** : 205104-o AP20 RAM ; Bob/Off/Draw privés sur 128 objets, 63 CPU PASS (42 sur vrais groupes liés). Public et B8/Close bloqués. Suite P5l.
 
