@@ -24,7 +24,9 @@ def loaded(layout):
     callback=m.labels["p5i_b7_callback_entry"]
     registry_delta=callback-m.labels["registry_state"]
     raw,labels,meta=emit(m.bank_delta,m.guard_delta,registry_delta)
-    assert raw.startswith(m.uc.mem_read(m.frame_base,len(raw[:labels["p5lf_p1e_alloc_repack_commit_128_entry"]])))
+    from m19_g5_p5le_p1e_prepared_128_emit import emit as emit_p5le
+    previous,_,_=emit_p5le(m.bank_delta,m.guard_delta,registry_delta)
+    assert raw.startswith(previous)  # source bytes, BEFORE Unicorn relocation
     m.uc.mem_write(m.frame_base,relocate(raw,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(raw))
     m.frame_labels=labels
