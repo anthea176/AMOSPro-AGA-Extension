@@ -75,6 +75,10 @@ def emit(bank_delta:int,guard_delta:int):
     # Repeat shared 128/B8 guard after the optional allocation; it also
     # fails closed on mixed owner, stale epoch or changed physical BitMaps.
     B(1,"p5lc_consumer_guard")
+    # p5k_owner_idle inside this PRIVATE helper intentionally returns A4 as
+    # its registration root; restore our local frame from the stable SP.
+    # This is not a public AMOS ABI breach: the outer MOVEM preserves A4.
+    c.move(A(7),A(4))
     c.tst(D(0));B(7,"p5ld_refuse")
 
     # Read only actual B8 DBState front after TypeOfMem at both endpoints.
