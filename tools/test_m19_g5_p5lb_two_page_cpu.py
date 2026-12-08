@@ -153,8 +153,13 @@ def check():
         assert m.page("capture",owner=AMOS+0x2000)==0
         assert m.page("capture")==1
         assert m.get(root+B8["valid"])==2
-        assert bytes(m.uc.mem_read(SNAP1,len(before)))==before
-        assert m.bitmap_bytes(0)==m.bitmap_bytes(0) # front not copied
+        actual=bytes(m.uc.mem_read(SNAP1,len(before)))
+        mismatch=next((i for i,(a,b) in enumerate(zip(actual,before)) if a!=b),None)
+        assert actual==before,(
+            "B8 captured wrong page or geometry",layout,len(before),
+            m.get(root+B8["bytes"]),mismatch,actual[:32].hex(),
+            before[:32].hex(),m.get(m.pool()+POOL["ptr0"]),
+            m.get(m.pool()+POOL["ptr1"]))
         count+=4
 
         # Exact byte restoration on the selected hidden physical BitMap.
