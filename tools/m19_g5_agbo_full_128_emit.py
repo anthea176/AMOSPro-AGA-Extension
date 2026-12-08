@@ -376,8 +376,11 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     S(D(0), "pad_planes")
     c.tst(D(0))
     B(7, "p5h_padding_ok")
+    # Current pointer is the LAST row's last word in this plane.
+    # Advancing by one stride reaches the FIRST row's last word in the
+    # next plane; adding plane_bytes here would skip (height-1) rows.
     G("pad_ptr", D(0))
-    G("plane_bytes", D(1))
+    G("stride", D(1))
     c.alu("add", D(1), 0)
     B(5, "p5h_padding_bad")
     S(D(0), "pad_ptr")
