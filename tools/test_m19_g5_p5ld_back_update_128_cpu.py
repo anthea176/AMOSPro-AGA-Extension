@@ -71,7 +71,9 @@ def check():
         back1=[p[:] for p in m.read_back()]
         front0=m.bitmap_bytes(0)
         expected=oracle([p[:] for p in back1],bank_image,5,7)
-        assert update(m)==1
+        rc=update(m)
+        assert rc==1,(layout,rc,m.status(),m.get(m.b8root()+B8['valid']),
+                      m.snap_allocs,m.guard_visits[-12:],m.calls[-10:])
         assert len(m.snap_allocs)==2 and m.island_allocs==1
         assert m.get(m.b8root()+B8["valid"])==2
         assert m.read_back()==expected and m.status()==READY
