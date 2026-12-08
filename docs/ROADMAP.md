@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5d-a](G5_OBJECT_LIFECYCLE_2026-12-08.md)** : îlot 128 Bobs, allocation privée (86 CPU PASS) ; AP20/P1e/P2d/B8/Close non raccordés. Suite P5d-b.
+**[G5-P5d-b](G5_OBJECT_IDENTITY_128_2026-12-08.md)** : 128 signatures P0f source PASS ; P5d-a 86 CPU PASS. AP20/P1e/P2d/B8/Close non liés. Suite : raccordement public.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
