@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5d-b](G5_OBJECT_IDENTITY_128_2026-12-08.md)** : 128 signatures P0f source PASS ; P5d-a 86 CPU PASS. AP20/P1e/P2d/B8/Close non liés. Suite : raccordement public.
+**[G5-P5e](G5_CONSUMERS_P1E_P2D_2026-12-08.md)** : 128 P1e/P2d précontrôles privés, 72 CPU PASS. B7/B8 toujours 64 : `BLOCKED_PUBLIC_128`. Suite : liaison sûre B7/B8/Close.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
