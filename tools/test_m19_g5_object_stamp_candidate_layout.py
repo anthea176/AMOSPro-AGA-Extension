@@ -41,21 +41,37 @@ def verify(vasm,reference):
     projected=length+expansion
     layout=generate()
     assert layout["layout_fits_compiler_unit"]
-    assert projected<=MAX_UNIT_BYTES,("Compiler V2 group overflow",projected,MAX_UNIT_BYTES)
+    # The earlier isolated 61604-byte layout omits 1438 bytes of subsequent
+    # native code in the real qualified P4b group. Refuse an in-place growth:
+    # full P4b needs a new group/data island and reviewed relay relocations.
+    assert length==64042 and projected==66602,("source/current group drift",length,projected)
+    assert length-layout["total_old"]==1438
+    assert projected-layout["total_new"]==1438
+    assert projected>MAX_UNIT_BYTES
     assert len(marker)==len(object64)+len(AGA_CORE)+len(old)
-    assert groups[group_id][offset_after:]==b"", (
-        "P0f identity no longer ends the AGA group; source relink needs tail relocation",
-        len(groups[group_id])-offset_after)
-    assert len(groups[group_id])==layout["total_old"],("P5b full group size drift",length,layout["total_old"])
-    assert projected==layout["total_new"]
-    print("G5_P5B_FULL_CANDIDATE_AGA_LAYOUT_PASS",dict(
+    suffix_bytes=len(groups[group_id])-offset_after
+    # Arithmetic feasibility ONLY: either entire 128-slot table could become
+    # independent data. Neither route is a working native relink yet.
+    stamp_island=128*16
+    object_island=128*24
+    core_without_stamp=projected-stamp_island
+    core_without_object=projected-object_island
+    assert (core_without_stamp,core_without_object)==(64554,63530)
+    assert core_without_stamp<=MAX_UNIT_BYTES and core_without_object<=MAX_UNIT_BYTES
+    print("G5_P5B_FULL_CANDIDATE_AGA_OVERFLOW_GUARD_PASS",dict(
        parent_sha256=PIN,group=group_id,old_group_bytes=length,
        projected_128_group_bytes=projected,max_group_bytes=MAX_UNIT_BYTES,
-       free_bytes=MAX_UNIT_BYTES-projected,region_start=start,
+       overflow_bytes=projected-MAX_UNIT_BYTES,region_start=start,
+       trailing_bytes=suffix_bytes,
+       external_stamp_option=dict(core_bytes=core_without_stamp,stamp_bytes=stamp_island,
+                                  margin=MAX_UNIT_BYTES-core_without_stamp),
+       external_object_option=dict(core_bytes=core_without_object,object_bytes=object_island,
+                                   margin=MAX_UNIT_BYTES-core_without_object),
+       external_islands="ARITHMETIC ONLY; NOT RELOCATED OR TESTED",
        old_region_bytes=len(marker),added_bytes=expansion,
        bridge_offset_old=layout["existing_bridge_delta"],
        bridge_offset_new=layout["new_bridge_delta"],
-       public_bob_128="NOT LINKED",p1e_edit="NOT LINKED",
+       in_place_128="REJECTED_OVERSIZE",public_bob_128="NOT LINKED",p1e_edit="NOT LINKED",
        p2d_swap="NOT LINKED",B_C_D="NOT EXECUTED"),flush=True)
 
 if __name__=="__main__":
