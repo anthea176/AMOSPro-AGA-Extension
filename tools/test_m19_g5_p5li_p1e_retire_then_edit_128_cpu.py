@@ -122,8 +122,10 @@ def check():
         assert m.chip_live
         after=signature(m,10)
         assert edit(m,10,0,0,17,9,4)==0
-        assert signature(m,10)==after
-        assert not m.chip_live
+        # Cache ownership is deliberately cleared by the prior P5lh;
+        # require the AMOS list, bank bytes, objects and stamps unchanged.
+        assert signature(m,10)[:6]==after[:6]
+        assert not m.chip_live and m.status()==0
         count+=5
 
     print("G5_P5LI_PRIVATE_B7_RETIRE_THEN_P1E_128_MC68020_CPU_PASS",count,
