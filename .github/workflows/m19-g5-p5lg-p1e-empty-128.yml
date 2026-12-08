@@ -1,16 +1,5 @@
 name: G5 P5lg canonical empty AGBO P1e 128
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_g5_p5lg_p1e_empty_edge_128_emit.py'
-      - 'tools/test_m19_g5_p5lg_p1e_empty_edge_128_cpu.py'
-      - 'tools/m19_g5_p5lf_p1e_alloc_repack_128_emit.py'
-      - 'tools/m19_g5_p5le_p1e_prepared_128_emit.py'
-      - 'tools/m19_p1e_bank_repack_emit.py'
-      - 'tools/build_m19_g5_p5lg_ap20_128_private_in_memory.py'
-      - 'tools/test_m19_g5_p5lg_ap20_private_link.py'
-      - '.github/workflows/m19-g5-p5lg-p1e-empty-128.yml'
   workflow_dispatch:
 permissions:
   contents: read
