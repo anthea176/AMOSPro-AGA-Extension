@@ -47,6 +47,8 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
             c.alu("cmp",D(1),0)
             B(6,reject)
 
+    L("p5i_b7_callback_magic")
+    c.raw("50354921")                  # 'P5I!' source-specific entry marker
     L("p5i_b7_callback_entry")
     c.raw("48e7efee")
     c.word(0x4fef);c.word(-FRAME)
