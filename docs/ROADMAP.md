@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-a](G5_P5L_A_CHECKED_UNBIND_2026-12-08.md)** : 56 tests CPU PASS, unbind prive source-pinned verifiant B5/owner/adresses ; **pas encore de B8 deux pages, de cleanup public, ni de candidate P5l liee**. Suite P5l-b. P5k AP20 RAM intact ; alpha.14 et LAST_GOOD proteges.
+**[G5-P5l-a](G5_P5L_A_CHECKED_UNBIND_2026-12-08.md)** : 56 CPU PASS, unbind prive ; public 128/B8/Close bloques. Suite P5l-b.
 
 **[G5-P5k](G5_SHARED_PUBLIC_ABI_128_2026-12-08.md)** : 205104-o AP20 RAM ; Bob/Off/Draw privés sur 128 objets, 63 CPU PASS (42 sur vrais groupes liés). Public et B8/Close bloqués. Suite P5l.
 
