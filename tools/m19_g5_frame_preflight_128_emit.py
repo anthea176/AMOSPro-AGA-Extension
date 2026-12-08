@@ -55,6 +55,7 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     L("frame_128_common")
     c.word(0x4fef); c.word(-FRAME) # 64-byte private stack frame
     c.move(A(7), A(2))
+    c.move(D(5), M(2, 0))          # save mode: life_preflight uses D5
     B(1, "life_preflight")         # real P5d-a ownership/TypeOfMem guard
     c.tst(D(0)); B(7, "frame_128_refuse")
     c.lea(0, "object_root")
@@ -75,7 +76,7 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.move(D(1), A(1))
     B(1, "identity_check_entry")   # real P0f Bnk.GetAdr+stamp, P5d-a P0e
     c.tst(D(3)); B(7, "frame_128_refuse")
-    c.tst(D(5)); B(7, "frame_128_next")
+    c.tst(M(2, 0)); B(7, "frame_128_next")  # mode in private frame
 
     # Identity Check has validated this stamp against the live AMOS
     # source payload, generation, list head, end bounds and AGBO envelope.
