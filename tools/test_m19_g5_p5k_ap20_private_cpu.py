@@ -131,7 +131,7 @@ def attach(m,ps,meta,parent):
         "CPU trace",instructions,
         "Exec AttnFlags",bytes(m.uc.mem_read(0x20000+0x128,2)).hex(),
         "P0a source prologue",bytes(m.uc.mem_read(select_pc,16)).hex())
-    assert m.selected_triple()[0]==10,(
+    assert int.from_bytes(m.selected_triple()[:4],"big")==10,(
         "AP20 P0a actual selection not stored",m.selected_triple())
     assert m.get(m.entry+m.labels["frame_guard_state"])==0
     assert m.status()==0
