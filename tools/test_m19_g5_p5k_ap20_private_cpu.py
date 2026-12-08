@@ -91,7 +91,24 @@ def attach(m,ps,meta,parent):
     # historical prefix, NOT at the start of this group. Wire our fixture
     # to the true source label; NEVER patch the AP20 native code bytes.
     m.run_select=lambda bank: linked_bank_select(m,bank)
-    assert m.run_select(10)==1
+    visited=[]
+    trace_hooks=[]
+    for key in ("bank_bank_select","bank_existing","bank_flags_ok",
+                "bank_commit","bank_done"):
+        if key in m.labels:
+            def capture(uc,address,size,user,key=key):
+                visited.append((key,m.d(0),m.d(3),m.a(0),m.a(5)))
+            addr=m.entry+m.labels[key]
+            trace_hooks.append(m.uc.hook_add(UC_HOOK_CODE,capture,
+                                             begin=addr,end=addr))
+    calls_before=len(m.calls)
+    try:
+        selected=m.run_select(10)
+    finally:
+        for h in trace_hooks:m.uc.hook_del(h)
+    assert selected==1,("P5k linked P0a bank selection returned 0",
+        m.selected_triple(),m.calls[calls_before:][-30:],visited,
+        m.find(10),m.bank_payload(10)[:32].hex())
     assert m.selected_triple()[0]==10,(
         "AP20 P0a actual selection not stored",m.selected_triple())
     assert m.get(m.entry+m.labels["frame_guard_state"])==0
