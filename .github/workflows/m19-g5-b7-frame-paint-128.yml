@@ -1,0 +1,45 @@
+name: G5 P5i 128 Bobs real B7 Safe pixel MC68020 gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_b7_128_painter_bridge_emit.py'
+      - 'tools/m19_g5_frame_paint_128_emit.py'
+      - 'tools/test_m19_g5_frame_paint_128_cpu.py'
+      - '.github/workflows/m19-g5-b7-frame-paint-128.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-b7-128:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native CPU policy and protected installed alpha.14
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Install pinned native emulators
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Python source syntax
+        run: |
+          python -B -m py_compile tools/m19_g5_b7_128_painter_bridge_emit.py
+          python -B -m py_compile tools/m19_g5_frame_paint_128_emit.py
+          python -B -m py_compile tools/test_m19_g5_frame_paint_128_cpu.py
+      - name: Execute original source-pinned B7 Safe Chip/Blitter under MC68020
+        run: PYTHONPATH=tools python -B tools/test_m19_g5_frame_paint_128_cpu.py
+      - name: P5h full-bank and P5g geometry regressions
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g5_agbo_full_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_frame_geometry_128_cpu.py
+      - name: Public AP20 source dependencies remain intentionally blocked
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: No protected artifact replacement
+        run: git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
