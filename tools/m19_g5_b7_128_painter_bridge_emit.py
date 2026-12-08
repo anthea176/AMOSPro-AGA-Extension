@@ -111,7 +111,7 @@ def emit(base=None) -> tuple[bytes,dict[str,int],dict]:
     B(6,"p5i_b7_return")
     matched("p5i_b7_return")
     L("p5i_b7_begin_commit")
-    c.lea(0,"frame_guard_state")
+    LEA0("frame_guard_state")
     c.move(I(DIRTY),M(0,GG["status"]))
     c.move(A(5),M(0,GG["owner"]))
     for field in ("state","db","front","screen"):
@@ -121,7 +121,7 @@ def emit(base=None) -> tuple[bytes,dict[str,int],dict]:
     B(0,"p5i_b7_return")
 
     L("p5i_b7_paint")
-    c.lea(0,"frame_guard_state")
+    LEA0("frame_guard_state")
     c.imm("cmp",DIRTY,M(0,GG["status"]))
     B(6,"p5i_b7_return")
     matched("p5i_b7_return")
@@ -148,11 +148,11 @@ def emit(base=None) -> tuple[bytes,dict[str,int],dict]:
     B(0,"p5i_b7_return")
 
     L("p5i_b7_finish")
-    c.lea(0,"frame_guard_state")
+    LEA0("frame_guard_state")
     c.imm("cmp",DIRTY,M(0,GG["status"]))
     B(6,"p5i_b7_return")
     matched("p5i_b7_return")
-    c.lea(0,"frame_guard_state")
+    LEA0("frame_guard_state")
     c.move(I(READY),M(0,GG["status"]))
     S(I(1),"result")
     L("p5i_b7_return")
@@ -165,7 +165,7 @@ def emit(base=None) -> tuple[bytes,dict[str,int],dict]:
     assert c.labels["p5i_b7_callback_magic"]==len(old)
     assert c.labels["p5i_b7_callback_entry"]==len(old)+4
     assert 0<len(raw)-len(old)<1800
-    assert len(raw)%2==0 and len(raw)<32766
+    assert len(raw)%2==0 and len(raw)<(32766 if base is None else 65534)
     return raw,c.labels,dict(
         native_bytes=len(raw),native_sha256=sha256(raw).hexdigest(),
         source_b7m2_sha256=sha256(old).hexdigest(),
