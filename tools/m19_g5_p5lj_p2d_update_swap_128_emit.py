@@ -91,7 +91,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.raw("4cdf7fff760074004e75")
     native=c.out()
     assert native.startswith(previous)
-    assert labels["p5ld_p2d_update_back_128_entry"]<labels[ENTRY]
+    assert labels["p5ld_p2d_update_back_128_entry"]<c.labels[ENTRY]
     assert c.labels[ENTRY]==len(previous)
     assert len(native)%2==0 and len(native)<32766
     return native,c.labels,dict(
