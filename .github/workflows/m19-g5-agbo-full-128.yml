@@ -1,0 +1,41 @@
+name: G5 P5h private full AGBO 128 MC68020 gate
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_agbo_full_128_emit.py'
+      - 'tools/test_m19_g5_agbo_full_128_cpu.py'
+      - '.github/workflows/m19-g5-agbo-full-128.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  full-agbo-128:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gate A source policy and protected installed alpha.14
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Install pinned native emulators
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+      - name: Compile P5h full AGBO source and tests
+        run: python -B -m py_compile tools/m19_g5_agbo_full_128_emit.py tools/test_m19_g5_agbo_full_128_cpu.py
+      - name: Native 128 Bob bank, full directory and padding CPU test
+        run: PYTHONPATH=tools python -B tools/test_m19_g5_agbo_full_128_cpu.py
+      - name: P5g geometry and P5f identities CPU regressions
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g5_frame_geometry_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_frame_preflight_128_cpu.py
+      - name: Public B7 B8 dependency still blocked
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: Preserve installed binary and active tests
+        run: git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
