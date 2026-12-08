@@ -20,8 +20,8 @@ from test_m19_p0j_swap_barrier_gate_a import DB,SAFE,DISP
 from test_m19_p0d_safe_bank_blit_native import BM0,BM1,SIZE
 from test_m5_generic import DR,AR,AMOS,EXEC,STACK,STOP
 
-SNAP0=0xa00000
-SNAP1=0xa40000
+SNAP0=0xb40000
+SNAP1=0xb80000
 SNAPS=(SNAP0,SNAP1)
 
 
