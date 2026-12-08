@@ -14,6 +14,17 @@ L'appel prive `p5lj_p2d_update_then_swap_128_entry` execute d'abord le vrai sour
 
 Le builder source construit le parent P5li de **223716 octets**, SHA256 `b654f9a9a0bc710ff22663306257ec695553f117fb5f7c9301de45bb3bd13f1a`, puis appende le suffixe natif P5lj dans l'unite 263 et un **stub prive277**. Exigences : ancienne API publique et **119 signatures AMOS identiques**, prefixe natif et stubs 264..276 inchanges, PC16 dans les bornes, paquet AP20 HUNK/V2 coherent, construction deterministe.
 
+## Preuves CI du 08/12/2026
+
+[CI MC68020+AP20 48169729674 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48169729674), commit source+workflow [96620204](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/96620204469da61c6066a7a493594e1cf01b83a1).
+
+- **60 tests P5lj MC68020 PASS**, deux placements simules, 128 objets et les deux pages B8 ; changements de page, de position Bob128, effacement Off, refus mauvais owner/stamp et preservation B5 DIRTY apres erreur B8/SafePort.
+- **12 tests AP20 P5lj PASS** : 223908 octets, SHA256 **`2459e9d7b065f8063303f329b0a64413c8d27134ca093de0ce2bb1bb9f734a1e`**, 278 sections, groupe263 **28136 octets**, PC16 maximal **28242**, delta B7 guarded Swap source **35832**, stub prive277 et 119 signatures AMOS inchangees.
+- **12 AP20 P5li PASS** sur sa propre candidate historique RAM 223716 octets, SHA256 `b654f9a9a0bc710ff22663306257ec695553f117fb5f7c9301de45bb3bd13f1a` ; les regressions source CPU B7/P5lh/P5li/P5lg/P5lf/P5le/P5ld/P5lc/P5lb/P5k sont PASS.
+- Controle attendu **BLOCKED_PUBLIC_128** avec dix consommateurs publics historiques 64, fichiers dist/ et tests/current/ proteges inchanges.
+
+**Gate A CIBLEE source/CPU/ABI/HUNK/AP20 PASS. Gate A INTEGRALE de publication non executee. Gates B/C/D et preuve DMA physique non executees.**
+
 ## Qualification et limites
 
 La CI doit etablir le resultat exact des tests MC68020 et AP20 avant tout PASS. Les tests de politique CPU ne prouvent pas la surete du DMA physique. **Gates B (AMOS Runtime), C (vrai Compiler) et D (Amiga reel) non executees.** Le workflow conserve le verdict attendu **BLOCKED_PUBLIC_128** tant que les dix consommateurs historiques a 64 ne sont pas remplaces.
