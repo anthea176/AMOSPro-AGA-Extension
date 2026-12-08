@@ -18,7 +18,7 @@ Le reset conserve désormais `root+4`, contrairement au reset historique qui eff
 | Records/slots | 128 × 24 | 128 × 24 |
 | SHA256 routine native P5c | — | **b42c2f2c0d1c18a30205cc33ed9e4587d6533f0932e21640a5ce3b0d6f6677b3** |
 
-**Budget théorique** basé sur la candidate P4b reconstruite en P5b : CORE145 64042 − ancien P0e 2332 + nouveau P0e 876 + extension des signatures de 1024 = **64610 octets**, soit **924 octets sous 65534**. Ce chiffre est une estimation **sans** relocations, hooks d'alloc/libération, adaptations des consommateurs ni code de validation supplémentaire ; il **ne prouve pas** qu'une unité finale soit assez petite.
+**Budget théorique** basé sur la candidate P4b reconstruite en P5b : CORE145 64042 − ancien P0e 2332 + nouveau P0e 876 + extension des signatures de 1024 = **63610 octets**, soit **1924 octets sous 65534** (**rectification arithmétique du 08/12/2026** : 64042 - 2332 + 876 + 1024 = 63610, sans nouveau test ni octet binaire). Ce chiffre est une estimation **sans** relocations, hooks d'alloc/libération, adaptations des consommateurs ni code de validation supplémentaire ; il **ne prouve pas** qu'une unité finale soit assez petite.
 
 ## Gate A ciblée exécutée
 
