@@ -95,15 +95,16 @@ class Combined(PublicCompatMachine):
         return self.frame_base+self.frame_labels["b8_pool_root"]
     def p5lbroot(self):
         return self.frame_base+self.frame_labels["p5lb_state"]
-    def bitmap_bytes(self,n,depth=8,rows=256,stride=None):
+    def bitmap_bytes(self,n):
         addr=BM0 if n==0 else BM1
-        bpr=unpack(">H",self.uc.mem_read(addr,2))[0] if stride is None else stride
-        count=bpr*rows
-        return b"".join(bytes(self.uc.mem_read(self.get(addr+8+4*p),count))
+        bpr,rows=unpack(">HH",self.uc.mem_read(addr,4))
+        depth=self.uc.mem_read(addr+5,1)[0]
+        assert bpr>0 and rows>0 and 1<=depth<=8
+        return b"".join(bytes(self.uc.mem_read(self.get(addr+8+4*p),bpr*rows))
                         for p in range(depth))
 
 
-def prepare(layout,*,depth=8,rows=256):
+def prepare(layout,*,depth=8,rows=None,bpr=None):
     source,_=build_p0c()
     m=Combined(source,layout)
     assert m.run_select(10)==1
@@ -117,12 +118,15 @@ def prepare(layout,*,depth=8,rows=256):
     m.put(DB+16,DISP)
     m.put(DB+20,0)
     m.safe=True
-    if depth!=8 or rows!=256:
-        # Derive page size from real BitMap layout, not a 320x256x8 cap.
-        m.uc.mem_write(BM0+2,rows.to_bytes(2,"big"))
-        m.uc.mem_write(BM1+2,rows.to_bytes(2,"big"))
-        m.uc.mem_write(BM0+5,bytes([depth]))
-        m.uc.mem_write(BM1+5,bytes([depth]))
+    old_bpr,old_rows=unpack(">HH",m.uc.mem_read(BM0,4))
+    if rows is None:rows=old_rows
+    if bpr is None:bpr=old_bpr
+    if depth!=8 or rows!=old_rows or bpr!=old_bpr:
+        # Use the actual BitMap BPR/Rows/Depth, not fixture-independent 320x256.
+        for bitmap in (BM0,BM1):
+            m.uc.mem_write(bitmap,bpr.to_bytes(2,"big")+rows.to_bytes(2,"big"))
+            m.uc.mem_write(bitmap+5,bytes([depth]))
+        m.put(m.real_state+12,bpr*8)
         m.put(m.real_state+16,rows)
         m.put(m.real_state+28,depth)
     return m
@@ -212,7 +216,7 @@ def check():
 
         # Failure of SECOND B8 allocation must free the FIRST without
         # publishing any two-page owner, preserving P5d live state.
-        n=prepare(layout,depth=4,rows=200)
+        n=prepare(layout,depth=4,rows=32,bpr=10)
         assert n.public_compat("p5k_boot_entry")==1
         n.fail_snap_at=2
         assert n.page("bind")==0
@@ -223,7 +227,7 @@ def check():
         n.fail_snap_at=0
         n.snap_alloc_count=0
         assert n.page("bind")==1
-        assert n.get(n.b8root()+B8["bytes"])==40*200*4
+        assert n.get(n.b8root()+B8["bytes"])==10*32*4
         assert n.page("capture")==1
         assert n.get(n.b8root()+B8["valid"])==2
         count+=4
