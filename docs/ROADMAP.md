@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2c4](G5_P5L_C2C4_P5LK_CLOSE_RETIRE_128_2026-12-08.md)** : 56 CPU PASS, B7 original Close -> B8 deux snapshots/P5d/P5k retrait prive ; AP20 c2c4 en qualification. 10 consommateurs publics 64 bloquants ; A integrale/B/C/D non executes. Alpha.14/LAST_GOOD protegees.
+**[G5-P5l-c2c5](G5_P5L_C2C5_P5LL_OPEN_ROLLBACK_128_2026-12-08.md)** : P5ll récupération privée après échec 2e allocation B8, uniquement POSTCLOSE ; CPU/AP20 en qualification. c2c4 56 CPU/12 AP20 PASS (224172o). 10 consommateurs publics 64 bloquants ; A intégrale/B/C/D non exécutées. Alpha.14/LAST_GOOD protégées.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
