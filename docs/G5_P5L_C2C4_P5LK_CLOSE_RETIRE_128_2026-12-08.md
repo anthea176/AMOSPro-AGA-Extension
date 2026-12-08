@@ -17,6 +17,8 @@ P5lk appende un seul wrapper au **prefixe P5lj exact** (blob Git `6271173f9e0116
 
 [CI 48171752233 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48171752233) sur `fe0729c8` : **56 tests natifs P5lk MC68020 PASS**, deux placements simules, owner/epoch/retire et vraie frame READY/DIRTY, ainsi que **60 P5lj CPU PASS** et les regressions B7/P5li/P5lh/P5ld/P5lb/... du workflow. Le lien RAM AP20 P5lk est execute dans la CI distincte c2c4 : son SHA et son statut ne sont **pas** deduits des seuls essais CPU.
 
+**AP20 c2c4 vérifié après cette rédaction :** [CI 48171774831 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48171774831), **12 AP20 P5lk PASS** (en plus de **56 CPU PASS**). Candidate privée RAM **224172 octets**, SHA256 `27e05ddf0d11d172cf90c1e2ba4e8d310dc2ab3e9e92d0e5f6ec0b9b00bf9094`, **279 sections**, groupe263 **28372 octets**, PC16 max **28486**, stub privé278 et 119 signatures AMOS intactes. Aucun Runtime/Compiler réel ni matériel physique testé.
+
 ## Tests attendus et limites
 
 Le banc CPU controle l'absence de fermeture avant boot ou bind, le refus des autres proprietaires et epochs, une fermeture effective avec deux snapshots et table P5d retires **une fois**, le refus d'une repetition et la fermeture sur vraie frame B7 READY ou DIRTY. Les anciens tests P5lj Update/Swap, P5li edit/retire, P5lh cache, P5ld/P5lb, P5k etc. restent obligatoires.
