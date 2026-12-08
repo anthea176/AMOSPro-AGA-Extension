@@ -18,7 +18,19 @@ from test_m19_g5_p5lf_p1e_alloc_repack_128_cpu import edit as edit_p5lf
 from test_m19_g5_p5le_p1e_prepared_128_cpu import signature
 from test_m19_p0j_swap_barrier_gate_a import DIRTY,READY
 from m19_p0a_multi_bob_abk import delete_images,insert_blank_image
-from test_m5_generic import AMOS,DR,AR,STACK,STOP
+from test_m5_generic import AMOS,DR,AR,STACK,STOP,EXEC,GFX
+from test_m19_p0a_r88_get_gate_a import CaptureMachine
+
+# The old CaptureMachine TypeOfMem mock treats every address below 0x50000
+# as absent except Chip planes. GFX is already mapped by Unicorn and is
+# a valid graphics.library base; only this exact pointer is added here.
+# This changes the MOCK, not the native 68020 TypeOfMem safety gate.
+_capture_typeofmem=CaptureMachine.os_call
+def _mapped_gfx_typeofmem(self,uc,address,size,user):
+    if address==EXEC-534 and self.a(1)==GFX:
+        return self._os_return(1)
+    return _capture_typeofmem(self,uc,address,size,user)
+CaptureMachine.os_call=_mapped_gfx_typeofmem
 
 def loaded(layout):
     m,_=loaded_p5lg(layout)
