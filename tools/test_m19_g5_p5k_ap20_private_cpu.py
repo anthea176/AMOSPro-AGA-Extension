@@ -40,7 +40,9 @@ def linked_bank_select(m,bank):
     # invokes at group byte zero; that would execute the WRONG entry after
     # AP20 group loading, despite a plausible numeric 1 return. Use the
     # exact P4b source receipt label within the linked V2 group.
-    assert "bank_select" in m.labels and m.labels["bank_select"]>0
+    # m19_p0a_get_bob_emit.emit_get_bob() prefixes ALL P0a
+    # bank-select symbols with "bank_" (including bank_bank_select).
+    assert "bank_bank_select" in m.labels and m.labels["bank_bank_select"]>0
     for i,r in enumerate(DR):
         m.uc.reg_write(r,0x1200+i)
     for i,r in enumerate(AR[:7]):
@@ -53,7 +55,7 @@ def linked_bank_select(m,bank):
     m.uc.reg_write(AR[7],STACK)
     m.put(STACK,STOP)
     try:
-        m.uc.emu_start(m.entry+m.labels["bank_select"],STOP,count=350000)
+        m.uc.emu_start(m.entry+m.labels["bank_bank_select"],STOP,count=350000)
     except Exception as error:
         raise AssertionError(("P5k actual AP20 bank selection failed",
             bank,hex(m.uc.reg_read(UC_M68K_REG_PC)),str(error))) from error
