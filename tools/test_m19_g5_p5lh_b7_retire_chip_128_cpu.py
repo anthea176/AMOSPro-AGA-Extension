@@ -8,6 +8,7 @@ AMOS Runtime B, AMOS Compiler C or public AP20 command validation.
 """
 from __future__ import annotations
 
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from amos_link_test_support import relocate
 from m19_g5_p5lh_b7_retire_chip_128_emit import emit
@@ -42,6 +43,19 @@ def retire(m,*,owner=AMOS,count=40000000):
     m.uc.reg_write(UC_M68K_REG_SR,0x2000)
     m.uc.reg_write(AR[7],STACK)
     m.put(STACK,STOP)
+    if not hasattr(m,"_p5lh_watch"):
+        m._p5lh_watch=[]
+        start=m.frame_base+m.frame_labels["p5lh_b7_retire_chip_128_entry"]
+        end=m.frame_base+m.frame_labels["p5lh_success"]+12
+        def trace_cpu(uc,address,size,user):
+            if start<=address<end:
+                m._p5lh_watch.append((
+                    address-m.frame_base,
+                    bytes(uc.mem_read(address,size)).hex(),
+                    m.d(0),m.d(1),m.d(3)))
+                if len(m._p5lh_watch)>16:del m._p5lh_watch[0]
+        m.uc.hook_add(UC_HOOK_CODE,trace_cpu,begin=start,end=end)
+    m._p5lh_watch.clear()
     try:
         m.uc.emu_start(
             m.frame_base+m.frame_labels["p5lh_b7_retire_chip_128_entry"],
@@ -65,7 +79,10 @@ def check():
         assert meta["slots"]==128 and meta["actual_release"].startswith("ORIGINAL B7")
         assert retire(m)==0 # no registered P5k owner
         assert m.public_compat("p5k_boot_entry")==1
-        assert retire(m)==1 # unbound B7 cache: idempotent
+        assert retire(m)==1,("P5lh blank cache refused",layout,m._p5lh_watch,
+                              m.get(m.entry+m.labels["registry_state"]),
+                              m.get(m.entry+m.labels["registry_state"]+4),
+                              m.get(m.real_state+8),m.calls[-12:])
         assert retire(m)==1
         assert not m.chip_live and not m.metadata
         count+=4
