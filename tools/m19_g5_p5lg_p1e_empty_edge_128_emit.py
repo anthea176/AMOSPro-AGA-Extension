@@ -83,11 +83,16 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int):
         B(1,"p5lf_native_repack")
         c.move(A(7),A(4))
         c.tst(D(3));B(7,"p5lg_abort")
-    def source_p1e_guard(fail):
+    def source_p1e_guard(fail,*,nested=False):
         G("bank",D(1));G("old",D(4));G("old_gen",D(5))
         G("head",D(6));G("old_size",D(7))
         B(1,"p5lc_p1e_preflight_128_entry")
-        c.move(A(7),A(4))
+        # A BSR into our OWN helper already pushed an extra return PC.
+        # A7 is frame-4 during the nested call, not the frame base.
+        if nested:
+            c.raw("49ef0004") # LEA 4(A7),A4
+        else:
+            c.move(A(7),A(4))
         c.tst(D(3));B(7,fail)
     def validate_empty(fail):
         G("old",D(0));G("old_size",D(1))
@@ -238,7 +243,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int):
     # Complete NEW=canonical-empty commit; always on the current stack
     # frame A4, with no external caller-visible mutation until all gates.
     L("p5lg_commit_canonical_empty")
-    source_p1e_guard("p5lg_commit_refuse")
+    source_p1e_guard("p5lg_commit_refuse",nested=True)
     G("was_empty",D(0));c.tst(D(0));B(6,"p5lg_commit_refuse")
     G("new_size",D(0));c.imm("cmp",32,D(0));B(6,"p5lg_commit_refuse")
     G("new_node",D(0));S(D(0),"current")
@@ -276,7 +281,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int):
     c.alu("cmp",D(1),0);B(6,"p5lg_commit_refuse")
     mapped("head",3,"p5lg_commit_refuse")
     G("bank",D(0));c.raw(GETADR.hex())
-    c.move(A(7),A(4))
+    c.raw("49ef0004") # nested BSR: A7=original frame-4
     c.move(A(0),D(0));G("old",D(1))
     c.alu("cmp",D(1),0);B(6,"p5lg_commit_refuse")
     G("old_node",A(0))
@@ -356,7 +361,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int):
     c.quick(1,D(7),sub=True);B(6,"p5lg_commit_off_loop")
     c.raw(CHANGE.hex())
     at(0,R["detached"]);G("old_node",A(1));c.raw(DELETE.hex())
-    c.move(A(7),A(4))
+    c.raw("49ef0004") # nested BSR frame restoration
     c.move(I(1),D(3));c.raw("4e75")
 
     L("p5lg_commit_refuse")
