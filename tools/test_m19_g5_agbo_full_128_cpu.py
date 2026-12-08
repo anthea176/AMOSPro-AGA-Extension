@@ -40,15 +40,45 @@ class FullMachine(GeometryMachine):
         self.frame_labels = labels
         self.full_report = report
         self.bank_scans = 0
+        self.last_bank_failure = None
+        self.recent_native = []
+        self._native_starts = sorted(
+            (self.frame_base+off, key) for key, off in labels.items()
+            if key.startswith("p5h_"))
         self.uc.mem_write(self.frame_base,
                           relocate(native, self.frame_base, {}, self.uc))
         self.uc.hook_add(
             UC_HOOK_CODE, self._scan_hook,
             begin=self.frame_base+labels["p5h_bank_full"],
             end=self.frame_base+labels["p5h_bank_full"])
+        self.uc.hook_add(
+            UC_HOOK_CODE, self._bank_fail_hook,
+            begin=self.frame_base+labels["p5h_bank_fail"],
+            end=self.frame_base+labels["p5h_bank_fail"])
 
     def _scan_hook(self, uc, address, size, data):
         self.bank_scans += 1
+
+    def _bank_fail_hook(self, uc, address, size, data):
+        base=self.a(2)
+        from m19_g5_agbo_full_128_emit import F
+        self.last_bank_failure=dict(
+            stage="bank_fail", bank_scans=self.bank_scans,
+            D0=self.d(0),D1=self.d(1),D4=self.d(4),D5=self.d(5),
+            D6=self.d(6),D7=self.d(7),A0=self.a(0),A3=self.a(3),
+            fields={key:self.get(base+off) for key,off in F.items()},
+            recent=self.recent_native[-40:])
+
+    def _debug_instr(self, uc, address, size, data):
+        if address < self.frame_base+self.frame_labels["p5h_bank_full"]:
+            return
+        from m19_g5_agbo_full_128_emit import F
+        stage=next((key for pc,key in reversed(self._native_starts)
+                    if pc<=address), "unknown")
+        self.recent_native.append((hex(address),stage,self.d(0),self.d(1),
+                                   self.d(4),self.d(5)))
+        if len(self.recent_native)>40:
+            self.recent_native.pop(0)
 
     def full(self, *, owner: int = AMOS, count: int = 22_000_000):
         self.uc.mem_write(OUTPUT, CANARY)
@@ -107,8 +137,17 @@ def check():
     def expect(m, expected, reason, *, banks=None):
         nonlocal checks
         actual = m.full()
-        assert actual == expected, (reason, actual, expected,
-                                    "bank scans", m.bank_scans, m.calls[-8:])
+        if actual != expected:
+            hook=m.uc.hook_add(
+                UC_HOOK_CODE, m._debug_instr,
+                begin=m.frame_base+m.frame_labels["p5h_bank_full"],
+                end=m.frame_base+len(m.frame_source)-1)
+            retry=m.full()
+            m.uc.hook_del(hook)
+            raise AssertionError((reason,actual,expected,retry,
+                                  "bank scans",m.bank_scans,
+                                  "failure",m.last_bank_failure,
+                                  m.calls[-8:]))
         if banks is not None:
             assert m.bank_scans == banks, (reason, m.bank_scans, banks)
         checks += 1
