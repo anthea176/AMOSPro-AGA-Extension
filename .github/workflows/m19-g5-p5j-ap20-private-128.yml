@@ -1,0 +1,63 @@
+name: G5 P5j source-pinned AP20 RAM private 128 bridge MC68020
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_b7_128_painter_bridge_emit.py'
+      - 'tools/build_m19_g5_p5j_ap20_128_private_in_memory.py'
+      - 'tools/test_m19_g5_p5j_ap20_128_private_cpu.py'
+      - '.github/workflows/m19-g5-p5j-ap20-private-128.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap20-128-in-memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Confirm 020 source policy and untouched installed alpha.14
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Compile exact approved VASM (no alternate toolchain)
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned native MC68020 CPU tools
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Python source syntax
+        run: |
+          python -B -m py_compile tools/m19_g5_b7_128_painter_bridge_emit.py
+          python -B -m py_compile tools/build_m19_g5_p5j_ap20_128_private_in_memory.py
+          python -B -m py_compile tools/test_m19_g5_p5j_ap20_128_private_cpu.py
+      - name: Source build complete G5-P4b + P5j once in RAM, AP20 ABI PC16 and modeled Compiler
+        run: |
+          mkdir -p "$RUNNER_TEMP/g5p5j-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5p5j-sandbox"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5j-sandbox"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5j_ap20_128_private_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+      - name: No regression of original B7 128-painter private CPU oracle
+        run: PYTHONPATH=tools python -B tools/test_m19_g5_frame_paint_128_cpu.py
+      - name: No premature public 128 linkage or token activation
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: No protected artifact replacement
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ archive/
