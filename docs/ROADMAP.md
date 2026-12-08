@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5b](G5_OBJECT_RELOCATION_2026-12-08.md)** : 128 Bobs directs **bloqués** (CORE145 66602 > 65534), séparation des données nécessaire ; [G5-P5a](G5_OBJECT_CAPACITY_2026-12-08.md) : 542 tests privés PASS ; [G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md) : Batch CPU PASS.
+**[G5-P5c](G5_OBJECT_ISLAND_2026-12-08.md)** : 128 Bobs en mémoire externe, [562 CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48034744000) ; prototype isolé, **NON intégré AP20**. G5-P5d : gestion mémoire, P0f/P1e/P2d, Close/End et deux pages.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
