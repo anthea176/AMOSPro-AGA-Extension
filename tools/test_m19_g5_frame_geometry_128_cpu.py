@@ -138,8 +138,28 @@ def check():
     def expect(m, value, why):
         nonlocal checks
         status = m.geometry()
-        assert status == value, (why, status, value, m.last_geom_refuse,
-                                 m.calls[-12:])
+        if status != value:
+            trace = []
+            end = m.frame_base + len(m.frame_source)
+            starts = sorted((m.frame_base+off, key) for key, off
+                            in m.frame_labels.items()
+                            if key.startswith("geometry_")
+                            or key == "frame_geometry_128_entry")
+            def on_pc(uc, address, size, data):
+                if m.d(6) not in (64, 128): return
+                label = next((name for pc, name in reversed(starts)
+                              if pc <= address), "external")
+                trace.append((hex(address), label, m.d(0), m.d(1),
+                              m.d(4), m.d(6), m.d(7), m.a(0), m.a(1)))
+                if len(trace) > 28: trace.pop(0)
+            hook = m.uc.hook_add(UC_HOOK_CODE, on_pc,
+                begin=m.frame_base+m.frame_labels["frame_geometry_128_entry"],
+                end=end-1)
+            retry = m.geometry()
+            m.uc.hook_del(hook)
+            raise AssertionError((why, status, value,
+                m.last_geom_refuse, "repeat", retry, trace,
+                m.calls[-12:]))
         checks += 1
 
     def corrupt_and_restore(m, node, offset, fmt, modified, reason):
