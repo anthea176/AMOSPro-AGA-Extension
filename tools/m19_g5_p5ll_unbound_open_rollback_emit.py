@@ -77,6 +77,11 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.tst(D(0));B(7,"p5ll_refuse")
     c.move(M(4,0),A(0))
     c.tst(M(0,0));B(6,"p5ll_refuse") # Screen still open.
+    # Before freeing P5d, require source-authenticated P5k callback
+    # and B5 IDLE. Otherwise P5l checked-unbind could refuse AFTER
+    # the object allocation was already freed: fail without side effects.
+    B(1,"p5k_owner_idle")
+    c.tst(D(0));B(7,"p5ll_refuse")
     c.lea(0,"object_root")
     c.tst(M(0,0));B(7,"p5ll_refuse") # This is recovery of live P5d.
     c.move(A(5),D(1));c.alu("cmp",M(0,0),1)
