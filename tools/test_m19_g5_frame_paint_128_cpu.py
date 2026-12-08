@@ -292,6 +292,37 @@ def main():
         assert tuple(bytes(m.uc.mem_read(p,SIZE)) for p in m.screen_planes)==front
         checks+=6
 
+        # Capacity regression: 128 simultaneously ACTIVE Bobs, including
+        # 65..128, MUST actually reach original B7 Safe Blitter. This is
+        # stronger than checking only the high object IDs with five active.
+        items128=tuple(
+            (ident,10 if ident%2 else 11,
+             (ident*7)%82-8,(ident*11)%58-6)
+            for ident in range(1,129))
+        m=prepare(layout,items128)
+        selected=m.selected_triple()
+        front=tuple(bytes(m.uc.mem_read(p,SIZE)) for p in m.screen_planes)
+        expected=m.read_back()
+        bank_images={
+            bank:parse_payload(m.bank_payload(bank)).image(1)
+            for bank in (10,11)}
+        for ident,bank,x,y in items128:
+            expected=oracle(expected,bank_images[bank],x,y)
+        result,visits=m.draw128(count=90000000)
+        assert result==1,(layout,"128 active",result,visits[-8:],
+                         m.paint_blits[-12:])
+        assert len(visits)==130 and visits[0]==0 and visits[-1]==2
+        assert visits.count(1)==128
+        assert m.b7_paints==128
+        assert m.read_back()==expected,"128 simultaneous Bobs pixel-exact"
+        assert m.status()==2 and m.selected_triple()==selected
+        assert tuple(bytes(m.uc.mem_read(p,SIZE)) for p in m.screen_planes)==front
+        assert m.chip_allocs==2 and len(m.chip_live)==2
+        assert sum(event[0] in ("BltMask","BltOpaque")
+                   for event in m.paint_blits)==128
+        assert m.swap_count==0 and m.native_swap_visits==0
+        checks+=10
+
         # Private P5d allocation should release exactly once.
         m=prepare(layout,items)
         assert m.private("object_close_entry")==1
