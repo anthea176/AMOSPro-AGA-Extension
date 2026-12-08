@@ -75,7 +75,11 @@ def check():
         assert rc==1,(layout,rc,m.status(),m.get(m.b8root()+B8['valid']),
                       m.snap_allocs,m.guard_visits[-12:],m.calls[-10:])
         assert len(m.snap_allocs)==2 and m.island_allocs==1
-        assert m.get(m.b8root()+B8["valid"])==2
+        assert m.get(m.b8root()+B8["valid"])==2,(
+            layout,'B8 valid',m.get(m.b8root()+B8['valid']),
+            'front',m.get(DB+8),'status',m.status(),
+            'paints',m.b7_paints,'visits',m.guard_visits[-15:],
+            'snapshots',m.snap_allocs,'calls',m.calls[-12:])
         assert m.read_back()==expected and m.status()==READY
         assert bytes(m.uc.mem_read(SNAP1,len(m.bitmap_bytes(1))))==b"".join(back1)
         assert m.bitmap_bytes(0)==front0
