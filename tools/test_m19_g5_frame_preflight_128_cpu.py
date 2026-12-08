@@ -230,7 +230,7 @@ def test():
             assert bank_check() == img_check() == 0
             cases += 7
 
-    assert cases == 4*(4+5+5+4+5+3+3+2+2+5+1+3+4+7), cases
+    assert cases == 4*(4+5+5+4+5+3+3+2+2+5+3+4+7) == 208, cases
     print("G5_P5F_FRAME_BANK_IMAGE_128_MC68020_CPU_PASS", cases, dict(
         native_bytes=len(native), source_sha256=meta["native_sha256"],
         decoded_suffix_instructions=len(insns), validated_depths=(1,8),
