@@ -71,7 +71,7 @@ def link(parent,report):
     assert groups[group][start+patch:start+patch+6]==old[patch:patch+6]
     updated=[bytearray(g) for g in groups]
     updated[group][start+patch+4]=new[patch+4]
-    assert bytes(updated[group][:start+labels["backend_image"]])==new[:labels["backend_image"]]
+    assert bytes(updated[group][start:start+labels["backend_image"]])==new[:labels["backend_image"]]
     assert bytes(updated[group][start+labels["backend_image"]:])==groups[group][start+labels["backend_image"]:]
     updated=[bytes(g) for g in updated]
     assert [i for i,(a,b) in enumerate(zip(groups,updated)) if a!=b]==[248]
