@@ -5,6 +5,10 @@ on:
     paths:
       - 'tools/m19_g5_p5lh_b7_retire_chip_128_emit.py'
       - 'tools/test_m19_g5_p5lh_b7_retire_chip_128_cpu.py'
+      - 'tools/m19_g5_p5lg_p1e_empty_edge_128_emit.py'
+      - 'tools/m19_g5_p5lf_p1e_alloc_repack_128_emit.py'
+      - 'tools/m19_p0c_bank_registry_emit.py'
+      - 'tools/m19_p0c_chip_stage_emit.py'
       - 'tools/build_m19_g5_p5lh_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5lh_ap20_private_link.py'
       - '.github/workflows/m19-g5-p5lh-chip-retire.yml'
@@ -35,6 +39,27 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lh_b7_retire_chip_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lg_p1e_empty_edge_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lf_p1e_alloc_repack_128_cpu.py
+      - name: Build pinned MC68020 VASM (approved toolchain)
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Source-built RAM-only AP20 P4b->P5lg->P5lh/HUNK PC16
+        run: |
+          python -B -m py_compile tools/build_m19_g5_p5lh_ap20_128_private_in_memory.py tools/test_m19_g5_p5lh_ap20_private_link.py
+          mkdir -p "$RUNNER_TEMP/g5p5lh-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5p5lh-sandbox"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5lh-sandbox"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lh_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit public 64 dependency remains blocked
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Protected files unchanged
