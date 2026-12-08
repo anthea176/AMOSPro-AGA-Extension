@@ -60,7 +60,7 @@ class Paint128Machine(BarrierMachine):
         self.refuse_type_at=None
         self.guard_visits=[]
         self.b7_paints=0
-        self.uc.hook_add(UC_HOOK_CODE,self._bridge_hook,
+        self.callback_hook=self.uc.hook_add(UC_HOOK_CODE,self._bridge_hook,
             begin=self.bridge_ptr,end=self.bridge_ptr)
 
     def _bridge_hook(self,uc,address,size,user):
