@@ -1,5 +1,7 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
+**[G5-P5l-c2c1](G5_P5LI_PRIVATE_RETIRE_EDIT_128_2026-12-08.md)** — wrapper natif prive append-only P5li (six arguments D1..D6) : precondition B5 IDLE et owner/B8/P5d/P0f controles par P5lh, B7 original registry_close/checked_release/WaitBlit puis P5lg AGBO canonique vide/dernier delete sur 128 stamps. Si P1e refuse, banque AMOS conservee, mais cache Chip eventuellement retire ; **pas d'atomicite Bank+Chip**. [44 CPU MC68020 PASS / CI 48161183527](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48161183527), OS/DMA modelises. P5li non lie AP20, 10 anciens consommateurs publics 64 toujours bloquants ; aucun changement alpha.14 ni Gates B/C/D.
+
 
 **[G5-P5l-c2b3](G5_P5L_C2B3_EMPTY_128_B7_CACHE_SAFE_2026-12-08.md)** : 128 P5d/P0f, **P5lg AGBO canonique 32o** (ancien vide->insert, suppression derniere image->vide, Bob128 Off, rollback detache Lst.Del), **P5lh source-authentifie B7 registry_close->checked_release/WaitBlit/FreeVec** seulement B5 IDLE/owner valide, retrait prive explicite. [CI P5lg](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48153242161) **98 CPU PASS**, [CI P5lh](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48155460380) **62 CPU +12 AP20 PASS**. RAM **223612o SHA256 37f495890764263a0436c7bdef46020cca84a428dc9ea3a94f39efb05cf50fa6**, 276 AP20, groupe263 27854o, PC16 27944, stub275 ; 119 signatures publiques identiques. **PUBLIC_128 bloque, A integrale/B/C/D et DMA reel non verifies.** Suite c2c.
 
