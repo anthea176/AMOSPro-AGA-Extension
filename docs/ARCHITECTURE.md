@@ -1,5 +1,7 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
+**[G5-P5l-c2c2](G5_P5L_C2C2_P5LI_RAM_AP20_2026-12-08.md)** — source-link P5li prive au format AP20 en RAM : parent P5lh bit-exact (223612o SHA256 37f495890764263a0436c7bdef46020cca84a428dc9ea3a94f39efb05cf50fa6), groupe natif 263 prolonge append-only, stub prive276, sections publiques et 119 signatures AMOS inchangees, toutes relocations PC16 controlees. CI AP20 c2c2 en qualification ; aucun token public 128 ni installation de Lib. Le contrat B7->P1e et ses limites DMA restent ceux de c2c1.
+
 **[G5-P5l-c2c1](G5_P5LI_PRIVATE_RETIRE_EDIT_128_2026-12-08.md)** — wrapper natif prive append-only P5li (six arguments D1..D6) : precondition B5 IDLE et owner/B8/P5d/P0f controles par P5lh, B7 original registry_close/checked_release/WaitBlit puis P5lg AGBO canonique vide/dernier delete sur 128 stamps. Si P1e refuse, banque AMOS conservee, mais cache Chip eventuellement retire ; **pas d'atomicite Bank+Chip**. [44 CPU MC68020 PASS / CI 48161183527](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48161183527), OS/DMA modelises. P5li non lie AP20, 10 anciens consommateurs publics 64 toujours bloquants ; aucun changement alpha.14 ni Gates B/C/D.
 
 
