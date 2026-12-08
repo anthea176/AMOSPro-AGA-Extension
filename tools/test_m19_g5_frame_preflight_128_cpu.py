@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from struct import pack, unpack
 from capstone import Cs, CS_ARCH_M68K, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC, UC_M68K_REG_SR
 
 from amos_link_test_support import relocate
@@ -47,6 +48,17 @@ class FrameMachine(CaptureMachine):
         self.island_frees = 0
         self.refuse_type_at = None
         self.extra_type_calls = 0
+        self.last_frame_refuse = None
+        self.uc.hook_add(
+            UC_HOOK_CODE, self._frame_refuse_hook,
+            begin=self.frame_base+labels["frame_128_refuse"],
+            end=self.frame_base+labels["frame_128_refuse"])
+
+    def _frame_refuse_hook(self, uc, address, size, user):
+        self.last_frame_refuse = dict(
+            id=self.d(6), remaining=self.d(7), mode=self.d(5),
+            object_cursor=self.a(4), stamp_cursor=self.a(6),
+            last_status=self.d(3))
 
     def os_call(self, uc, address, size, user):
         if address == EXEC-198:
@@ -155,8 +167,13 @@ def test():
                 assert m.call("identity_bind_entry", ident=ident,
                               bank=bank, image=image)[0] == 1
                 cases += 1
-            assert bank_check() == 1
-            assert img_check() == 1
+            status = bank_check()
+            assert status == 1, (layout, depth, "frame bank",
+                m.last_frame_refuse, m.calls[-16:],
+                [(i, m.call("identity_check_entry", ident=i)[0])
+                 for i in (1, 64, 65, 127, 128)])
+            assert img_check() == 1, (layout, depth, "frame image",
+                                      m.last_frame_refuse)
             assert m.run_select(10) == 1
             assert bank_check() == img_check() == 1
             cases += 4
