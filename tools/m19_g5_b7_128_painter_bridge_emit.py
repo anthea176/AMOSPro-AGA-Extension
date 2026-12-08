@@ -127,7 +127,8 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
 
     raw=c.out()
     assert raw.startswith(old)
-    assert c.labels["p5i_b7_callback_entry"]==len(old)
+    assert c.labels["p5i_b7_callback_magic"]==len(old)
+    assert c.labels["p5i_b7_callback_entry"]==len(old)+4
     assert 0<len(raw)-len(old)<1800
     assert len(raw)%2==0 and len(raw)<32766
     return raw,c.labels,dict(
