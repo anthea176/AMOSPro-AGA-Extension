@@ -23,6 +23,7 @@ from m19_g5_p5le_p1e_prepared_128_emit import (
 )
 
 P5LE_GIT_BLOB="d368509b6c76bc4b9b36464ebbe67bc3a77dc9b8"
+P1E_REPACK_GIT_BLOB="5b63555536c66a978b48da6164b79a69cd93178b"
 FRAME=384
 SCRATCH=160
 MEMF_PUBLIC_CLEAR=0x10001
@@ -42,6 +43,10 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int):
     blob=sha1(b"blob "+str(len(original)).encode()+b"\0"+original).hexdigest()
     if blob!=P5LE_GIT_BLOB:
         raise ValueError(f"G5-P5lf P5le source drift {blob}")
+    repack_source=Path(__file__).with_name("m19_p1e_bank_repack_emit.py").read_bytes()
+    repack_blob=sha1(b"blob "+str(len(repack_source)).encode()+b"\0"+repack_source).hexdigest()
+    if repack_blob!=P1E_REPACK_GIT_BLOB:
+        raise ValueError(f"G5-P5lf P1e native repack source drift {repack_blob}")
     prefix,labels,_=emit_p5le(bank_delta,guard_delta,registry_delta)
     repack,repack_labels=emit_bank_repack()
     c=Code();c.raw(prefix.hex());c.labels.update(labels)
