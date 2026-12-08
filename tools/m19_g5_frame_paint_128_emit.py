@@ -126,7 +126,7 @@ def emit() -> tuple[bytes,dict[str,int],dict]:
     L("p5i_draw_refuse")
     c.move(M(2,F["result"]),D(3))
     c.word(0x4fef);c.word(FRAME)
-    c.raw("4cdf7fff76004e75")      # D2=0, numeric D3=success/refuse
+    c.raw("4cdf7fff74004e75")      # MOVEQ #0,D2; preserve numeric D3
 
     raw=c.out()
     assert raw.startswith(prev)
