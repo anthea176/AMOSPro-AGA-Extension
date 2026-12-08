@@ -113,19 +113,22 @@ def check():
         assert m.bank_payload(10)==expected
         count+=2
 
-        # On invalid P1e arguments the bank is unchanged. The cache may
-        # have been retired first; this is deliberately NOT bank+Chip atomic.
-        assert m.public_compat(
-            "p5k_bob_set_entry",ident=128,image=3,x=5,y=7)==1
-        assert m.public_compat("p5k_bob_draw_entry")==1
-        assert m.invoke_guard("swap")==1
-        assert m.chip_live
-        after=signature(m,10)
-        assert edit(m,10,0,0,17,9,4)==0
-        # Cache ownership is deliberately cleared by the prior P5lh;
-        # require the AMOS list, bank bytes, objects and stamps unchanged.
-        assert signature(m,10)[:6]==after[:6]
-        assert not m.chip_live and m.status()==0
+        # Isolate the invalid-edit case on a fresh known-good B7 cache,
+        # rather than making it depend on unrelated post-edit draw policy.
+        bad,_=loaded(layout)
+        assert bad.public_compat("p5k_boot_entry")==1
+        assert bad.run_select(10)==1
+        assert bad.public_compat(
+            "p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
+        assert bad.public_compat("p5k_bob_draw_entry")==1
+        assert bad.invoke_guard("swap")==1
+        assert bad.chip_live
+        after=signature(bad,10)
+        assert edit(bad,10,0,0,17,9,4)==0
+        # The bank, objects and stamps must stay intact. B7's cache
+        # owner is deliberately zeroed by the prior P5lh call.
+        assert signature(bad,10)[:6]==after[:6]
+        assert not bad.chip_live and bad.status()==0
         count+=5
 
     print("G5_P5LI_PRIVATE_B7_RETIRE_THEN_P1E_128_MC68020_CPU_PASS",count,
