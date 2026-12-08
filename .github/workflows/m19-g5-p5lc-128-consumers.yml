@@ -1,17 +1,5 @@
 name: G5 P5lc 128 P1e P2d shared B8 private preflight
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/m19_g5_p5lc_consumers_128_emit.py'
-      - 'tools/m19_g5_p5lb_two_page_bridge_emit.py'
-      - 'tools/m19_g5_object_consumers_128_emit.py'
-      - 'tools/m19_g5_p5k_public_compat_128_emit.py'
-      - 'tools/m19_b8_safe_lifecycle_emit.py'
-      - 'tools/test_m19_g5_p5lc_consumers_128_cpu.py'
-      - 'tools/build_m19_g5_p5lc_ap20_128_private_in_memory.py'
-      - 'tools/test_m19_g5_p5lc_ap20_private_link.py'
-      - '.github/workflows/m19-g5-p5lc-128-consumers.yml'
   workflow_dispatch:
 permissions:
   contents: read
