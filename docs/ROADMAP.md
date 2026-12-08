@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5i](G5_B7_DRAW_128_2026-12-08.md)** : 128 Bobs simultanés dessinés via B7 privé, pixel-exact, 92 CPU PASS ; AP20/B8/Close publics toujours bloqués. Suite P5j : liaison RAM et cycle de vie.
+**[G5-P5j](G5_AP20_PRIVATE_LINK_128_2026-12-08.md)** : 203824-o AP20 RAM, B7+128 groupe privé reliés, PC16 vérifié et 30 CPU dispatch PASS ; 128 public/B8/Close encore bloqués. Suite : état public partagé.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
