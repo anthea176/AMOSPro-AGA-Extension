@@ -13,6 +13,10 @@ P5lk appende un seul wrapper au **prefixe P5lj exact** (blob Git `6271173f9e0116
 3. Appeler seulement apres le retour de B7 le **`p5lb_b8_retire_after_close_entry` original**, qui verifie d'abord que le `Screen*` original vaut NULL. Puis ce code source retire les **deux snapshots B8**, l'unique table P5d 128 et la registration P5k. Un Close refuse ou non effectif **ne peut pas etre considere comme un succes** : le postclose refuse et les ressources sont conservees. L'interface P5lk retourne D3=1 uniquement pour une fermeture suivie d'un retrait complet.
 4. Le nouvel entrypoint est **prive** et lie seulement dans la candidate AP20 en RAM. La construction de reference P5lj 223908o SHA256 `2459e9d7b065f8063303f329b0a64413c8d27134ca093de0ce2bb1bb9f734a1e` reste intacte ; la candidate P5lk doit prolonger le groupe natif 263, creer **le stub prive 278**, garder **les 119 signatures AMOS identiques** et verifier HUNK/V2/PC16 sur deux placements modelises.
 
+## Premiere preuve CPU deja obtenue
+
+[CI 48171752233 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48171752233) sur `fe0729c8` : **56 tests natifs P5lk MC68020 PASS**, deux placements simules, owner/epoch/retire et vraie frame READY/DIRTY, ainsi que **60 P5lj CPU PASS** et les regressions B7/P5li/P5lh/P5ld/P5lb/... du workflow. Le lien RAM AP20 P5lk est execute dans la CI distincte c2c4 : son SHA et son statut ne sont **pas** deduits des seuls essais CPU.
+
 ## Tests attendus et limites
 
 Le banc CPU controle l'absence de fermeture avant boot ou bind, le refus des autres proprietaires et epochs, une fermeture effective avec deux snapshots et table P5d retires **une fois**, le refus d'une repetition et la fermeture sur vraie frame B7 READY ou DIRTY. Les anciens tests P5lj Update/Swap, P5li edit/retire, P5lh cache, P5ld/P5lb, P5k etc. restent obligatoires.
