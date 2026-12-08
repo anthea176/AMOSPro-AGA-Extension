@@ -82,7 +82,6 @@ def check():
         before=signature(m,10)
         initial_alive=set(m.alive)
         expected=delete_images(original,1,1)
-        assert expected==empty_bank().replace(b"\x00\x00\x00\x01",b"\x00\x00\x00\x02") if False else True
         assert len(expected)==32 and not parse_payload(expected).images
         # Reject malformed last-delete metadata, B5 dirty/ready, foreign A5.
         for kw in (dict(first=0,last=1),dict(first=4097,last=4097),
@@ -195,7 +194,7 @@ def check():
     print("G5_P5LG_P1E_CANONICAL_EMPTY_AND_LAST_DELETE_128_MC68020_CPU_PASS",count,
           dict(placements=2,amos_services="Lst.Cree/Lst.Del/Bnk.Change MODELED",
           edge="OLD_EMPTY_INSERT / DELETE_ALL_TO_EMPTY",
-          128_stamps="SHARED P5d/P0f",planes=[1,4,8],
+          shared_stamps_128="P5d/P0f",planes=[1,4,8],
           cache="LIVE CHIP REGISTRY REFUSED",
           public="NOT BOUND",Gates_B_C_D="NOT EXECUTED"),flush=True)
     return count
