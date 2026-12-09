@@ -112,8 +112,50 @@ def check():
         checks+=2
         assert invoke(m,1)==1 and [i for _,i in order(m)]==cases[1]
         checks+=1
+
+        # FULL-capacity validation: 128 simultaneously live P5d objects,
+        # two original B7 AGBO banks, signed Y and repeated Y values.
+        full,_=prepare(layout)
+        assert full.public_compat("p5k_boot_entry")==1
+        priorities={}
+        for ident in range(1,129):
+            bank=10 if ident&1 else 11
+            y=((ident*53)%213)-106
+            assert full.run_select(bank)==1
+            assert full.public_compat("p5k_bob_set_entry",
+                 ident=ident,image=1,x=(ident%21)-10,y=y)==1, (layout,ident)
+            priorities[ident]=y
+        full_table=full.get(full.frame_base+full.frame_labels["object_root"]+4)
+        full_before=bytes(full.uc.mem_read(full_table,128*24))
+        for mode in range(4):
+            expected=(
+                list(range(1,129)) if mode==0
+                else sorted(priorities,key=lambda i:(priorities[i],i))
+                     if mode==1 else
+                list(range(128,0,-1)) if mode==2
+                else sorted(priorities,key=lambda i:(priorities[i],i),
+                            reverse=True))
+            assert invoke(full,mode)==1
+            assert len(order(full))==128
+            assert [i for _,i in order(full)]==expected, (layout,mode)
+            assert bytes(full.uc.mem_read(full_table,128*24))==full_before
+            assert full.status()==0
+            checks+=5
+        # Worst-case stable tie ordering: all 128 Y coordinates equal.
+        # Mode 1 must retain ID ascending; mode 3 must reverse all IDs.
+        for ident in range(1,129):
+            assert full.run_select(10 if ident&1 else 11)==1
+            assert full.public_compat("p5k_bob_set_entry",
+                ident=ident,image=1,x=0,y=17)==1
+        assert invoke(full,1)==1
+        assert [i for _,i in order(full)]==list(range(1,129))
+        assert invoke(full,3)==1
+        assert [i for _,i in order(full)]==list(range(128,0,-1))
+        assert full.status()==0
+        checks+=128+128+6
     print("G5_015_PRIVATE_128_PRIORITY_PLAN_SIGNEDY_CPU_PASS",checks,
-          dict(layouts=2,sorted_count=5,capacity=128,full_Y_signed=True,
+          dict(layouts=2,sorted_count=5,capacity=128,all_128_active=True,
+               all_128_equal_Y_ties=True,full_Y_signed=True,
                priority_modes=4,no_DMA_or_B8_write=True,
                public="PENDING: not drawn by P5i",BCD="NOT EXECUTED"),flush=True)
     return checks
