@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5-P5ae :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48360485241), [rapport](G5_P5AE_PRIVATE_OPEN_TRANSACTION_2026-12-09.md). Open→B7→P5aa privé (pointeurs A0/A1 fournis), 149 CPU/AP20 +16 scénarios PASS ; RAM273232o/316 sections. **Non installable** : Open public inchangé, pointeurs Runtime/Compiler à lier, dix consommateurs64, A intégrale/B/C/D/DMA. [P5ad précédent](G5_P5AD_B7_RELOCATABLE_CALLBACK_EXPORT_2026-12-09.md).
+**G5-P5af :** [rapport](G5_P5AF_STATE_ANCHORED_OPEN_2026-12-09.md), [255 CPU/AP20 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48365850167). Open=State+62240 dérivé source ; A1=B7 encore privé. RAM273520o/316 sections, 30 scénarios CPU ; [CI corrective](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48366386062). **Non installable** : Open public inchangé, dix consommateurs64, A intégrale/B/C/D/DMA.
 
 **G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
 
