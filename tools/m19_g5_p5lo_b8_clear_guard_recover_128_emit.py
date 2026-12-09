@@ -4,12 +4,12 @@
 
 Append-only EXACT P5ln. Intended for ONE serialized AMOS task with
 original B7/P5k/P5lb/B8 in one lifetime; NO public Clear/End/Open.
-Before temporarily clearing B5 latch, authenticate exact source callback
-and frame guard, live B7 Screen/DB/front, P5d owner, P5lb/B8 owner,
-epoch and physical page identity. The actual B8 restore is still
-P5ln -> P5lb original SafePort + WaitBlit; no artificial DMA promise.
-Successful restore zeroes all B5 guard fields only AFTER Safe completion.
-Failure conservatively leaves/sets DIRTY with original identity.
+Authenticate source callback/guard, live Screen/DB/front, P5d owner,
+P5lb/B8 epoch and physical page before recovery. DIRTY/READY recovery
+holds B5 BUSY (non-IDLE) through the original B8 SafePort + WaitBlit
+restore; IDLE keeps the original P5ln path. No DMA guarantee.
+Successful restore zeroes B5 only AFTER Safe completion; failure
+restores DIRTY with original identity.
 """
 from __future__ import annotations
 
@@ -28,6 +28,8 @@ FRAME=80
 F=dict(state=0,db=4,front=8,screen=12,status=16,guard=20,callback=24)
 MATCH=(("owner",None),("state","state"),("db","db"),
        ("front","front"),("screen","screen"))
+BUSY=READY+1 # private transient latch, never a public B5 state
+assert DIRTY==1 and READY==2 and BUSY==3
 assert max(B5.values())+4==24
 
 def emit(bank_delta:int,guard_delta:int,registry_delta:int,
@@ -43,6 +45,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
         registry_delta,registry_close_delta,swap_delta,close_delta)
     required=("p5k_registration_state","life_preflight",
               "p5lb_state","b8_service_root",
+              "b8_service_safe_restore_entry",
               "p5ln_clear_safe_back_128_entry")
     missing=[x for x in required if x not in labels]
     if missing:
@@ -174,10 +177,12 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
         source=A(5) if field is None else M(4,F[field])
         c.move(source,D(1));c.alu("cmp",D(1),0)
         B(6,"p5lo_refuse")
-    # This one-task transaction is not public; do not interleave user AMOS
-    # or Swap between temporary latch clearing and SafePort/WaitBlit.
-    c.move(I(0),M(0,B5["status"]))
-    B(1,"p5ln_clear_safe_back_128_entry")
+    # Hold BUSY instead of exposing IDLE to any B5-aware caller during
+    # SafePort/WaitBlit. Direct B8 restore uses the same source-pinned
+    # native service and does NOT require P5k IDLE. No public call, Swap,
+    # or reentrant use is permitted; a stable OS lifetime is still required.
+    c.move(I(BUSY),M(0,B5["status"]))
+    B(1,"b8_service_safe_restore_entry")
     c.move(A(7),A(4))
     c.tst(D(3));B(7,"p5lo_dirty")
     c.move(M(4,F["guard"]),A(0))
@@ -208,9 +213,10 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
         p5ln_git_blob=blob,native_bytes=len(native),
         added_bytes=len(native)-len(previous),
         sha256=sha256(native).hexdigest(),slots=128,
-        clear="PRIVATE authenticated B5 DIRTY/READY -> B8 BACK restore",
+        clear="PRIVATE authenticated B5 DIRTY/READY -> BUSY -> B8 BACK restore",
         success="full B5 identity reset only AFTER SafePort/WaitBlit success",
         failure="DIRTY retained; no implicit Swap; no forced memory release",
+        transient="NON-IDLE BUSY=3 throughout B8 SafePort/WaitBlit",
         public="UNBOUND; 10 historical 64 blockers remain",
         dma="MODELED ONLY",Gates_B_C_D="NOT EXECUTED")
 
