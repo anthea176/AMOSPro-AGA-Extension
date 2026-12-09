@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2c8 et correction P5lo BUSY](G5_P5L_C2C8_P5LO_B8_CLEAR_GUARD_RECOVERY_128_2026-12-09.md)** : récupération B5 DIRTY/READY Clear BACK 128 privée. c2c8 initiale [CI 48258323920 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48258323920), 80 CPU/12 AP20, RAM 226216o. Révision non-IDLE BUSY=3 pendant SafePort/WaitBlit introduite sur main, **CI de la révision à qualifier** ; la preuve précédente ne s'y transfère pas. Dix chemins publics 64 restent bloquants ; A intégrale/B/C/D et DMA réelle non exécutées. Alpha.14 protégée.
+**[G5-P5lo](G5_P5L_C2C8_P5LO_B8_CLEAR_GUARD_RECOVERY_128_2026-12-09.md)** : CI initiale 48258323920 PASS (80 CPU/12 AP20). Correction BUSY non-IDLE en requalification. Dix publics 64 bloqués ; Gates A intégrale/B/C/D et DMA réel non prouvés ; alpha.14 protégée.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
