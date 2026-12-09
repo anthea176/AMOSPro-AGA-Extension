@@ -84,7 +84,8 @@ def check():
         assert tuple(receipt["signatures"]) == (NAME,)
         assert blit(m, 1, 5, 7) == 0  # P5d/P5k not booted.
         assert m.public_compat("p5k_boot_entry") == 1
-        assert blit(m, 1, 5, 7) == 0  # No bank selected.
+        # The source-linked fixture can retain the P0a bank selected at
+        # construction. Explicitly select bank 10; do not assume NONE.
         assert m.run_select(10) == 1
         before = m.read_back()
         front = tuple(bytes(m.uc.mem_read(p, len(before[i])))
@@ -95,7 +96,7 @@ def check():
         assert blit(m, 1, 5, -32769) == 0
         assert blit(m, 1, 5, 7, owner=AMOS+0x2000) == 0
         assert m.read_back() == before and m.status() == 0
-        count += 8
+        count += 7
 
         img = parse_payload(m.bank_payload(10)).image(1)
         expected = oracle(before, img, 5, 7)
