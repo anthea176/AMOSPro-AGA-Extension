@@ -32,7 +32,13 @@ def check(vasm:Path,reference:Path)->int:
     old_tokens,original,_=unpack_ap20(before)
     assert len(parts)==len(original)+5
     assert len(parts)==288 and meta["sections"]==288
-    assert parts[:NATIVE_GROUP]==original[:NATIVE_GROUP]
+    assert parts[:257]==original[:257] # all original public entries preserved
+    for i in range(257,NATIVE_GROUP):
+        old_group,old_off=unpack_from(">HH",original[i],2)
+        new_group,new_off=unpack_from(">HH",parts[i],2)
+        assert new_off==old_off
+        assert new_group==(meta["staged_group"] if old_group==NATIVE_GROUP
+                           else old_group)
     assert parts[meta["staged_group"]]==original[NATIVE_GROUP]
     assert sha256(parts[meta["staged_group"]]).hexdigest()==meta["source_group_sha256"]
     assert all(original[i].startswith(RBSR)
