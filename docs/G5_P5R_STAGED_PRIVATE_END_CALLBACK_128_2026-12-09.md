@@ -53,12 +53,17 @@ AMOS A5+$1CC / A5+$1D0, jamais par un token public.
    table P5d/P0f et l'enregistrement P5k**. L'état registrar est remis
    à zéro uniquement si cette retraite a effectivement réussi.
 4. Si l'OS refuse End (Screen* encore actif), ne détruit pas B8 ;
-   réarme P5r uniquement si **les deux callbacks restent B7**.
-   Jamais de remplacement d'une paire devenue étrangère.
+   réarme P5r uniquement si **les deux callbacks restent B7** ET si
+   l'AGA State source vérifié indique un Screen toujours vivant. Jamais
+   de réarmement après un End déjà réussi ni sur une paire étrangère.
 5. **`p5r_post_end_recover_128_entry`** est réservé à la récupération
-   après End **déjà réussi** ; il n'appelle pas End une seconde fois
-   et délègue le test Screen* NULL à P5lb. Il ne faut pas le présenter
-   comme une commande utilisateur.
+   après End **déjà réussi** ; il n'appelle pas End une seconde fois.
+   Avant P5lb/FreeMem, il exige que **les deux callbacks AMOS aient été
+   restaurés au véritable AGA End**, adresse calculée depuis
+   `A5+0x1c8-0x168`, pointeurs mappés et signature native issue du source
+   P0c épinglé. Une paire P5r encore armée, incohérente ou étrangère
+   est refusée, même si Screen* est NULL. P5lb vérifie ensuite
+   Screen* NULL avant tout FreeMem.
 
 ## Limites explicitement bloquantes
 
@@ -81,7 +86,7 @@ transversal une fois la candidate groupée prête.
 
 ## État des preuves
 
-- **G5-P5r CI CPU/AP20 : en cours à ce relevé**, aucun PASS attribué
-  avant résultat final du workflow sur le SHA exact.
+- **[CI P5r 48280019101 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48280019101)** sur le commit exact `c5906691` : **132 contrôles CPU P5r PASS**, **162 contrôles P5q PASS**, **23 contrôles AP20/HUNK/PC16 et modèle de dispatch PASS**. Candidate RAM **227608 octets**, SHA256 `cdbdfc4cf5c843eee69f140ffc19a9f14454676223dc9202f013e53a1200c5d1`, **286 sections**, native group263 **31750 octets**, PC16 max **31920**, deux nouveaux stubs privés 284/285, callback offset31244, les **119 signatures AMOS inchangées**. Dix chemins publics 64 bloquants.
+- Scénario renforcé : la vraie voie B7/P0c/AGA End doit fermer le Screen et restaurer l'ancien callback AGA. Sur Safe/Disp en attente, test de la boucle WaitTOF **via un modèle OS ajouté au seul banc P5r**, puis seconde tentative réussie, deux snapshots B8 et P5d/P5k libérés une seule fois. La récupération post-End refuse une paire P5r toujours armée ou à moitié rétablie. **Services OS, DMA et deux placements CPU modélisés, pas de test physique.**
 - Régression historique P5q : PASS [48274424699](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48274424699).
 - Alpha.14, LAST_GOOD, ASC/ABK actifs : ne pas modifier.
