@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5s](G5_P5S_OPEN_TO_B7_END_HANDOFF_128_2026-12-09.md)** : Open privé → End B7, 138 CPU/15 AP20 PASS, RAM 228104o. End DIRTY/READY et Close avec hook non résolus ; dix publics 64 bloqués, A intégrale/B/C/D et DMA réel non prouvés ; alpha.14 intacte.
+**[G5-P5t](G5_P5T_SPLIT_PRIVATE_CLOSE_128_2026-12-09.md)** : Close privé P5r/B5 DIRTY/READY en 2 groupes, 179 CPU/19 AP20 PASS, RAM 229472o. End DIRTY/READY et 10 publics 64 bloqués, A/B/C/D et DMA réel non prouvés ; alpha.14 intacte.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
