@@ -63,7 +63,9 @@ def check(vasm:Path,reference:Path)->int:
     assert b7_group==248 and 8<=p5i<len(parts[b7_group])-len(DISPATCH_V2)
     assert "p5s_p5i_b7_callback_entry" not in labels
     b7_native=parts[b7_group]
-    p5i_absolute=len(DISPATCH_V2)+p5i
+    # B7 labels from P5j are already GROUP-RELATIVE and include V2's
+    # 34-byte dispatcher; adding it twice would read the wrong bytes.
+    p5i_absolute=p5i
     assert b7_native[p5i_absolute-4:p5i_absolute]==MARKER.to_bytes(4,"big")
     assert b7_native[p5i_absolute:p5i_absolute+4]==PROLOGUE.to_bytes(4,"big")
 
