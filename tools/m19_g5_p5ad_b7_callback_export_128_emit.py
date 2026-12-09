@@ -55,7 +55,7 @@ def emit(base: tuple[bytes, dict]) -> tuple[bytes, dict[str, int], dict]:
     displacement = unpack_from(">h", native, getter_at+2)[0]
     if (native[getter_at:getter_at+2] != bytes.fromhex("41fa") or
             native[getter_at+4:getter_at+10] != BODY or
-            getter_at+4+displacement != cb or
+            getter_at+2+displacement != cb or
             not -32768 <= displacement <= 32767):
         raise ValueError("G5-P5ad callback PC-relative LEA was not exact")
     # RBSR offsets reference native code AFTER the V2 dispatcher. Source
