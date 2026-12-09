@@ -26,8 +26,12 @@ from m19_g5_p5q_close_guard_128_emit import emit as emit_p5q
 from m19_g5_p5k_public_compat_128_emit import R as P5K
 from m19_g5_p5lb_two_page_bridge_emit import R as P5LB
 from m19_b8_page_manager_emit import R as B8
+from m19_p0c_program_end_bridge_emit import END_SIGNATURE
 
 P5Q_GIT_BLOB="3fab7b69a3429caa7c821f62413ff6b150ce8236"
+P0C_END_SOURCE_BLOB="53c0e25a9966344bfd64bf68d3d3b37e7d508b62"
+STATE_A5=0x1c8
+OLD_END_DELTA=0x168
 END1=0x1cc
 END2=0x1d0
 END_PROLOGUE=0x48e7fffe
@@ -47,6 +51,12 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     blob=sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
     if blob!=P5Q_GIT_BLOB:
         raise ValueError(f"G5-P5r P5q source pin drift: {blob}")
+    old_end_src=Path(__file__).with_name(
+        "m19_p0c_program_end_bridge_emit.py").read_bytes()
+    old_end_pin=sha1(
+        b"blob "+str(len(old_end_src)).encode()+b"\0"+old_end_src).hexdigest()
+    if old_end_pin!=P0C_END_SOURCE_BLOB:
+        raise ValueError(f"G5-P5r original B7/P0c End source drift: {old_end_pin}")
     if not (8<=end_delta<=65534 and end_delta%2==0):
         raise ValueError("G5-P5r B7 source End delta is not a proven even UWORD")
     previous,labels,_=emit_p5q(bank_delta,guard_delta,registry_delta,
@@ -188,6 +198,26 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.move(M(0,ROOT["owner"]),D(0))
     c.move(A(5),D(1));c.alu("cmp",D(1),0)
     B(6,"p5r_recover_refuse");c.tst(D(0));B(7,"p5r_recover_refuse")
+    # Original B7/P0c End must already have RESTORED its authentic AGA
+    # callback pair. A caller that merely zeroed Screen* while P5r
+    # remained armed may NOT free the shared native owner.
+    c.move(M(5,STATE_A5),D(0))
+    c.imm("cmp",OLD_END_DELTA,D(0));B(5,"p5r_recover_refuse")
+    c.imm("sub",OLD_END_DELTA,D(0));B(5,"p5r_recover_refuse")
+    c.move(D(0),A(4))
+    c.move(D(0),D(1))
+    for off in (END1,END2):
+        c.move(M(5,off),D(0))
+        c.alu("cmp",D(1),0);B(6,"p5r_recover_refuse")
+    for extra in (0,11):
+        c.move(A(4),D(0))
+        if extra:
+            c.imm("add",extra,D(0));B(5,"p5r_recover_refuse")
+        c.move(D(0),A(1))
+        c.raw("2c780004");c.call_os(-534)
+        c.tst(D(0));B(7,"p5r_recover_refuse")
+    for at,word in enumerate(END_SIGNATURE):
+        c.imm("cmp",word,M(4,4*at));B(6,"p5r_recover_refuse")
     B(1,"p5lb_b8_retire_after_close_entry")
     c.tst(D(3));B(7,"p5r_recover_refuse")
     B(1,"p5r_end_clear_root")
