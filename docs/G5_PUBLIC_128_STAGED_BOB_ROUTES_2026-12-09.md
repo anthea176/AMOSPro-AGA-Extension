@@ -50,9 +50,19 @@ Elle **ne prouve pas** que mélanger ces routes 128 avec les sept autres
 consommateurs publics restés 64 serait sûr. **Le HUNK transitoire ne doit
 jamais être exporté comme `AMOSPro_AGA.Lib`.**
 
+**Indices réellement relevés en CI sur la candidate P5p :**
+
+| Commande | Indice public d'origine | Nouvel indice dans la copie RAM | PC16 direct initial (hors portée) |
+| --- | ---: | ---: | ---: |
+| `aga bob` | 220 | 264 | +69678 octets |
+| `aga bob off` | 222 | 266 | +69666 octets |
+| `aga bob draw` | 229 | 267 | +69618 octets |
+
+Le groupe privé source 263 devient 268, après deux marqueurs `GetP` et trois relais. Les références privées de part et d'autre de l'unité sont corrigées ; les sections publiques historiques 0..256 demeurent octet pour octet. **Aucun jeton public de la Lib installée n'est modifié.**
+
 ## Qualification
 
-- [CI P5p dédiée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-g5-public-128-staged-bob.yml) : **en cours dans ce relevé**, preuve PASS seulement après lecture du log.
+- [CI P5p 48264443260 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48264443260) sur `632363bd` : **92 CPU P5k PASS +33 contrôles AP20/HUNK/PC16/dispatch PASS** ; candidate RAM 226256 octets SHA256 `6cd82327bba58b30dc01d6dcb6fbdd9b841de0b45d84eda883f991edfc4d6abb`, 288 sections, source native d'origine inchangée dans le groupe268, **119 signatures AMOS intactes**, PC16 max30534. Deux placements de dispatch modèle, pas le vrai AMOS Compiler.
 - Politique CPU et chemins : vérification distincte.
 - Gates A intégrale publication / B vrai AMOS Runtime / C vrai AMOS
   Compiler / D Amiga physique : **non exécutées**.
