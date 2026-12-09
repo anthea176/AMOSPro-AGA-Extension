@@ -137,7 +137,7 @@ def check():
             original=geo.bitmap_bytes(1)
             assert len(original)==byte_count
             first=geo.get(BM1+8)
-            geo.uc.mem_write(first,b"\\x77"*8)
+            geo.uc.mem_write(first,bytes([0x77])*8)
             assert geo.bitmap_bytes(1)!=original
             assert invoke(geo)==1 and geo.bitmap_bytes(1)==original
             assert geo.island_allocs==1 and len(geo.snap_allocs)==2
