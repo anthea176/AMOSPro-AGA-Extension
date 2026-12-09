@@ -151,14 +151,16 @@ def check():
         # genuinely successful, release two snapshots + P5d/P5k once.
         # If B7 refuses, P5r must keep its owner and callback retriable.
         invoke(m,END_CALLBACK,callback=True)
-        if m.get(m.real_state)==0:
-            retired(m)
-            assert invoke(m,POST_RECOVER)==0
-        else:
-            still_live(m)
-            assert callbacks(m)==(p5r_callback(m),)*2
-            # A *verified* post-End private recovery is tested separately.
-        count+=5
+        # REQUIRED: in the normal ready-Safe/Disp fixture, this must be
+        # the ACTUAL source B7/P0c/AGA End path, not just a pending
+        # no-op with a still-live screen and an unchanged callback.
+        assert m.get(m.real_state)==0, ("P5r End never closed screen",
+            layout,callbacks(m),m.calls[-16:],m.snap_allocs,m.snap_frees)
+        retired(m)
+        assert invoke(m,POST_RECOVER)==0
+        invoke(m,END_CALLBACK,callback=True)
+        assert len(m.snap_frees)==2 and m.island_frees==1
+        count+=7
 
         # Source B7 End cleanup may already be finished but B8 retirement
         # still pending. Never free while Screen* remains non-NULL.
