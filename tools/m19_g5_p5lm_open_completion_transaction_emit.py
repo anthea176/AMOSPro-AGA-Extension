@@ -87,11 +87,26 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.imm("cmp",CLOSE_PROLOGUE,M(0,0))
     B(6,"p5lm_refuse")
 
-    # Source-owned live-screen preflight BEFORE P5d allocation.
-    # After an already completed Close, re-entry must not allocate
-    # and roll back a second table merely to discover Screen* is NULL.
-    B(1,"life_preflight")
+    # Source B7 AGA state Screen* preflight BEFORE P5d allocation.
+    # P5d life_preflight is NOT valid here: it requires P5d already
+    # allocated. After Close Screen* NULL must refuse with zero AllocMem.
+    c.move(A(5),D(0))
     c.tst(D(0));B(7,"p5lm_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1))
+    B(6,"p5lm_refuse")
+    c.move(A(5),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lm_refuse")
+    c.move(M(5,0x1c8),D(0)) # original B7 STATE_A5
+    c.tst(D(0));B(7,"p5lm_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1))
+    B(6,"p5lm_refuse")
+    c.move(D(0),M(2,8))
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lm_refuse")
+    c.move(M(2,8),A(0))
+    c.tst(M(0,0));B(7,"p5lm_refuse")
 
     # A *second* completion on a live P5k/B8 session is NOT an Open
     # allocation failure. Refuse WITHOUT closing the already live
