@@ -53,11 +53,19 @@ def check(vasm:Path,reference:Path)->int:
     _,receipt=source_stage(parent,report)
     native,labels,_=emit_p5aa(receipt["source_p5s_args"])
     assert parts[313]==DISPATCH_V2+native
-    p5i=labels.get("p5s_p5i_b7_callback_entry")
-    assert p5i is not None
-    marker_at=p5i-4
-    assert native[marker_at:marker_at+4]==MARKER.to_bytes(4,"big")
-    assert native[p5i:p5i+4]==PROLOGUE.to_bytes(4,"big")
+    # The P5s/P5z native island is a private CONSUMER of the B7
+    # callback, NOT its source. Verify the callback in its ORIGINAL
+    # parent source unit, and prohibit invented same-group LEA.
+    from build_m19_g5_p5k_ap20_128_private_in_memory import link as link_p5k
+    _other,p5k=link_p5k(parent,report)
+    b7_group=p5k["native_bob_group"]
+    p5i=p5k["registered_b7_callback_offset"]
+    assert b7_group==248 and 8<=p5i<len(parts[b7_group])-len(DISPATCH_V2)
+    assert "p5s_p5i_b7_callback_entry" not in labels
+    b7_native=parts[b7_group]
+    p5i_absolute=len(DISPATCH_V2)+p5i
+    assert b7_native[p5i_absolute-4:p5i_absolute]==MARKER.to_bytes(4,"big")
+    assert b7_native[p5i_absolute:p5i_absolute+4]==PROLOGUE.to_bytes(4,"big")
 
     print("G5_P5AC_HISTORICAL_OPEN_AUDIT",
         dict(parent_sha256=meta["parent_sha256"],candidate_sha256=meta["sha256"],
@@ -71,6 +79,9 @@ def check(vasm:Path,reference:Path)->int:
              p5aa_group=313,p5aa_entry=labels[P5AA_ENTRY],
              p5s_entry=labels["p5s_"+P5S_ENTRY],
              verified_source_p5i_callback_offset=p5i,
+             original_b7_group=b7_group,
+             callback_not_local_to_p5aa=True,
+             cross_group_callback_pointer_unresolved=True,
              b7_marker=hex(MARKER),b7_prologue=hex(PROLOGUE),
              historical_public_open_still_unbound=True,
              installable=False),flush=True)
