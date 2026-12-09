@@ -102,7 +102,7 @@ def check(vasm:Path,reference:Path)->int:
     assert parts[B7_GROUP][callback:callback+4]==PROLOGUE.to_bytes(4,"big")
     assert parts[B7_GROUP][getter:getter+2]==bytes.fromhex("41fa")
     delta=unpack_from(">h",parts[B7_GROUP],getter+2)[0]
-    assert getter+4+delta==callback==meta["export_callback_group_offset"]
+    assert getter+2+delta==callback==meta["export_callback_group_offset"]
     assert parts[B7_GROUP][getter+4:getter+10]==bytes.fromhex("760174004e75")
     assert sha256(parts[B7_GROUP]).hexdigest()==meta["b7_native_sha256"]
     checks+=19
