@@ -72,8 +72,7 @@ P5r alteree, timeout OS Safe/Disp puis reprise, et absence de
 double FreeMem. Le builder verifie HUNK, separation des unites,
 invariance des stubs historiques, PC16 et 119 signatures AMOS.
 
-**CI ciblee P5t : en cours a ce releve ; ne declarer PASS qu'apres
-lecture du log du commit exact.**
+**[CI P5t 48285522952 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48285522952)** sur le commit natif exact `fbdf1578` : **179 controles CPU MC68020 P5t PASS**, regressions **138 P5s, 132 P5r et 162 P5q PASS**, **19 controles AP20/HUNK/PC16 PASS**. Candidat RAM **229472 octets**, SHA256 `42c802b5b119f79ac97b667b438c8524c3dea04d9ec19d2787e218e07e744fbb` ; **289 sections**, groupes **263 et 287**, ancien groupe263 **32238 octets octet-exact**, groupe287 **1346 octets**, nouveau stub prive288, PC16 global maximal **32416**, PC16 prive **-1348**, **119 signatures AMOS inchangees**, **10 bloqueurs publics 64** confirmes. Source P5t seule : **1312 octets**, SHA256 `21f77c4219e29416b838f134a362feeecc8bb46325edfd528f9e9c97b564bc52`. La CI valide la separation native et les scenarios Closed IDLE/DIRTY/READY/BUSY, owner/epoch/guard, callback et Safe/Disp via OS modelise, mais **pas** le vrai Compiler ni le DMA physique.
 
 **Bloqueurs restants :** le callback **End** P5r refuse encore
 B5 DIRTY/READY ; il doit etre adapte dans un jalon distinct avec
