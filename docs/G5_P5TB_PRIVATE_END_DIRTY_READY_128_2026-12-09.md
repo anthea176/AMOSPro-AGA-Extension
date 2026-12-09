@@ -76,15 +76,26 @@ Oracle/Fer & Flamme.
 
 ## Validation et decisions
 
-CI **en cours sur les fichiers P5t-b exacts au moment de ce relevé** :
-ne pas attribuer de PASS sans log GitHub final. Le banc doit exercer les
-deux placements CPU, les gardes IDLE/DIRTY/READY, BUSY et inconnu,
-identite front falsifiee, owner et callback etrangers, Safe/Disp
-refuse puis reessayé, Close explicite avec End nouveau, recovery
-post-End et FreeMem exactement une fois. Le builder doit verifier
-un groupe independant, les trois nouveaux RBSR prives, tous les
-stubs/tokens historiques inchanges, 119 signatures et l'audit
-bloquant des dix consommateurs 64.
+**[CI P5t-b 48288547538 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48288547538)** sur le commit source/test `de83c4a7` :
+**235 controles CPU MC68020 P5t-b PASS**, regressions **179 P5t-a +
+138 P5s + 132 P5r + 162 P5q PASS**, **38 AP20/HUNK/PC16 PASS**.
+Candidate RAM **233828 octets**, SHA256
+`36dca779f7db0dee537ec20137ff5ab0639bf6e8fe12bf9b85bdcdad3592084b`,
+**293 sections AP20**, groupes **263 / 287 / 289**, groupe289
+**4328 octets** (4294 octets natifs source), stubs prives **290 ARM,
+291 Close et 292 Recovery**, callback End prive offset natif **3104**,
+PC16 global max **32416**, PC16 nouveaux **-4330/-4338/-4346**,
+**119 signatures AMOS inchangees**, **10 bloqueurs publics 64** confirmes.
+
+Le banc execute sur deux placements le vrai code MC68020 : traces
+d'instructions aux trois entrees **B7 End, pont P0c et AGA End
+historique**, fermeture B5 IDLE/DIRTY/READY, refus BUSY/unknown,
+identite B5/owner falsifiee, End callback tiers, Safe/Disp/WaitTOF
+en attente puis nouvel End, Close explicite sous la nouvelle paire
+et post-End Recovery sans double FreeMem. Les 289 anciennes sections
+sont octet-exactes ; aucune candidate n'a ete installee. 
+**TypeOfMem/OS/Blitter/DMA restent modelises, pas de qualification
+WinUAE Runtime B, vrai Compiler C ni Amiga physique D.**
 
 **Reste NON INSTALABLE tant que** le routage public des commandes
 Open/Bob/Off/Draw/P1e/P2d/B8/Close/End n'est pas complet ; les dix
