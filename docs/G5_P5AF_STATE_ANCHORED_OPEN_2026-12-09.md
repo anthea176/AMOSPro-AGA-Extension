@@ -87,8 +87,14 @@ régression parent P5ae était lancée depuis le dépôt courant,
 sans les fichiers historiques de référence que son builder exige.
 L'étape a été corrigée pour réutiliser le même bac de test
 isolé et les mêmes artefacts, sans modifier P5ae.
-[CI corrective](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48366386062)
-à vérifier pour le verdict global définitif.
+**[CI corrective 48366386062 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48366386062)** :
+**255 contrôles G5-P5af PASS** (30 scénarios/2 placements),
+**149 contrôles parent P5ae PASS** (16 scénarios/2 placements),
+audit des dix consommateurs historiques 64 objets toujours **BLOCKED**,
+contrôles CPU/source/AP20 et artefacts protégés **PASS**.
+L'étape parent est exécutée dans le **même sandbox historique épinglé**
+que le nouveau relais. Ce verdict est ciblé, pas Gate A intégrale
+et ne représente pas un véritable Runtime ou AMOS Compiler.
 
 **Limites du modèle CPU :** le corps de la véritable ouverture
 AmigaOS, le corps de la completion P5aa et `TypeOfMem` sont
