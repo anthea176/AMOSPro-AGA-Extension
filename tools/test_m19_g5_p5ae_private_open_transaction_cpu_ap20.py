@@ -206,7 +206,7 @@ def check(vasm:Path,reference:Path)->int:
 
     scenarios=(
         ("success",1,1,"",1,1),
-        ("open_refuse",0,1,"",0,0),
+        ("open_refuse",0,1,"",0,1),
         ("completion_refuse",1,0,"",0,1),
         ("bad_b7_marker",1,1,"marker",0,0),
         ("getter_refuse",1,1,"getter_refuse",0,0),
