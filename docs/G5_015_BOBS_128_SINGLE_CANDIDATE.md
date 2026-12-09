@@ -1,5 +1,7 @@
 # G5 / version 0.15 — un seul chantier, 128 Bobs maximum
 
+**ÉTAT QUALIFIÉ AU 09/12/2026 — [CI 48392175183 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48392175183) : 14 routes préparées + 1 compatible, 10 commandes en attente ; 128 Bobs maximum, UNE candidate RAM NON INSTALLABLE.** Le détail historique ci-dessous contient aussi les jalons antérieurs 9/25 et 12/25 ; seul le dernier reçu est l'état actif.
+
 **Décision auteur du 09/12/2026 : capacité fixe de 128 Bobs (ID 1..128), non extensible à 256 et non dynamique. Les 128 Bobs restent dans le périmètre de la 0.15.** Cette capacité est une limite fonctionnelle explicitement acceptée ; les autres règles de géométrie, profondeur, stride, sécurité et OS demeurent applicables.
 
 **Un seul builder de travail RAM :** [build_m19_g5_015_bob_single_candidate_ram.py](../tools/build_m19_g5_015_bob_single_candidate_ram.py), [inventaire obligatoire des commandes](../tools/m19_g5_015_bob_public_closure.py) et [banc de test](../tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py). Les anciens jalons P5xx ne doivent plus être prolongés un par un. Les futurs raccordements doivent alimenter **cette même candidate** et sa matrice de fermeture, sans seconde table P5d, autre branche ou nouveau binaire installé.
@@ -69,3 +71,18 @@ Trois marqueurs **GetP** requis par les signatures AMOS **`00`** : marqueurs AP2
 - **Collision (1)** : `Aga Bob Col` ; le contrôle de paire historique P2a refuse au-delà de 64. Lier à l'identité P5d/P0f et à la géométrie effective sans recréer de table.
 
 Les vrais Open/End, la sérialisation des callbacks, Compiler B/C, les traces DMA restent des exigences **transversales**, indépendantes de ce décompte de commandes. La **limite définitive reste 128** : aucun développement prévu au-delà.
+
+
+## Reprise G5/0.15 — 14 routes + banque source-compatible, 10 restantes
+
+[CI unifiée 48392175183 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48392175183) au commit `bb8b1225ff53d0cf7d26eddd7da5b18d526b1e91` :
+- **50 CPU MC68020 PASS** sur les **vraies fonctions AMOS `Aga Del Bob` et `Aga Ins Bob`** : nouveau suffixe natif [source](../tools/m19_g5_015_bob_image_edit_128_emit.py), [tests](../tools/test_m19_g5_015_bob_image_edit_128_cpu.py), aucun P1e bis. Adaptateurs de paramètres A3/D3, signatures `00,0,0` et `00,0,0,0,0`, marqueurs `GetP` AP20. Appels à la véritable source P5li déjà incluse dans l'unique propriétaire P5d/P0f/P5k/B8, avec retraite du cache B7 `WaitBlit`, contrôles de banque et publication via P5lg. Refus en READY et avec propriétaire étranger, suppression de la dernière image et insertion dans banque canonique vide testées, en deux placements natifs. **Limite : sur refus d'édition après retraite Chip, le cache reconstituable peut avoir été libéré ; le rollback du cache n'est pas atomique**.
+- **114 CPU getters +63 CPU P5k B7 liés +643 AP20/HUNK/MC68020 PASS**, **28 dispatchs**, 119 signatures AMOS préservées, ancien corps `Aga Screen Open` groupe145/offset62656 et groupe B7 249 inchangés.
+- **76 CPU MC68020 banque/mask source B7 liée PASS** en deux placements, [CI 48391270921 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48391270921) : `Get AGA Bob`, `Make AGA Bob Mask`, `No AGA Bob Mask` testés pendant que les Bobs 1,64,65,127,128 utilisent les mêmes banques. L'échange de génération AGBO rend les anciens stamps P0f invalides jusqu'à nouveau bind. **Cela ne valide pas encore leur cohérence avec les pages B8 en READY/les transitions DMA** ; ces trois commandes restent donc `pending`, pas `compatible` officiellement.
+- [Politique CPU/chemins 48392175196 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48392175196). Tests ciblés, **pas** Gate A intégrale et **pas** Runtime/Compiler réels.
+
+**Image source RAM exacte :** **274480 octets / 330 unités AP20**, SHA256 `c2a4af0de6f24265cc0c5c7dce48a6955cf2c5947930827266bd51136f10574b`, groupe natif **329** ; **14 routes préparées, 1 compatible inchangée (`Aga Bob Bank`), 10 restantes**. Source P5ah/Rjsr non exécuté toujours non qualifié Runtime/Compiler. Aucune Lib installable/promue, aucun nouveau test ASC/ABK.
+
+**Reste précis :** `Aga Bob Bank Free`, `Get AGA Bob`, `Make AGA Bob Mask`, `No AGA Bob Mask`, `Aga Bob Blit`, `Aga Bob Priority`, `Aga Limit Bob`, `Aga Bob Col`, `Aga Bob Flip`, `Aga Bob Planes`.
+
+**Analyse Bank Free :** la source historique [m19_b8_s1_bank_free_emit.py](../tools/m19_b8_s1_bank_free_emit.py) parcourt explicitement 64 slots avant `registry_free` ; elle n'est **pas compatible 128** par simple reconduction. La correction doit utiliser le propriétaire P5d 128 et le vrai B7 `registry_free` avec vérifications B8/B5, snapshot/Blitter, bank_active_state ; jamais relier l'ancien 64.
