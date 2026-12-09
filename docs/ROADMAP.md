@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
+
 **G5-P5aa :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48348334724), [rapport](G5_P5AA_COLOCATED_OPEN_128_2026-12-09.md). P5s (268) et P5z (294) co-localisés source-exacts en unité privée304 : 132 CPU +267 régressions +516 AP20 PASS ; RAM 272688o/305 sections, PC16 32416, 119 signatures. **Non installable : Open public et autres routes non liés aux mêmes racines, dix consommateurs64, Gates B/C/D/DMA non exécutées.**
 
 **G5-P5z :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48343013090), [rapport](G5_P5Z_128_POST_OPEN_ARM_ROLLBACK_2026-12-09.md). ARM End P5t-b après P5s + Close P5t-a sur refus : 152 CPU +500 AP20 PASS, RAM 235020o/303 sections. Open public index12/groupe145 non raccordé ; non installable.
