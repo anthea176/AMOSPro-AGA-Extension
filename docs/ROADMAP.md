@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5p](G5_PUBLIC_128_STAGED_BOB_ROUTES_2026-12-09.md)** : P5lo BUSY r2 84 CPU/12 AP20 PASS ; P5p RAM Bob/Off/Draw 92 CPU/33 AP20 PASS. Dix publics 64 bloqués ; Gates A intégrale/B/C/D et DMA réel non prouvés. Alpha.14 protégée.
+**[G5-P5q](G5_P5Q_PRIVATE_CLOSE_B5_GUARD_128_2026-12-09.md)** : Close privé 128 refuse BUSY/stale ; CI CPU/AP20 en cours. P5p RAM 92 CPU/33 AP20 PASS ; dix publics 64 bloqués, Gates A intégrale/B/C/D et DMA réel non prouvés. Alpha.14 intacte.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
