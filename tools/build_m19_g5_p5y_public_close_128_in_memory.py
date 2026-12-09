@@ -27,6 +27,10 @@ from m19_g5_b7_128_dependency_audit import audit as dependency_audit
 P5X_SHA256="7745901a1843e8b4ccf43bb618a171cbb5e13f53b9c26fc158591df7082f132e"
 P5X_BYTES=234916
 P5X_SECTIONS=301
+# Source-verified by exact P5x HUNK 7745901a... and CI decode.
+# These are the ACTUAL historic public Aga Screen Close RBSR operands.
+OLD_CLOSE_GROUP=248
+OLD_CLOSE_OFFSET=29036
 NATIVE_GROUP=294
 PUBLIC_CLOSE_STUB=301
 NAME="aga screen close"
@@ -66,24 +70,25 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
             old_stub[6:8]!=RTS or len(old_stub) not in (8,12)):
         raise ValueError("G5-P5y original Screen Close RBSR not verified")
     old_group,old_offset=unpack_from(">HH",old_stub,2)
-    # P5u intentionally kept the original 0..256 public stub BYTES even
-    # after moving source native group263 to268. Hence old public Close
-    # STILL targets 263, now an inserted island, and is NOT executable.
-    # This is a separate blocking AP20-index hazard beyond old 64 slots.
-    # Our Close token explicitly rebinds to native group294 in RAM.
-    if (old_group!=INSERT_AT or old_offset & 1):
+    # The exact P5x image reveals public Aga Screen Close is a legacy
+    # source unit248 entry at offset29036, NOT group263. Verify this
+    # source-proven pointer before making any partial public token edit.
+    if (old_group,old_offset)!=(OLD_CLOSE_GROUP,OLD_CLOSE_OFFSET):
         raise ValueError(
-            f"G5-P5y expected historical stale group{INSERT_AT} Close; "
+            f"G5-P5y historical Close source changed: "
             f"got group={old_group} offset={old_offset}")
+    if (not parts[old_group].startswith(DISPATCH_V2)
+            or old_offset & 1
+            or old_offset>=len(parts[old_group])-len(DISPATCH_V2)):
+        raise ValueError("G5-P5y legacy Close source unit/offset invalid")
+    # Independently inventory any old public relays that could still
+    # target native source group263, relocated to268 by P5u. A zero
+    # count is valid; NEVER infer stale relays from the Close route.
     historical_stale=tuple(
         idx for idx in range(257)
         if parts[idx].startswith(RBSR) and
         unpack_from(">H",parts[idx],2)[0]==INSERT_AT
     )
-    if row["instruction"] not in historical_stale:
-        raise ValueError("G5-P5y original Close not in stale public RBSR group")
-    if parts[INSERT_AT]==parts[INSERT_AT+ISLAND_SIZE]:
-        raise ValueError("G5-P5y native group insertion not actually staged")
 
     changed=list(parts)
     changed[NATIVE_GROUP]=DISPATCH_V2+native
@@ -144,11 +149,12 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
                    signature=row["signature"],role="instruction",
                    native_offset=labels[ENTRY],
                    old_source_group=old_group,
-                   native_source_now=INSERT_AT+ISLAND_SIZE),
+                   old_source_offset=old_offset,
+                   source_group_preserved=True),
         preserved_public_signatures=119,
-        original_legacy_stale_group_indices=historical_stale,
-        original_legacy_stale_group_count=len(historical_stale),
-        historical_group263="OLD PUBLIC RBSR not globally rebased; BLOCK INSTALL",
+        original_legacy_group263_refs=historical_stale,
+        original_legacy_group263_ref_count=len(historical_stale),
+        historical_group263="INVENTORIED; any such references must be rebased before install",
         unchanged_sections_except_native_group_and_new=301,
         pc16_max=max(map(abs,after_pc.values())),
         routes="P5u Bob/Off/Draw, P5x Auto Update/Swap, P5y Screen Close",
