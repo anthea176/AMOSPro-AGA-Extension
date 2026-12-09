@@ -53,7 +53,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -61,6 +61,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["priority_private_paint"]["capacity"] == 128
     assert meta["priority_private_paint"]["original_B7"] is True
     assert meta["priority_private_paint"]["public"].startswith("PENDING")
+    assert meta["priority_private_update"]["capacity"] == 128
+    assert meta["priority_private_update"]["physical_pages"] == 2
+    assert meta["priority_private_update"]["implicit_swap"] is False
+    assert meta["priority_private_update"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]

@@ -52,6 +52,9 @@ from m19_g5_015_priority_plan_128_emit import (
 from m19_g5_015_priority_paint_128_emit import (
     emit as emit_priority_paint, LOCAL as PRIORITY_PAINT_STACK,
 )
+from m19_g5_015_priority_update_back_128_emit import (
+    emit as emit_priority_update,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -172,6 +175,18 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_paint_meta["stack_bytes"]!=PRIORITY_PAINT_STACK
             or priority_paint_meta["installable"] is not False):
         raise ValueError("G5-015 ordered painter must use ONE original B7 owner")
+    # The private two-physical-page Update uses the same source B8
+    # capture/restore and the ordered REAL P5i/B7 painter. Public
+    # Update/Draw/AutoUpdate/Swap tokens are deliberately NOT changed.
+    painted_native=native
+    native,priority_update_labels,priority_update_meta=emit_priority_update(
+        painted_native,source_labels,source_prefix=p5s,
+        painter_entry=priority_paint_meta["entry"])
+    if (not native.startswith(painted_native)
+            or priority_update_meta["capacity"]!=LIMIT
+            or priority_update_meta["physical_pages"]!=2
+            or priority_update_meta["installable"] is not False):
+        raise ValueError("G5-015 ordered Update must keep single B8 ownership")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -332,6 +347,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         blit_source=blit_meta, blit_getp=BLIT_GETP, blit_stub=BLIT_STUB,
         priority_private_source=priority_meta,
         priority_private_paint=priority_paint_meta,
+        priority_private_update=priority_update_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
