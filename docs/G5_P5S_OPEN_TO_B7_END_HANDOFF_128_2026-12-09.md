@@ -65,11 +65,7 @@ l'entrée B7 End après allocation** (rollback P5q obligatoire).
 Builder AP20 : source-pinning P5r, conservation intégrale des anciens
 stubs/tokens, bornes PC16/HUNK et 119 signatures AMOS.
 
-**Statut de la révision finale : à renseigner avec le log du commit
-source exact.** Une première CI P5s [48281527432](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48281527432)
-a passé **126 contrôles CPU et 15 AP20**, sur un état **antérieur** au
-rollback pré-staging B7 et à son nouveau test. Ne pas l'utiliser comme
-preuve de la révision courante.
+**[CI P5s 48281876441 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48281876441)** sur le commit source/test exact `bf0fdc83` : **138 contrôles MC68020 P5s PASS**, régressions **132 P5r et 162 P5q PASS**, **15 tests AP20/HUNK/PC16 PASS**. Candidate RAM **228104 octets**, SHA256 `4babf900d7ce0c8f641425fdeab6d78937c7447793b3feb6509aecba97bdf4f5`, **287 sections**, groupe privé 263 **32238 octets**, PC16 maximal **32416**, stub privé 286 pointant sur l'offset natif 31716, **119 signatures AMOS inchangées**. La taille natif source émise est 32204 octets dont **488 octets append-only P5s**. Le blocage par les **10 consommateurs publics 64** reste confirmé. Les échecs de première/seconde allocation, la corruption B7 End *après allocation* et le conflit de registrar provoquent le retour de fermeture source prévu ; aucune activation de commandes publiques.
 
 ## Bloqueurs non résolus
 
