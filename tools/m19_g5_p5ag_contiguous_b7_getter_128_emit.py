@@ -42,7 +42,7 @@ def emit(base:bytes, labels:dict[str,int], *,
         raise ValueError("G5-P5ag state/getter source layout not qualified")
     p5af=labels[P5AF_ENTRY]
     if (not 37594<p5af<len(base)-80 or
-            base[p5af:p5af+6]!=bytes.fromhex("2f0348e7efee")):
+            base[p5af:p5af+8]!=bytes.fromhex("2f092f0348e7efee")):
         raise ValueError("G5-P5ag native P5af owner/entry drift")
     c=Code()
     c.raw(base.hex())
