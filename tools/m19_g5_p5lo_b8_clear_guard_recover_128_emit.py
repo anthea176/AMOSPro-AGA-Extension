@@ -17,7 +17,7 @@ from hashlib import sha1,sha256
 from pathlib import Path
 from m68k_emit import A,Code,D,I,M
 from m19_g5_p5ln_b8_clear_back_128_emit import emit as emit_p5ln
-from m19_g5_p5k_public_compat_128_emit import R as P5K
+from m19_g5_p5k_public_compat_128_emit import R as P5K,MARKER,PROLOGUE
 from m19_g5_p5lb_two_page_bridge_emit import R as P5LB
 from m19_b8_page_manager_emit import R as B8
 from m19_p0j_swap_barrier_emit import G as B5,DIRTY,READY
@@ -25,7 +25,7 @@ from m19_p0j_swap_barrier_emit import G as B5,DIRTY,READY
 P5LN_GIT_BLOB="63b2a0a100cf2301164891efca0105541da3d7a5"
 ENTRY="p5lo_clear_recover_back_128_entry"
 FRAME=80
-F=dict(state=0,db=4,front=8,screen=12,status=16)
+F=dict(state=0,db=4,front=8,screen=12,status=16,guard=20,callback=24)
 MATCH=(("owner",None),("state","state"),("db","db"),
        ("front","front"),("screen","screen"))
 assert max(B5.values())+4==24
@@ -37,11 +37,12 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     blob=sha1(b"blob "+str(len(src)).encode()+b"\0"+src).hexdigest()
     if blob!=P5LN_GIT_BLOB:
         raise ValueError(f"G5-P5lo source P5ln drift {blob}")
+    if not 8<=guard_delta<=65534 or guard_delta&1:
+        raise ValueError('G5-P5lo invalid source-checked B7 guard delta')
     previous,labels,_=emit_p5ln(bank_delta,guard_delta,
         registry_delta,registry_close_delta,swap_delta,close_delta)
-    required=("frame_guard_context_entry","frame_guard_state",
-              "p5i_b7_callback_entry","p5k_registration_state",
-              "life_preflight","p5lb_state","b8_service_root",
+    required=("p5k_registration_state","life_preflight",
+              "p5lb_state","b8_service_root",
               "p5ln_clear_safe_back_128_entry")
     missing=[x for x in required if x not in labels]
     if missing:
@@ -52,25 +53,87 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.raw("48e7fffe")
     c.word(0x4fef);c.word(-FRAME)
     c.move(A(7),A(4))
-    c.move(A(7),A(2))
-    B(1,"frame_guard_context_entry")
-    c.move(A(7),A(4))
-    c.tst(D(3));B(7,"p5lo_refuse")
-    B(1,"life_preflight")
+    # B7 is a DIFFERENT native/AP20 unit. Never BSR to its labels.
+    # Reconstruct the original frame_guard_context_entry checks using
+    # source-verified A5+STATE_A5 and registered P5k pointers.
+    c.move(A(5),D(0));c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1));B(6,"p5lo_refuse")
+    c.move(A(5),A(1))
+    c.raw("2c780004");c.call_os(-534)
     c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(5,0x1c8),D(0));c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1));B(6,"p5lo_refuse")
+    c.move(D(0),M(4,F["state"]))
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["state"]),D(0));c.imm("add",35,D(0))
+    B(5,"p5lo_refuse")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["state"]),A(0))
+    c.move(M(0,0),D(0));c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(D(0),M(4,F["screen"]))
+    c.move(M(0,32),D(0));c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1));B(6,"p5lo_refuse")
+    c.move(D(0),M(4,F["db"]))
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["db"]),D(0));c.imm("add",11,D(0))
+    B(5,"p5lo_refuse")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["db"]),A(0))
+    c.move(M(0,8),D(0))
+    c.imm("cmp",1,D(0));B(2,"p5lo_refuse")
+    c.move(D(0),M(4,F["front"]))
 
-    # Registered callback and guard must be EXACT source labels, not just
-    # a plausible aligned foreign pointer or owned-but-stale B8 root.
+    B(1,"life_preflight")
+    c.move(A(7),A(4))
+    c.tst(D(0));B(7,"p5lo_refuse")
     c.lea(0,"p5k_registration_state")
     c.move(M(0,P5K["owner"]),D(0))
     c.move(A(5),D(1));c.alu("cmp",D(1),0)
     B(6,"p5lo_refuse");c.tst(D(0));B(7,"p5lo_refuse")
-    c.move(M(0,P5K["callback"]),D(0))
-    c.lea(1,"p5i_b7_callback_entry")
-    c.move(A(1),D(1));c.alu("cmp",D(1),0);B(6,"p5lo_refuse")
-    c.move(M(0,P5K["guard_ptr"]),D(0))
-    c.lea(1,"frame_guard_state")
-    c.move(A(1),D(1));c.alu("cmp",D(1),0);B(6,"p5lo_refuse")
+
+    # Exact B7 source callback marker/prologue, checked through Exec.
+    c.move(M(0,P5K["callback"]),D(0));c.tst(D(0))
+    B(7,"p5lo_refuse")
+    c.move(D(0),D(1));c.imm("and",1,D(1))
+    B(6,"p5lo_refuse")
+    c.move(D(0),M(4,F["callback"]))
+    c.imm("sub",4,D(0));B(5,"p5lo_refuse")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["callback"]),D(0));c.imm("add",3,D(0))
+    B(5,"p5lo_refuse")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["callback"]),A(0))
+    c.imm("cmp",MARKER,M(0,-4));B(6,"p5lo_refuse")
+    c.imm("cmp",PROLOGUE,M(0,0));B(6,"p5lo_refuse")
+
+    # Guard pointer must be the same source B7 callback - guard_delta.
+    c.move(M(4,F["callback"]),D(0))
+    c.imm("sub",guard_delta,D(0));B(5,"p5lo_refuse")
+    c.lea(1,"p5k_registration_state")
+    c.alu("cmp",M(1,P5K["guard_ptr"]),0)
+    B(6,"p5lo_refuse")
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(D(0),M(4,F["guard"]))
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
+    c.move(M(4,F["guard"]),D(0))
+    c.imm("add",23,D(0));B(5,"p5lo_refuse")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5lo_refuse")
 
     # Same 128 P5d owner and physical B8 generation, before unarming.
     c.lea(0,"p5lb_state")
@@ -101,7 +164,7 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
 
     # Source B7 six-long guard identity must match the SAME live context
     # before any byte is changed. IDLE goes through plain P5ln only.
-    c.lea(0,"frame_guard_state")
+    c.move(M(4,F["guard"]),A(0))
     c.move(M(0,B5["status"]),D(0))
     c.move(D(0),M(4,F["status"]))
     c.tst(D(0));B(7,"p5lo_idle")
@@ -117,13 +180,13 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     B(1,"p5ln_clear_safe_back_128_entry")
     c.move(A(7),A(4))
     c.tst(D(3));B(7,"p5lo_dirty")
-    c.lea(0,"frame_guard_state")
+    c.move(M(4,F["guard"]),A(0))
     for off in range(0,24,4):
         c.move(I(0),M(0,off))
     B(0,"p5lo_success")
 
     L("p5lo_dirty")
-    c.lea(0,"frame_guard_state")
+    c.move(M(4,F["guard"]),A(0))
     c.move(I(DIRTY),M(0,B5["status"]))
     B(0,"p5lo_refuse")
 
