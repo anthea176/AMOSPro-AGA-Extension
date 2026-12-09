@@ -200,11 +200,21 @@ def check():
         # Emulate only the OS-owned Screen=NULL postcondition of an
         # ALREADY completed historical End; no fake B7 End claim.
         recover.put(recover.real_state,0)
+        # A dead Screen alone is NOT enough while our P5r callback is
+        # still installed: the original End must have restored the
+        # source-authenticated AGA callback pair, never foreign hooks.
+        assert invoke(recover,POST_RECOVER)==0
+        assert recover.island_live and len(recover.snap_allocs)==2
+        recover.put(AMOS+END1,recover.old_end)
+        assert invoke(recover,POST_RECOVER)==0 # half-patched pair
+        assert recover.island_live
+        recover.put(AMOS+END2,recover.old_end)
         assert invoke(recover,POST_RECOVER)==1
         retired(recover)
+        assert callbacks(recover)==(recover.old_end,recover.old_end)
         assert invoke(recover,POST_RECOVER)==0
         assert len(recover.snap_frees)==2 and recover.island_frees==1
-        count+=7
+        count+=11
 
     print("G5_P5R_STAGED_PRIVATE_B7_END_CALLBACK_128_MC68020_CPU_PASS",count,dict(
         placements=2,objects=128,snapshots=2,
