@@ -23,6 +23,7 @@ from build_m19_g5_p5x_auto_update_swap_128_in_memory import (
     stage,ROUTES,NATIVE_GROUP,NEW_GETP,STUBS,P5U_SHA
 )
 from test_m19_p0j_public_draw_gate_a import dispatch_models
+from m19_g5_p5x_auto_update_swap_128_emit import emit as emit_p5x
 from m19_g5_b7_128_dependency_audit import audit as dependency_audit
 
 
@@ -48,6 +49,7 @@ def check(vasm:Path,reference:Path)->int:
     assert meta["signed_pc16_max"]<32766
     assert max(map(abs,pc16_displacements(parts).values()))==meta["signed_pc16_max"]
 
+    _,native_offsets,_=emit_p5x()
     checks=14
     cpu_models=0
     for name,sig,label in ROUTES:
@@ -63,7 +65,7 @@ def check(vasm:Path,reference:Path)->int:
         assert parts[idx].startswith(RBSR)
         group,offset=unpack_from(">HH",parts[idx],2)
         assert group==NATIVE_GROUP
-        assert offset==meta["routes"][name][1] or idx==meta["routes"][name][1]
+        assert offset==native_offsets[label]
         assert 0<offset<len(parts[group])-len(DISPATCH_V2)
         if name=="aga bob auto update":
             assert parts[idx-1]==GETP
