@@ -126,8 +126,49 @@ def check():
         m2.put(stamp,orig)
         assert invoke(m2,1)==1 and m2.status()==READY
         checks+=8
+
+        # FULL 128-object ordered PIXEL render, not merely a sorted-ID
+        # planner check. Two B7 banks, both physical back pages, modes
+        # Y ascending and Y descending, and one real Blitter paint/Bob.
+        full,_=prepare(layout)
+        assert full.public_compat("p5k_boot_entry")==1
+        objects={
+            ident:(10 if ident&1 else 11,
+                   16+(ident%3),8+((ident*11)%23))
+            for ident in range(1,129)
+        }
+        imgs={bank:parse_payload(full.bank_payload(bank)).image(1)
+              for bank in (10,11)}
+        for ident,(bank,x,y) in objects.items():
+            assert full.run_select(bank)==1
+            assert full.public_compat("p5k_bob_set_entry",
+                  ident=ident,image=1,x=x,y=y)==1, (layout,ident)
+        for turn,mode in enumerate((1,3),start=1):
+            front=full.get(DB+8)
+            front_before=full.bitmap_bytes(front)
+            back=[p[:] for p in full.read_back()]
+            expected=[p[:] for p in back]
+            ids=sorted(objects,
+                  key=lambda i:(objects[i][2],i),
+                  reverse=(mode==3))
+            for ident in ids:
+                bank,x,y=objects[ident]
+                expected=oracle(expected,imgs[bank],x,y)
+            assert invoke(full,mode,count=160000000)==1,(
+                  layout,mode,full.calls[-12:])
+            assert full.read_back()==expected,(
+                  layout,mode,"full 128-Bob priority pixel oracle")
+            assert full.bitmap_bytes(front)==front_before
+            assert full.get(DB+8)==front and full.status()==READY
+            assert full.b7_paints==128*turn
+            assert full.invoke_guard("swap")==1
+            assert full.status()==0 and full.get(DB+8)!=front
+            checks+=7
+        assert full.island_allocs==1 and full.chip_allocs==2
+        checks+=2
     print("G5_015_PRIORITY_ORDERED_REAL_B7_PIXELS_MC68020_CPU_PASS",checks,
           dict(layouts=2,capacity=128,priority_modes=4,
+               all_128_drawn=True,two_page_pixel_oracle_128=True,
                all_AGBO_before_DMA=True,B7_original=True,
                no_implicit_swap=True,front_unchanged=True,
                real_draw_order=True,public="PENDING",
