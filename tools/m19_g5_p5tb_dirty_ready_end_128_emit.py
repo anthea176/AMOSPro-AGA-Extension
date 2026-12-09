@@ -245,6 +245,11 @@ def emit():
     root()
     for at in R.values():
         c.tst(M(0,at));B(6,"p5tb_arm_no")
+    c.move(A(5),D(0));c.tst(D(0));B(7,"p5tb_arm_no")
+    c.imm("add",END2,D(0));B(5,"p5tb_arm_no")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5tb_arm_no")
     c.move(M(5,END1),D(0))
     c.move(M(5,END2),D(1));c.alu("cmp",D(1),0)
     B(6,"p5tb_arm_no")
@@ -405,7 +410,7 @@ def emit():
 
     L(ROOT);c.raw("00"*12)
     native=c.out()
-    assert native.startswith(p5ta) and c.labels[ARM]==len(p5ta)
+    assert native.startswith(p5ta) and c.labels["p5tb_live_context"]==len(p5ta) and c.labels[ARM]>len(p5ta)
     assert c.labels[ROOT]+12==len(native)
     assert 0<len(native)<32766 and not len(native)&1
     return native,c.labels,dict(
