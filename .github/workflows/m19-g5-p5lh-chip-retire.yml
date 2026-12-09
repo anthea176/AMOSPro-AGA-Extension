@@ -10,6 +10,10 @@ on:
       - 'tools/m19_g5_p5ll_unbound_open_rollback_emit.py'
       - 'tools/m19_g5_p5lm_open_completion_transaction_emit.py'
       - 'tools/m19_g5_p5ln_b8_clear_back_128_emit.py'
+      - 'tools/m19_g5_p5lo_b8_clear_guard_recover_128_emit.py'
+      - 'tools/test_m19_g5_p5lo_b8_clear_guard_recover_128_cpu.py'
+      - 'tools/build_m19_g5_p5lo_ap20_128_private_in_memory.py'
+      - 'tools/test_m19_g5_p5lo_ap20_private_link.py'
       - 'tools/test_m19_g5_p5ln_b8_clear_back_128_cpu.py'
       - 'tools/build_m19_g5_p5ln_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5ln_ap20_private_link.py'
@@ -78,6 +82,7 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ll_unbound_open_rollback_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lm_open_completion_transaction_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ln_b8_clear_back_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lo_b8_clear_guard_recover_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lg_p1e_empty_edge_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lf_p1e_alloc_repack_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5le_p1e_prepared_128_cpu.py
@@ -115,6 +120,7 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ll_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lm_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ln_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lo_ap20_private_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit public 64 dependency remains blocked
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Protected files unchanged
