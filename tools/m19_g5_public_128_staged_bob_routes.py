@@ -154,7 +154,8 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         raise ValueError(f"G5-P5p staged token ABI failure: {audit['issues'][:3]}")
     old_rows=old_api["tokens"]
     new_rows=audit["tokens"]
-    if len(new_rows)!=119 or len(new_rows)!=len(old_rows):
+    if (len(new_rows)!=len(old_rows) or
+            sum(bool(row["signature"]) for row in new_rows)!=119):
         raise ValueError("G5-P5p public API signature count drift")
     for a,b in zip(old_rows,new_rows):
         if (a["name"],a["signature"])!=(b["name"],b["signature"]):
