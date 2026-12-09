@@ -18,7 +18,10 @@ from hashlib import sha1,sha256
 from pathlib import Path
 from m68k_emit import A,Code,D,I,M
 from m19_g5_p5ll_unbound_open_rollback_emit import emit as emit_p5ll
-from m19_g5_p5k_public_compat_128_emit import MARKER,PROLOGUE
+from m19_g5_p5k_public_compat_128_emit import MARKER,PROLOGUE,R as P5K
+from m19_g5_p5lb_two_page_bridge_emit import R as P5LB
+from m19_b8_page_manager_emit import R as B8
+from m19_b8_snapshot_pool_emit import R as POOL
 
 PREDECESSOR_BLOB="68095f0c3baa040801665d38f9a7431a545177bd"
 ENTRY="p5lm_complete_open_128_entry"
@@ -83,6 +86,23 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.move(M(2,CLOSE_PTR),A(0))
     c.imm("cmp",CLOSE_PROLOGUE,M(0,0))
     B(6,"p5lm_refuse")
+
+    # A *second* completion on a live P5k/B8 session is NOT an Open
+    # allocation failure. Refuse WITHOUT closing the already live
+    # screen or freeing its snapshots. The single owner must be empty.
+    c.lea(0,"p5k_registration_state")
+    for off in P5K.values():
+        c.tst(M(0,off));B(6,"p5lm_refuse")
+    c.lea(0,"p5lb_state")
+    for off in P5LB.values():
+        c.tst(M(0,off));B(6,"p5lm_refuse")
+    c.lea(0,"b8_service_root")
+    for key in ("owner","screen","db","bitmap0","bitmap1",
+                "bytes","valid"):
+        c.tst(M(0,B8[key]));B(6,"p5lm_refuse")
+    c.lea(0,"b8_pool_root")
+    for off in POOL.values():
+        c.tst(M(0,off));B(6,"p5lm_refuse")
 
     # This is completion AFTER source B7 Screen Open, never a competing
     # Open replacement. Source P5k boot rolls its own P5d allocation back.
