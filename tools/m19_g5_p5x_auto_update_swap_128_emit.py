@@ -170,12 +170,23 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.raw("4e94") # plain mode: source guarded B7 Swap, no paint
     c.move(A(7),A(2))
     c.tst(D(3));B(7,"p5x_refuse")
+    B(1,"p5x_normalize_swapped_idle")
+    c.tst(D(0));B(7,"p5x_refuse")
     B(0,"p5x_accept")
 
     L("p5x_auto_call_swap")
     c.raw("4e94") # source P5lj -> P5ld -> real B7/P0c painter
     c.move(A(7),A(2))
     c.move(D(3),M(2,FX["result"]))
+    # Historical B7 guarded Swap clears ONLY status, retaining its
+    # five pre-swap identity longs (including the OLD front).
+    # P5t-b requires fully disarmed IDLE, not that stale partial state.
+    # Normalize ONLY after original Swap success and after verifying
+    # the exact old guard identity + new DB physical front.
+    c.tst(D(3));B(7,"p5x_after_auto_swap")
+    B(1,"p5x_normalize_swapped_idle")
+    c.tst(D(0));B(7,"p5x_refuse")
+    L("p5x_after_auto_swap")
     # The real B7 may have installed its original P0c End bridge.
     # Never overwrite foreign callbacks, even on a failed partial paint.
     c.lea(0,TB_ROOT)
@@ -233,6 +244,40 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.move(I(1),D(0));c.raw("4e75")
     L("p5x_not_live")
     c.move(I(0),D(0));c.raw("4e75")
+
+    # Narrow compatibility for original P0j/B7 guarded Swap:
+    # B7 sets status=IDLE but intentionally leaves owner/state/db/front/
+    # screen from the BEFORE-SWAP physical page. P5tb treats this as
+    # partial IDLE and refuses (appropriate for an unknown caller).
+    # Only OUR verified successful B7/P5lj Swap may clear these fields.
+    # Never clear DIRTY, READY, BUSY or foreign/stale guard identity.
+    L("p5x_normalize_swapped_idle")
+    c.move(M(2,TB_F["db"]),A(1))
+    c.move(M(1,8),D(0)) # new physical front after source original Swap
+    c.imm("cmp",1,D(0));B(2,"p5x_normalize_no")
+    c.move(M(2,TB_F["front"]),D(1))
+    c.alu("cmp",D(1),0);B(7,"p5x_normalize_no")
+    c.move(M(2,TB_F["guard"]),A(0))
+    c.tst(M(0,B5["status"]));B(6,"p5x_normalize_no")
+    c.tst(M(0,B5["owner"]));B(7,"p5x_normalize_zero")
+    for key,field in (("owner",None),("state","state"),
+                      ("db","db"),("front","front"),("screen","screen")):
+        c.move(M(0,B5[key]),D(0))
+        src=A(5) if field is None else M(2,TB_F[field])
+        c.move(src,D(1))
+        c.alu("cmp",D(1),0);B(6,"p5x_normalize_no")
+    # All five historical BEFORE-SWAP identifiers match the current
+    # authenticated source P5tb context. Clear after successful Swap.
+    for key in ("owner","state","db","front","screen"):
+        c.move(I(0),M(0,B5[key]))
+    B(0,"p5x_normalize_yes")
+    L("p5x_normalize_zero")
+    for key in ("state","db","front","screen"):
+        c.tst(M(0,B5[key]));B(6,"p5x_normalize_no")
+    L("p5x_normalize_yes")
+    c.move(I(1),D(0));c.raw("4e75")
+    L("p5x_normalize_no")
+    c.move(I(0),D(0));c.raw("4e75")
     L(ROOT);c.raw("00"*12)
 
     native=c.out()
@@ -251,6 +296,7 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
         identity="P5tb owner/End pair/epoch/B5 and source-pinned P5r/B7",
         stale="epoch mismatch disables old mode without allocation",
         handoff="P5tb -> source original AGA End -> B7/P0c paint -> P5tb",
+        idle="source B7 status-only Swap normalized after verified front toggle and pre-swap guard identity",
         public="RAM STAGE ONLY; Open/Close/End still not unified",
         Gates="TARGETED MC68020/AP20 ONLY; B/C/D/DMA NOT RUN")
 
