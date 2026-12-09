@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""0.15 single-candidate AP20/MC68020 source closure and Open routing checks.
+
+Exhaustive 22 Bob public commands + Screen Open/Close/Swap. Actual
+MC68020 RBSR dispatch under two memory layouts for ALL nine staged
+routes. No actual source Open OS call, Compiler relocation or DMA.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+from pathlib import Path
+from struct import unpack_from
+
+from audit_ap20 import inspect, parse, walk_tokens
+from ap20_v2_island_dispatch import pc16_displacements
+from compiler_relocation import GETP, RBSR, unpack_ap20
+from compiler_bridge_v2_probe import DISPATCH_V2
+from m19_g5_batch_word_capacity_source import build as build_p4b
+from build_m19_g5_p5aj_update_128_route_in_memory import stage as stage_p5aj
+from build_m19_g5_015_bob_single_candidate_ram import (
+    stage, PARENT_SHA256, PARENT_SECTIONS,
+    OPEN_GETP, OPEN_STUB, NATIVE_GROUP, OLD_NATIVE_GROUP, P5AH_PRIVATE_STUB,
+    OPEN_PROLOGUE,
+)
+from m19_g5_015_bob_public_closure import (
+    inspect_closure, BOB_COMMANDS, SCREEN_COMMANDS, STAGED_ROUTE_NAMES,
+    PENDING_NAMES, LIMIT, TABLE_BYTES,
+)
+from test_m19_p0j_public_draw_gate_a import dispatch_models
+
+
+def check(vasm: Path, reference: Path) -> int:
+    parent, source = build_p4b(vasm, reference, return_image=True)
+    before, base = stage_p5aj(parent, source)
+    assert sha256(before).hexdigest() == PARENT_SHA256
+    image, meta = stage(parent, source)
+    assert image != before and sha256(image).hexdigest() == meta["sha256"]
+    assert meta["installable"] is False
+    assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
+    old_tk, old_parts, _ = unpack_ap20(before)
+    tokens, parts, _ = unpack_ap20(image)
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2
+    assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
+    assert parts[NATIVE_GROUP] == old_parts[OLD_NATIVE_GROUP]
+    assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
+    assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]
+    assert parts[145] == old_parts[145] and parts[249] == old_parts[249]
+    assert unpack_from(">HH", parts[12], 2) == (145, 62656)
+    old_priv = unpack_from(">HH", old_parts[P5AH_PRIVATE_STUB], 2)
+    new_priv = unpack_from(">HH", parts[P5AH_PRIVATE_STUB], 2)
+    new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
+    assert old_priv[0] == OLD_NATIVE_GROUP
+    assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
+    at = len(DISPATCH_V2) + old_priv[1]
+    assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
+
+    old_open = [row for row in walk_tokens(old_tk)
+                if row["name"] == "aga screen open"]
+    now_open = [row for row in walk_tokens(tokens)
+                if row["name"] == "aga screen open"]
+    assert len(old_open) == len(now_open) == 1
+    assert (old_open[0]["function"], now_open[0]["function"],
+            now_open[0]["signature"]) == (12, OPEN_STUB, "00,0,0,0")
+    assert old_open[0]["instruction"] == now_open[0]["instruction"] == 1
+    assert [(r["name"], r["signature"]) for r in inspect(parse(before))["tokens"]] == [
+        (r["name"], r["signature"]) for r in inspect(parse(image))["tokens"]]
+    assert meta["signatures"] == 119
+
+    refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
+    assert sorted(refs) == meta["rebased_owner_refs"] and len(refs) == 10
+    for i, old in enumerate(old_parts):
+        if i in refs:
+            og, oo = unpack_from(">HH", old, 2)
+            ng, no = unpack_from(">HH", parts[i], 2)
+            assert (og,ng,oo,no) == (OLD_NATIVE_GROUP,NATIVE_GROUP,oo,oo)
+            assert parts[i][6:] == old[6:]
+        elif i == OLD_NATIVE_GROUP:
+            assert parts[NATIVE_GROUP] == old
+        else:
+            assert parts[i] == old
+    old_pc = pc16_displacements(old_parts)
+    new_pc = pc16_displacements(parts)
+    assert all(new_pc[i] == dist + (12 if i in refs else 0)
+               for i, dist in old_pc.items())
+    assert new_pc[OPEN_STUB] == 6
+    assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
+
+    closure = inspect_closure(before, image,
+                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
+    assert closure == meta["closure"]
+    assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
+    assert len(STAGED_ROUTE_NAMES) == 9 and len(PENDING_NAMES) == 16
+    assert closure["staged_count"] == 9 and closure["pending_count"] == 16
+    assert closure["source_64_family_count"] == 10
+    assert closure["installable"] is False and not closure["compiler_gate_c"]
+    dispatches = 0
+    for name in STAGED_ROUTE_NAMES:
+        route = closure["staged"][name]
+        stub = route["new_index"]
+        group, offset = unpack_from(">HH", parts[stub], 2)
+        assert group == NATIVE_GROUP
+        dispatches += dispatch_models(parts, group, offset, stub)
+    assert dispatches == 18
+
+    checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
+    print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
+          dict(sha256=meta["sha256"], bytes=meta["bytes"],
+               sections=meta["sections"], capacity=128, native_group=NATIVE_GROUP,
+               all_public_commands=len(BOB_COMMANDS)+len(SCREEN_COMMANDS),
+               staged_count=closure["staged_count"],
+               still_unrouted=closure["pending_count"],
+               historical_64_source_files=closure["source_64_family_count"],
+               dispatch_models=dispatches,
+               source_open_untouched=True, signatures=119,
+               installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
+          flush=True)
+    return checks
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--vasm", type=Path, required=True)
+    parser.add_argument("--reference-alpha14", type=Path, required=True)
+    args = parser.parse_args()
+    check(args.vasm, args.reference_alpha14)

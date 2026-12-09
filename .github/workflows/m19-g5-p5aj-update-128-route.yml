@@ -1,13 +1,5 @@
 name: G5 P5aj eighth Update 128 route AP20 (RAM only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m19_g5_p5aj_update_128_route_in_memory.py'
-      - 'tools/test_m19_g5_p5aj_update_128_route_cpu_ap20.py'
-      - 'tools/build_m19_g5_p5ai_clear_128_route_in_memory.py'
-      - 'tools/m19_g5_p5ld_back_update_128_emit.py'
-      - '.github/workflows/m19-g5-p5aj-update-128-route.yml'
   workflow_dispatch:
 permissions:
   contents: read

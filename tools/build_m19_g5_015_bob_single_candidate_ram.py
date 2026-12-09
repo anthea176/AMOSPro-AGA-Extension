@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Single 0.15 128-Bob integration builder, RAM ONLY and fail closed.
+
+Keep ONE evolving candidate on top of the exact source-built G5-P5aj
+parent. Reuse its native P5ah Open/End transaction and P5d/P5k/B8 owner;
+never rebuild another object table or increase the agreed 128 limit.
+
+Current source integration step: stage the PUBLIC Open token to the
+EXISTING P5ah owner, with its GetP marker and unchanged original AGA
+Open entry still available to P5af. This is intentionally NOT a complete
+public release. The common closure inventory refuses to call any of the
+other 16 Bob commands done. No .Lib/ASC/ABK file is written.
+
+The non-executed P5ah Rjsr marker remains unqualified by true AMOS
+Runtime/Compiler. This builder tests source/AP20, not the OS lifecycle.
+"""
+from __future__ import annotations
+
+from hashlib import sha256
+from pathlib import Path
+from struct import pack, pack_into, unpack_from
+
+from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
+from ap20_v2_island_dispatch import pc16_displacements
+from compiler_relocation import GETP, RBSR, repack_ap20, unpack_ap20
+from compiler_bridge_v2_probe import DISPATCH_V2
+from m19_g5_batch_word_capacity_source import build as build_p4b
+from build_m19_g5_p5aj_update_128_route_in_memory import stage as stage_p5aj
+from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR, ENTRY as P5AH_ENTRY
+from m19_g5_015_bob_public_closure import inspect_closure, LIMIT, TABLE_BYTES
+
+PARENT_SHA256 = "6833d3c3a9edfae1aca6e2fce1b478a3898a641b1df7dd6e4b2892a0c64d5efd"
+PARENT_BYTES = 273928
+PARENT_SECTIONS = 318
+P5AH_PRIVATE_STUB = 314
+OLD_NATIVE_GROUP = 317
+OPEN_GETP = OLD_NATIVE_GROUP
+OPEN_STUB = OPEN_GETP + 1
+NATIVE_GROUP = OPEN_STUB + 1
+RTS = bytes.fromhex("4e75")
+OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
+TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
+         b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
+TITLE += bytes(len(TITLE) & 1)
+assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, NATIVE_GROUP) == (314,317,318,319)
+assert LIMIT == 128 and TABLE_BYTES == 3072
+
+
+def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
+    previous, meta = stage_p5aj(parent, report)
+    if (len(previous) != PARENT_BYTES or sha256(previous).hexdigest() != PARENT_SHA256 or
+            meta["installable"] is not False):
+        raise ValueError("G5-015 exact G5-P5aj source/HUNK parent changed")
+    tokens, parts, _ = unpack_ap20(previous)
+    if (len(parts) != PARENT_SECTIONS or
+            not parts[OLD_NATIVE_GROUP].startswith(DISPATCH_V2)):
+        raise ValueError("G5-015 unexpected parent AP20 shape")
+    native = parts[OLD_NATIVE_GROUP]
+    # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
+    # This proves native provenance without re-emitting a second P5ah owner.
+    old_hook = parts[P5AH_PRIVATE_STUB]
+    if (not old_hook.startswith(RBSR) or len(old_hook) != 8 or
+            old_hook[6:] != RTS or
+            unpack_from(">H", old_hook, 2)[0] != OLD_NATIVE_GROUP):
+        raise ValueError("G5-015 original private P5ah Open relay was lost")
+    open_offset = unpack_from(">H", old_hook, 4)[0]
+    entry = len(DISPATCH_V2) + open_offset
+    if (entry & 1 or entry + len(OPEN_PROLOGUE) > len(native) or
+            native[entry:entry + len(OPEN_PROLOGUE)] != OPEN_PROLOGUE or
+            not native.endswith(RJSR) or
+            P5AH_ENTRY != "p5ah_private_relocated_amos13_b7_getter_open_entry"):
+        raise ValueError("G5-015 source-pinned P5ah wrapper/relocation marker drift")
+
+    old = inspect(parse(previous))
+    if old["issues"] or token_role_issues(old["tokens"]):
+        raise ValueError("G5-015 original AMOS tokens are malformed")
+    rows = [r for r in walk_tokens(tokens) if r["name"] == "aga screen open"]
+    if (len(rows) != 1 or rows[0]["signature"] != "00,0,0,0" or
+            rows[0]["instruction"] != 1 or rows[0]["function"] != 12 or
+            unpack_from(">HH", parts[12], 2) != (145, 62656)):
+        raise ValueError("G5-015 exact original Open 4-argument ABI changed")
+
+    # All ten existing RBSR references are rebuilt as a set; unknown
+    # references cannot be silently lost (6 original public +2 private +
+    # Clear + Update). The existing source native group itself is untouched.
+    refs = set(meta["rebased_owner_refs"]) | {OLD_NATIVE_GROUP - 1}
+    if (len(refs) != 10 or P5AH_PRIVATE_STUB not in refs or
+            all(index < OLD_NATIVE_GROUP for index in refs) is False):
+        raise ValueError("G5-015 reference ownership count/drift")
+    found = set()
+    changed = list(parts)
+    for i, part in enumerate(parts):
+        if not part.startswith(RBSR):
+            continue
+        if len(part) not in (8, 12) or part[6:8] != RTS:
+            raise ValueError(f"G5-015 unrecognized RBSR at {i}")
+        group, offset = unpack_from(">HH", part, 2)
+        if group == OLD_NATIVE_GROUP:
+            if i not in refs:
+                raise ValueError(f"G5-015 foreign RBSR references group317: {i}")
+            changed[i] = RBSR + pack(">HH", NATIVE_GROUP, offset) + part[6:]
+            found.add(i)
+    if found != refs:
+        raise ValueError("G5-015 incomplete old route relocation")
+
+    changed.insert(OPEN_GETP, GETP)
+    changed.insert(OPEN_STUB, RBSR + pack(">HH", NATIVE_GROUP, open_offset) + RTS)
+    if (len(changed) != PARENT_SECTIONS + 2 or
+            changed[NATIVE_GROUP] != native or
+            any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
+                if i not in refs) or
+            changed[145] != parts[145] or changed[249] != parts[249]):
+        raise ValueError("G5-015 protected AP20 source units modified")
+
+    edited = bytearray(tokens)
+    pack_into(">H", edited, rows[0]["offset"] + 2, OPEN_STUB)
+    old_pc = pc16_displacements(parts)
+    new_pc = pc16_displacements(changed)
+    for i, value in old_pc.items():
+        if new_pc[i] != value + (len(GETP) + 8 if i in refs else 0):
+            raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
+    if (new_pc[OPEN_STUB] != 6 or
+            max(map(abs, new_pc.values())) >= 32766):
+        raise ValueError("G5-015 Open/old route PC16 displacement invalid")
+
+    result = repack_ap20(previous, bytes(edited), changed, TITLE)
+    tk, ps, title = unpack_ap20(result)
+    if (tk, ps, title) != (bytes(edited), changed, TITLE):
+        raise ValueError("G5-015 HUNK/AP20 roundtrip mismatch")
+    closure = inspect_closure(previous, result,
+                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
+    if (closure["installable"] is not False or
+            closure["pending_count"] != 16 or closure["staged_count"] != 9):
+        raise ValueError("G5-015 incomplete public closure became installable")
+    return result, dict(
+        status="RAM_SINGLE_015_128_BOB_INTEGRATION_INCOMPLETE",
+        sha256=sha256(result).hexdigest(), bytes=len(result),
+        sections=len(ps), parent_sha256=PARENT_SHA256,
+        native_sha256=sha256(native).hexdigest(),
+        source_p5ah_private_stub=P5AH_PRIVATE_STUB,
+        source_original_open=(145, 62656),
+        open_new_getp=OPEN_GETP, open_new_stub=OPEN_STUB,
+        open_new_group=NATIVE_GROUP, open_source_offset=open_offset,
+        rebased_owner_refs=sorted(refs),
+        signed_pc16_max=max(map(abs, new_pc.values())),
+        bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
+        signatures=119, closure=closure, installable=False,
+        gates="RAM source/HUNK/CPU-dispatch only; no real B/C/D/DMA",
+    )
+
+
+def build(vasm: Path, reference_alpha14: Path, *, return_image: bool = False):
+    parent, report = build_p4b(vasm, reference_alpha14, return_image=True)
+    image, meta = stage(parent, report)
+    return (image, meta) if return_image else meta
+
+
+if __name__ == "__main__":
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--vasm", type=Path, required=True)
+    parser.add_argument("--reference-alpha14", type=Path, required=True)
+    args = parser.parse_args()
+    print("G5_015_SINGLE_128_BOB_RAM_CANDIDATE_UNQUALIFIED",
+          build(args.vasm, args.reference_alpha14), flush=True)

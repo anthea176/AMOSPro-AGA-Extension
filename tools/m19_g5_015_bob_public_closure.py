@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""One fail-closed public-command closure inventory for G5 / version 0.15.
+
+The 128-Bob limit is a FINAL USER-APPROVED functional limit, NOT a
+placeholder for 256 or a dynamically sized replacement. This inventory
+covers ALL 22 Bob commands (manual 062..083), Screen Open/Close and Swap.
+
+An old 64-source file existing in the repo is not itself proof that an
+obsolete route remains live. Conversely, routing six Bob entries to P5d
+does NOT prove the other sixteen entries are integrated: none may be
+silently omitted or counted as ready. This is a RAM source/AP20 inspection,
+NOT a Runtime/Compiler/OS/DMA certification.
+"""
+from __future__ import annotations
+
+from struct import unpack_from
+
+from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
+from compiler_relocation import RBSR, unpack_ap20
+from m19_g5_b7_128_dependency_audit import audit as historical_audit
+
+LIMIT = 128
+SLOT_BYTES = 24
+TABLE_BYTES = 3072
+assert LIMIT * SLOT_BYTES == TABLE_BYTES
+
+# Exact public API names, numbered 062..083 in the alpha.14 FR manual.
+BOB_COMMANDS = (
+    "aga bob bank",
+    "aga bob bank free",
+    "get aga bob",
+    "make aga bob mask",
+    "no aga bob mask",
+    "aga bob blit",
+    "aga bob",
+    "aga bob off",
+    "aga bob draw",
+    "aga bob clear",
+    "aga bob update",
+    "aga bob priority",
+    "aga limit bob",
+    "aga del bob",
+    "aga ins bob",
+    "aga bob col",
+    "aga bob flip",
+    "aga bob planes",
+    "aga bob auto update",
+    "aga x bob",
+    "aga y bob",
+    "aga i bob",
+)
+SCREEN_COMMANDS = ("aga screen open", "aga screen close", "aga swap")
+PUBLIC_COMMANDS = BOB_COMMANDS + SCREEN_COMMANDS
+
+# These nine are ONLY source-staged to the common P5 owner; they are
+# NOT an authorization to expose a partial 128-object public library.
+STAGED_ROUTE_NAMES = (
+    "aga bob", "aga bob off", "aga bob draw", "aga bob clear",
+    "aga bob update", "aga bob auto update",
+    "aga screen open", "aga screen close", "aga swap",
+)
+PENDING_NAMES = tuple(n for n in PUBLIC_COMMANDS if n not in STAGED_ROUTE_NAMES)
+
+def _role(row: dict) -> tuple[str, int]:
+    instruction, function = row["instruction"], row["function"]
+    if instruction != 1 and function == 1:
+        return "instruction", instruction
+    if function != 1 and instruction == 1:
+        return "function", function
+    raise ValueError(f"G5-015 ambiguous AMOS public token role: {row['name']}")
+
+def inspect_closure(prior: bytes, candidate: bytes, *,
+                    native_group: int, open_stub: int) -> dict:
+    old_tokens, old_parts, _ = unpack_ap20(prior)
+    tokens, parts, _ = unpack_ap20(candidate)
+    old = inspect(parse(prior))
+    current = inspect(parse(candidate))
+    for result in (old, current):
+        if result["issues"] or token_role_issues(result["tokens"]):
+            raise ValueError("G5-015 invalid AMOS public token metadata")
+    prior_rows = list(walk_tokens(old_tokens))
+    new_rows = list(walk_tokens(tokens))
+    if (len(prior_rows) != len(new_rows) or
+            [(r["name"], r["signature"]) for r in prior_rows] !=
+            [(r["name"], r["signature"]) for r in new_rows] or
+            sum(bool(r["signature"]) for r in new_rows) != 119):
+        raise ValueError("G5-015 changed AMOS names, signatures, or count")
+
+    if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
+            len(STAGED_ROUTE_NAMES) != 9 or len(PENDING_NAMES) != 16 or
+            len(set(PUBLIC_COMMANDS)) != 25):
+        raise ValueError("G5-015 manual command closure drift")
+
+    old_by_name = {}
+    new_by_name = {}
+    for row in prior_rows:
+        old_by_name.setdefault(row["name"], []).append(row)
+    for row in new_rows:
+        new_by_name.setdefault(row["name"], []).append(row)
+    # Accept no omitted/renamed public Bob token. Do not infer completion
+    # from the historical 10-source list or from token counts alone.
+    if any(len(old_by_name.get(name, [])) != 1 or
+           len(new_by_name.get(name, [])) != 1 for name in PUBLIC_COMMANDS):
+        raise ValueError("G5-015 public Bob/Screen/Swap token missing or overloaded")
+
+    routes, pending = {}, {}
+    for name in PUBLIC_COMMANDS:
+        prev, cur = old_by_name[name][0], new_by_name[name][0]
+        old_role, old_index = _role(prev)
+        role, index = _role(cur)
+        if role != old_role:
+            raise ValueError("G5-015 public function/instruction ABI drift " + name)
+        if name in STAGED_ROUTE_NAMES:
+            if (index >= len(parts) or
+                    not parts[index].startswith(RBSR) or
+                    unpack_from(">H", parts[index], 2)[0] != native_group):
+                raise ValueError("G5-015 staged 128 route has foreign root " + name)
+            if name == "aga screen open" and index != open_stub:
+                raise ValueError("G5-015 Open did not bind exact shared-owner stub")
+            routes[name] = dict(role=role, old_index=old_index, new_index=index)
+        else:
+            if cur != prev or index >= len(parts):
+                raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
+            pending[name] = dict(role=role, still_legacy_index=index)
+    if (len(routes) != 9 or len(pending) != 16 or
+            len(routes) + len(pending) != len(PUBLIC_COMMANDS)):
+        raise ValueError("G5-015 no untracked Bob API is permitted")
+    if len(old_parts) >= len(parts):
+        raise ValueError("G5-015 AP20 candidate did not extend source parent")
+
+    historical = historical_audit()
+    if (historical["decision"] != "BLOCKED_PUBLIC_128" or
+            historical["blocker_count"] != 10):
+        raise ValueError("G5-015 historical 64-source audit must not disappear")
+    return dict(
+        status="PARTIAL_PUBLIC_ROUTE_STAGING_NOT_INSTALLABLE",
+        capacity=LIMIT, allocation_bytes=TABLE_BYTES,
+        bob_commands=len(BOB_COMMANDS), related_screen_commands=len(SCREEN_COMMANDS),
+        staged_count=len(routes), pending_count=len(pending),
+        staged=routes, pending=pending,
+        source_64_family_count=historical["blocker_count"],
+        open_end_real=False, compiler_relocation_real=False,
+        integrated_gate_a=False, runtime_gate_b=False,
+        compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
+        installable=False,
+        reason="16 auxiliary public API routes, live Open/End, real C/B and DMA unqualified",
+    )
