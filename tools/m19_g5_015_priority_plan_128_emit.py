@@ -83,6 +83,15 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     S(A(4),"table")
     S(I(1),"ident")
     S(I(BOB_COUNT),"remain")
+    # Mode 2 is PURE descending ID: a reverse source traversal is O(128)
+    # and preserves the exact output without quadratic record shifting.
+    # No extra scratch allocation and no P5d mutation.
+    G("mode",D(0));c.imm("cmp",2,D(0))
+    B(6,"prio_next")
+    G("table",A(4))
+    c.raw("d9fc00000be8")      # ADDA.L #127*24 = 3048,A4
+    S(A(4),"table")
+    S(I(BOB_COUNT),"ident")
 
     L("prio_next")
     G("table",A(4))
@@ -105,7 +114,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     B(7,"prio_store")           # beginning reached
     G("mode",D(0))
     c.tst(D(0));B(7,"prio_store") # mode 0 simply appends
-    c.imm("cmp",2,D(0));B(7,"prio_shift") # mode 2 reverses ID
+    c.imm("cmp",2,D(0));B(7,"prio_store") # mode 2 already scans 128..1
     # First branch on MODE. A CMP for mode clobbers the 68k N/Z/V/C
     # flags; compare signed Y AFTER the branch on each path.
     G("mode",D(2))
@@ -130,10 +139,19 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     G("count",D(0));c.quick(1,D(0));S(D(0),"count")
 
     L("prio_advance")
+    G("mode",D(0));c.imm("cmp",2,D(0))
+    B(7,"prio_advance_backward")
     G("table",A(4))
-    c.raw("d9fc00000018")       # ADDA.L #24,A4
+    c.raw("d9fc00000018")       # ADDA.L #24,A4, modes 0/1/3
     S(A(4),"table")
     G("ident",D(0));c.quick(1,D(0));S(D(0),"ident")
+    B(0,"prio_advance_done")
+    L("prio_advance_backward")
+    G("table",A(4))
+    c.raw("d9fcffffffe8")       # ADDA.L #-24,A4, mode 2 only
+    S(A(4),"table")
+    G("ident",D(0));c.quick(1,D(0),sub=True);S(D(0),"ident")
+    L("prio_advance_done")
     G("remain",D(0));c.quick(1,D(0),sub=True);S(D(0),"remain")
     B(6,"prio_next")
     G("out",A(4));G("count",D(0));c.move(D(0),M(4,0))
@@ -152,7 +170,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         bytes=len(raw),added_bytes=len(raw)-len(base),
         entry=c.labels[ENTRY]-len(dispatch),
         capacity=BOB_COUNT,buffer_bytes=BUFFER_BYTES,
-        modes=(0,1,2,3),key="full signed 32-bit Y, stable ID ties",
+        modes=(0,1,2,3),mode2_linear_reverse_scan=True,
+        key="full signed 32-bit Y, stable ID ties",
         side_effects="PRIVATE scratch only, no B8/Chip/Blitter write",
         public="PENDING; real P5i/P5ld draw path not routed",
         installable=False,gates="MC68020 CPU models only, not Runtime B/C/D/DMA")
