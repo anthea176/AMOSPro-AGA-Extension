@@ -55,6 +55,9 @@ from m19_g5_015_priority_paint_128_emit import (
 from m19_g5_015_priority_update_back_128_emit import (
     emit as emit_priority_update,
 )
+from m19_g5_015_priority_update_swap_128_emit import (
+    emit as emit_priority_swap,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -187,6 +190,19 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_update_meta["physical_pages"]!=2
             or priority_update_meta["installable"] is not False):
         raise ValueError("G5-015 ordered Update must keep single B8 ownership")
+    # Optional PRIVATE transactional Update+guarded Swap: no public
+    # AutoUpdate/End token is touched. Guarded B7 Swap delta is from
+    # the exact P4b B7 labels shared with P5s/P5k (never absolute).
+    update_native=native
+    swap_delta=b7_p5i["p5i_b7_callback_entry"]-b7["guarded_swap_entry"]
+    native,priority_swap_labels,priority_swap_meta=emit_priority_swap(
+        update_native,source_labels,source_prefix=p5s,
+        update_entry=priority_update_meta["entry"],swap_delta=swap_delta)
+    if (not native.startswith(update_native)
+            or priority_swap_meta["capacity"]!=LIMIT
+            or priority_swap_meta["physical_pages"]!=2
+            or priority_swap_meta["original_B7"] is not True):
+        raise ValueError("G5-015 Priority Swap source-proven B7 owner drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -348,6 +364,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_source=priority_meta,
         priority_private_paint=priority_paint_meta,
         priority_private_update=priority_update_meta,
+        priority_private_swap=priority_swap_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
