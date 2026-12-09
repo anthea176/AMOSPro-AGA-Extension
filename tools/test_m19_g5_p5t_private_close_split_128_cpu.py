@@ -39,7 +39,7 @@ def loaded(layout):
     m.uc.ctl_remove_cache(m.p5t_base,m.p5t_base+len(raw))
     return m,meta
 
-def invoke(m,*,owner=AMOS,count=90000000):
+def invoke(m,*,owner=AMOS,count=12000000):
     for i,reg in enumerate(DR):
         m.uc.reg_write(reg,0x114400+i)
     for i,reg in enumerate(AR[:7]):
