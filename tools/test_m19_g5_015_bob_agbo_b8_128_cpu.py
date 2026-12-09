@@ -114,7 +114,7 @@ def check():
         assert invoke(m,"get aga bob",(2,4,5,10,9))==1,(
             "valid source B7 Get refused",layout,m.calls[-12:])
         assert m.waits>waits and not m.pending_dma
-        assert set(m.chip_live)=={11}
+        assert len(m.chip_live)==1 and set(m.nodes())=={11}
         after=m.bank_payload(10)
         assert after!=before and parse_payload(after).image(2).depth in (1,2,3,4,5,6,7,8)
         assert m.bank_payload(11)==before11
