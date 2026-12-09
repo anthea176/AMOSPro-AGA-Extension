@@ -99,8 +99,8 @@ Binaire `dist/AMOSPro_AGA.Lib` **0.15.0-alpha.14**, LAST_GOOD,
 `tests/current/`, `tests/passed/`, ASC/ABK et archives inchangés.
 
 **Suite :** réaliser d'abord une liaison source-backed et
-Compiler-compatible pour **l'Open public (fonction / group145) → P5s
-(groupe source128) → P5tb/P5z (groupe294)**. Réutiliser la routine
+Compiler-compatible pour **l'Open public (fonction / groupe145) → P5s
+(groupe292) → P5tb/P5z (groupe294)**. Réutiliser la routine
 transactionnelle ci-dessus, sans dupliquer de moteur ni supprimer
 les protections ; ensuite unifier P1e/P2d/B8 et les autres
 consommateurs64 avant tout binaire installable.
