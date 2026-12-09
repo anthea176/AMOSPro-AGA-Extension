@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5-P5ai :** [Clear 128 RAM](G5_P5AI_CLEAR_128_ROUTE_2026-12-09.md), 7e route en essai CI ciblée, non installable ; Open/End et 10 familles64 restent bloqués.
+**G5-P5ai :** [Clear128 RAM](G5_P5AI_CLEAR_128_ROUTE_2026-12-09.md) : [CI PASS 544](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48376067142), non installable.
 
 **G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281) : 661 CPU +255 P5af +149 P5ae PASS, RAM273920o/316 AP20, témoin Rjsr source13→B7 groupe249 non exécuté. Compiler C non testé, Open public inchangé, 10 blockers64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
 

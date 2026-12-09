@@ -27,7 +27,10 @@ fonction index12/groupe145/offset62656.
 - [Workflow CI ciblé](../.github/workflows/m19-g5-p5ai-clear-128-route.yml)
 - [Premier run 48374998765 — FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48374998765) : relais privé index304 omis par le premier audit.
 - [Correction du rebase privé](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/19fb5e04d7c59beff6139c8bf0b32ee6441ae9d5).
-- [CI corrective 48375517763](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48375517763) : résultat à vérifier sur ce SHA.
+- [Deuxième run 48375517763 — FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48375517763) : banc d'identité ne tenant pas compte du déplacement de la native315 à 316.
+- [Correctif du banc ca23bdb](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/ca23bdbb2170871331a97c0fe03d3bacd7ea9f34).
+- [CI finale 48376067142 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48376067142) : **544 vérifications ciblées PASS**, dont deux placements du dispatcher MC68020, **661 régressions P5ah PASS** ; audit des dix familles64 attendu BLOCKED et fichiers protégés PASS.
+- **Reçu HUNK RAM** : **273924 octets /317 sections AP20**, SHA256 `e4fc3b60165a3344275f386b0e7728cbcb3f7009f17e52c7f01053f5d8e518d1`. Les **119 signatures AMOS** sont inchangées.
 
 ## Limites de qualification
 
