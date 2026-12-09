@@ -114,8 +114,9 @@ def emit(base:bytes, labels:dict[str,int])->tuple[bytes,dict[str,int],dict]:
     c.raw("76007400")                # D3=0, D2=0, A3 untouched
     L("p5af_return")
     c.raw(RESTORE)
-    c.word(0x4fef);c.word(8)        # pop saved D3 and A1, keep D2/D3
-    c.raw("4e75")
+    c.word(0x4fef);c.word(8)        # pop saved D3 and A1
+    # MOVEM restore includes D2; force the AMOS integer return AFTER it.
+    c.raw("74004e75")               # MOVEQ #0,D2 ; RTS (D3 is live result)
 
     native=c.out()
     at=c.labels[ENTRY]
