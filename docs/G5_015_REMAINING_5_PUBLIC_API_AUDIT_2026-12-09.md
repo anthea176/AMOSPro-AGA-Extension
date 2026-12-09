@@ -1,5 +1,8 @@
 # G5 / 0.15 — audit des cinq API Bob encore non raccordées (128 objets)
 
+**[ÉTAT G5/0.15 AU 09/12/2026 — 19 routes +1 Bank /5 restantes](G5_015_BOBS_128_SINGLE_CANDIDATE.md)** : [CI native 48409423234 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48409423234) : **636 CPU Priority privé (128 actifs, Y signé, égalités), 32 CPU Blit, 98 CPU Get/Make/No Mask pré-Open, 653 HUNK/AP20 PASS, 38 dispatchs**. Candidate RAM **281060 octets /340 AP20**, racine native339, SHA256 `7ed382ddf9c7b14335a4df0d03b023b1afb8826755514ca21e47aaea467799a2`, 119 signatures AMOS préservées. **Priority reste PENDING** : le tri privé n'est pas consommé par P5i ; Limit, Col, Flip, Planes également en attente. Plafond 128, unique P5d/B8. NON INSTALLABLE : véritable Open/End, relocation Runtime/Compiler, Gate A intégrale/B/C/D/DMA non qualifiés. Lib alpha.14/LAST_GOOD/ASC/ABK inchangés.
+
+
 État source au **09/12/2026**, branche **`main`**, après le commit [`e3cb35bf`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/e3cb35bf51b13c7003e30378fea27d36dcf4be59). Cet audit est **une analyse et un protocole**, **pas** une validation des cinq API ni une autorisation d'installer un binaire.
 
 ## Référence réellement qualifiée
