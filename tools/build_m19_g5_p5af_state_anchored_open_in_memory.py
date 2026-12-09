@@ -25,7 +25,7 @@ from m19_g5_p5ae_private_open_transaction_128_emit import (
     ENTRY as P5AE_ENTRY,GETP_SOURCE_OPEN_HEAD,
 )
 from m19_g5_p5af_state_anchored_open_128_emit import (
-    emit,ENTRY as P5AF_ENTRY,AGA_STATE_NATIVE,AGA_OPEN_NATIVE,
+    emit,ENTRY as P5AF_ENTRY,AGA_STATE_GROUP,AGA_OPEN_RBSR,
 )
 from m19_p0c_program_end_bridge_emit import (
     END_SIGNATURE,END_STATE_DELTA,
@@ -59,10 +59,10 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
     aga=parts[AGA_GROUP]
     # The *same* original AGA native group includes State, End and
     # Open, so State->Open subtraction is invariant after relocation.
-    endpos=len(DISPATCH_V2)+AGA_STATE_NATIVE+END_STATE_DELTA
-    openpos=len(DISPATCH_V2)+AGA_OPEN_NATIVE
+    endpos=AGA_STATE_GROUP+END_STATE_DELTA
+    openpos=len(DISPATCH_V2)+AGA_OPEN_RBSR
     expected_end=b"".join(pack(">I",x) for x in END_SIGNATURE)
-    if (endpos!=len(DISPATCH_V2)+0x5a or
+    if (endpos!=0x5a or
             openpos!=62690 or
             aga[endpos:endpos+12]!=expected_end or
             unpack_from(">I",aga,openpos)[0]!=GETP_SOURCE_OPEN_HEAD):
@@ -81,7 +81,7 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
     if (not native.startswith(old_native) or
             len(native)>MAX_UNIT_BYTES or
             labels[P5AF_ENTRY]!=receipt["group_entry"] or
-            receipt["original_open_state_delta"]!=AGA_OPEN_NATIVE-AGA_STATE_NATIVE or
+            receipt["original_open_state_delta"]!=len(DISPATCH_V2)+AGA_OPEN_RBSR-AGA_STATE_GROUP or
             receipt["original_p5ae_entry"]!=previous["native_labels"]["entry"]):
         raise ValueError("G5-P5af append-only native source drift")
     offset=receipt["unsigned_rbsr_offset"]
@@ -115,7 +115,7 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
     o=[r for r in walk_tokens(tk) if r["name"]=="aga screen open"]
     if (len(o)!=1 or o[0]["function"]!=12 or
             o[0]["signature"]!="00,0,0,0" or
-            unpack_from(">HH",newparts[12],2)!=(AGA_GROUP,AGA_OPEN_NATIVE)):
+            unpack_from(">HH",newparts[12],2)!=(AGA_GROUP,AGA_OPEN_RBSR)):
         raise ValueError("G5-P5af original public Open rebound")
     for name,i in previous["public_routes"].items():
         if unpack_from(">H",newparts[i],2)[0]!=NEW_P5AA_GROUP:
@@ -128,8 +128,8 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
         sha256=sha256(image).hexdigest(),bytes=len(image),
         sections=len(newparts),parent_sha256=P5AE_SHA256,
         state_ptr_a5=0x1c8,aga_group=AGA_GROUP,
-        source_state_native_offset=AGA_STATE_NATIVE,
-        source_open_rbsr_offset=AGA_OPEN_NATIVE,
+        source_state_group_offset=AGA_STATE_GROUP,
+        source_open_rbsr_offset=AGA_OPEN_RBSR,
         source_end_state_delta=END_STATE_DELTA,
         open_from_state_delta=receipt["original_open_state_delta"],
         new_private_stub=PRIVATE_STUB,p5aa_group=NEW_P5AA_GROUP,
@@ -139,7 +139,7 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
         appended_native_bytes=receipt["appended_bytes"],
         p5aa_native_sha256=receipt["sha256"],
         signed_pc16_max=max(map(abs,newpc.values())),
-        original_open_function12=(AGA_GROUP,AGA_OPEN_NATIVE),
+        original_open_function12=(AGA_GROUP,AGA_OPEN_RBSR),
         public_routes=previous["public_routes"],
         signatures=119,legacy_64_blockers=10,installable=False,
         still_missing=("B7 P5ad getter pointer in private A1 with Runtime/Compiler loading",
