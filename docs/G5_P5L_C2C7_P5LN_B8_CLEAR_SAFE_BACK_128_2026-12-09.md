@@ -9,7 +9,7 @@
 ## Ce qui est ajouté
 
 - [Émetteur P5ln](../tools/m19_g5_p5ln_b8_clear_back_128_emit.py) : append-only au source P5lm exact, blob Git source **`375b1cfccbdd01d3bd8c149826d263f886595026`**, sans nouveau propriétaire P5d ni snapshot B8.
-- [Tests CPU MC68020](../tools/test_m19_g5_p5ln_b8_clear_back_128_cpu.py) : source natif émis sous deux implantations, deux pages physiques, refus avant capture, propriétaire étranger, epoch erroné, B5 DIRTY/READY, contrôle anti-écrasement de la page front, absence de libération prématurée et fermeture source B7.
+- [Tests CPU MC68020](../tools/test_m19_g5_p5ln_b8_clear_back_128_cpu.py) : source natif émis sous deux implantations, deux pages physiques et profondeurs 1/4/8 plans avec BytesPerRow/Rows variables, refus avant capture, propriétaire étranger, epoch erroné, B5 DIRTY/READY, contrôle anti-écrasement de la page front, absence de libération prématurée et fermeture source B7.
 - [Builder RAM AP20](../tools/build_m19_g5_p5ln_ap20_128_private_in_memory.py) et [test HUNK/PC16/API](../tools/test_m19_g5_p5ln_ap20_private_link.py) : P5lm parent SHA/longueur exacts, groupe263 append-only, stub privé **281**, anciennes sections inchangées, toutes les **119 signatures publiques byte-exact**.
 
 ### Contrat de la primitive privée `p5ln_clear_safe_back_128_entry`
