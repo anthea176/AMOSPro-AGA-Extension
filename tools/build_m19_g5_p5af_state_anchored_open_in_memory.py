@@ -61,13 +61,14 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
     # Open, so State->Open subtraction is invariant after relocation.
     endpos=len(DISPATCH_V2)+AGA_STATE_NATIVE+END_STATE_DELTA
     openpos=len(DISPATCH_V2)+AGA_OPEN_NATIVE
+    expected_end=b"".join(pack(">I",x) for x in END_SIGNATURE)
     if (endpos!=len(DISPATCH_V2)+0x5a or
             openpos!=62690 or
-            aga[endpos:endpos+12]!=b"".join(pack(">I",x) for x in END_SIGNATURE) or
+            aga[endpos:endpos+12]!=expected_end or
             unpack_from(">I",aga,openpos)[0]!=GETP_SOURCE_OPEN_HEAD):
         raise ValueError("G5-P5af AGA State/End/Open source ABI not authenticated: "
                          f"endpos={endpos} actual_end={aga[endpos:endpos+12].hex()} "
-                         f"expected_end={b\u0027\u0027.join(pack(\u0027>I\u0027,x) for x in END_SIGNATURE).hex()} "
+                         f"expected_end={expected_end.hex()} "
                          f"openpos={openpos} actual_open={aga[openpos:openpos+8].hex()} "
                          f"expected_open={GETP_SOURCE_OPEN_HEAD:08x}")
 
