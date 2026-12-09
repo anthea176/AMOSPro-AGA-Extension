@@ -31,6 +31,7 @@ from m19_g5_015_bob_bank_free_128_emit import ENTRY as BANKFREE_ENTRY
 from m19_g5_015_bob_agbo_b8_128_emit import API as AGBO_API
 from m19_g5_015_bob_blit_128_emit import NAME as BLIT_NAME, SIGNATURE as BLIT_SIGNATURE
 from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES as PRIORITY_BUFFER_BYTES
+from m19_g5_015_priority_paint_128_emit import LOCAL as PRIORITY_PAINT_STACK
 from m19_g5_015_bob_public_closure import (
     inspect_closure, BOB_COMMANDS, SCREEN_COMMANDS, STAGED_ROUTE_NAMES,
     PENDING_NAMES, COMPATIBLE_NAMES, LIMIT, TABLE_BYTES,
@@ -52,10 +53,14 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
+    assert meta["priority_private_paint"]["stack_bytes"] == PRIORITY_PAINT_STACK
+    assert meta["priority_private_paint"]["capacity"] == 128
+    assert meta["priority_private_paint"]["original_B7"] is True
+    assert meta["priority_private_paint"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]

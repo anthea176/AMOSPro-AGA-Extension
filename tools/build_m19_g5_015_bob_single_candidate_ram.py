@@ -49,6 +49,9 @@ from m19_g5_015_bob_blit_128_emit import (
 from m19_g5_015_priority_plan_128_emit import (
     emit as emit_priority_plan, BUFFER_BYTES as PRIORITY_BUFFER_BYTES,
 )
+from m19_g5_015_priority_paint_128_emit import (
+    emit as emit_priority_paint, LOCAL as PRIORITY_PAINT_STACK,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -157,6 +160,18 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_meta["buffer_bytes"]!=PRIORITY_BUFFER_BYTES
             or priority_meta["installable"] is not False):
         raise ValueError("G5-015 priority planner changed the common owner")
+    # The private ordered painter consumes the sorted plan through the
+    # ACTUAL P5i/B7 Safe callback, but public Draw/Update are still bound
+    # to their historical source route pending ALL mode/auto-update hooks.
+    planned_native=native
+    native,priority_paint_labels,priority_paint_meta=emit_priority_paint(
+        planned_native,source_labels,source_prefix=p5s,
+        planner_entry=priority_meta["entry"])
+    if (not native.startswith(planned_native)
+            or priority_paint_meta["capacity"]!=LIMIT
+            or priority_paint_meta["stack_bytes"]!=PRIORITY_PAINT_STACK
+            or priority_paint_meta["installable"] is not False):
+        raise ValueError("G5-015 ordered painter must use ONE original B7 owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -316,6 +331,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         agbo_guard_stubs={name:i for (name,*_rest),i in zip(AGBO_API,AGBO_STUBS)},
         blit_source=blit_meta, blit_getp=BLIT_GETP, blit_stub=BLIT_STUB,
         priority_private_source=priority_meta,
+        priority_private_paint=priority_paint_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
