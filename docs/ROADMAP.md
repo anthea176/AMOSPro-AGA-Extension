@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5r](G5_P5R_STAGED_PRIVATE_END_CALLBACK_128_2026-12-09.md)** : End B7 privé, hook préexistant requis ; CPU PASS, AP20 en cours. P5q : 162 CPU/12 AP20 PASS. Dix publics 64 bloqués ; B/C/D et DMA réel non prouvés ; alpha.14 intacte.
+**[G5-P5r](G5_P5R_STAGED_PRIVATE_END_CALLBACK_128_2026-12-09.md)** : End B7 privé 132 CPU/23 AP20 PASS, RAM 227608o ; hook Open non connecté, DIRTY/READY refusés. Dix publics 64 bloqués ; A intégrale/B/C/D et DMA réel non prouvés. Alpha.14 intacte.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
