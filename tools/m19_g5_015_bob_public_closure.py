@@ -53,12 +53,13 @@ BOB_COMMANDS = (
 SCREEN_COMMANDS = ("aga screen open", "aga screen close", "aga swap")
 PUBLIC_COMMANDS = BOB_COMMANDS + SCREEN_COMMANDS
 
-# These nine are ONLY source-staged to the common P5 owner; they are
+# These twelve are ONLY source-staged to the common P5 owner; they are
 # NOT an authorization to expose a partial 128-object public library.
 STAGED_ROUTE_NAMES = (
     "aga bob", "aga bob off", "aga bob draw", "aga bob clear",
     "aga bob update", "aga bob auto update",
     "aga screen open", "aga screen close", "aga swap",
+    "aga x bob", "aga y bob", "aga i bob",
 )
 PENDING_NAMES = tuple(n for n in PUBLIC_COMMANDS if n not in STAGED_ROUTE_NAMES)
 
@@ -88,7 +89,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         raise ValueError("G5-015 changed AMOS names, signatures, or count")
 
     if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
-            len(STAGED_ROUTE_NAMES) != 9 or len(PENDING_NAMES) != 16 or
+            len(STAGED_ROUTE_NAMES) != 12 or len(PENDING_NAMES) != 13 or
             len(set(PUBLIC_COMMANDS)) != 25):
         raise ValueError("G5-015 manual command closure drift")
 
@@ -123,7 +124,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if cur != prev or index >= len(parts):
                 raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
             pending[name] = dict(role=role, still_legacy_index=index)
-    if (len(routes) != 9 or len(pending) != 16 or
+    if (len(routes) != 12 or len(pending) != 13 or
             len(routes) + len(pending) != len(PUBLIC_COMMANDS)):
         raise ValueError("G5-015 no untracked Bob API is permitted")
     if len(old_parts) >= len(parts):
@@ -144,5 +145,5 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="16 auxiliary public API routes, live Open/End, real C/B and DMA unqualified",
+        reason="13 public API routes, live Open/End, real C/B and DMA unqualified",
     )

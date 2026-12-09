@@ -3,7 +3,7 @@
 """0.15 single-candidate AP20/MC68020 source closure and Open routing checks.
 
 Exhaustive 22 Bob public commands + Screen Open/Close/Swap. Actual
-MC68020 RBSR dispatch under two memory layouts for ALL nine staged
+MC68020 RBSR dispatch under two memory layouts for ALL twelve staged
 routes. No actual source Open OS call, Compiler relocation or DMA.
 """
 from __future__ import annotations
@@ -20,9 +20,10 @@ from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5aj_update_128_route_in_memory import stage as stage_p5aj
 from build_m19_g5_015_bob_single_candidate_ram import (
     stage, PARENT_SHA256, PARENT_SECTIONS,
-    OPEN_GETP, OPEN_STUB, NATIVE_GROUP, OLD_NATIVE_GROUP, P5AH_PRIVATE_STUB,
-    OPEN_PROLOGUE,
+    OPEN_GETP, OPEN_STUB, GETTER_STUBS, NATIVE_GROUP, OLD_NATIVE_GROUP,
+    P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
+from m19_g5_015_bob_getters_128_emit import FIELDS as GETTER_FIELDS
 from m19_g5_015_bob_public_closure import (
     inspect_closure, BOB_COMMANDS, SCREEN_COMMANDS, STAGED_ROUTE_NAMES,
     PENDING_NAMES, LIMIT, TABLE_BYTES,
@@ -40,11 +41,14 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + len(GETTER_STUBS)
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
-    assert parts[NATIVE_GROUP] == old_parts[OLD_NATIVE_GROUP]
+    assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
+    assert meta["getters_source"]["limit"] == 128
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == meta["getters_source"]["added_bytes"]
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]
+    assert meta["original_native_sha256"] == sha256(old_parts[OLD_NATIVE_GROUP]).hexdigest()
     assert parts[145] == old_parts[145] and parts[249] == old_parts[249]
     assert unpack_from(">HH", parts[12], 2) == (145, 62656)
     old_priv = unpack_from(">HH", old_parts[P5AH_PRIVATE_STUB], 2)
@@ -52,8 +56,14 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
+    assert tuple(GETTER_STUBS) == (319,320,321) and NATIVE_GROUP == 322
+    for (name, entry, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+        assert meta["getter_stubs"][name] == index
+        assert unpack_from(">HH",parts[index],2) == (
+            NATIVE_GROUP,meta["getters_source"]["entries"][name])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
+    assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
 
     old_open = [row for row in walk_tokens(old_tk)
                 if row["name"] == "aga screen open"]
@@ -65,6 +75,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert old_open[0]["instruction"] == now_open[0]["instruction"] == 1
     assert [(r["name"], r["signature"]) for r in inspect(parse(before))["tokens"]] == [
         (r["name"], r["signature"]) for r in inspect(parse(image))["tokens"]]
+    for (name, _, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+        orig = [r for r in walk_tokens(old_tk) if r["name"] == name]
+        now = [r for r in walk_tokens(tokens) if r["name"] == name]
+        assert len(orig) == len(now) == 1
+        assert now[0]["function"] == index and now[0]["instruction"] == 1
+        assert now[0]["signature"] == orig[0]["signature"] == "0"
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
@@ -76,22 +92,23 @@ def check(vasm: Path, reference: Path) -> int:
             assert (og,ng,oo,no) == (OLD_NATIVE_GROUP,NATIVE_GROUP,oo,oo)
             assert parts[i][6:] == old[6:]
         elif i == OLD_NATIVE_GROUP:
-            assert parts[NATIVE_GROUP] == old
+            assert parts[NATIVE_GROUP].startswith(old)
         else:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (12 if i in refs else 0)
+    assert all(new_pc[i] == dist + (36 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 6
+    assert new_pc[OPEN_STUB] == 30
+    assert [new_pc[i] for i in GETTER_STUBS] == [22,14,6]
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     assert closure == meta["closure"]
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 9 and len(PENDING_NAMES) == 16
-    assert closure["staged_count"] == 9 and closure["pending_count"] == 16
+    assert len(STAGED_ROUTE_NAMES) == 12 and len(PENDING_NAMES) == 13
+    assert closure["staged_count"] == 12 and closure["pending_count"] == 13
     assert closure["source_64_family_count"] == 10
     assert closure["installable"] is False and not closure["compiler_gate_c"]
     dispatches = 0
@@ -101,7 +118,7 @@ def check(vasm: Path, reference: Path) -> int:
         group, offset = unpack_from(">HH", parts[stub], 2)
         assert group == NATIVE_GROUP
         dispatches += dispatch_models(parts, group, offset, stub)
-    assert dispatches == 18
+    assert dispatches == 24
 
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,

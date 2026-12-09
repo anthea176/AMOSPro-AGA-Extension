@@ -6,9 +6,9 @@ Keep ONE evolving candidate on top of the exact source-built G5-P5aj
 parent. Reuse its native P5ah Open/End transaction and P5d/P5k/B8 owner;
 never rebuild another object table or increase the agreed 128 limit.
 
-Current source integration step: stage the PUBLIC Open token to the
-EXISTING P5ah owner, with its GetP marker and unchanged original AGA
-Open entry still available to P5af. This is intentionally NOT a complete
+Integrated source stage: PUBLIC Open to P5ah and read-only Bob X/Y/I
+through the shared original P5d/P0f live bank stamp identity checker.
+Original AGA Open remains available to P5af. This is intentionally NOT a complete
 public release. The common closure inventory refuses to call any of the
 other 16 Bob commands done. No .Lib/ASC/ABK file is written.
 
@@ -29,6 +29,11 @@ from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5aj_update_128_route_in_memory import stage as stage_p5aj
 from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR, ENTRY as P5AH_ENTRY
 from m19_g5_015_bob_public_closure import inspect_closure, LIMIT, TABLE_BYTES
+from m19_g5_015_bob_getters_128_emit import (
+    emit as emit_getters, FIELDS as GETTER_FIELDS,
+)
+from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
+from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
 PARENT_SHA256 = "6833d3c3a9edfae1aca6e2fce1b478a3898a641b1df7dd6e4b2892a0c64d5efd"
 PARENT_BYTES = 273928
@@ -37,13 +42,14 @@ P5AH_PRIVATE_STUB = 314
 OLD_NATIVE_GROUP = 317
 OPEN_GETP = OLD_NATIVE_GROUP
 OPEN_STUB = OPEN_GETP + 1
-NATIVE_GROUP = OPEN_STUB + 1
+GETTER_STUBS = tuple(range(OPEN_STUB + 1, OPEN_STUB + 1 + 3))
+NATIVE_GROUP = GETTER_STUBS[-1] + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
-assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, NATIVE_GROUP) == (314,317,318,319)
+assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, GETTER_STUBS, NATIVE_GROUP) == (314,317,318,(319,320,321),322)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -56,7 +62,14 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     if (len(parts) != PARENT_SECTIONS or
             not parts[OLD_NATIVE_GROUP].startswith(DISPATCH_V2)):
         raise ValueError("G5-015 unexpected parent AP20 shape")
-    native = parts[OLD_NATIVE_GROUP]
+    old_native = parts[OLD_NATIVE_GROUP]
+    _, provenance = stage_p5aa(parent, report)
+    p5s, source_labels, _, _, _, _ = source_parts(provenance["source_p5s_args"])
+    native, getter_labels, getter_meta = emit_getters(
+        old_native, source_labels, source_prefix=p5s)
+    if (native[:len(old_native)] != old_native or
+            getter_meta["limit"] != LIMIT or len(GETTER_FIELDS) != 3):
+        raise ValueError("G5-015 getter native source must append to ONE shared root")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -67,8 +80,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     open_offset = unpack_from(">H", old_hook, 4)[0]
     entry = len(DISPATCH_V2) + open_offset
     if (entry & 1 or entry + len(OPEN_PROLOGUE) > len(native) or
-            native[entry:entry + len(OPEN_PROLOGUE)] != OPEN_PROLOGUE or
-            not native.endswith(RJSR) or
+            old_native[entry:entry + len(OPEN_PROLOGUE)] != OPEN_PROLOGUE or
+            not old_native.endswith(RJSR) or
             P5AH_ENTRY != "p5ah_private_relocated_amos13_b7_getter_open_entry"):
         raise ValueError("G5-015 source-pinned P5ah wrapper/relocation marker drift")
 
@@ -83,7 +96,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
 
     # All ten existing RBSR references are rebuilt as a set; unknown
     # references cannot be silently lost (6 original public +2 private +
-    # Clear + Update). The existing source native group itself is untouched.
+    # Clear + Update). The source native prefix itself is untouched.
     refs = set(meta["rebased_owner_refs"]) | {OLD_NATIVE_GROUP - 1}
     if (len(refs) != 10 or P5AH_PRIVATE_STUB not in refs or
             all(index < OLD_NATIVE_GROUP for index in refs) is False):
@@ -106,7 +119,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
 
     changed.insert(OPEN_GETP, GETP)
     changed.insert(OPEN_STUB, RBSR + pack(">HH", NATIVE_GROUP, open_offset) + RTS)
-    if (len(changed) != PARENT_SECTIONS + 2 or
+    for (name, label, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+        changed.insert(index, RBSR + pack(">HH", NATIVE_GROUP,
+                            getter_meta["entries"][name]) + RTS)
+    changed[NATIVE_GROUP] = native
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS) or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs) or
@@ -115,12 +132,20 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
 
     edited = bytearray(tokens)
     pack_into(">H", edited, rows[0]["offset"] + 2, OPEN_STUB)
+    for (name, _, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+        getters = [r for r in walk_tokens(tokens) if r["name"] == name]
+        if (len(getters) != 1 or getters[0]["signature"] != "0"
+                or getters[0]["instruction"] != 1
+                or getters[0]["function"] >= OPEN_GETP):
+            raise ValueError("G5-015 unchanged getter public AMOS ABI drift " + name)
+        pack_into(">H", edited, getters[0]["offset"] + 2, index)
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 8 * len(GETTER_STUBS) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 or
+    if (new_pc[OPEN_STUB] != 6 + 8 * len(GETTER_STUBS) or
+            [new_pc[i] for i in GETTER_STUBS] != [22,14,6] or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -131,7 +156,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 16 or closure["staged_count"] != 9):
+            closure["pending_count"] != 13 or closure["staged_count"] != 12):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
         status="RAM_SINGLE_015_128_BOB_INTEGRATION_INCOMPLETE",
@@ -142,6 +167,9 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         source_original_open=(145, 62656),
         open_new_getp=OPEN_GETP, open_new_stub=OPEN_STUB,
         open_new_group=NATIVE_GROUP, open_source_offset=open_offset,
+        original_native_sha256=sha256(old_native).hexdigest(),
+        getters_source=getter_meta, getter_stubs=dict(zip(
+            (name for name,_,_ in GETTER_FIELDS), GETTER_STUBS)),
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
