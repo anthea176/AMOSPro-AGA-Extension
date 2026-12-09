@@ -53,13 +53,14 @@ BOB_COMMANDS = (
 SCREEN_COMMANDS = ("aga screen open", "aga screen close", "aga swap")
 PUBLIC_COMMANDS = BOB_COMMANDS + SCREEN_COMMANDS
 
-# These twelve are ONLY source-staged to the common P5 owner; they are
+# These fourteen are ONLY source-staged to the common P5 owner; they are
 # NOT an authorization to expose a partial 128-object public library.
 STAGED_ROUTE_NAMES = (
     "aga bob", "aga bob off", "aga bob draw", "aga bob clear",
     "aga bob update", "aga bob auto update",
     "aga screen open", "aga screen close", "aga swap",
     "aga x bob", "aga y bob", "aga i bob",
+    "aga del bob", "aga ins bob",
 )
 # The original P0a Bank selector touches AMOS AGBO and the SOURCE B7
 # bank_active_state, not a 64-object table. P5k reads EXACTLY that B7
@@ -95,8 +96,8 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         raise ValueError("G5-015 changed AMOS names, signatures, or count")
 
     if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
-            len(STAGED_ROUTE_NAMES) != 12 or len(COMPATIBLE_NAMES) != 1 or
-            len(PENDING_NAMES) != 12 or
+            len(STAGED_ROUTE_NAMES) != 14 or len(COMPATIBLE_NAMES) != 1 or
+            len(PENDING_NAMES) != 10 or
             len(set(PUBLIC_COMMANDS)) != 25):
         raise ValueError("G5-015 manual command closure drift")
 
@@ -147,7 +148,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if cur != prev or index >= len(parts):
                 raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
             pending[name] = dict(role=role, still_legacy_index=index)
-    if (len(routes) != 12 or len(compatible) != 1 or len(pending) != 12 or
+    if (len(routes) != 14 or len(compatible) != 1 or len(pending) != 10 or
             len(routes) + len(compatible) + len(pending) != len(PUBLIC_COMMANDS)):
         raise ValueError("G5-015 no untracked Bob API is permitted")
     if len(old_parts) >= len(parts):
@@ -169,5 +170,5 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="12 public API routes, live Open/End, real C/B and DMA unqualified",
+        reason="10 public API routes, live Open/End, real C/B and DMA unqualified",
     )
