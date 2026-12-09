@@ -20,6 +20,7 @@ from ap20_v2_island_dispatch import pc16_displacements
 from compiler_relocation import RBSR,repack_ap20,unpack_ap20
 from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
 from m19_g5_batch_word_capacity_source import build as build_p4b
+from build_m19_g5_p5k_ap20_128_private_in_memory import link as link_p5k
 from build_m19_g5_p5z_open_arm_rollback_128_in_memory import stage as stage_p5z
 from m19_g5_p5aa_colocated_open_128_emit import (
     source_parts,emit,ENTRY
@@ -46,8 +47,21 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
     tokens,parts,_=unpack_ap20(base)
     if len(parts)!=P5Z_SECTIONS:
         raise ValueError("G5-P5aa original AP20 section count changed")
-    native,labels,meta=emit()
-    p5s,_,p5z,_,_,_=source_parts()
+    # Reconstruct the EXACT production source emission parameters
+    # originally used by build_m19_g5_p5s_open_end_handoff, not the
+    # stand-alone B7 CPU fixture defaults. No HUNK disassembly or
+    # unverified runtime absolute function pointer is introduced.
+    _,p5k=link_p5k(parent,parent_report)
+    symbols=parent_report["bob_geometry_source"]["symbols"]
+    cb=p5k["registered_b7_callback_offset"]
+    names=("registry_state","registry_close_entry",
+           "guarded_swap_entry","guarded_close_entry","b7_end_entry")
+    if any(name not in symbols for name in names):
+        raise ValueError("G5-P5aa P4b source B7 symbols changed")
+    source_args=(p5k["selected_bank_delta"],p5k["b5_guard_delta"],
+                 *(cb-symbols[name] for name in names))
+    native,labels,meta=emit(source_args)
+    p5s,_,p5z,_,_,_=source_parts(source_args)
     for group,source,name in ((SOURCE_P5S_GROUP,p5s,"P5s"),
                               (SOURCE_P5Z_GROUP,p5z,"P5z")):
         actual=parts[group]
@@ -101,6 +115,8 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         native_sha256=meta["sha256"],
         source_p5s_sha256=meta["p5s_sha256"],
         source_p5z_sha256=meta["p5z_sha256"],
+        source_p5s_args=source_args,
+        source_p5s_parametrization=meta["p5s_parametrization"],
         private_stub=PRIVATE_STUB,entry=labels[ENTRY],
         pc16_max=max(map(abs,newpc.values())),private_pc16=newpc[PRIVATE_STUB],
         copied_source_groups=(SOURCE_P5S_GROUP,SOURCE_P5Z_GROUP),
