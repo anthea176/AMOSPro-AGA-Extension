@@ -55,7 +55,7 @@ def invoke(m,*,owner=AMOS,count=90000000):
     return m.d(3)
 
 def arm(m,status):
-    guard=m.frame_base+m.frame_labels["frame_guard_state"]
+    guard=m.entry+m.labels["frame_guard_state"]
     m.put(guard+B5["status"],status)
     m.put(guard+B5["owner"],AMOS)
     m.put(guard+B5["state"],m.real_state)
