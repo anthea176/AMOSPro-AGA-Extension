@@ -12,7 +12,9 @@ from __future__ import annotations
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 
 from m19_g5_p5y_public_close_128_emit import emit,ENTRY,P5X_NATIVE_SHA256
-from m19_g5_p5x_auto_update_swap_128_emit import MODE,SWAP,ROOT,R
+from m19_g5_p5x_auto_update_swap_128_emit import (
+    emit as emit_p5x,MODE,SWAP,ROOT,R,
+)
 from m19_g5_p5tb_dirty_ready_end_128_emit import ARM,CALLBACK
 from m19_g5_p5lo_b8_clear_guard_recover_128_emit import BUSY
 from test_m19_g5_p5x_auto_update_swap_128_cpu import (
@@ -30,17 +32,28 @@ MODELS=("interpreted","compiled")
 
 def add_adapter(m):
     raw,labels,meta=emit()
-    assert labels[ENTRY]==meta["entry_offset"]
+    prefix,previous_labels,_=emit_p5x()
+    assert raw.startswith(prefix)
+    assert len(prefix)==meta["entry_offset"]
     assert meta["p5x_native_sha256"]==P5X_NATIVE_SHA256
     assert labels[ROOT]+12<len(raw)
-    m.uc.mem_write(m.p5tb_base,raw)
-    m.uc.ctl_remove_cache(m.p5tb_base,m.p5tb_base+len(raw))
+    # CRITICAL: the preexisting native P5tb End root was armed by Open,
+    # and is DATA inside its source code group. Rewriting the whole
+    # emitted native group would erase the live End owner/epoch!
+    # Append only the immutable 46 new instruction bytes.
+    m.uc.mem_write(m.p5tb_base+len(prefix),raw[len(prefix):])
+    m.uc.ctl_remove_cache(m.p5tb_base+len(prefix),m.p5tb_base+len(raw))
     m.p5tb_labels=labels
     return m,meta
 
 
 def loaded(layout):
     m,_=loaded_p5tb(layout)
+    # Before Open no P5tb owner or Auto mode data exists. Install the
+    # exact P5x prefix once, then append P5y without rewriting it.
+    prefix,_,_=emit_p5x()
+    m.uc.mem_write(m.p5tb_base,prefix)
+    m.uc.ctl_remove_cache(m.p5tb_base,m.p5tb_base+len(prefix))
     return add_adapter(m)
 
 
