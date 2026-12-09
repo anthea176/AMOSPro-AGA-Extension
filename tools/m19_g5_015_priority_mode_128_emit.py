@@ -62,7 +62,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     # Require source P5lc/P5k IDLE, then both original epoch/owners.
     L("priority_mode_live")
     pc_call("p5lc_consumer_guard")
-    c.move(A(7),A(2))
+    # We were called by BSR: A7 contains a return address BELOW the
+    # caller's local frame. Keep the caller's A2 intact, never copy SP
+    # into A2 or the epoch write would overwrite the saved mode.
     c.tst(D(0));B(7,"priority_mode_bad")
     pc_lea("p5lb_state")
     c.move(M(0,P5LB["owner"]),D(0))
