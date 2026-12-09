@@ -1,0 +1,84 @@
+name: G5 P5aj eighth Update 128 route AP20 (RAM only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m19_g5_p5aj_update_128_route_in_memory.py'
+      - 'tools/test_m19_g5_p5aj_update_128_route_cpu_ap20.py'
+      - 'tools/build_m19_g5_p5ai_clear_128_route_in_memory.py'
+      - 'tools/m19_g5_p5ld_back_update_128_emit.py'
+      - '.github/workflows/m19-g5-p5aj-update-128-route.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  update-128-source-and-dispatch:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Native CPU policies and historical integrity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/native_cpu_policy.py --base HEAD^ --head HEAD
+          python -B tools/check_aga_delivery_paths.py --base HEAD^ --head HEAD
+          python -B tools/test_m19_classic_binary.py
+      - name: Python source syntax
+        run: |
+          python -B -m py_compile tools/build_m19_g5_p5aj_update_128_route_in_memory.py tools/test_m19_g5_p5aj_update_128_route_cpu_ap20.py
+      - name: Pinned MC68020 emulator toolchain
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Pinned VASM source assembler
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Reproduce pinned alpha.14 bank source in clean sandbox
+        run: |
+          mkdir -p "$RUNNER_TEMP/g5p5aj-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5p5aj-sandbox"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5aj-sandbox"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+      - name: Exact G5-P5aj Update route and Clear regression AP20 MC68020
+        run: |
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5aj-sandbox"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5aj_update_128_route_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+      - name: Source-native P5ld 128 Back Update CPU regression
+        run: |
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5aj-sandbox"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5ld_back_update_128_cpu.py
+      - name: Parent G5-P5ai source HUNK and route regression
+        run: |
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5p5aj-sandbox"
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5ai_clear_128_route_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+      - name: Historical 64-object consumers remain explicitly blocked
+        run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
+      - name: Protect working Lib LAST_GOOD tests and archives
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ archive/

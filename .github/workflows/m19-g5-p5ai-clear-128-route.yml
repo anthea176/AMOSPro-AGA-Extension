@@ -1,11 +1,5 @@
 name: G5 P5ai seventh Clear 128 route AP20 (RAM only)
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m19_g5_p5ai_clear_128_route_in_memory.py'
-      - 'tools/test_m19_g5_p5ai_clear_128_route_cpu_ap20.py'
-      - '.github/workflows/m19-g5-p5ai-clear-128-route.yml'
   workflow_dispatch:
 permissions:
   contents: read
