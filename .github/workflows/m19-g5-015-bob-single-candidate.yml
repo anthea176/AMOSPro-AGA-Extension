@@ -6,6 +6,7 @@ on:
       - 'tools/m19_g5_015_bob_public_closure.py'
       - 'tools/m19_g5_015_bob_getters_128_emit.py'
       - 'tools/test_m19_g5_015_bob_getters_128_cpu.py'
+      - 'tools/test_m19_g5_015_bank_images_128_linked_cpu.py'
       - 'tools/build_m19_g5_015_bob_single_candidate_ram.py'
       - 'tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py'
       - '.github/workflows/m19-g5-015-bob-single-candidate.yml'
@@ -34,7 +35,7 @@ jobs:
           python -B tools/test_m19_classic_binary.py
       - name: Verify integration source Python syntax
         run: |
-          python -B -m py_compile tools/m19_g5_015_bob_public_closure.py tools/m19_g5_015_bob_getters_128_emit.py tools/test_m19_g5_015_bob_getters_128_cpu.py tools/build_m19_g5_015_bob_single_candidate_ram.py tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py
+          python -B -m py_compile tools/m19_g5_015_bob_public_closure.py tools/m19_g5_015_bob_getters_128_emit.py tools/test_m19_g5_015_bob_getters_128_cpu.py tools/test_m19_g5_015_bank_images_128_linked_cpu.py tools/build_m19_g5_015_bob_single_candidate_ram.py tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py
       - name: MC68020 execution dependencies pinned
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
       - name: VASM assembly source pinned
@@ -62,6 +63,7 @@ jobs:
           cd "$RUNNER_TEMP/g5-single-015"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_getters_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5k_ap20_private_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          PYTHONPATH=tools python -B tools/test_m19_g5_015_bank_images_128_linked_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit historical 64 dependency sentinel (expected BLOCKED)
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
