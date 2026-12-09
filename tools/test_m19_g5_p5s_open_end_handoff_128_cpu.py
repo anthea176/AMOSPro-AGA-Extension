@@ -118,7 +118,7 @@ def check():
         # must close and retire both snapshots instead of leaking them.
         invalid_end,_=loaded(layout)
         b7end=invalid_end.entry+invalid_end.labels["b7_end_entry"]
-        invalid_end.uc.mem_write(b7end,b"\\x4e\\x71\\x4e\\x71")
+        invalid_end.uc.mem_write(b7end,b"\x4e\x71\x4e\x71")
         assert invoke(invalid_end)==0
         assert invalid_end.get(invalid_end.real_state)==0
         assert not invalid_end.island_live and invalid_end.island_frees==1
