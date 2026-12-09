@@ -105,18 +105,27 @@ def check():
                 trace.append((key,m.d(0),m.d(3),m.a(4)))
             hooks.append(m.uc.hook_add(UC_HOOK_CODE,on_pc,user_data=label,
                                         begin=at,end=at))
-        if "p5lj_p2d_update_then_swap_128_entry" in m.frame_labels:
-            at=m.frame_base+m.frame_labels["p5lj_p2d_update_then_swap_128_entry"]
-            hooks.append(m.uc.hook_add(
-                UC_HOOK_CODE,on_pc,user_data="SOURCE_P5LJ",
-                begin=at,end=at))
+        for key in ("p5lj_p2d_update_then_swap_128_entry",
+                    "p5lj_refuse","p5lj_success",
+                    "p5ld_p2d_update_back_128_entry","p5ld_poison",
+                    "p5ld_refuse","p5ld_success",
+                    "p5i_draw_refuse","p5i_draw_accept",
+                    "frame_agbo_full_128_entry","p5lc_consumer_guard",
+                    "p5k_bob_draw_entry"):
+            if key in m.frame_labels:
+                at=m.frame_base+m.frame_labels[key]
+                hooks.append(m.uc.hook_add(
+                    UC_HOOK_CODE,on_pc,user_data="SRC_"+key,
+                    begin=at,end=at))
         try:
             actual=invoke(m,SWAP)
         finally:
             for hook in hooks:m.uc.hook_del(hook)
         assert actual==1,(layout,"G5-P5x Swap first",trace,
                           m.calls[-12:],m.guard_visits[-8:],
-                          m.get(DB+8),front,m.status())
+                          m.get(DB+8),front,m.status(),m.safe,
+                          m.snap_allocs,m.snap_frees,
+                          getattr(m,"paint_blits",[]) [-12:])
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(1)==b"".join(expected)
         assert m.get(m.b8root()+B8["valid"])==2
