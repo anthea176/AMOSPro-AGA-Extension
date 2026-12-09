@@ -7,8 +7,9 @@ parent. Reuse its native P5ah Open/End transaction and P5d/P5k/B8 owner;
 never rebuild another object table or increase the agreed 128 limit.
 
 Integrated source stage: PUBLIC Open to P5ah, X/Y/I getters via P5d/P0f,
-and Del/Ins Bob via the source-verified 128 P5li B7 WaitBlit/AGBO
-transaction. Original AGA Open remains available to P5af.
+Del/Ins Bob via the source-verified 128 P5li B7 WaitBlit/AGBO
+transaction, and Bank Free via P5d 128 + original B7 per-bank cache release.
+Original AGA Open remains available to P5af.
 This is intentionally NOT a complete release: unqualified routes remain
 fail-closed in the common closure inventory. No .Lib/ASC/ABK is written.
 
@@ -35,6 +36,9 @@ from m19_g5_015_bob_getters_128_emit import (
 from m19_g5_015_bob_image_edit_128_emit import (
     emit as emit_image_edit, API as EDIT_API,
 )
+from m19_g5_015_bob_bank_free_128_emit import (
+    emit as emit_bank_free, ENTRY as FREE_ENTRY,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -49,13 +53,15 @@ GETTER_GETP = tuple(OPEN_STUB + 1 + 2*i for i in range(3))
 GETTER_STUBS = tuple(i+1 for i in GETTER_GETP)
 EDIT_GETP = tuple(GETTER_STUBS[-1] + 1 + 2*i for i in range(2))
 EDIT_STUBS = tuple(i+1 for i in EDIT_GETP)
-NATIVE_GROUP = EDIT_STUBS[-1] + 1
+FREE_GETP = EDIT_STUBS[-1] + 1
+FREE_STUB = FREE_GETP + 1
+NATIVE_GROUP = FREE_STUB + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
-assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, EDIT_GETP, EDIT_STUBS, NATIVE_GROUP) == (314,317,318,(319,321,323),(320,322,324),(325,327),(326,328),329)
+assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, EDIT_GETP, EDIT_STUBS, FREE_GETP, FREE_STUB, NATIVE_GROUP) == (314,317,318,(319,321,323),(320,322,324),(325,327),(326,328),329,330,331)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -84,6 +90,21 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
                  for name,_label,signature in EDIT_API}
             or len(EDIT_API) != 2):
         raise ValueError("G5-015 image edit must use the SAME P5li native root")
+    edited_native=native
+    # Qualified B7 source delta from the same P4b Bob249 labels that
+    # P5s/P5k already used. No new B7 registry or absolute address.
+    b7=report["bob_geometry_source"]["symbols"]
+    bd,gd,rd,*_=provenance["source_p5s_args"]
+    if (bd!=provenance["source_p5s_args"][0]
+            or rd != bd+b7["bank_active_state"]-b7["registry_state"]):
+        raise ValueError("G5-015 B7 registry delta not source-proven")
+    fd=bd+b7["bank_active_state"]-b7["registry_free_entry"]
+    native, bank_free_labels, bank_free_meta=emit_bank_free(
+        edited_native,source_labels,source_prefix=p5s,
+        bank_delta=bd,registry_delta=rd,free_delta=fd)
+    if (native[:len(edited_native)]!=edited_native
+            or bank_free_meta["limit"]!=LIMIT):
+        raise ValueError("G5-015 BankFree is not append-only to P5d")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -141,8 +162,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         changed.insert(marker, GETP)
         changed.insert(index, RBSR + pack(">HH", NATIVE_GROUP,
                             edit_meta["entries"][name]) + RTS)
+    changed.insert(FREE_GETP,GETP)
+    changed.insert(FREE_STUB,RBSR + pack(">HH",NATIVE_GROUP,
+                          bank_free_meta["entry"]) + RTS)
     changed[NATIVE_GROUP] = native
-    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 or
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs) or
@@ -165,14 +189,21 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
                 or edits[0]["function"]>=OPEN_GETP):
             raise ValueError("G5-015 image edit public AMOS ABI drift " + name)
         pack_into(">H", edited, edits[0]["offset"] + 2, index)
+    bankfree=[r for r in walk_tokens(tokens) if r["name"]=="aga bob bank free"]
+    if (len(bankfree)!=1 or bankfree[0]["signature"]!="I0"
+            or bankfree[0]["instruction"]>=OPEN_GETP
+            or bankfree[0]["function"]!=1):
+        raise ValueError("G5-015 BankFree public instruction ABI drift")
+    pack_into(">H", edited, bankfree[0]["offset"], FREE_STUB)
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS)) if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)) or
-            [new_pc[i] for i in GETTER_STUBS] != [54,42,30] or
-            [new_pc[i] for i in EDIT_STUBS] != [18,6] or
+    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1) or
+            [new_pc[i] for i in GETTER_STUBS] != [66,54,42] or
+            [new_pc[i] for i in EDIT_STUBS] != [30,18] or
+            new_pc[FREE_STUB] != 6 or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -183,7 +214,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 10 or closure["staged_count"] != 14 or
+            closure["pending_count"] != 9 or closure["staged_count"] != 15 or
             closure["compatible_count"] != 1):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
@@ -202,6 +233,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         image_edit_source=edit_meta,
         image_edit_getp=dict(zip((name for name,_,_ in EDIT_API),EDIT_GETP)),
         image_edit_stubs=dict(zip((name for name,_,_ in EDIT_API),EDIT_STUBS)),
+        bank_free_source=bank_free_meta,
+        bank_free_getp=FREE_GETP, bank_free_stub=FREE_STUB,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
