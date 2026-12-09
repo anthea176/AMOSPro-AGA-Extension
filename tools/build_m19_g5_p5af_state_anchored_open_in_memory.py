@@ -65,7 +65,11 @@ def stage(parent:bytes, report:dict)->tuple[bytes,dict]:
             openpos!=62690 or
             aga[endpos:endpos+12]!=b"".join(pack(">I",x) for x in END_SIGNATURE) or
             unpack_from(">I",aga,openpos)[0]!=GETP_SOURCE_OPEN_HEAD):
-        raise ValueError("G5-P5af AGA State/End/Open source ABI not authenticated")
+        raise ValueError("G5-P5af AGA State/End/Open source ABI not authenticated: "
+                         f"endpos={endpos} actual_end={aga[endpos:endpos+12].hex()} "
+                         f"expected_end={b\u0027\u0027.join(pack(\u0027>I\u0027,x) for x in END_SIGNATURE).hex()} "
+                         f"openpos={openpos} actual_open={aga[openpos:openpos+8].hex()} "
+                         f"expected_open={GETP_SOURCE_OPEN_HEAD:08x}")
 
     old_native=parts[NEW_P5AA_GROUP]
     if (previous["p5aa_native_sha256"]!=sha256(old_native).hexdigest() or
