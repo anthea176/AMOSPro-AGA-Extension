@@ -8,6 +8,8 @@ on:
       - 'tools/m19_g5_p5lj_p2d_update_swap_128_emit.py'
       - 'tools/m19_g5_p5lk_close_retire_128_emit.py'
       - 'tools/m19_g5_p5ll_unbound_open_rollback_emit.py'
+      - 'tools/m19_g5_p5lm_open_completion_transaction_emit.py'
+      - 'tools/test_m19_g5_p5lm_open_completion_transaction_cpu.py'
       - 'tools/build_m19_g5_p5ll_ap20_128_private_in_memory.py'
       - 'tools/test_m19_g5_p5ll_ap20_private_link.py'
       - 'tools/test_m19_g5_p5ll_unbound_open_rollback_cpu.py'
@@ -68,6 +70,7 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lj_p2d_update_swap_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lk_close_retire_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ll_unbound_open_rollback_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5lm_open_completion_transaction_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lg_p1e_empty_edge_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5lf_p1e_alloc_repack_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5le_p1e_prepared_128_cpu.py
