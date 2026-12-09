@@ -70,6 +70,9 @@ def check(vasm: Path, reference: Path) -> int:
             ng, no = unpack_from(">HH", new_parts[i], 2)
             assert (og, ng, oo, no) == (NEW_CLEAR_STUB, NEW_NATIVE_GROUP, oo, oo)
             assert new_parts[i][6:] == old[6:]
+        elif i == NEW_CLEAR_STUB:
+            # The source-native group315 moved byte-exact to group316.
+            assert new_parts[NEW_NATIVE_GROUP] == old
         else:
             assert new_parts[i] == old
     old_pc = pc16_displacements(old_parts)
