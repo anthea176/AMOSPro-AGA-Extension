@@ -14,7 +14,7 @@ groupe AP20, puis efface B5 seulement après succès. Sur échec elle rétablit
 DIRTY et conserve son identité ; un appel P5lo déjà BUSY est refusé. Le
 chemin IDLE conserve P5ln. Le banc CPU intercepte l'entrée du restaurateur
 pour mesurer BUSY et injecte un échec réel de la voie GetMsg modélisée.
-**Révision BUSY : qualification CPU/AP20 en cours sur le commit exact.**
+**Révision BUSY QUALIFIÉE [CI 48261825441 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48261825441) sur `2f6b1370` : 84 CPU MC68020 + 12 AP20/HUNK/PC16 PASS, RAM 226216 octets, 283 sections, groupe263 30388 octets, PC16 max30534, SHA256 `3602c7a7b547d97ade04cd512a9dfae1d107e6a12de18ba919c8d51f936d1b5c`.**
 Ce durcissement ne dispense pas de garantir la sérialisation du dispatcher
 public, le cycle de vie OS et la quiescence physique DMA.
 
@@ -42,4 +42,4 @@ Le service est destiné à **un seul appel atomique et sérialisé par la tâche
 
 ## Qualification
 
-**CI initiale 48258323920 PASS sur `48daaece` uniquement. Révision BUSY sur `2f6b1370` non encore qualifiée dans ce relevé.** Gates A intégrale publication/B vrai AMOS Runtime/C vrai AMOS Compiler/D physique non exécutées. `dist/AMOSPro_AGA.Lib` alpha.14, `dist/AMOSPro_AGA_LAST_GOOD.Lib`, ASC/ABK et `tests/passed/` inchangés.
+**CI initiale 48258323920 PASS sur `48daaece` (historique). Révision BUSY `2f6b1370` : [CI 48261825441 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48261825441) — 84 CPU +12 AP20.** Gates A intégrale publication/B vrai AMOS Runtime/C vrai AMOS Compiler/D physique non exécutées. `dist/AMOSPro_AGA.Lib` alpha.14, `dist/AMOSPro_AGA_LAST_GOOD.Lib`, ASC/ABK et `tests/passed/` inchangés.
