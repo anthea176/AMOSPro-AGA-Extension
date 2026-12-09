@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5l-c2c7](G5_P5L_C2C7_P5LN_B8_CLEAR_SAFE_BACK_128_2026-12-09.md)** : B8 Clear BACK 128 privé, B5 IDLE et snapshot valide, CPU/AP20 en qualification. c2c6 62 CPU/12 AP20 PASS (225116o). DIRTY/READY et dix consommateurs publics 64 toujours bloquants ; A intégrale/B/C/D non exécutées. Alpha.14/LAST_GOOD protégées.
+**[G5-P5l-c2c8](G5_P5L_C2C8_P5LO_B8_CLEAR_GUARD_RECOVERY_128_2026-12-09.md)** : B5 DIRTY/READY Clear BACK 128 privé, garde B7/P5k/B8, reset après Safe sinon DIRTY. CI en cours. c2c7 88 CPU/12 AP20 PASS (225356o). Dix publics 64 bloquants ; A intégrale/B/C/D et DMA réelle non exécutées. Alpha.14 protégée.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
