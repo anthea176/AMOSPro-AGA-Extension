@@ -53,7 +53,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -77,6 +77,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["limit_bob_private_source"]["max_id"] == 128
     assert meta["limit_bob_private_source"]["screen_slots"] == 129
     assert meta["limit_bob_private_source"]["public"].startswith("PENDING")
+    assert meta["limit_intersection_private_source"]["max_id"] == 128
+    assert meta["limit_intersection_private_source"]["global_and_local"] is True
+    assert meta["limit_intersection_private_source"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]
