@@ -156,7 +156,11 @@ def check():
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(1)==b"".join(expected)
         assert m.get(m.b8root()+B8["valid"])==2
-        checks+=7
+        assert m.get(AMOS+0x1cc)==m.p5tb_base+labels[CALLBACK]
+        assert m.get(AMOS+0x1d0)==m.p5tb_base+labels[CALLBACK]
+        guard=m.entry+m.labels["frame_guard_state"]
+        assert all(m.get(guard+offset)==0 for offset in range(0,24,4))
+        checks+=10
 
         # A second auto Swap targets the other physical BACK page.
         front=m.get(DB+8)
@@ -166,7 +170,10 @@ def check():
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(0)==b"".join(expected2)
         assert m.get(m.b8root()+B8["valid"])==3
-        checks+=5
+        assert m.get(AMOS+0x1cc)==m.p5tb_base+labels[CALLBACK]
+        assert m.get(AMOS+0x1d0)==m.p5tb_base+labels[CALLBACK]
+        assert all(m.get(guard+offset)==0 for offset in range(0,24,4))
+        checks+=8
 
         # Auto disabled: original B7 Swap only, no P5lj pixel refresh.
         assert invoke(m,MODE,mode=0)==1
@@ -178,7 +185,9 @@ def check():
         assert m.get(DB+8)!=front
         assert m.get(m.b8root()+B8["valid"])==valid
         assert m.bitmap_bytes(1)==current_pixels
-        checks+=6
+        assert m.get(AMOS+0x1cc)==m.p5tb_base+labels[CALLBACK]
+        assert all(m.get(guard+offset)==0 for offset in range(0,24,4))
+        checks+=8
 
         # Source owner and callback must match; never paint or Swap
         # through a foreign A5 or a half-patched AMOS End pair.
@@ -200,6 +209,28 @@ def check():
         assert invoke(m,SWAP)==0
         assert m.get(root+R["enabled"])==0 # retained but disabled
         checks+=3
+
+        # An actual P5lj failure while Auto mode is active MUST restore
+        # the source P5tb End pair, preserve B5 DIRTY, and prohibit Swap.
+        # This is different from entering with an already DIRTY guard.
+        failure,_=opened(layout)
+        assert invoke(failure,MODE,mode=1)==1
+        assert failure.run_select(10)==1
+        assert failure.public_compat(
+            "p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
+        failure.safe=False
+        failure.put(DB+20,3)
+        ffront=failure.get(DB+8)
+        assert invoke(failure,SWAP)==0
+        assert failure.get(DB+8)==ffront
+        assert failure.status()==DIRTY
+        assert failure.get(AMOS+0x1cc)==failure.p5tb_base+labels[CALLBACK]
+        assert failure.get(AMOS+0x1d0)==failure.p5tb_base+labels[CALLBACK]
+        assert not failure.snap_frees
+        failure.safe=True
+        invoke_tb(failure,CALLBACK,callback=True)
+        done_tb(failure)
+        checks+=10
 
         # DIRTY fail-closed in auto mode: no second Swap, no B5 reset.
         d,_=opened(layout)
