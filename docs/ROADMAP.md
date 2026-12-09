@@ -1,5 +1,9 @@
 # Roadmap — AMOSPro AGA Extension
 
+**G5-P5y :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48340874082), [rapport](G5_P5Y_128_SCREEN_CLOSE_2026-12-09.md). Sixième route RAM `Aga Screen Close` 128, source P5t-b/B7 et reset du mode Auto Update uniquement sur fermeture vraie ; **115 CPU P5y +143 P5x +235 P5t-b +615 AP20 PASS**. 302 sections/234956o, 119 signatures, PC16 32416. Ancien Close groupe248/29036, aucun ancien relais public vers groupe263. **Non installable : Open/End publics encore non raccordés, 10 anciens consommateurs64, Gates A intégrale/B/C/D/DMA non exécutées.** Prochain : intégration transactionnelle Open public→P5s→P5t-b ARM, toujours RAM.
+
+**G5-P5x :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48333323330), [rapport](G5_P5X_128_AUTO_UPDATE_SWAP_2026-12-09.md). Auto Update 0/1 + vrai Swap B7 sur deux pages, 143 CPU +36 AP20 PASS, 301 sections/234916o, non installable.
+
 **G5-P5u :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48325290683), [rapport](G5_P5U_P5TB_STAGED_BOB_ROUTES_2026-12-09.md). Trois routes Bob en RAM, 298 sections, PC16 32416, 119 signatures. **Non installable : 10 consommateurs 64 bloquants.** Suite : routage public puis Gate A complète.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
