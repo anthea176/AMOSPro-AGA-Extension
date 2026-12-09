@@ -61,6 +61,9 @@ from m19_g5_015_priority_update_swap_128_emit import (
 from m19_g5_015_priority_mode_128_emit import (
     emit as emit_priority_mode,
 )
+from m19_g5_015_priority_mode_dispatch_128_emit import (
+    emit as emit_priority_dispatch,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -216,6 +219,21 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_mode_meta["mode_count"]!=4
             or priority_mode_meta["installable"] is not False):
         raise ValueError("G5-015 Priority mode diverged from one P5lb epoch")
+    # The private no-argument Draw/Update/explicit-UpdateSwap routines
+    # now READ source-epoch mode rather than receiving a synthetic mode
+    # from the CPU fixture. Public tokens and P5x AutoUpdate stay
+    # source-unchanged until true End/epoch transaction is integrated.
+    mode_native=native
+    native,priority_dispatch_labels,priority_dispatch_meta=emit_priority_dispatch(
+        mode_native,source_prefix=p5s,
+        mode_read_entry=priority_mode_meta["entries"]["g5_015_priority_mode_read_128_private_entry"],
+        painter_entry=priority_paint_meta["entry"],
+        update_entry=priority_update_meta["entry"],
+        swap_entry=priority_swap_meta["entry"])
+    if (not native.startswith(mode_native)
+            or priority_dispatch_meta["slots"]!=LIMIT
+            or priority_dispatch_meta["installable"] is not False):
+        raise ValueError("G5-015 mode-aware Draw/Update must preserve one P5d/B8 owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -379,6 +397,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_update=priority_update_meta,
         priority_private_swap=priority_swap_meta,
         priority_private_mode=priority_mode_meta,
+        priority_private_dispatch=priority_dispatch_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
