@@ -29,7 +29,7 @@ MODELS=("interpreted","compiled")
 def opened(layout):
     m,_=loaded_p5tb(layout)
     raw,labels,meta=emit()
-    assert labels[MODE]>len(__import__(
+    assert labels[MODE]==len(__import__(
         "m19_g5_p5tb_dirty_ready_end_128_emit").emit()[0])
     assert labels[ROOT]+12==len(raw)
     m.uc.mem_write(m.p5tb_base,raw)
