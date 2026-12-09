@@ -2,6 +2,8 @@
 
 **09/12/2026 — cible MC68020/68EC020 minimum. RAM ONLY / NON INSTALLABLE.**
 
+**[CI ciblée 48371970281 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281)** : G5-P5ah **661 PASS** dont **88 scénarios MC68020** (44 contigus +44 indépendants) ; régressions **P5af 255 PASS** et **P5ae 149 PASS** ; audit des dix familles64 toujours BLOCKED, fichiers protégés PASS. **Preuve source/CPU/AP20, pas de vrai AMOS Runtime ou Compiler.**
+
 ## Objectif
 
 G5-P5ag avait démontré le getter B7 source authentifié uniquement
@@ -107,6 +109,10 @@ n'est autorisée à ce stade.**
 - [Banc source MC68020 + modèles de relocation](../tools/test_m19_g5_p5ah_rjsr_witness_b7_cpu_ap20.py)
 - [Workflow CI](../.github/workflows/m19-g5-p5ah-rjsr-witness-b7.yml)
 
+**Candidate HUNK RAM : 273920 octets / 316 sections AP20**,
+SHA256 `1132fdf22f5bbebd6c35ac781576c1f99b25f3ef7ff7f211618bd511133e8470`.
+La racine P5aa groupe315 est étendue **append-only de 388 octets**, dont le témoin Rjsr final non exécuté. Le PC16 maximum des relais AP20 reste **32416 octets**.
+
 Le builder vérifie la provenance P5af et l'initialiseur AGA
 `D0=13`, le groupe249, les signatures B7, les 119 signatures
 AMOS, six routes publiques Bob/Off/Draw/Auto Update/Swap/Close
@@ -141,9 +147,17 @@ et que le vrai Compiler charge/reloge le groupe249. Cela
 nécessite des Gates **B et C réelles**, à regrouper avec la
 future campagne transversale autorisée.
 
-CI G5-P5ah :
-[workflow](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m19-g5-p5ah-rjsr-witness-b7.yml) —
-verdict et SHA de la candidate à compléter à réception des logs.
+**[CI G5-P5ah 48371970281 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281)** :
+**661 contrôles** source/CPU/AP20 PASS, dont **88 scénarios**
+(44 contigus, 44 placements source indépendants) ;
+**255 P5af +149 P5ae** régressions PASS ;
+dix familles64 maintenues BLOCKED ;
+identité des binaires alpha.14 et LAST_GOOD PASS.
+
+**Attention à la taille Compiler :** la référence à groupe249
+est susceptible de faire charger toute son unité native (~64 Ko),
+même si l'application n'utilise au départ qu'une partie des commandes.
+La taille de l'exécutable réel n'a pas été mesurée.
 
 ## Statut et suite
 
