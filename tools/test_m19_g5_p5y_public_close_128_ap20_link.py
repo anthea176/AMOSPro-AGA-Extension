@@ -59,7 +59,15 @@ def check(vasm:Path,reference:Path)->int:
     assert after_row[0]["function"]==before_row[0]["function"]==1
     assert after_row[0]["signature"]==before_row[0]["signature"]
     assert meta["close"]["signature"]==after_row[0]["signature"]
-    checks=20
+    assert meta["close"]["old_source_group"]==263
+    assert meta["close"]["native_source_now"]==268
+    assert meta["original_legacy_stale_group_count"]>0
+    assert before_row[0]["instruction"] in meta["original_legacy_stale_group_indices"]
+    # P5u's old 257 public stubs were byte-preserved while B7 moved
+    # group263 ->268. This is a SEPARATE blocking defect for promotion.
+    # G5-P5y explicitly fixes only the Close route by new AP20 index301.
+    assert parts[263]!=parts[268]
+    checks=26
 
     # All other 118 public roles and 301 historical sections remain
     # identical; P5x's five staged tokens are not silently diverted.
@@ -98,6 +106,7 @@ def check(vasm:Path,reference:Path)->int:
           sections=meta["sections"],native_group=NATIVE_GROUP,
           native_sha256=meta["native_sha256"],
           close=meta["close"],dispatcher_models=dispatch,
+          historical_stale_group263=meta["original_legacy_stale_group_count"],
           PC16=meta["pc16_max"],signatures=119,blockers=10,
           public="RAM STAGE ONLY; Open legacy; NOT INSTALLABLE",
           Gates="TARGETED CPU/AP20; B/C/D/DMA NOT EXECUTED"),
