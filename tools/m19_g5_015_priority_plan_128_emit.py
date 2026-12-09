@@ -106,15 +106,18 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     G("mode",D(0))
     c.tst(D(0));B(7,"prio_store") # mode 0 simply appends
     c.imm("cmp",2,D(0));B(7,"prio_shift") # mode 2 reverses ID
-    c.move(M(4,-8),D(1))        # previous signed Y
-    G("key",D(0))
-    c.alu("cmp",D(1),0)         # newY - oldY, signed
+    # First branch on MODE. A CMP for mode clobbers the 68k N/Z/V/C
+    # flags; compare signed Y AFTER the branch on each path.
     G("mode",D(2))
     c.imm("cmp",1,D(2));B(7,"prio_asc")
-    B(12,"prio_shift")          # mode 3: new >= old shifts (ID desc ties)
+    G("key",D(0));c.move(M(4,-8),D(1))
+    c.alu("cmp",D(1),0)         # mode 3: newY - oldY signed
+    B(12,"prio_shift")          # new >= old shifts (ID desc ties)
     B(0,"prio_store")
     L("prio_asc")
-    B(13,"prio_shift")          # mode 1: new < old shifts (ID asc ties)
+    G("key",D(0));c.move(M(4,-8),D(1))
+    c.alu("cmp",D(1),0)         # mode 1: newY - oldY signed
+    B(13,"prio_shift")          # new < old shifts (ID asc ties)
     B(0,"prio_store")
     L("prio_shift")
     c.move(M(4,-8),D(0));c.move(D(0),M(4,0))
