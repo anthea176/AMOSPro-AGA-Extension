@@ -158,6 +158,17 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     # End pending or failed. Re-arm only if B7 owns BOTH callback slots,
     # and never if Screen already closed or foreign hooks appeared.
     L("p5r_end_rearm_check")
+    # Only a genuinely STILL LIVE AGA Screen may retain/rearm an End
+    # callback. If native End succeeded but P5lb cleanup failed, keep
+    # the private root for post-End recovery; do not rearm on a dead
+    # Screen or override an original/foreign callback pair.
+    c.move(M(5,0x1c8),D(0))
+    c.tst(D(0));B(7,"p5r_end_return")
+    c.move(D(0),A(1))
+    c.raw("2c780004");c.call_os(-534)
+    c.tst(D(0));B(7,"p5r_end_return")
+    c.move(M(5,0x1c8),A(0))
+    c.tst(M(0,0));B(7,"p5r_end_return")
     root()
     c.move(M(0,ROOT["endptr"]),D(1))
     for off in (END1,END2):
