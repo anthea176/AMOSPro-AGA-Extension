@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5-P5ag :** [rapport](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md), [CI CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48369471162). 262 contrôles/31 cas MC68020 : B7 depuis State en AP20 Runtime contigu ; Compiler séparé refuse. **Non installable** : Open public inchangé, dix consommateurs64, A intégrale/B/C/D/DMA. [P5af](G5_P5AF_STATE_ANCHORED_OPEN_2026-12-09.md).
+**G5-P5ag :** [rapport](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48369471162) : 262 CPU +255 P5af +149 P5ae PASS. State→B7+179616, RAM273832o/316 AP20 ; Compiler séparé refuse. **Non installable** : Open public inchangé, 10 consommateurs64, A intégrale/B/C/D/DMA. [P5af](G5_P5AF_STATE_ANCHORED_OPEN_2026-12-09.md).
 
 **G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
 
