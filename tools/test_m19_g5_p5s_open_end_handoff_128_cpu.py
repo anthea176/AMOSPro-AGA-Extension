@@ -113,6 +113,19 @@ def check():
         assert callbacks(signature)==(p5r_callback(signature),)*2
         count+=5
 
+        # P5lm can succeed, but B7 End may be corrupted before the new
+        # registrar is staged. This is a POST-ALLOCATION failure: P5q
+        # must close and retire both snapshots instead of leaking them.
+        invalid_end,_=loaded(layout)
+        b7end=invalid_end.entry+invalid_end.labels["b7_end_entry"]
+        invalid_end.uc.mem_write(b7end,b"\\x4e\\x71\\x4e\\x71")
+        assert invoke(invalid_end)==0
+        assert invalid_end.get(invalid_end.real_state)==0
+        assert not invalid_end.island_live and invalid_end.island_frees==1
+        assert not invalid_end.snap_allocs and len(invalid_end.snap_frees)==2
+        assert callbacks(invalid_end)==(invalid_end.old_end,invalid_end.old_end)
+        count+=6
+
         # Failure in B8 snapshot 1/2 executes original P5lm rollback,
         # not private End, never producing a false Open success.
         for fail_at in (1,2):
