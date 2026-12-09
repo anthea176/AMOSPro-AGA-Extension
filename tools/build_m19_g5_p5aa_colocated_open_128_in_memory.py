@@ -48,9 +48,16 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         raise ValueError("G5-P5aa original AP20 section count changed")
     native,labels,meta=emit()
     p5s,_,p5z,_,_,_=source_parts()
-    if (parts[SOURCE_P5S_GROUP]!=DISPATCH_V2+p5s or
-            parts[SOURCE_P5Z_GROUP]!=DISPATCH_V2+p5z):
-        raise ValueError("G5-P5aa exact parent native P5s/P5z group drift")
+    for group,source,name in ((SOURCE_P5S_GROUP,p5s,"P5s"),
+                              (SOURCE_P5Z_GROUP,p5z,"P5z")):
+        actual=parts[group]
+        expected=DISPATCH_V2+source
+        if actual!=expected:
+            raise ValueError(
+                f"G5-P5aa {name} group{group} byte provenance drift: "
+                f"actual={len(actual)} bytes sha={sha256(actual).hexdigest()} "
+                f"expect={len(expected)} bytes sha={sha256(expected).hexdigest()} "
+                f"prefix={actual[:16].hex()}")
     if (not native.startswith(p5s+p5z) or
             len(DISPATCH_V2)+len(native)>=MAX_UNIT_BYTES or
             labels[ENTRY]>0xffff or labels[ENTRY]&1):
