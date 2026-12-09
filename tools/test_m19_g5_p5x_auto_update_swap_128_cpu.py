@@ -9,6 +9,7 @@ placements are modeled; NO true AMOS Interpreter/Compiler/hardware DMA.
 from __future__ import annotations
 
 from unicorn import UC_HOOK_CODE
+from capstone import Cs,CS_ARCH_M68K,CS_MODE_BIG_ENDIAN,CS_MODE_M68K_020
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 
 from m19_g5_p5x_auto_update_swap_128_emit import emit,MODE,SWAP,ROOT,R
@@ -98,6 +99,23 @@ def check():
         expected=oracle([p[:] for p in original_back],image,5,7)
         trace=[]
         hooks=[]
+        native_trace=[]
+        context_calls=[0]
+        cs=Cs(CS_ARCH_M68K,CS_MODE_BIG_ENDIAN|CS_MODE_M68K_020)
+        def context_instructions(uc,pc,size,user):
+            if pc==m.p5tb_base+labels["p5tb_live_context"]:
+                context_calls[0]+=1
+            if context_calls[0]<2:return
+            op=bytes(uc.mem_read(pc,size))
+            instr=next(cs.disasm(op,pc),None)
+            native_trace.append((hex(pc-m.p5tb_base),
+                instr.mnemonic if instr else op.hex(),
+                instr.op_str if instr else "",hex(m.d(0)),
+                hex(m.d(1)),hex(m.a(0)),hex(m.a(1))))
+            if len(native_trace)>34:native_trace.pop(0)
+        hooks.append(m.uc.hook_add(UC_HOOK_CODE,context_instructions,
+            begin=m.p5tb_base+labels["p5tb_live_context"],
+            end=m.p5tb_base+labels["p5tb_context_no"]+3))
         for label in ("p5x_live","p5x_not_live","p5x_plain_swap",
                       "p5x_call_swap","p5x_auto_call_swap","p5x_rearm",
                       "p5tb_live_context","p5tb_context_no",
@@ -133,7 +151,8 @@ def check():
                           "p5tb",hex(m.p5tb_base+labels[CALLBACK]),
                           "B7-End",hex(m.entry+m.labels["b7_end_entry"]),
                           "P0c-Bridge",hex(m.entry+m.labels["program_end_bridge_entry"]),
-                          "B7-guard",m.status())
+                          "B7-guard",m.status(),
+                          "post-context-instructions",native_trace[-24:])
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(1)==b"".join(expected)
         assert m.get(m.b8root()+B8["valid"])==2
