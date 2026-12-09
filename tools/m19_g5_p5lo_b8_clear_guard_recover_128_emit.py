@@ -39,11 +39,13 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
         raise ValueError(f"G5-P5lo source P5ln drift {blob}")
     previous,labels,_=emit_p5ln(bank_delta,guard_delta,
         registry_delta,registry_close_delta,swap_delta,close_delta)
-    assert all(x in labels for x in (
-        "frame_guard_context_entry","frame_guard_state",
-        "p5i_b7_callback_entry","p5k_registration_state",
-        "life_preflight","p5lb_state","b8_service_root",
-        "p5ln_clear_safe_back_128_entry"))
+    required=("frame_guard_context_entry","frame_guard_state",
+              "p5i_b7_callback_entry","p5k_registration_state",
+              "life_preflight","p5lb_state","b8_service_root",
+              "p5ln_clear_safe_back_128_entry")
+    missing=[x for x in required if x not in labels]
+    if missing:
+        raise ValueError(f"G5-P5lo source prefix missing labels: {missing}")
     c=Code();c.raw(previous.hex());c.labels.update(labels)
     B,L=c.branch,c.label
     L(ENTRY)
