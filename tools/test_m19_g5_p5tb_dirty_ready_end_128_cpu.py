@@ -9,6 +9,7 @@ the one B8/P5d/P5k owner AFTER original Screen*=NULL. OS/DMA mocked.
 """
 from __future__ import annotations
 
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from m19_g5_p5tb_dirty_ready_end_128_emit import (
     emit,ARM,CALLBACK,CLOSE,RECOVER,ROOT,R
@@ -118,11 +119,22 @@ def check():
         for status in (DIRTY,READY):
             m=arm_open(layout)
             guard=arm_guard(m,status)
-            old=list(m.calls)
+            # Instrument ACTUAL executed entry PCs, not the fixture's
+            # optional OS-call log: B7/P0c/AGA End are native code.
+            visits=[]
+            paths=(m.entry+m.labels["b7_end_entry"],
+                   m.entry+m.labels["program_end_bridge_entry"],
+                   m.old_end)
+            for address in paths:
+                m.uc.hook_add(UC_HOOK_CODE,
+                    lambda uc,pc,size,user: visits.append(pc),
+                    begin=address,end=address)
             invoke(m,CALLBACK,callback=True)
             done(m)
             assert all(m.get(guard+o)==0 for o in range(0,24,4))
-            assert len(m.calls)>len(old), "B7/P0c/AGA End not invoked"
+            assert all(pc in visits for pc in paths),(
+                "real source B7/P0c/AGA End path not executed",
+                layout,status,paths,visits[-12:])
             count+=9
 
         # B5 BUSY and unknown must not run OS End or touch callbacks,
