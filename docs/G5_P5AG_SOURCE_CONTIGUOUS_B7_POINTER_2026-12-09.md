@@ -2,6 +2,8 @@
 
 **09/12/2026 — source MC68020/68EC020 minimum. RAM ONLY / NON INSTALLABLE.**
 
+**[CI ciblée 48369471162 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48369471162)** : **262 contrôles G5-P5ag PASS** (31 scénarios CPU/2 layouts contigus/3 négatifs), **255 P5af PASS**, **149 P5ae PASS**, audit des dix consommateurs 64 et protection des artefacts **PASS**. Cette preuve est SOURCE/CPU/AP20, pas un vrai Runtime ni Compiler.
+
 ## Objectif et limite importante
 
 G5-P5af sait retrouver l'Open original depuis le `State` AGA,
@@ -62,6 +64,7 @@ delta = SUM(longueur_AP20[g], g=145..248)
 getter_candidat = pointeur_State_en_A5_plus_0x1C8 + delta
 ```
 
+**Valeur mesurée sur la source AP20 exacte : +179616 octets**.
 Le delta est calculé avec les **longueurs exactes des sections
 de la candidate**, pas inscrit comme adresse absolue. Il ne vaut
 que si les groupes sont réellement contigus et dans cet ordre.
@@ -86,12 +89,14 @@ sont copiés ailleurs, le getter calculé n'est pas valide.
 - [Banc CPU source-exact](../tools/test_m19_g5_p5ag_contiguous_b7_getter_cpu_ap20.py)
 - [CI ciblée](../.github/workflows/m19-g5-p5ag-contiguous-b7-getter.yml)
 
-Le builder ajoute **un seul wrapper privé append-only** à la
+Le builder ajoute **un seul wrapper privé append-only de 298 octets** à la
 racine native P5aa **groupe315** et ne recible que le stub AP20
 **privé314**. Le groupe145 (Open original), le groupe249 (B7 getter),
 tous les tokens publics et les six routes publiques P5aa restent
 octet-identiques. Le format HUNK et les 119 signatures sont
-contrôlés fail-closed.
+contrôlés fail-closed. **HUNK RAM : 273832 octets / 316 sections**, SHA256
+`18be97194125dd4914e47dc6facf35cb75057cda577f090b8a6d2d6bae820ee2`.
+La portée AP20 PC16 reste **32416 octets** au maximum.
 
 Le banc reconstruit le vrai HUNK depuis les emitters et exécute
 les octets natifs P5ag, P5af, P5ae et le getter P5ad sur MC68020.
@@ -105,9 +110,12 @@ Le vrai corps Open AmigaOS, le corps P5aa et `TypeOfMem`
 restent **mockés** dans le banc CPU ; ni le Runtime WinUAE,
 ni le vrai AMOS Compiler, ni le DMA physique n'y sont exécutés.
 
-**CI ciblée :**
-[run 48369471162](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48369471162) —
-statut à consigner après résultat final.
+**[CI G5-P5ag 48369471162 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48369471162)** :
+**262 contrôles** source/CPU/AP20 PASS, dont **28 scénarios contigus**
+et **3 scénarios négatifs à groupes séparés** ; régressions
+**G5-P5af 255 PASS** et **G5-P5ae 149 PASS** ; audit des
+**dix familles64 maintenues BLOCKED**, fichiers protégés PASS.
+Aucun vrai Compiler ni Runtime n'a été exécuté.
 
 ## Statut de livraison et étapes suivantes
 
