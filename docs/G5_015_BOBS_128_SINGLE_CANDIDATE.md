@@ -1,5 +1,7 @@
 # G5 / version 0.15 — un seul chantier, 128 Bobs maximum
 
+**ÉTAT ACTIF AU 09/12/2026 — [CI 48394504761 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48394504761) : 15 routes P5d raccordées, 1 compatible source, 9 restantes sur 25. Limite définitive 128 Bobs. Candidate RAM non installable.** Les sections historiques qui suivent retracent les précédents états 9/25, 12/25 et 14/25, sans les rétablir comme état courant.
+
 **ÉTAT QUALIFIÉ AU 09/12/2026 — [CI 48392175183 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48392175183) : 14 routes préparées + 1 compatible, 10 commandes en attente ; 128 Bobs maximum, UNE candidate RAM NON INSTALLABLE.** Le détail historique ci-dessous contient aussi les jalons antérieurs 9/25 et 12/25 ; seul le dernier reçu est l'état actif.
 
 **Décision auteur du 09/12/2026 : capacité fixe de 128 Bobs (ID 1..128), non extensible à 256 et non dynamique. Les 128 Bobs restent dans le périmètre de la 0.15.** Cette capacité est une limite fonctionnelle explicitement acceptée ; les autres règles de géométrie, profondeur, stride, sécurité et OS demeurent applicables.
@@ -86,3 +88,23 @@ Les vrais Open/End, la sérialisation des callbacks, Compiler B/C, les traces DM
 **Reste précis :** `Aga Bob Bank Free`, `Get AGA Bob`, `Make AGA Bob Mask`, `No AGA Bob Mask`, `Aga Bob Blit`, `Aga Bob Priority`, `Aga Limit Bob`, `Aga Bob Col`, `Aga Bob Flip`, `Aga Bob Planes`.
 
 **Analyse Bank Free :** la source historique [m19_b8_s1_bank_free_emit.py](../tools/m19_b8_s1_bank_free_emit.py) parcourt explicitement 64 slots avant `registry_free` ; elle n'est **pas compatible 128** par simple reconduction. La correction doit utiliser le propriétaire P5d 128 et le vrai B7 `registry_free` avec vérifications B8/B5, snapshot/Blitter, bank_active_state ; jamais relier l'ancien 64.
+
+
+## Bank Free 128 — 15e route, même propriétaire et vraie source B7
+
+**[CI unifiée 48394504761 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48394504761)** sur le commit `03bd71f05dc215c42cd458bd790ad384b240ce57` : nouveau [source MC68020](../tools/m19_g5_015_bob_bank_free_128_emit.py) et [banc CPU](../tools/test_m19_g5_015_bob_bank_free_128_cpu.py), **64 tests CPU PASS** en deux placements interprété/compilé modélisés. `Aga Bob Bank Free` conserve sa signature **instruction `I0`** : marqueur `GetP` AP20 329, stub330, **même racine native P5d/P0f/P5k/B8/P5li groupe331**.
+
+La nouvelle source ne réutilise **pas** le parcours historique de 64 slots. Elle :
+- vérifie l'ownership A5, le CPU MC68020, le vrai garde B8/P5lc et l'état B5 non DIRTY/READY ;
+- dérive et authentifie depuis les mêmes sources P5s et B7 les pointeurs du registre Bank Select, du cache Chip, de `registry_free_entry`, ainsi que GfxBase et l'unique table P5d **128×24 = 3072 octets** ;
+- effectue **une première passe de validation des 128 slots sans aucune écriture**, puis une seconde passe qui désactive **uniquement les Bobs actifs associés à la banque ciblée**, y compris les ID 65/128 ;
+- annule la sélection B7 de cette banque ; conserve intégralement la banque AMOS AGBO et les autres Bobs/banques ;
+- appelle la véritable routine B7 `registry_free_entry` (libération **de la seule banque** avec `checked_release/WaitBlit`) sans copie de la liste de cache. Sur refus de libération, les Bobs déjà désactivés **ne sont pas réactivés artificiellement** : arrêt en sécurité.
+
+Le banc a testé refus avant Open, refus READY, propriétaire incorrect, dernier slot actif corrompu (refus **avant** désactivation), synchronisation du Blitter modélisé, maintien du cache/objet d'une autre banque, invalidation de sélection puis réassociation explicite. **Ce sont des modèles CPU et de services, pas la preuve DMA réelle.**
+
+**Résultats cumulés de la [CI unique 48394504761](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48394504761) :** 64 Bank Free CPU +50 Del/Ins CPU +114 X/Y/I CPU +76 AGBO/masks source B7 CPU +63 P5k source B7 CPU +**645 source/HUNK/AP20 PASS**, **30 dispatchs MC68020** ; politiques natives et chemins [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48394504824). HUNK **RAM seulement 275476 octets, 332 unités AP20**, SHA256 `bab6509a22b510f9d510b5936159cc5cb1e8498453b6683d6a2299fc6fc048f5`, natif groupe331, **119 signatures inchangées**. La première [CI 48393726340](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48393726340) a signalé un attendu de test AP20 obsolète (ancienne racine 329 au lieu de 331) ; corrigé dans le banc, résultat final vert. Aucun binaire distribué.
+
+**Neuf commandes non résolues :** `Get AGA Bob`, `Make AGA Bob Mask`, `No AGA Bob Mask`, `Aga Bob Blit`, `Aga Bob Priority`, `Aga Limit Bob`, `Aga Bob Col`, `Aga Bob Flip`, `Aga Bob Planes`. Les trois opérations AGBO disposent déjà d'un test source B7 positif (76 CPU), mais leurs interactions complètes avec B8/READY/DMA restent à prouver. Priority/Limit/Flip/Planes/Col requièrent un vrai parcours 128 et des effets consommateurs du même moteur P5i.
+
+**BLOQUÉE POUR INSTALLATION :** la source présente une candidate de travail, **PAS** une Lib 0.15 qualifiée. Le vrai `Aga Screen Open`/End, la relocation `Rjsr` P5ah sous AMOS et Compiler, Gates A intégrale/B/C/D et la quiescence matérielle restent à qualifier. Aucun changement de Lib alpha.14/LAST_GOOD, ASC, ABK, archives ni des autres dépôts.
