@@ -50,11 +50,22 @@ def check(vasm:Path,reference:Path)->int:
     assert meta["pc16_max"]==max(map(abs,pc16_displacements(parts).values()))<32766
     checks=14
 
-    native,labels,native_meta=emit()
-    p5s,sl,p5z,zl,_,_=source_parts()
+    assert meta["source_p5s_parametrization"]=="SOURCE P4b parent"
+    native,labels,native_meta=emit(meta["source_p5s_args"])
+    p5s,sl,p5z,zl,_,_=source_parts(meta["source_p5s_args"])
+    # The independent CPU fixture uses different source B7 delta words.
+    # Prove identical entry/ABI/control-flow labels and EXACT identical
+    # wrapper/rollback bytes, while the HUNK variant is rebuilt using
+    # source P4b symbols instead of cloned binary or guessed addresses.
+    fixture,fixture_labels,fixture_meta=emit()
+    assert fixture_labels==labels
+    assert fixture[len(p5s):]==native[len(p5s):]
+    assert fixture_meta["p5s_bytes"]==len(p5s)
     assert native.startswith(p5s+p5z)
     assert parts[SOURCE_P5S_GROUP]==DISPATCH_V2+p5s
     assert parts[SOURCE_P5Z_GROUP]==DISPATCH_V2+p5z
+    assert sha256(parts[SOURCE_P5S_GROUP]).hexdigest()==(
+        "f1ab10d6330c3be7e0242d1d2052e77865e6f1d964730e60d19c237fce0b5c06")
     assert parts[NATIVE_GROUP]==DISPATCH_V2+native
     assert unpack_from(">HH",parts[PRIVATE_STUB],2)==(NATIVE_GROUP,labels[ENTRY])
     assert labels[ENTRY]==len(p5s)+len(p5z)==native_meta["entry"]
