@@ -99,7 +99,9 @@ def check():
         trace=[]
         hooks=[]
         for label in ("p5x_live","p5x_not_live","p5x_plain_swap",
-                      "p5x_call_swap","p5x_refuse","p5x_accept"):
+                      "p5x_call_swap","p5x_auto_call_swap","p5x_rearm",
+                      "p5tb_live_context","p5tb_context_no",
+                      "p5tb_context_yes","p5x_refuse","p5x_accept"):
             at=m.p5tb_base+labels[label]
             def on_pc(uc,pc,size,key):
                 trace.append((key,m.d(0),m.d(3),m.a(4)))
@@ -125,7 +127,13 @@ def check():
                           m.calls[-12:],m.guard_visits[-8:],
                           m.get(DB+8),front,m.status(),m.safe,
                           m.snap_allocs,m.snap_frees,
-                          getattr(m,"paint_blits",[]) [-12:])
+                          getattr(m,"paint_blits",[]) [-12:],
+                          "end slots",(hex(m.get(AMOS+0x1cc)),hex(m.get(AMOS+0x1d0))),
+                          "original",hex(m.old_end),
+                          "p5tb",hex(m.p5tb_base+labels[CALLBACK]),
+                          "B7-End",hex(m.entry+m.labels["b7_end_entry"]),
+                          "P0c-Bridge",hex(m.entry+m.labels["program_end_bridge_entry"]),
+                          "B7-guard",m.status())
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(1)==b"".join(expected)
         assert m.get(m.b8root()+B8["valid"])==2
