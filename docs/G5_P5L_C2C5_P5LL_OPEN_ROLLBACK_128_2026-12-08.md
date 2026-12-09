@@ -18,6 +18,10 @@ Le jalon [c2c4](G5_P5L_C2C4_P5LK_CLOSE_RETIRE_128_2026-12-08.md) est qualifié :
 
 **Ce n'est pas encore une transaction Open publique complète** : il reste à relier dans la même séquence sérialisée la fermeture B7 sur échec de P5k ou B8, le rollback P5ll et les autres consommateurs publics 64. Aucun endpoint public `Open/Close/End` n'est rebindé. B5 IDLE et TypeOfMem ne prouvent pas la quiescence physique DMA.
 
+## Résultat de qualification c2c5 vérifié
+
+[CI 48174712972 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48174712972) après correction du garde B5 : **70 tests CPU MC68020 P5ll PASS**, deux placements simulés, injection B8 seconde allocation, refus Screen vivant et B5 DIRTY, rollback unique ; **12 AP20/HUNK/PC16 PASS**. Candidate RAM **224520 octets**, SHA256 `7c0d769429b2573fe56e52d7504dd43eca4330c1fa398a9ad29af92e585babff`, **280 sections**, groupe263 **28724 octets**, déplacement PC16 maximal **28846**, stub privé279, **119 signatures AMOS byte-exact**. Gate A ciblée PASS. Gate A intégrale publication/B/C/D et preuve DMA réelle non exécutées.
+
 ## Qualification
 
 [CI source MC68020 et liaison RAM AP20](../.github/workflows/m19-g5-p5lh-chip-retire.yml) : prendre les résultats exacts du workflow après exécution. Ne jamais confondre placement CPU nommé `compiled` avec un vrai exécutable AMOS Compiler.
