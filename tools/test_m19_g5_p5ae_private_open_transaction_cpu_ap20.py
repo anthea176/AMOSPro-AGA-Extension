@@ -86,7 +86,7 @@ def execute(parts:list[bytes], meta:dict, *,
     if mutate=="marker":
         u.mem_write(b7_base+callback-4,b"BAD!")
     elif mutate=="getter_refuse":
-        u.mem_write(b7_base+getter,bytes.fromhex("76004e75"))
+        u.mem_write(b7_base+getter+4,bytes.fromhex("7600"))
     elif mutate=="getter_opcode":
         u.mem_write(b7_base+getter,bytes.fromhex("4e71"))
     u.mem_write(PARAMS,pack(">3I",*ARGS))
