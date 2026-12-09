@@ -17,10 +17,13 @@ Depuis [P5ll c2c5](G5_P5L_C2C5_P5LL_OPEN_ROLLBACK_128_2026-12-08.md), [CI 481747
 **Entrée** `p5lm_complete_open_128_entry` : A5 = propriétaire AMOS de l'écran B7 ouvert, A0 = callback P5i source réel ; sortie D2=0, D3=1 succès/0 refus. Préserve l'ABI AMOS.
 
 1. Vérifie les marqueurs/prologues de callback P5i et de `guarded_close_entry` B7 original, les deux extrémités TypeOfMem et l'adresse obtenue par delta de **labels source**.
-2. **Avant tout boot**, exige P5k/P5lb/B8/pool totalement libres. Une completion répétée sur écran actif **refuse sans appeler Close**, sinon elle risquerait de fermer un écran déjà utilisé et d'orpheliner B8.
+2. **Avant tout boot**, exige le `life_preflight` B7/P5d original avec **Screen* encore vivant**, puis P5k/P5lb/B8/pool totalement libres. Une completion répétée sur écran actif **refuse sans appeler Close**, sinon elle risquerait de fermer un écran déjà utilisé et d'orpheliner B8.
 3. Appelle `p5k_boot_entry` (une table P5d 128 et son enregistrement callback) ; sur succès appelle `p5lb_b8_bind_entry` (deux pages physiques snapshot, allocation atomique, taille calculée depuis le vrai BitMap).
 4. Si l'allocation B8 échoue, appelle le **B7 guarded Close source**, puis `p5ll_abort_unbound_open_after_close_128_entry` : celui-ci exige Screen* NULL, B8 et P5lb vides, P5k authentifié et B5 IDLE **avant** de retirer P5d/P5k. Un refus de fermeture ou de retrait ne force jamais `FreeMem`.
 5. Si P5k boot échoue, le rollback P5d est celui du code source original P5k ; B7 Close est invoqué sur le chemin d'échec. Pas de succès tant que le B8 complet n'est pas lié.
+
+
+**Régression idempotence détectée en CI (48250998465 FAIL, corrigée sur source)** : une nouvelle tentative après fermeture réallouait puis relibérait P5d avant de découvrir Screen* NULL. L'appel source `life_preflight` est désormais placé **avant** le boot P5k ; la régression CPU exige zéro allocation et zéro Free supplémentaire lors d'une seconde tentative. Ce FAIL historique ne vaut pas validation du correctif : seule une CI ultérieure PASS le prouvera.
 
 ## Limites de validation
 
