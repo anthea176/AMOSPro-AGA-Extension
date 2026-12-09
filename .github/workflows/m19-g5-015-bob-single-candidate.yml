@@ -61,6 +61,7 @@ jobs:
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5-single-015"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_getters_128_cpu.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_p5k_ap20_private_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit historical 64 dependency sentinel (expected BLOCKED)
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py

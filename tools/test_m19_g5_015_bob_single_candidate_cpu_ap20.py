@@ -26,7 +26,7 @@ from build_m19_g5_015_bob_single_candidate_ram import (
 from m19_g5_015_bob_getters_128_emit import FIELDS as GETTER_FIELDS
 from m19_g5_015_bob_public_closure import (
     inspect_closure, BOB_COMMANDS, SCREEN_COMMANDS, STAGED_ROUTE_NAMES,
-    PENDING_NAMES, LIMIT, TABLE_BYTES,
+    PENDING_NAMES, COMPATIBLE_NAMES, LIMIT, TABLE_BYTES,
 )
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 
@@ -109,9 +109,11 @@ def check(vasm: Path, reference: Path) -> int:
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     assert closure == meta["closure"]
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 12 and len(PENDING_NAMES) == 13
-    assert closure["staged_count"] == 12 and closure["pending_count"] == 13
+    assert len(STAGED_ROUTE_NAMES) == 12 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 12
+    assert closure["staged_count"] == 12 and closure["compatible_count"] == 1 and closure["pending_count"] == 12
     assert closure["source_64_family_count"] == 10
+    assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
+    assert old_parts[249] == parts[249]
     assert closure["installable"] is False and not closure["compiler_gate_c"]
     dispatches = 0
     for name in STAGED_ROUTE_NAMES:
@@ -128,6 +130,7 @@ def check(vasm: Path, reference: Path) -> int:
                sections=meta["sections"], capacity=128, native_group=NATIVE_GROUP,
                all_public_commands=len(BOB_COMMANDS)+len(SCREEN_COMMANDS),
                staged_count=closure["staged_count"],
+               compatible_unchanged=closure["compatible_count"],
                still_unrouted=closure["pending_count"],
                historical_64_source_files=closure["source_64_family_count"],
                dispatch_models=dispatches,

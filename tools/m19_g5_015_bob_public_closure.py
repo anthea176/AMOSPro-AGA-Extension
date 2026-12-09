@@ -61,7 +61,13 @@ STAGED_ROUTE_NAMES = (
     "aga screen open", "aga screen close", "aga swap",
     "aga x bob", "aga y bob", "aga i bob",
 )
-PENDING_NAMES = tuple(n for n in PUBLIC_COMMANDS if n not in STAGED_ROUTE_NAMES)
+# The original P0a Bank selector touches AMOS AGBO and the SOURCE B7
+# bank_active_state, not a 64-object table. P5k reads EXACTLY that B7
+# state, source-verified and MC68020-tested in test_m19_g5_p5k_ap20_private_cpu.py.
+# A compatible original route does NOT become an extra P5 native route.
+COMPATIBLE_NAMES = ("aga bob bank",)
+PENDING_NAMES = tuple(n for n in PUBLIC_COMMANDS
+                      if n not in STAGED_ROUTE_NAMES + COMPATIBLE_NAMES)
 
 def _role(row: dict) -> tuple[str, int]:
     instruction, function = row["instruction"], row["function"]
@@ -89,7 +95,8 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         raise ValueError("G5-015 changed AMOS names, signatures, or count")
 
     if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
-            len(STAGED_ROUTE_NAMES) != 12 or len(PENDING_NAMES) != 13 or
+            len(STAGED_ROUTE_NAMES) != 12 or len(COMPATIBLE_NAMES) != 1 or
+            len(PENDING_NAMES) != 12 or
             len(set(PUBLIC_COMMANDS)) != 25):
         raise ValueError("G5-015 manual command closure drift")
 
@@ -105,7 +112,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
            len(new_by_name.get(name, [])) != 1 for name in PUBLIC_COMMANDS):
         raise ValueError("G5-015 public Bob/Screen/Swap token missing or overloaded")
 
-    routes, pending = {}, {}
+    routes, compatible, pending = {}, {}, {}
     for name in PUBLIC_COMMANDS:
         prev, cur = old_by_name[name][0], new_by_name[name][0]
         old_role, old_index = _role(prev)
@@ -120,12 +127,28 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if name == "aga screen open" and index != open_stub:
                 raise ValueError("G5-015 Open did not bind exact shared-owner stub")
             routes[name] = dict(role=role, old_index=old_index, new_index=index)
+        elif name in COMPATIBLE_NAMES:
+            if (cur != prev or index >= len(parts)
+                    or index >= len(old_parts) or
+                    parts[index] != old_parts[index] or
+                    parts[249] != old_parts[249]):
+                raise ValueError("G5-015 original P0a bank selector or B7 source changed")
+            if not parts[index].startswith(RBSR):
+                raise ValueError("G5-015 original P0a bank selector RBSR missing")
+            bank_group,bank_offset=unpack_from(">HH",parts[index],2)
+            if bank_group != 249:
+                raise ValueError("G5-015 Bank selector no longer points at B7 group249")
+            compatible[name] = dict(
+                role=role, original_index=index,
+                b7_native_group=bank_group, b7_native_offset=bank_offset,
+                proof="Unchanged P0a Bank selector, source B7 state used by P5k; linked MC68020 test",
+            )
         else:
             if cur != prev or index >= len(parts):
                 raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
             pending[name] = dict(role=role, still_legacy_index=index)
-    if (len(routes) != 12 or len(pending) != 13 or
-            len(routes) + len(pending) != len(PUBLIC_COMMANDS)):
+    if (len(routes) != 12 or len(compatible) != 1 or len(pending) != 12 or
+            len(routes) + len(compatible) + len(pending) != len(PUBLIC_COMMANDS)):
         raise ValueError("G5-015 no untracked Bob API is permitted")
     if len(old_parts) >= len(parts):
         raise ValueError("G5-015 AP20 candidate did not extend source parent")
@@ -138,12 +161,13 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         status="PARTIAL_PUBLIC_ROUTE_STAGING_NOT_INSTALLABLE",
         capacity=LIMIT, allocation_bytes=TABLE_BYTES,
         bob_commands=len(BOB_COMMANDS), related_screen_commands=len(SCREEN_COMMANDS),
-        staged_count=len(routes), pending_count=len(pending),
-        staged=routes, pending=pending,
+        staged_count=len(routes), compatible_count=len(compatible),
+        pending_count=len(pending),
+        staged=routes, compatible=compatible, pending=pending,
         source_64_family_count=historical["blocker_count"],
         open_end_real=False, compiler_relocation_real=False,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="13 public API routes, live Open/End, real C/B and DMA unqualified",
+        reason="12 public API routes, live Open/End, real C/B and DMA unqualified",
     )

@@ -158,7 +158,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 13 or closure["staged_count"] != 12):
+            closure["pending_count"] != 12 or closure["staged_count"] != 12 or
+            closure["compatible_count"] != 1):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
         status="RAM_SINGLE_015_128_BOB_INTEGRATION_INCOMPLETE",
