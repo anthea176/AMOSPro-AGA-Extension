@@ -37,7 +37,7 @@ from m19_g5_p5ae_private_open_transaction_128_emit import (
     GETP_SOURCE_OPEN_HEAD,
 )
 from m19_g5_p5af_state_anchored_open_128_emit import (
-    AGA_STATE_NATIVE,AGA_OPEN_NATIVE,OPEN_FROM_STATE,
+    AGA_STATE_GROUP,AGA_OPEN_RBSR,OPEN_FROM_STATE,
 )
 from m19_p0c_program_end_bridge_emit import (
     END_SIGNATURE,END_STATE_DELTA,STATE_A5,
@@ -77,13 +77,12 @@ def execute(parts:list[bytes], meta:dict, *,
     wrapper=meta["wrapper_group_entry"]
     source_completion=meta["source_completion_offset"]
     group=parts[NEW_P5AA_GROUP]
-    state=aga_base+len(DISPATCH_V2)+AGA_STATE_NATIVE
+    state=aga_base+AGA_STATE_GROUP
     original=state+OPEN_FROM_STATE
-    assert original==aga_base+len(DISPATCH_V2)+AGA_OPEN_NATIVE
-    assert parts[AGA_GROUP][len(DISPATCH_V2)+0x5a:
-                            len(DISPATCH_V2)+0x5a+12] == b"".join(
+    assert original==aga_base+len(DISPATCH_V2)+AGA_OPEN_RBSR
+    assert parts[AGA_GROUP][0x5a:0x5a+12] == b"".join(
                                 pack(">I",x) for x in END_SIGNATURE)
-    assert unpack_from(">I",parts[AGA_GROUP],len(DISPATCH_V2)+AGA_OPEN_NATIVE)[0]==GETP_SOURCE_OPEN_HEAD
+    assert unpack_from(">I",parts[AGA_GROUP],len(DISPATCH_V2)+AGA_OPEN_RBSR)[0]==GETP_SOURCE_OPEN_HEAD
     assert parts[b7][cb-4:cb]==MARKER.to_bytes(4,"big")
     assert parts[b7][cb:cb+4]==PROLOGUE.to_bytes(4,"big")
 
@@ -221,9 +220,9 @@ def check(vasm:Path,reference:Path)->int:
     assert ps[PRIVATE_STUB][:2]==RBSR
     assert unpack_from(">HH",ps[PRIVATE_STUB],2)==(
         NEW_P5AA_GROUP,meta["wrapper_rbsr_offset"])
-    assert meta["open_from_state_delta"]==62206
+    assert meta["open_from_state_delta"]==62240
     assert meta["state_ptr_a5"]==0x1c8
-    assert meta["source_state_native_offset"]==0x1c2
+    assert meta["source_state_group_offset"]==0x1c2
     assert meta["source_end_state_delta"]==-0x168
     assert meta["signed_pc16_max"]==32416
     assert pc16_displacements(ps)==pc16_displacements(op)
@@ -269,7 +268,7 @@ def check(vasm:Path,reference:Path)->int:
     print("G5_P5AF_STATE_ANCHORED_OPEN_MC68020_AP20_PASS",checks,dict(
         sha256=meta["sha256"],bytes=meta["bytes"],sections=meta["sections"],
         wrapper_added=meta["appended_native_bytes"],
-        original_open=(12,145,62656),open_state_delta=62206,
+        original_open=(12,145,62656),open_state_delta=62240,
         cpu_scenarios=2*len(scenarios),dispatch_models=2,
         public_rebinding=False,signature_count=119,legacy_64_blockers=10,
         still_missing="B7 getter A1 Runtime/Compiler provisioning",
