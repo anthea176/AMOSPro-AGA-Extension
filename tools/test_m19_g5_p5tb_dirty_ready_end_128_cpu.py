@@ -15,9 +15,7 @@ from m19_g5_p5tb_dirty_ready_end_128_emit import (
 )
 from m19_p0j_swap_barrier_emit import G as B5,DIRTY,READY
 from m19_g5_p5lo_b8_clear_guard_recover_128_emit import BUSY
-from test_m19_g5_p5t_private_close_split_128_cpu import (
-    loaded as loaded_p5ta,open_ready
-)
+from test_m19_g5_p5t_private_close_split_128_cpu import loaded as loaded_p5ta
 from test_m19_g5_p5r_end_callback_128_cpu import (
     callbacks,p5r_callback,retired,still_live,invoke as invoke_p5r,
     END_CALLBACK
@@ -38,7 +36,7 @@ def loaded(layout):
     m.uc.ctl_remove_cache(m.p5tb_base,m.p5tb_base+len(raw))
     return m,meta
 
-def invoke(m,name,*,owner=AMOS,count=2500000,callback=False):
+def invoke(m,name,*,owner=AMOS,count=2500000,callback=False,use_slot=True):
     for i,reg in enumerate(DR):
         m.uc.reg_write(reg,0x114400+i)
     for i,reg in enumerate(AR[:7]):
@@ -49,7 +47,7 @@ def invoke(m,name,*,owner=AMOS,count=2500000,callback=False):
     m.uc.reg_write(AR[7],STACK)
     m.put(STACK,STOP)
     target=m.p5tb_base+m.p5tb_labels[name]
-    if callback:
+    if callback and use_slot:
         assert name==CALLBACK
         assert m.get(AMOS+0x1cc)==target, "AMOS End slot not truly armed"
         assert m.get(AMOS+0x1d0)==target
@@ -75,7 +73,6 @@ def arm_open(layout):
     assert m.p5tb_labels[ROOT]>m.p5tb_labels[RECOVER]
     assert m.get(m.p5tb_base+m.p5tb_labels[ROOT])==0
     assert invoke(m,ARM)==0
-    assert open_ready(m) if False else True  # Open is called directly below
     from test_m19_g5_p5s_open_end_handoff_128_cpu import invoke as source_open
     assert source_open(m)==1
     assert callbacks(m)==(p5r_callback(m),)*2
@@ -133,12 +130,10 @@ def check():
         for status in (BUSY,4):
             m=arm_open(layout)
             guard=arm_guard(m,status)
-            orig_calls=len(m.calls)
             # When blocked, invoke the exact callback pointer.
             invoke(m,CALLBACK,callback=True)
             bridges(m)
             assert m.get(guard+B5["status"])==status
-            assert len(m.calls)==orig_calls or len(m.calls)>orig_calls
             assert not m.snap_frees
             for off in range(0,24,4):m.put(guard+off,0)
             invoke(m,CALLBACK,callback=True)
@@ -165,7 +160,7 @@ def check():
         old=foreign.get(AMOS+0x1d0)
         foreign.put(AMOS+0x1d0,foreign.old_end)
         # no "callback=True" because deliberately half-patched.
-        invoke(foreign,CALLBACK,callback=False)
+        invoke(foreign,CALLBACK,callback=True,use_slot=False)
         assert callbacks(foreign)==(old,foreign.old_end)
         still_live(foreign)
         foreign.put(AMOS+0x1d0,old)
