@@ -21,7 +21,20 @@ from m19_g5_p5lo_b8_clear_guard_recover_128_emit import BUSY
 from test_m19_g5_p5q_close_guard_128_cpu import loaded as loaded_p5q
 from test_m19_g5_p5lm_open_completion_transaction_cpu import invoke as complete_open
 from test_m19_g5_p5lo_b8_clear_guard_recover_128_cpu import arm as arm_guard
-from test_m5_generic import AMOS,DR,AR,STACK,STOP
+from test_m5_generic import AMOS,DR,AR,STACK,STOP,GFX
+from test_m19_g5_p5lb_two_page_cpu import Combined
+
+# The default P5lb CPU fixture has no pending-End WaitTOF model because
+# its older tests never exercised the OS timeout loop. Supply ONLY this
+# graphics.library LVO in the P5r test process; do not change production
+# code, historical unit fixtures or genuine native timeout semantics.
+_PREVIOUS_P5LB_OS_CALL=Combined.os_call
+def _p5r_os_waittof(self,uc,address,size,user):
+    if address==GFX-270:
+        self.p5r_waittof_calls=getattr(self,"p5r_waittof_calls",0)+1
+        return self._os_return(0)
+    return _PREVIOUS_P5LB_OS_CALL(self,uc,address,size,user)
+Combined.os_call=_p5r_os_waittof
 
 def loaded(layout):
     m,_=loaded_p5q(layout)
@@ -177,6 +190,8 @@ def check():
         pending.put(DB+20,3)
         invoke(pending,END_CALLBACK,callback=True)
         still_live(pending)
+        assert getattr(pending,"p5r_waittof_calls",0)>0,(
+            "Safe/Disp timeout never entered original B7 native WaitTOF")
         assert callbacks(pending)==(p5r_callback(pending),)*2,(
             "P5r did not rearm End on pending Safe/Disp",layout,
             callbacks(pending),pending.calls[-16:])
