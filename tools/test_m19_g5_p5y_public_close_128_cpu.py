@@ -71,6 +71,7 @@ def close(m,*,owner=AMOS,count=8000000):
         m.uc.reg_write(reg,0x425000+i*256)
     m.uc.reg_write(AR[5],owner)
     before={r:m.uc.reg_read(r) for r in DR+AR[:7]}
+    was_open=m.get(m.real_state)!=0
     m.uc.reg_write(UC_M68K_REG_SR,0x2000)
     m.uc.reg_write(AR[7],STACK)
     m.put(STACK,STOP)
@@ -84,7 +85,9 @@ def close(m,*,owner=AMOS,count=8000000):
     assert m.a(7)==STACK+4
     for reg,value in before.items():
         assert m.uc.reg_read(reg)==value,("G5-P5y AMOS instruction ABI",reg)
-    return m.get(m.real_state)==0
+    # Report an actual Open -> Closed transition, not merely an already
+    # closed screen. Repeated Close should be idempotent and return False.
+    return was_open and m.get(m.real_state)==0
 
 
 def mode_root(m):
