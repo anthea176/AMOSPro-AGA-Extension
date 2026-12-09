@@ -64,6 +64,9 @@ from m19_g5_015_priority_mode_128_emit import (
 from m19_g5_015_priority_mode_dispatch_128_emit import (
     emit as emit_priority_dispatch,
 )
+from m19_g5_015_limit_bob_128_emit import (
+    emit as emit_limit_bob, TABLE_BYTES as LIMIT_RECT_TABLE_BYTES,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -234,6 +237,17 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_dispatch_meta["slots"]!=LIMIT
             or priority_dispatch_meta["installable"] is not False):
         raise ValueError("G5-015 mode-aware Draw/Update must preserve one P5d/B8 owner")
+    # The 129 exclusive signed rectangles are private PER-SCREEN settings,
+    # not a second P5d object table. The original B7 painter is NOT
+    # clipped by these until a separate 128-safe pixel consumer is proven.
+    dispatch_native=native
+    native,limit_bob_labels,limit_bob_meta=emit_limit_bob(
+        dispatch_native,source_labels,source_prefix=p5s)
+    if (not native.startswith(dispatch_native)
+            or limit_bob_meta["max_id"]!=LIMIT
+            or limit_bob_meta["table_bytes"]!=LIMIT_RECT_TABLE_BYTES
+            or limit_bob_meta["installable"] is not False):
+        raise ValueError("G5-015 Limit Bob setter must keep one P5d owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -398,6 +412,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_swap=priority_swap_meta,
         priority_private_mode=priority_mode_meta,
         priority_private_dispatch=priority_dispatch_meta,
+        limit_bob_private_source=limit_bob_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
