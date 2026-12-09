@@ -45,10 +45,8 @@ def link(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         raise ValueError("G5-P5t-b source AP20 layout/2 units drift")
     raw,labels,meta=emit()
     assert len(raw)%2==0 and 0<len(raw)<MAX_UNIT_BYTES-len(DISPATCH_V2)
-    if labels[ARM]!=meta["prior_close_bytes"]+(
-            labels[ARM]-labels["p5tb_live_context"]-
-            (labels[ARM]-labels["p5tb_live_context"])):
-        # No guessing of an entry offset from previous build index.
+    if (labels["p5tb_live_context"]!=meta["prior_close_bytes"] or
+            labels[ARM]<=labels["p5tb_live_context"]):
         raise ValueError("G5-P5t-b source label boundary drift")
     group=DISPATCH_V2+raw
     changed=[*parts,group]
