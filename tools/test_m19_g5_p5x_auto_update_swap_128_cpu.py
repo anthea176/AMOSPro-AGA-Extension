@@ -217,11 +217,27 @@ def check():
         assert invoke(failure,MODE,mode=1)==1
         assert failure.run_select(10)==1
         assert failure.public_compat(
+            "p5k_bob_set_entry",ident=1,image=1,x=2,y=3)==1
+        assert failure.public_compat(
             "p5k_bob_set_entry",ident=128,image=1,x=5,y=7)==1
-        failure.safe=False
-        failure.put(DB+20,3)
+        # The FIRST painter has modified hidden BACK. Only now inject a
+        # SafePort refusal at the SECOND native explicit-safe Blitter call.
+        # This is a genuine partially-painted frame, requiring B5 DIRTY.
+        safe_blit=failure.entry+failure.labels["explicit_safe_blit_entry"]
+        paints=[0]
+        def fail_second_paint(uc,pc,size,user):
+            paints[0]+=1
+            if paints[0]==2:
+                failure.safe=False
+                failure.put(DB+20,3)
+        hook=failure.uc.hook_add(
+            UC_HOOK_CODE,fail_second_paint,begin=safe_blit,end=safe_blit)
         ffront=failure.get(DB+8)
-        assert invoke(failure,SWAP)==0
+        try:
+            assert invoke(failure,SWAP)==0
+        finally:
+            failure.uc.hook_del(hook)
+        assert paints[0]==2
         assert failure.get(DB+8)==ffront
         assert failure.status()==DIRTY
         assert failure.get(AMOS+0x1cc)==failure.p5tb_base+labels[CALLBACK]
@@ -230,7 +246,7 @@ def check():
         failure.safe=True
         invoke_tb(failure,CALLBACK,callback=True)
         done_tb(failure)
-        checks+=10
+        checks+=13
 
         # DIRTY fail-closed in auto mode: no second Swap, no B5 reset.
         d,_=opened(layout)
