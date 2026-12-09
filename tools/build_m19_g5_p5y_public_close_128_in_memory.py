@@ -66,9 +66,24 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
             old_stub[6:8]!=RTS or len(old_stub) not in (8,12)):
         raise ValueError("G5-P5y original Screen Close RBSR not verified")
     old_group,old_offset=unpack_from(">HH",old_stub,2)
-    if (old_group!=INSERT_AT+ISLAND_SIZE or
-            old_offset & 1):
-        raise ValueError("G5-P5y historical Close source target changed")
+    # P5u intentionally kept the original 0..256 public stub BYTES even
+    # after moving source native group263 to268. Hence old public Close
+    # STILL targets 263, now an inserted island, and is NOT executable.
+    # This is a separate blocking AP20-index hazard beyond old 64 slots.
+    # Our Close token explicitly rebinds to native group294 in RAM.
+    if (old_group!=INSERT_AT or old_offset & 1):
+        raise ValueError(
+            f"G5-P5y expected historical stale group{INSERT_AT} Close; "
+            f"got group={old_group} offset={old_offset}")
+    historical_stale=tuple(
+        idx for idx in range(257)
+        if parts[idx].startswith(RBSR) and
+        unpack_from(">H",parts[idx],2)[0]==INSERT_AT
+    )
+    if row["instruction"] not in historical_stale:
+        raise ValueError("G5-P5y original Close not in stale public RBSR group")
+    if parts[INSERT_AT]==parts[INSERT_AT+ISLAND_SIZE]:
+        raise ValueError("G5-P5y native group insertion not actually staged")
 
     changed=list(parts)
     changed[NATIVE_GROUP]=DISPATCH_V2+native
@@ -128,8 +143,12 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
         close=dict(old=row["instruction"],new=PUBLIC_CLOSE_STUB,
                    signature=row["signature"],role="instruction",
                    native_offset=labels[ENTRY],
-                   old_source_group=old_group),
+                   old_source_group=old_group,
+                   native_source_now=INSERT_AT+ISLAND_SIZE),
         preserved_public_signatures=119,
+        original_legacy_stale_group_indices=historical_stale,
+        original_legacy_stale_group_count=len(historical_stale),
+        historical_group263="OLD PUBLIC RBSR not globally rebased; BLOCK INSTALL",
         unchanged_sections_except_native_group_and_new=301,
         pc16_max=max(map(abs,after_pc.values())),
         routes="P5u Bob/Off/Draw, P5x Auto Update/Swap, P5y Screen Close",
