@@ -93,23 +93,23 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.move(M(7,F["old_end"]),D(1))
     for off in (END1,END2):
         c.move(M(5,off),D(0))
-        c.alu("cmp",D(1),0);B(6,"p5s_rollback")
+        c.alu("cmp",D(1),0);B(6,"p5s_rollback_unarmed")
 
     # P5i source-proven B7 callback -> source B7 original End delta.
     c.lea(0,"p5k_registration_state")
     c.move(M(0,P5K["callback"]),D(0))
-    c.imm("cmp",end_delta,D(0));B(5,"p5s_rollback")
-    c.imm("sub",end_delta,D(0));B(5,"p5s_rollback")
+    c.imm("cmp",end_delta,D(0));B(5,"p5s_rollback_unarmed")
+    c.imm("sub",end_delta,D(0));B(5,"p5s_rollback_unarmed")
     c.move(D(0),M(7,F["b7_end"]))
-    c.move(D(0),D(1));c.imm("and",1,D(1));B(6,"p5s_rollback")
+    c.move(D(0),D(1));c.imm("and",1,D(1));B(6,"p5s_rollback_unarmed")
     for extra in (0,3):
         c.move(M(7,F["b7_end"]),D(0))
-        if extra:c.imm("add",extra,D(0));B(5,"p5s_rollback")
+        if extra:c.imm("add",extra,D(0));B(5,"p5s_rollback_unarmed")
         c.move(D(0),A(1))
         c.raw("2c780004");c.call_os(-534)
-        c.tst(D(0));B(7,"p5s_rollback")
+        c.tst(D(0));B(7,"p5s_rollback_unarmed")
     c.move(M(7,F["b7_end"]),A(0))
-    c.imm("cmp",END_PROLOGUE,M(0,0));B(6,"p5s_rollback")
+    c.imm("cmp",END_PROLOGUE,M(0,0));B(6,"p5s_rollback_unarmed")
 
     c.move(M(7,F["b7_end"]),D(0))
     c.move(D(0),M(5,END1))
@@ -129,6 +129,16 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.move(D(0),M(5,END1))
     c.move(D(0),M(5,END2))
     # Original guarded B7 Close -> P5lb B8/P5d/P5k postclose.
+    B(1,"p5q_checked_close_128_entry")
+    B(0,"p5s_fail")
+
+    # Failed after P5lm allocation but BEFORE staging B7 End: its two
+    # callbacks are still original AGA End. Never strand the P5d/B8 owner.
+    L("p5s_rollback_unarmed")
+    c.move(M(7,F["old_end"]),D(1))
+    for off in (END1,END2):
+        c.move(M(5,off),D(0))
+        c.alu("cmp",D(1),0);B(6,"p5s_fail")
     B(1,"p5q_checked_close_128_entry")
     B(0,"p5s_fail")
 
