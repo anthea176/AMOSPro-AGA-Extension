@@ -87,6 +87,12 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     c.imm("cmp",CLOSE_PROLOGUE,M(0,0))
     B(6,"p5lm_refuse")
 
+    # Source-owned live-screen preflight BEFORE P5d allocation.
+    # After an already completed Close, re-entry must not allocate
+    # and roll back a second table merely to discover Screen* is NULL.
+    B(1,"life_preflight")
+    c.tst(D(0));B(7,"p5lm_refuse")
+
     # A *second* completion on a live P5k/B8 session is NOT an Open
     # allocation failure. Refuse WITHOUT closing the already live
     # screen or freeing its snapshots. The single owner must be empty.
