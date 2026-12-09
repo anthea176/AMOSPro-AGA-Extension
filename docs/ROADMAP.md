@@ -1,9 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P5u](G5_P5U_P5TB_STAGED_BOB_ROUTES_2026-12-09.md)** : raccordement Bob/Off/Draw dans le parent P5t-b, **[CI 48325290683 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48325290683)**, construction RAM 233840o SHA256 `94b55af2897cd25b7045ffef59a75e8a0ac1cec68e332de653b4401e72b512eb`, 298 sections, PC16 32416, 119 signatures inchangées. **NON INSTALLABLE** : 10 consommateurs publics 64 toujours bloquants ; Gate A intégrale/B/C/D/DMA réel non exécutés. Alpha.14, LAST_GOOD et tests protégés inchangés.
-
-
-**[G5-P5t-b](G5_P5TB_PRIVATE_END_DIRTY_READY_128_2026-12-09.md)** : End privé B5 DIRTY/READY via vrai B7/P0c, 235 CPU/38 AP20 PASS, RAM 233828o, 3 groupes. Dix publics 64 bloqués, A/B/C/D et DMA réel non prouvés ; alpha.14 intacte.
+**G5-P5u :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48325290683), [rapport](G5_P5U_P5TB_STAGED_BOB_ROUTES_2026-12-09.md). Trois routes Bob en RAM, 298 sections, PC16 32416, 119 signatures. **Non installable : 10 consommateurs 64 bloquants.** Suite : routage public puis Gate A complète.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
