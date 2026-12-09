@@ -47,9 +47,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         or any(k not in source_labels for k in required)
         or any(not 0<=source_labels[k]<len(source_prefix) for k in required)
         or any(k not in limit_labels for k in limits)
-        or any(not len(source_prefix)<=limit_labels[k]<len(base)-len(dispatch)
+        # Limit labels are native byte positions INCLUDING DISPATCH_V2,
+        # unlike original P5s source labels that exclude that prefix.
+        or any(not len(dispatch)+len(source_prefix)<=limit_labels[k]<len(base)
                for k in limits)
-        or limit_labels[LIMIT_TABLE]+TABLE_BYTES!=len(base)-len(dispatch)):
+        or limit_labels[LIMIT_TABLE]+TABLE_BYTES!=len(base)):
         raise ValueError("G5 Limit intersection requires exact prior 129-rectangle table")
     c=Code();c.raw(base.hex());B,L=c.branch,c.label
     def S(src,k):c.move(src,M(2,F[k]))
@@ -58,8 +60,13 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         at=len(c.b);delta=len(dispatch)+source_labels[label]-(at+2)
         assert -(1<<31)<=delta<(1<<31)
         c.raw("4ebb0170"+pack(">i",delta).hex())
-    def pc_lea(off,reg=0):
-        at=len(c.b);delta=len(dispatch)+off-(at+2)
+    def pc_lea(off,reg=0,*,source_relative=False):
+        at=len(c.b)
+        # Source P5s uses offsets inside the native after DISPATCH_V2;
+        # labels returned by the appended Limit emitter are already
+        # absolute byte offsets inside c.b and MUST NOT be rebased twice.
+        target=off+(len(dispatch) if source_relative else 0)
+        delta=target-(at+2)
         assert -(1<<31)<=delta<(1<<31)
         c.word(0x41fb|(reg<<9));c.word(0x0170)
         c.raw(pack(">i",delta).hex())
@@ -94,14 +101,14 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     pc_call("p5lc_consumer_guard")
     c.move(A(7),A(2))
     c.tst(D(0));B(7,"limit_intersection_bad")
-    pc_lea(source_labels["p5lb_state"])
+    pc_lea(source_labels["p5lb_state"],source_relative=True)
     c.move(M(0,P5LB["owner"]),D(0))
     c.move(A(5),D(1));c.alu("cmp",D(1),0)
     B(6,"limit_intersection_bad");c.tst(D(0));B(7,"limit_intersection_bad")
     c.move(M(0,P5LB["epoch"]),D(0))
     c.tst(D(0));B(7,"limit_intersection_bad")
     S(D(0),"epoch")
-    pc_lea(source_labels["b8_service_root"],1)
+    pc_lea(source_labels["b8_service_root"],1,source_relative=True)
     c.move(M(1,B8["owner"]),D(0))
     c.move(A(5),D(1));c.alu("cmp",D(1),0)
     B(6,"limit_intersection_bad")
