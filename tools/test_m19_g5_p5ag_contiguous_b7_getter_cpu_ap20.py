@@ -176,7 +176,7 @@ def execute(parts:list[bytes],meta:dict, *,
     bad_before_getter=mutate in (
         "owner_null","state_null","state_odd","state_wrong",
         "state_unmapped","state_wrap","getter_opcode","getter_tail",
-        "callback_marker","callback_prologue") or not contiguous
+        "callback_marker","callback_prologue","open_opcode") or not contiguous
     want_getter=int(not bad_before_getter)
     want_open=want_getter*int(mutate!="open_opcode")
     want_complete=want_open*int(bool(open_result))
