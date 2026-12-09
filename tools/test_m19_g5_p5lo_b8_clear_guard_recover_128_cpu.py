@@ -3,9 +3,10 @@
 """P5lo private DIRTY/READY recovery CPU: exact MC68020 source, OS modeled."""
 from __future__ import annotations
 
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from amos_link_test_support import relocate
-from m19_g5_p5lo_b8_clear_guard_recover_128_emit import emit,ENTRY
+from m19_g5_p5lo_b8_clear_guard_recover_128_emit import emit,ENTRY,BUSY
 from m19_g5_p5ln_b8_clear_back_128_emit import emit as emit_p5ln
 from m19_b8_page_manager_emit import R as B8
 from m19_p0j_swap_barrier_emit import G as B5,DIRTY,READY
@@ -64,6 +65,16 @@ def arm(m,status):
     m.put(guard+B5["screen"],m.get(m.real_state))
     return guard
 
+def watch_restore_latch(m,guard):
+    # Observe the exact native B8 Safe entry before its first instruction.
+    # This catches a transient B5 IDLE exposure during a Safe restore.
+    states=[]
+    entry=m.frame_base+m.frame_labels["b8_service_safe_restore_entry"]
+    def observe(_uc,_address,_size,_user_data):
+        states.append(m.get(guard+B5["status"]))
+    handle=m.uc.hook_add(UC_HOOK_CODE,observe,begin=entry,end=entry)
+    return states,handle
+
 def check():
     count=0
     for layout in ("interpreted","compiled"):
@@ -81,7 +92,10 @@ def check():
             guard=arm(m,initial)
             assert invoke(m,owner=AMOS+0x2000)==0
             assert m.get(guard)==initial
+            seen,hook=watch_restore_latch(m,guard)
             assert invoke(m)==1
+            m.uc.hook_del(hook)
+            assert seen==[BUSY],('B5 exposed during restore',seen)
             assert m.bitmap_bytes(1)==old_back
             assert m.bitmap_bytes(0)==old_front
             assert all(m.get(guard+off)==0 for off in range(0,24,4))
@@ -137,15 +151,27 @@ def check():
         # bit0 is set; m.safe=False alone does not inject a failure.
         fail.safe=False
         fail.put(DB+20,3)
+        seen,hook=watch_restore_latch(fail,g)
         assert invoke(fail)==0 and fail.get(g)==DIRTY
+        fail.uc.hook_del(hook)
+        assert seen==[BUSY],('Safe failure must remain non-IDLE',seen)
         assert fail.get(fail.real_state)!=0
         assert fail.island_frees==0
         count+=3
 
+        # A concurrent/reentrant recovery sees BUSY, not a clean IDLE.
+        busy,_=loaded(layout)
+        assert complete_open(busy)==1
+        assert busy.page("capture")==1
+        g=arm(busy,BUSY)
+        assert invoke(busy)==0 and busy.get(g)==BUSY
+        assert busy.island_frees==0
+        count+=2
+
     print("G5_P5LO_PRIVATE_128_B8_CLEAR_GUARD_RECOVERY_MC68020_CPU_PASS",
           count,dict(placements=2,objects=128,pages=2,
           statuses=["DIRTY","READY"],guard="source B7 + P5k + B8",
-          success="SAFE BACK RESTORE THEN B5 RESET",
+          success="BUSY DURING SAFE BACK RESTORE THEN B5 RESET",
           failure="DIRTY; NO SWAP",OS_DMA="MODELED",
           public="UNBOUND",BCD="NOT EXECUTED"),flush=True)
     return count
