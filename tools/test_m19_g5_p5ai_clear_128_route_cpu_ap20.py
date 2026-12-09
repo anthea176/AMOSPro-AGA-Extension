@@ -19,7 +19,7 @@ from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5ah_rjsr_witness_b7_in_memory import stage as stage_p5ah
 from build_m19_g5_p5ai_clear_128_route_in_memory import (
     stage, PARENT_SHA256, PARENT_SECTIONS, NEW_CLEAR_STUB,
-    NEW_NATIVE_GROUP, PRIVATE_STUB,
+    NEW_NATIVE_GROUP, PRIVATE_STUB, OLD_PRIVATE_STUB,
 )
 from m19_g5_b7_128_dependency_audit import audit as dependency_audit
 from test_m19_p0j_public_draw_gate_a import dispatch_models
@@ -62,7 +62,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert dispatch_models(new_parts, NEW_NATIVE_GROUP,
                            meta["clear_native_offset"], NEW_CLEAR_STUB) == 2
 
-    refs = {PRIVATE_STUB, *base["public_routes"].values()}
+    refs = {OLD_PRIVATE_STUB, PRIVATE_STUB, *base["public_routes"].values()}
     assert sorted(refs) == meta["rebased_owner_refs"]
     for i, old in enumerate(old_parts):
         if i in refs:

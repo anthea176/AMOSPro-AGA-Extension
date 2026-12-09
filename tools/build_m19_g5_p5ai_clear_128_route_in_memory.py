@@ -31,6 +31,7 @@ from m19_g5_b7_128_dependency_audit import audit as dependency_audit
 PARENT_SHA256 = "1132fdf22f5bbebd6c35ac781576c1f99b25f3ef7ff7f211618bd511133e8470"
 PARENT_BYTES = 273920
 PARENT_SECTIONS = 316
+OLD_PRIVATE_STUB = 304  # former P5aa private relay, shifted by P5ad B7 island
 NEW_CLEAR_STUB = NEW_P5AA_GROUP
 NEW_NATIVE_GROUP = NEW_CLEAR_STUB + 1
 RTS = bytes.fromhex("4e75")
@@ -78,10 +79,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     clear = rows[0]
     old_clear = clear["function"]
 
-    # Exactly seven existing references to group315 are rebased. An
+    # Eight existing references to group315 are rebased: six public,
+    # plus private304 (P5aa) and private314 (P5ae/P5ah). An
     # unrecognized reference is a STOP, not a silently patched call.
-    references = {PRIVATE_STUB, *meta["public_routes"].values()}
-    if len(references) != 7:
+    references = {OLD_PRIVATE_STUB, PRIVATE_STUB, *meta["public_routes"].values()}
+    if len(references) != 8:
         raise ValueError("G5-P5ai unexpected private/public owner count")
     found = set()
     changed = list(parts)
