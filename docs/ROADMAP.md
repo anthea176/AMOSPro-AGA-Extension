@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281). Rjsr source extension13→B7 groupe249, **non exécuté**, pointeur relogé vérifié en CPU sur 4 placements. Compiler B/C réel NON testé, Open public inchangé, dix consommateurs64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
+**G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281) : 661 CPU +255 P5af +149 P5ae PASS, RAM273920o/316 AP20, témoin Rjsr source13→B7 groupe249 non exécuté. Compiler C non testé, Open public inchangé, 10 blockers64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
 
 **G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
 
