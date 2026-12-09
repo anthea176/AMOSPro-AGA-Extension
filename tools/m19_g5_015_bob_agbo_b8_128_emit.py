@@ -13,9 +13,10 @@ AMOS DATA transaction. Their generation change invalidates prior P0f
 stamps: Bob users must rebind via Aga Bob after a successful operation.
 Refusals before dispatch consume exactly the historical A3 parameters.
 
-This is SOURCE/CPU/AP20 staging ONLY. Before AGA Screen Open / after
-Close the guarded route refuses. The historical independent mask use
-outside an open screen must be resolved before claiming public 0.15.
+This is SOURCE/CPU/AP20 staging ONLY. Make/No Mask may use the exact B7
+AGBO transaction before Open ONLY with zero screen/P5d/P5k/B5/B7 cache
+state and an authenticated, non-executed P5ah AP20 relocation witness.
+Get still refuses without a screen. Unpatched/foreign witness refuses.
 A post-cache-release B7 refusal cannot restore the reconstructible
 cache. Never claim real Runtime/Compiler/DMA or installable Lib.
 """
@@ -27,6 +28,7 @@ from struct import pack
 from amos_main_abi import main_index,rjsr
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_p5k_public_compat_128_emit import R as P5K
+from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
 from m19_p0a_amos_bank_transaction_emit import CUR_BANKS_A5
 from m19_p0j_swap_barrier_emit import STATE_A5
 from m68k_emit import A,Code,D,I,M
@@ -34,7 +36,7 @@ from m68k_emit import A,Code,D,I,M
 FRAME=128
 F=dict(arg=0,args=4,bank=8,selected=12,selected_ptr=16,head=20,
        callback=24,registry=28,free=32,operation=36,state=40,gfx=44,
-       result=48)
+       result=48,group=52,guard=56)
 API=(
     ("get aga bob","g5_015_get_bob_b8_128_entry","I0,0,0,0,0","get_entry",16),
     ("make aga bob mask","g5_015_make_mask_b8_128_entry","I0,0","mask_make_entry",4),
@@ -48,9 +50,14 @@ assert max(F.values())+4<=FRAME and len(GETADR)==6
 
 
 def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
-         b7_labels:dict[str,int],with_dispatcher:bool=True):
+         b7_labels:dict[str,int],rjsr_at:int,with_dispatcher:bool=True):
     dispatch=DISPATCH_V2 if with_dispatcher else b""
-    required=(P5LC,P5ROOT)
+    required=(P5LC,P5ROOT,"object_root","object_lifecycle_state")
+    # The marker is source data behind P5ah's RTS, never an executable JSR.
+    # AMOS Loader/Compiler must rewrite FE11F70D00F9 to JSR.L(group249).
+    if (rjsr_at&1 or rjsr_at<0 or rjsr_at+6>len(base) or
+            base[rjsr_at:rjsr_at+6]!=RJSR):
+        raise ValueError("G5-015 pinned P5ah Rjsr marker unavailable")
     names=("p5i_b7_callback_entry","bank_active_state",
            "registry_state","registry_free_entry",*(route[3] for route in API))
     if (not base.startswith(dispatch+source_prefix) or len(base)>65000
@@ -62,7 +69,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     delta={name:cb-b7_labels[name] for name in names if name!="p5i_b7_callback_entry"}
     if (not 0<cb<65534 or any(d<=8 or d>=65534 or d&1 for d in delta.values())):
         raise ValueError("G5-015 B7 target is not before the registered callback")
-    c=Code();c.raw(base.hex());B,L=c.branch,c.label
+    c=Code();c.raw(base.hex())
+    c.labels["g5_015_preopen_p5ah_rjsr_marker"]=rjsr_at
+    B,L=c.branch,c.label
     def S(src,key):c.move(src,M(2,F[key]))
     def G(key,dst):c.move(M(2,F[key]),dst)
     def same_source(name,*,reg=0,jsr=False):
@@ -93,7 +102,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         # No bank or source side effect until P5d/B5/B8 ALL agree.
         same_source(P5LC,jsr=True)
         c.move(A(7),A(2))
-        c.tst(D(0));B(7,reject)
+        c.tst(D(0))
+        if b7entry=="get_entry":
+            B(7,reject)
+        else:
+            B(7,label+"_preopen")
 
         # Authenticate the original registered B7 callback and all
         # source-relative target entries, not a Runtime absolute offset.
@@ -157,6 +170,87 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         S(D(3),"result")
         B(0,success)
 
+
+        if b7entry!="get_entry":
+            L(label+"_preopen")
+            # No screen and no object engine: never treat B5 READY, failed
+            # Close or a foreign A5 owner as permission for bank mutation.
+            c.move(A(5),D(0));c.tst(D(0));B(7,reject)
+            c.move(D(0),D(1));c.imm("and",1,D(1));B(6,reject)
+            S(D(0),"state")
+            mapped("state",STATE_A5+3,reject)
+            G("state",A(0))
+            c.move(M(0,STATE_A5),D(0));c.tst(D(0));B(7,reject)
+            c.move(D(0),D(1));c.imm("and",1,D(1));B(6,reject)
+            S(D(0),"state")
+            mapped("state",35,reject)
+            G("state",A(0))
+            c.tst(M(0,0));B(6,reject)   # Screen* must be NULL
+            c.tst(M(0,32));B(6,reject)  # DBState* must be NULL
+            same_source("object_root")
+            c.tst(M(0,0));B(6,reject)
+            c.tst(M(0,4));B(6,reject)
+            same_source("object_lifecycle_state")
+            c.tst(M(0,0));B(6,reject)
+            c.tst(M(0,4));B(6,reject)
+            same_source(P5ROOT)
+            for off in P5K.values():
+                c.tst(M(0,off));B(6,reject)
+
+            # The real AP20 group B7 is identified by the relocator's
+            # already-patched private Rjsr DATA marker; it is NEVER JSR'ed.
+            c.lea(4,"g5_015_preopen_p5ah_rjsr_marker")
+            c.imm("cmp",0x4eb9,M(4,0),size="w");B(6,reject)
+            c.move(M(4,2),D(0));c.tst(D(0));B(7,reject)
+            c.move(D(0),D(1));c.imm("and",1,D(1));B(6,reject)
+            S(D(0),"group")
+            mapped("group",7,reject)
+            # P5I! signature pins the exact B7 native source, independent
+            # of Runtime-contiguous versus Compiler-separated sections.
+            G("group",D(0))
+            c.imm("add",b7_labels["p5i_b7_callback_entry"]-4,D(0))
+            B(5,reject);S(D(0),"callback")
+            mapped("callback",11,reject)
+            G("callback",A(0))
+            c.imm("cmp",0x50354921,M(0,0));B(6,reject)
+            c.imm("cmp",0x48e7efee,M(0,4));B(6,reject)
+            for key,source_name,span in (
+                    ("selected","bank_active_state",11),
+                    ("registry","registry_state",7),
+                    ("guard","frame_guard_state",7),
+                    ("operation",b7entry,7)):
+                G("group",D(0))
+                c.imm("add",b7_labels[source_name],D(0))
+                B(5,reject);S(D(0),key)
+                mapped(key,span,reject)
+            G("registry",A(0))
+            c.tst(M(0,0));B(6,reject)
+            c.tst(M(0,4));B(6,reject)  # no B7 Chip-owned cache
+            G("guard",A(0))
+            c.tst(M(0,0));B(6,reject)
+            c.tst(M(0,4));B(6,reject)
+            G("operation",A(0))
+            c.imm("cmp",0x48e7efee,M(0,0));B(6,reject)
+            G("selected",A(0))
+            c.move(M(0,0),D(0));S(D(0),"bank")
+            c.imm("cmp",5,D(0));B(5,reject)
+            c.imm("cmp",65535,D(0));B(2,reject)
+            c.move(M(0,4),D(0));S(D(0),"selected_ptr")
+            c.move(M(0,8),D(0));S(D(0),"head")
+            c.move(M(5,CUR_BANKS_A5),D(0))
+            G("head",D(1));c.alu("cmp",D(1),0);B(6,reject)
+            G("bank",D(0));c.raw(GETADR.hex())
+            c.move(A(7),A(2))
+            c.move(A(0),D(0))
+            G("selected_ptr",D(1));c.alu("cmp",D(1),0);B(6,reject)
+            # Empty B7 registry: no WaitBlit/FreeVec is needed. The
+            # authentic P0b command performs the entire AGBO transaction.
+            G("arg",D(3));G("args",A(3));G("operation",A(0))
+            c.raw("4e90")
+            c.move(A(7),A(2))
+            S(D(3),"result")
+            B(0,success)
+
         L(reject)
         # Recover exact original A3 even if a nested native service clobbered it.
         G("args",A(3))
@@ -187,6 +281,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         capacity=128,source_B7_unmodified=True,
         owner="ONE P5d/P0f/P5k/B8, original B7 AGBO and Chip cache",
         cache="Retire B7 cache by WaitBlit before source bank mutation",
-        limitation="pre-Open/after-Close masks refuse; P0f stamps stale until Bob rebind",
+        preopen_mask_only="Requires null screen/DB, zero P5d/P5k/B7 cache/guard and authentic P5ah relocation",
+        relocation_witness_at=rjsr_at,
+        limitation="Pre-Open mask source-only CPU model; real AMOS patching still untested; P0f stamps stale until Bob rebind",
         gates="RAM/MC68020 modeled only; true AMOS Runtime B/Compiler C/DMA untested",
     )

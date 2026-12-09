@@ -125,7 +125,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or b7_p5i["p5i_b7_callback_entry"]&1):
         raise ValueError("G5-015 P5i B7 callback provenance mismatch")
     native,agbo_labels,agbo_meta=emit_agbo_guard(
-        bankfree_native,source_labels,source_prefix=p5s,b7_labels=b7_p5i)
+        bankfree_native,source_labels,source_prefix=p5s,b7_labels=b7_p5i,
+        rjsr_at=len(old_native)-len(RJSR))
     if (native[:len(bankfree_native)]!=bankfree_native
         or agbo_meta["capacity"]!=LIMIT
         or agbo_meta["signatures"] != {name:signature

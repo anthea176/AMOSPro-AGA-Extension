@@ -8,6 +8,9 @@ WinUAE Runtime B and true AMOS Compiler C are NOT executed.
 """
 from __future__ import annotations
 
+from struct import pack
+from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
+
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 
 from amos_link_test_support import relocate
@@ -28,11 +31,16 @@ def prepare(layout):
         m.bank_delta,m.guard_delta,
         cb-m.labels["registry_state"],
         cb-m.labels["registry_close_entry"])
+    marker_at=len(raw)
     code,all_labels,meta=emit(
-        raw,labels,source_prefix=raw,b7_labels=m.labels,
-        with_dispatcher=False)
-    assert code.startswith(raw) and meta["capacity"]==128
-    m.uc.mem_write(m.frame_base,relocate(code,m.frame_base,{},m.uc))
+        raw+RJSR,labels,source_prefix=raw,b7_labels=m.labels,
+        rjsr_at=marker_at,with_dispatcher=False)
+    assert code.startswith(raw+RJSR) and meta["capacity"]==128
+    # CPU-only Loader/Compiler relocation model, never execute JSR.L.
+    patched=bytearray(code)
+    patched[marker_at:marker_at+6]=bytes.fromhex("4eb9")+pack(">I",m.entry)
+    m.uc.mem_write(m.frame_base,relocate(bytes(patched),m.frame_base,{},m.uc))
+    m.rjsr_at=marker_at
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(code))
     m.frame_labels.update(all_labels)
     m.get_entry=m.entry+m.labels["get_entry"]
@@ -82,10 +90,34 @@ def check():
         m,receipt=prepare(layout)
         assert tuple(receipt["signatures"])==tuple(row[0] for row in API)
         original=m.bank_payload(10)
-        # Pre-Open masks have NO P5d/B8 owner, thus wrapper refuses.
+        # Without a real closed screen the old no-owner fixture is NOT
+        # a pre-Open session: refuse instead of bypassing B8/READY.
         assert invoke(m,"no aga bob mask",(1,))==0
         assert m.bank_payload(10)==original
         count+=2
+        # A separate exact-source B7 session with no AGA Screen/DB and
+        # no P5d/P5k/B7 cache may still alter an AGBO mask pre-Open.
+        p,_=prepare(layout)
+        assert p.run_select(10)==1
+        screen=p.get(p.real_state)
+        db=p.get(p.real_state+32)
+        assert screen and db
+        p.put(p.real_state,0)
+        p.put(p.real_state+32,0)
+        assert invoke(p,"make aga bob mask",(1,0))==1,(
+            "historical pre-Open Make Mask blocked",layout,p.calls[-12:])
+        assert parse_payload(p.bank_payload(10)).image(1).mask is not None
+        assert invoke(p,"no aga bob mask",(1,))==1
+        assert parse_payload(p.bank_payload(10)).image(1).mask is None
+        assert invoke(p,"get aga bob",(2,4,5,10,9))==0
+        # Spoofed/never-relocated JSR witness must refuse BEFORE mutation.
+        p.uc.mem_write(p.frame_base+p.rjsr_at,RJSR)
+        p.uc.ctl_remove_cache(p.frame_base+p.rjsr_at,
+                              p.frame_base+p.rjsr_at+6)
+        snapshot=p.bank_payload(10)
+        assert invoke(p,"make aga bob mask",(1,0))==0
+        assert p.bank_payload(10)==snapshot
+        count+=9
         assert m.public_compat("p5k_boot_entry")==1
         for ident,bank in ((65,10),(128,10),(64,11)):
             assert m.run_select(bank)==1
@@ -152,7 +184,9 @@ def check():
                selected_bank_per_bank_WaitBlit=True,
                other_bank_still_owns_Chip=True,
                stale_P0f_generations_fail_closed=True,
-               pre_open_rejected=True,BCDDMA="NOT EXECUTED"),
+               pre_open_live_state_rejected=True,
+               pre_open_mask_requires_relocated_witness=True,
+               actual_AMOS_linker_not_executed=True,BCDDMA="NOT EXECUTED"),
           flush=True)
     return count
 
