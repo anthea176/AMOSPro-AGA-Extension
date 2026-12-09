@@ -65,10 +65,10 @@ def emit(bank_delta:int,guard_delta:int,registry_delta:int,
     B(6,"p5lo_refuse");c.tst(D(0));B(7,"p5lo_refuse")
     c.move(M(0,P5K["callback"]),D(0))
     c.lea(1,"p5i_b7_callback_entry")
-    c.alu("cmp",A(1),0);B(6,"p5lo_refuse")
+    c.move(A(1),D(1));c.alu("cmp",D(1),0);B(6,"p5lo_refuse")
     c.move(M(0,P5K["guard_ptr"]),D(0))
     c.lea(1,"frame_guard_state")
-    c.alu("cmp",A(1),0);B(6,"p5lo_refuse")
+    c.move(A(1),D(1));c.alu("cmp",D(1),0);B(6,"p5lo_refuse")
 
     # Same 128 P5d owner and physical B8 generation, before unarming.
     c.lea(0,"p5lb_state")
