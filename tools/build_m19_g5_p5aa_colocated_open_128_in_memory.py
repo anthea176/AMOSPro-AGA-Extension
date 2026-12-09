@@ -29,8 +29,8 @@ from m19_g5_b7_128_dependency_audit import audit as dependency_audit
 P5Z_SHA256="474b9dbface5c6ebacc83bb44831f7a62390c5e2f22c64d720b00df64bcde87c"
 P5Z_BYTES=235020
 P5Z_SECTIONS=303
-SOURCE_P5S_GROUP=292
-SOURCE_P5Z_GROUP=294
+SOURCE_P5S_GROUP=268  # original source group263, moved +5 by P5u island
+SOURCE_P5Z_GROUP=294  # appended P5t-b/P5y/P5z native group
 PRIVATE_STUB=303
 NATIVE_GROUP=304
 RTS=bytes.fromhex("4e75")
