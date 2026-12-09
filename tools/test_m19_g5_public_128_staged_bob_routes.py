@@ -68,7 +68,7 @@ def check(vasm:Path,reference:Path)->int:
     blockers=dependency_audit()
     assert blockers["blocker_count"]==10
     assert blockers["decision"]=="BLOCKED_PUBLIC_128"
-    assert all(x["status"]=="HISTORICAL_64_OR_DEPENDENT"
+    assert all(x["capacity_status"]=="HISTORICAL_64_OR_DEPENDENT"
                for x in blockers["blockers"])
     checks+=5
     print("G5_P5P_STAGED_BOB_128_AP20_RAM_DISPATCH_PASS",checks,dict(
