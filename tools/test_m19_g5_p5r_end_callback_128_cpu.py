@@ -16,6 +16,7 @@ from m19_g5_p5r_end_callback_128_emit import (
 )
 from m19_g5_p5q_close_guard_128_emit import emit as emit_p5q
 from m19_p0j_swap_barrier_emit import G as B5,DIRTY,READY
+from test_m19_p0j_swap_barrier_gate_a import DB
 from m19_g5_p5lo_b8_clear_guard_recover_128_emit import BUSY
 from test_m19_g5_p5q_close_guard_128_cpu import loaded as loaded_p5q
 from test_m19_g5_p5lm_open_completion_transaction_cpu import invoke as complete_open
@@ -157,10 +158,36 @@ def check():
         assert m.get(m.real_state)==0, ("P5r End never closed screen",
             layout,callbacks(m),m.calls[-16:],m.snap_allocs,m.snap_frees)
         retired(m)
+        assert callbacks(m)==(m.old_end,m.old_end),(
+            "original B7 End failed to restore AGA callback pair",layout,
+            callbacks(m),m.old_end)
         assert invoke(m,POST_RECOVER)==0
         invoke(m,END_CALLBACK,callback=True)
         assert len(m.snap_frees)==2 and m.island_frees==1
-        count+=7
+        count+=8
+
+        # Source B7 End must not destroy B8 or P5d if Safe/Disp replies
+        # are still outstanding. It should restore the registered P5r
+        # End callback ONLY while the actual screen remains live.
+        pending,_=loaded(layout)
+        assert complete_open(pending)==1
+        seed_b7(pending)
+        assert invoke(pending,END_ARM)==1
+        pending.safe=False
+        pending.put(DB+20,3)
+        invoke(pending,END_CALLBACK,callback=True)
+        still_live(pending)
+        assert callbacks(pending)==(p5r_callback(pending),)*2,(
+            "P5r did not rearm End on pending Safe/Disp",layout,
+            callbacks(pending),pending.calls[-16:])
+        # Permit mocked OS notifications on the second attempt; the
+        # ORIGINAL source B7/P0c/AGA End should now finish the job.
+        pending.safe=True
+        invoke(pending,END_CALLBACK,callback=True)
+        retired(pending)
+        assert callbacks(pending)==(pending.old_end,pending.old_end)
+        assert invoke(pending,POST_RECOVER)==0
+        count+=9
 
         # Source B7 End cleanup may already be finished but B8 retirement
         # still pending. Never free while Screen* remains non-NULL.
