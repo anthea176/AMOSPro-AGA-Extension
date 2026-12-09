@@ -133,7 +133,10 @@ def check():
         assert complete_open(fail)==1
         assert fail.page("capture")==1
         g=arm(fail,READY)
+        # B8 Safe acquisition only calls GetMsg while DB pending Safe
+        # bit0 is set; m.safe=False alone does not inject a failure.
         fail.safe=False
+        fail.put(DB+20,3)
         assert invoke(fail)==0 and fail.get(g)==DIRTY
         assert fail.get(fail.real_state)!=0
         assert fail.island_frees==0
