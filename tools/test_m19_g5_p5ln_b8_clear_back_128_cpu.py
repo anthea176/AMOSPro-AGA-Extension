@@ -119,6 +119,30 @@ def check():
         assert invoke(m)==0
         count+=4
 
+        # Exact physical BytesPerRow * Rows * Depth, not 320x256x8:
+        # two additional legal indexed geometries on BOTH code placements.
+        for depth,bpr,rows in ((1,8,16),(4,12,24)):
+            geo,_=loaded(layout)
+            for bitmap in (BM0,BM1):
+                geo.uc.mem_write(bitmap,bpr.to_bytes(2,"big")+
+                                 rows.to_bytes(2,"big"))
+                geo.uc.mem_write(bitmap+5,bytes([depth]))
+            geo.put(geo.real_state+12,bpr*8)
+            geo.put(geo.real_state+16,rows)
+            geo.put(geo.real_state+28,depth)
+            assert complete_open(geo)==1
+            byte_count=bpr*rows*depth
+            assert geo.get(geo.b8root()+B8["bytes"])==byte_count
+            assert geo.page("capture")==1
+            original=geo.bitmap_bytes(1)
+            assert len(original)==byte_count
+            first=geo.get(BM1+8)
+            geo.uc.mem_write(first,b"\\x77"*8)
+            assert geo.bitmap_bytes(1)!=original
+            assert invoke(geo)==1 and geo.bitmap_bytes(1)==original
+            assert geo.island_allocs==1 and len(geo.snap_allocs)==2
+            count+=8
+
     print("G5_P5LN_PRIVATE_128_B8_CLEAR_SAFE_BACK_MC68020_CPU_PASS",
           count,dict(placements=2,objects=128,pages=2,
           geometry="B8 live BitMap BPR*Rows*Depth",
