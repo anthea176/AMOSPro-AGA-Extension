@@ -42,14 +42,15 @@ P5AH_PRIVATE_STUB = 314
 OLD_NATIVE_GROUP = 317
 OPEN_GETP = OLD_NATIVE_GROUP
 OPEN_STUB = OPEN_GETP + 1
-GETTER_STUBS = tuple(range(OPEN_STUB + 1, OPEN_STUB + 1 + 3))
+GETTER_GETP = tuple(OPEN_STUB + 1 + 2*i for i in range(3))
+GETTER_STUBS = tuple(i+1 for i in GETTER_GETP)
 NATIVE_GROUP = GETTER_STUBS[-1] + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
-assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, GETTER_STUBS, NATIVE_GROUP) == (314,317,318,(319,320,321),322)
+assert (P5AH_PRIVATE_STUB, OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, NATIVE_GROUP) == (314,317,318,(319,321,323),(320,322,324),325)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -119,11 +120,12 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
 
     changed.insert(OPEN_GETP, GETP)
     changed.insert(OPEN_STUB, RBSR + pack(">HH", NATIVE_GROUP, open_offset) + RTS)
-    for (name, label, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+    for (name, label, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
+        changed.insert(marker, GETP)
         changed.insert(index, RBSR + pack(">HH", NATIVE_GROUP,
                             getter_meta["entries"][name]) + RTS)
     changed[NATIVE_GROUP] = native
-    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS) or
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs) or
@@ -134,7 +136,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     pack_into(">H", edited, rows[0]["offset"] + 2, OPEN_STUB)
     for (name, _, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
         getters = [r for r in walk_tokens(tokens) if r["name"] == name]
-        if (len(getters) != 1 or getters[0]["signature"] != "0"
+        if (len(getters) != 1 or getters[0]["signature"] != "00"
                 or getters[0]["instruction"] != 1
                 or getters[0]["function"] >= OPEN_GETP):
             raise ValueError("G5-015 unchanged getter public AMOS ABI drift " + name)
@@ -142,10 +144,10 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 + 8 * len(GETTER_STUBS) if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 12 * len(GETTER_STUBS) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 + 8 * len(GETTER_STUBS) or
-            [new_pc[i] for i in GETTER_STUBS] != [22,14,6] or
+    if (new_pc[OPEN_STUB] != 6 + 12 * len(GETTER_STUBS) or
+            [new_pc[i] for i in GETTER_STUBS] != [30,18,6] or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -168,8 +170,9 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         open_new_getp=OPEN_GETP, open_new_stub=OPEN_STUB,
         open_new_group=NATIVE_GROUP, open_source_offset=open_offset,
         original_native_sha256=sha256(old_native).hexdigest(),
-        getters_source=getter_meta, getter_stubs=dict(zip(
-            (name for name,_,_ in GETTER_FIELDS), GETTER_STUBS)),
+        getters_source=getter_meta,
+        getter_getp=dict(zip((name for name,_,_ in GETTER_FIELDS),GETTER_GETP)),
+        getter_stubs=dict(zip((name for name,_,_ in GETTER_FIELDS),GETTER_STUBS)),
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,

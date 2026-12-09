@@ -20,7 +20,7 @@ from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5aj_update_128_route_in_memory import stage as stage_p5aj
 from build_m19_g5_015_bob_single_candidate_ram import (
     stage, PARENT_SHA256, PARENT_SECTIONS,
-    OPEN_GETP, OPEN_STUB, GETTER_STUBS, NATIVE_GROUP, OLD_NATIVE_GROUP,
+    OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, NATIVE_GROUP, OLD_NATIVE_GROUP,
     P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
 from m19_g5_015_bob_getters_128_emit import FIELDS as GETTER_FIELDS
@@ -41,7 +41,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + len(GETTER_STUBS)
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -56,8 +56,10 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
-    assert tuple(GETTER_STUBS) == (319,320,321) and NATIVE_GROUP == 322
-    for (name, entry, _), index in zip(GETTER_FIELDS, GETTER_STUBS):
+    assert tuple(GETTER_GETP)==(319,321,323)
+    assert tuple(GETTER_STUBS) == (320,322,324) and NATIVE_GROUP == 325
+    for (name, entry, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
+        assert parts[marker] == GETP and meta["getter_getp"][name] == marker
         assert meta["getter_stubs"][name] == index
         assert unpack_from(">HH",parts[index],2) == (
             NATIVE_GROUP,meta["getters_source"]["entries"][name])
@@ -80,7 +82,7 @@ def check(vasm: Path, reference: Path) -> int:
         now = [r for r in walk_tokens(tokens) if r["name"] == name]
         assert len(orig) == len(now) == 1
         assert now[0]["function"] == index and now[0]["instruction"] == 1
-        assert now[0]["signature"] == orig[0]["signature"] == "0"
+        assert now[0]["signature"] == orig[0]["signature"] == "00"
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
@@ -97,10 +99,10 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (36 if i in refs else 0)
+    assert all(new_pc[i] == dist + (48 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 30
-    assert [new_pc[i] for i in GETTER_STUBS] == [22,14,6]
+    assert new_pc[OPEN_STUB] == 42
+    assert [new_pc[i] for i in GETTER_STUBS] == [30,18,6]
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
