@@ -36,8 +36,17 @@ P5Z_NATIVE_BYTES=5390
 ENTRY="p5aa_colocated_after_original_open_128_entry"
 
 
-def source_parts():
-    source_blob,p5s_labels,deltas,args=p5s_source()
+def source_parts(p5s_args=None):
+    source_blob,p5s_labels,deltas,default_args=p5s_source()
+    # The qualified P5s *production RAM builder* parameterizes B7
+    # callback/guard/state deltas using the exact P4b source symbols.
+    # The stand-alone Unicorn fixture instead uses emit_b7() defaults.
+    # Both are genuinely source-emitted MC68020, with identical labels
+    # and lengths but possibly DIFFERENT immediate delta words. Never
+    # clone raw bytes from a HUNK instead of reconstructing this source.
+    args=tuple(default_args if p5s_args is None else p5s_args)
+    if len(args)!=7 or any(not isinstance(x,int) for x in args):
+        raise ValueError("G5-P5aa seven exact native P5s source deltas required")
     p5s,p5s_labels_live,p5s_meta=emit_p5s(*args)
     assert p5s_labels_live==p5s_labels
     path=Path(__file__).with_name("m19_g5_p5z_open_arm_rollback_128_emit.py")
@@ -53,8 +62,8 @@ def source_parts():
     return p5s,p5s_labels,p5z,p5z_labels,source_blob,blob
 
 
-def emit()->tuple[bytes,dict[str,int],dict]:
-    p5s,slabels,p5z,zlabels,sblob,zblob=source_parts()
+def emit(p5s_args=None)->tuple[bytes,dict[str,int],dict]:
+    p5s,slabels,p5z,zlabels,sblob,zblob=source_parts(p5s_args)
     c=Code()
     c.raw(p5s.hex())
     c.labels.update({"p5s_"+name:offset for name,offset in slabels.items()})
@@ -93,6 +102,8 @@ def emit()->tuple[bytes,dict[str,int],dict]:
         p5s_source_git_blob=sblob,p5z_source_git_blob=zblob,
         p5s_sha256=sha256(p5s).hexdigest(),
         p5z_sha256=sha256(p5z).hexdigest(),
+        p5s_parametrization=("SOURCE P4b parent" if p5s_args is not None
+                            else "source B7 independent CPU fixture"),
         sha256=sha256(native).hexdigest(),
         native_bytes=len(native),added_bytes=len(native)-len(p5s)-len(p5z),
         p5s_bytes=len(p5s),p5z_bytes=len(p5z),entry=c.labels[ENTRY],
