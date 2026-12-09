@@ -169,7 +169,8 @@ def execute(parts:list[bytes], meta:dict, *,
         "b7_marker","getter_refuse","getter_opcode","getter_null")
     before_getter=mutate in (
         "owner_null","state_null","state_odd","state_underflow",
-        "state_wrong","state_overflow","end_corrupt","open_corrupt","getter_null")
+        "state_wrong","state_overflow","end_corrupt","open_corrupt",
+        "getter_null","getter_opcode")
     want_open=int(not refused_before_open)
     want_getter=int(not before_getter)
     want_comp=want_open*int(bool(open_result))
