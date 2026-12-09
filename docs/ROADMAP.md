@@ -1,12 +1,12 @@
 # Roadmap — AMOSPro AGA Extension
 
+**G5-P5ac :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48355836406), [rapport](G5_P5AC_OPEN_B7_SOURCE_ABI_AUDIT_2026-12-09.md). Open public145/62656 et callback B7/P5I groupe248/63346 source prouvés ; relais inter-groupes A0 non qualifié. Aucun rebinding Open, G5-P5ab inchangé, non installable.
+
 **G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
 
 **G5-P5aa :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48348334724), [rapport](G5_P5AA_COLOCATED_OPEN_128_2026-12-09.md). P5s (268) et P5z (294) co-localisés source-exacts en unité privée304 : 132 CPU +267 régressions +516 AP20 PASS ; RAM 272688o/305 sections, PC16 32416, 119 signatures. **Non installable : Open public et autres routes non liés aux mêmes racines, dix consommateurs64, Gates B/C/D/DMA non exécutées.**
 
-**G5-P5z :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48343013090), [rapport](G5_P5Z_128_POST_OPEN_ARM_ROLLBACK_2026-12-09.md). ARM End P5t-b après P5s + Close P5t-a sur refus : 152 CPU +500 AP20 PASS, RAM 235020o/303 sections. Open public index12/groupe145 non raccordé ; non installable.
-
-**G5-P5y :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48340874082), [rapport](G5_P5Y_128_SCREEN_CLOSE_2026-12-09.md). Close public 128 instruction via P5t-b/B7 et reset Auto Update après succès : 115 CPU +615 AP20 PASS, RAM 234956o/302 sections. Open public non raccordé ; non installable.
+**Historique G5-P5z/P5y :** [ARM End/rollback](G5_P5Z_128_POST_OPEN_ARM_ROLLBACK_2026-12-09.md) / [Close128](G5_P5Y_128_SCREEN_CLOSE_2026-12-09.md) : CI ciblées PASS, non installables.
 
 **G5-P5x :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48333323330), [rapport](G5_P5X_128_AUTO_UPDATE_SWAP_2026-12-09.md). Auto Update 0/1 + vrai Swap B7 sur deux pages, 143 CPU +36 AP20 PASS, 301 sections/234916o, non installable.
 
