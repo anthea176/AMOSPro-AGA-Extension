@@ -55,6 +55,14 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_p5af_state_anchored_open_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Parent G5-P5ae private Open/B7/P5aa CPU regression
         run: |
+          # Run in the SAME pinned historical-source sandbox as G5-P5af.
+          # The live alpha.14 dist binary is deliberately not a legal
+          # historical S2b ancestor for this deterministic source builder.
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          cd "$RUNNER_TEMP/g5p5af-sandbox"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ae_private_open_transaction_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Historical 64-slot blockers stay explicitly BLOCKED
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
