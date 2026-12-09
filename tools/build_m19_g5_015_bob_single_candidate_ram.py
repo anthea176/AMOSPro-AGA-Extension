@@ -79,6 +79,9 @@ from m19_g5_015_bob_col_pair_128_emit import (
 from m19_g5_015_bob_flip_128_emit import (
     emit as emit_flip_128,
 )
+from m19_g5_015_bob_flip_hotspot_128_emit import (
+    emit as emit_flip_hotspot_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -302,6 +305,19 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_128_meta["slots"]!=LIMIT
             or flip_128_meta["installable"] is not False):
         raise ValueError("G5-015 Flip orientation must share P5d/B8 owner")
+    # The original P2b mirrored-hotspot arithmetic is now available
+    # in the SAME native root on actual P5d anchors and epoch-scoped
+    # Flip modes. AGBO image-directory provenance and Chip variant
+    # transformation remain unconnected, so NO public Flip claim.
+    flipped_native=native
+    native,flip_hotspot_labels,flip_hotspot_meta=emit_flip_hotspot_128(
+        flipped_native,source_labels,source_prefix=p5s,
+        flip_labels=flip_128_labels)
+    if (not native.startswith(flipped_native)
+            or flip_hotspot_meta["slots"]!=LIMIT
+            or flip_hotspot_meta["no_chip_or_dma"] is not True
+            or flip_hotspot_meta["installable"] is not False):
+        raise ValueError("G5-015 Flip hotspot changed original P5d/B7 owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -471,6 +487,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         planes_128_private_source=planes_128_meta,
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,
+        flip_hotspot_128_private_source=flip_hotspot_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
