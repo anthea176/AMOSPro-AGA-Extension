@@ -44,7 +44,7 @@ def prepare(layout):
     swap,_,sm=swap_emit(
         update,labels,source_prefix=raw,update_entry=um["entry"],
         swap_delta=cb-m.labels["guarded_swap_entry"],with_dispatcher=False)
-    mode,_,mm=mode_emit(
+    mode,mode_labels,mm=mode_emit(
         swap,labels,source_prefix=raw,with_dispatcher=False)
     native,li,meta=dispatch_emit(
         mode,source_prefix=raw,mode_read_entry=mm["entries"][READ],
@@ -53,6 +53,7 @@ def prepare(layout):
     assert native.startswith(mode) and meta["slots"]==128
     m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
+    m.frame_labels.update(mode_labels)
     m.frame_labels.update(li)
     return m,meta
 
