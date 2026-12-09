@@ -115,8 +115,17 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or bank_free_meta["limit"]!=LIMIT):
         raise ValueError("G5-015 BankFree is not append-only to P5d")
     bankfree_native=native
+    # The geometry report records B7 historical symbols only. P5i's
+    # callback was APPENDED later, so reconstruct its B7-group offset
+    # from the P5k/P5aa source-proven bank_delta (callback - bank_state).
+    # Never substitute a guessed absolute runtime/Compiler address.
+    b7_p5i=dict(b7)
+    b7_p5i["p5i_b7_callback_entry"]=bd+b7["bank_active_state"]
+    if (b7_p5i["p5i_b7_callback_entry"]-b7["registry_state"]!=rd
+            or b7_p5i["p5i_b7_callback_entry"]&1):
+        raise ValueError("G5-015 P5i B7 callback provenance mismatch")
     native,agbo_labels,agbo_meta=emit_agbo_guard(
-        bankfree_native,source_labels,source_prefix=p5s,b7_labels=b7)
+        bankfree_native,source_labels,source_prefix=p5s,b7_labels=b7_p5i)
     if (native[:len(bankfree_native)]!=bankfree_native
         or agbo_meta["capacity"]!=LIMIT
         or agbo_meta["signatures"] != {name:signature
