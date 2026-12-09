@@ -26,6 +26,7 @@ from m19_g5_p5tb_dirty_ready_end_128_emit import (
     R as TB_R, F as TB_F, FRAME as TB_FRAME,
 )
 from m19_g5_p5t_private_close_split_128_emit import _source as source_p5ta
+from m19_g5_b7_128_painter_bridge_emit import emit as emit_b7
 from m19_g5_p5r_end_callback_128_emit import END_CALLBACK, END1, END2
 from m19_p0j_swap_barrier_emit import G as B5
 
@@ -34,7 +35,8 @@ SWAP = "p5x_guarded_auto_swap_128_entry"
 ROOT = "p5x_auto_update_root"
 R = dict(owner=0, epoch=4, enabled=8)
 FRAME = 128
-FX = dict(target=72, input=76)
+FX = dict(target=72, input=76, result=80, p5lj=84, bridge=88)
+B7_END_BRIDGE_PROLOGUE = 0x48e7fffe
 B7_SWAP_PROLOGUE = 0x48e7efee
 P5LJ_PROLOGUE = 0x48e7fffe
 assert max(TB_F.values()) + 4 <= min(FX.values())
@@ -53,8 +55,14 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     p5lj_delta = (source_labels[END_CALLBACK] -
                   source_labels["p5lj_p2d_update_then_swap_128_entry"])
     b7_swap_delta = b7_deltas[4]
+    _, b7, _ = emit_b7()  # exact P5t-a source-pinned B7 lineage
+    b7_callback = b7["p5i_b7_callback_entry"]
+    b7_end_bridge_delta = b7_callback - b7["program_end_bridge_entry"]
     if not (0 < p5lj_delta < 32766 and
-            8 <= b7_swap_delta < 32766 and not b7_swap_delta & 1):
+            8 <= b7_swap_delta < 32766 and not b7_swap_delta & 1
+            and 8 <= b7_end_bridge_delta < 65535
+            and not b7_end_bridge_delta & 1
+            and b7_callback - b7["guarded_swap_entry"] == b7_swap_delta):
         raise ValueError("G5-P5x source-checked B7/P5lj deltas invalid")
     c = Code()
     c.raw(source.hex())
@@ -131,7 +139,24 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.imm("sub",p5lj_delta,D(0));B(5,"p5x_refuse")
     c.move(D(0),M(2,FX["target"]))
     checked_target(P5LJ_PROLOGUE)
-    B(0,"p5x_call_swap")
+    # P5lj's B7 painter invokes the ORIGINAL P0c program_end_arm_entry.
+    # That source bridge refuses our P5t-b End callback as foreign.
+    # Pre-validate the real B7 program_end_bridge_entry, then transfer
+    # both End slots to the authenticated ORIGINAL AGA End for the exact
+    # serialized painter call. P5lj may arm the B7 bridge while painting.
+    c.move(M(2,FX["target"]),D(0))
+    c.move(D(0),M(2,FX["p5lj"]))
+    c.move(M(2,TB_F["b7cb"]),D(0))
+    c.imm("cmp",b7_end_bridge_delta,D(0));B(5,"p5x_refuse")
+    c.imm("sub",b7_end_bridge_delta,D(0));B(5,"p5x_refuse")
+    c.move(D(0),M(2,FX["target"]))
+    c.move(D(0),M(2,FX["bridge"]))
+    checked_target(B7_END_BRIDGE_PROLOGUE)
+    c.move(M(2,TB_F["oldend"]),D(0))
+    for at in (END1,END2):
+        c.move(D(0),M(5,at))
+    c.move(M(2,FX["p5lj"]),A(4))
+    B(0,"p5x_auto_call_swap")
 
     L("p5x_plain_swap")
     # Keep historical semantics with AUTO=0. The source P5lj already
@@ -142,9 +167,42 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
     c.move(D(0),M(2,FX["target"]))
     checked_target(B7_SWAP_PROLOGUE)
     L("p5x_call_swap")
-    c.raw("4e94") # JSR (A4), exact source P5lj/B7
+    c.raw("4e94") # plain mode: source guarded B7 Swap, no paint
     c.move(A(7),A(2))
     c.tst(D(3));B(7,"p5x_refuse")
+    B(0,"p5x_accept")
+
+    L("p5x_auto_call_swap")
+    c.raw("4e94") # source P5lj -> P5ld -> real B7/P0c painter
+    c.move(A(7),A(2))
+    c.move(D(3),M(2,FX["result"]))
+    # The real B7 may have installed its original P0c End bridge.
+    # Never overwrite foreign callbacks, even on a failed partial paint.
+    c.lea(0,TB_ROOT)
+    c.move(M(0,TB_R["p5r"]),A(0))
+    B(1,"p5tb_live_context")
+    c.tst(D(0));B(7,"p5x_refuse")
+    c.lea(0,TB_ROOT)
+    c.move(M(0,TB_R["owner"]),D(0))
+    c.move(A(5),D(1));c.alu("cmp",D(1),0)
+    B(6,"p5x_refuse")
+    c.move(M(0,TB_R["epoch"]),D(0))
+    c.alu("cmp",M(2,TB_F["epoch"]),0)
+    B(6,"p5x_refuse")
+    # Both slots must still be source-owned: P0c bridge or original
+    # AGA End. A half-patched pair or alien callback is never touched.
+    c.move(M(5,END1),D(0))
+    c.alu("cmp",M(5,END2),0);B(6,"p5x_refuse")
+    c.move(M(2,FX["bridge"]),D(1))
+    c.alu("cmp",D(1),0);B(7,"p5x_rearm")
+    c.move(M(2,TB_F["oldend"]),D(1))
+    c.alu("cmp",D(1),0);B(6,"p5x_refuse")
+    L("p5x_rearm")
+    c.lea(0,CALLBACK)
+    for at in (END1,END2):
+        c.move(A(0),M(5,at))
+    # Fail-closed B5 DIRTY survives a paint error; never force Swap.
+    c.tst(M(2,FX["result"]));B(7,"p5x_refuse")
     B(0,"p5x_accept")
 
     L("p5x_refuse"); status(False)
@@ -187,10 +245,12 @@ def emit() -> tuple[bytes, dict[str, int], dict]:
         sha256=sha256(native).hexdigest(),native_bytes=len(native),
         added_bytes=len(native)-len(source),
         p5lj_callback_delta=p5lj_delta,b7_swap_delta=b7_swap_delta,
+        b7_program_end_bridge_delta=b7_end_bridge_delta,
         entries={MODE:c.labels[MODE],SWAP:c.labels[SWAP]},
         slots=128,mode="0=original guarded Swap; 1=P5lj BACK 128+guarded Swap",
         identity="P5tb owner/End pair/epoch/B5 and source-pinned P5r/B7",
         stale="epoch mismatch disables old mode without allocation",
+        handoff="P5tb -> source original AGA End -> B7/P0c paint -> P5tb",
         public="RAM STAGE ONLY; Open/Close/End still not unified",
         Gates="TARGETED MC68020/AP20 ONLY; B/C/D/DMA NOT RUN")
 
