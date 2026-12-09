@@ -4,7 +4,7 @@
 
 Source-proven existing AGA initializer installs the relocated State pointer
 at AMOS A5+$1C8. The original Open lives in the SAME AGA V2 source group:
-Open native offset=62656, State native offset=$1C2; the delta 62206
+Open AP20 RBSR offset=62656, State GROUP offset=$1C2; the delta 62240
 is invariant under both Runtime and Compiler relocation when the source
 AGA group is loaded. Source End signature at State-$168 is authenticated.
 
@@ -27,10 +27,10 @@ from m19_g5_p5ae_private_open_transaction_128_emit import (
 from m68k_emit import A, Code, D, I, M, PRE
 
 ENTRY="p5af_private_state_relocated_open_128_entry"
-AGA_STATE_NATIVE=0x1c2
-AGA_OPEN_NATIVE=62656
-OPEN_FROM_STATE=AGA_OPEN_NATIVE-AGA_STATE_NATIVE
-assert OPEN_FROM_STATE==62206 and END_STATE_DELTA==-0x168
+AGA_STATE_GROUP=0x1c2  # Already includes V2 dispatcher (source Init LEA)
+AGA_OPEN_RBSR=62656   # Native offset excludes V2 dispatcher
+OPEN_FROM_STATE=len(DISPATCH_V2)+AGA_OPEN_RBSR-AGA_STATE_GROUP
+assert OPEN_FROM_STATE==62240 and END_STATE_DELTA==-0x168
 assert len(DISPATCH_V2)==34 and len(END_SIGNATURE)==3
 # 13 saved registers = 52 bytes; after saving A1, then D3:
 SAVED_ARGS_D3=52
@@ -138,8 +138,8 @@ def emit(base:bytes, labels:dict[str,int])->tuple[bytes,dict[str,int],dict]:
         group_entry=at,
         unsigned_rbsr_offset=at-len(DISPATCH_V2),
         original_p5ae_entry=previous,
-        original_aga_state_native_offset=AGA_STATE_NATIVE,
-        original_aga_open_rbsr_offset=AGA_OPEN_NATIVE,
+        original_aga_state_group_offset=AGA_STATE_GROUP,
+        original_aga_open_rbsr_offset=AGA_OPEN_RBSR,
         original_open_state_delta=OPEN_FROM_STATE,
         original_end_signature=tuple(hex(x) for x in END_SIGNATURE),
         private_abi="A1=B7 getter; A0 Open derived from A5+$1C8 source State",
