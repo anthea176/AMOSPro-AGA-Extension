@@ -112,7 +112,6 @@ def check():
         good(m,128,base,(0,0,32,25))
         # A legal bound ending at x=0 must not appear unconfigured.
         assert set_limit(m,128,-12,0,12,25)==1
-        good(m,128,(-15,0,10,30),(0,0,0,25)) if False else None
         empty(m,128,(-15,0,10,30),0)
         assert set_limit(m,0,0,0,0,0)==1
         good(m,128,(-15,0,10,30),(-12,0,0,25))
@@ -137,7 +136,6 @@ def check():
             assert bytes(m.uc.mem_read(table,129*16))==slots
             m.put(guard,0)
             checks+=3
-        empty(m,128,base,-1) if False else None
         result,_,out=invoke(m,128,base,owner=AMOS+0x2000)
         assert result==-1 and out==SENTINEL
         checks+=2
