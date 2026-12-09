@@ -54,6 +54,7 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5p5ag-sandbox"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ag_contiguous_b7_getter_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Regression previous P5af State-to-Open source ABI and CPU
@@ -61,6 +62,7 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5p5ag-sandbox"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5af_state_anchored_open_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Regression previous P5ae transaction source ABI and CPU
@@ -68,6 +70,7 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5p5ag-sandbox"
           PYTHONPATH=tools python -B tools/test_m19_g5_p5ae_private_open_transaction_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Historical 64-slot consumers still BLOCK public128
