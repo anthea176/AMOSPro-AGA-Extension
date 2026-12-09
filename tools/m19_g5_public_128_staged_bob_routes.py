@@ -128,13 +128,28 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
             raise ValueError("G5-P5p unexpected later native target")
         return part
 
-    updated=[*parts[:NATIVE_GROUP],*new_entries,
+    # Existing private P5k/P5j RBSR shims 257..262 are BEFORE group263.
+    # Their target group number must move as well. Public entries 0..256
+    # remain byte-exact and MUST NOT be redirected by this experiment.
+    public_count=257
+    private_prefix=[remap_old_private_stub(x)
+                    for x in parts[public_count:NATIVE_GROUP]]
+    updated=[*parts[:public_count],*private_prefix,*new_entries,
              parts[NATIVE_GROUP],
              *(remap_old_private_stub(x) for x in parts[NATIVE_GROUP+1:])]
     if len(updated)!=len(parts)+added:
         raise ValueError("G5-P5p staged AP20 section count mismatch")
-    if updated[:NATIVE_GROUP]!=parts[:NATIVE_GROUP]:
+    if updated[:public_count]!=parts[:public_count]:
         raise ValueError("G5-P5p legacy/public stubs changed")
+    for idx in range(public_count,NATIVE_GROUP):
+        old=parts[idx]
+        new=updated[idx]
+        if old.startswith(RBSR):
+            old_group,old_off=unpack_from(">HH",old,2)
+            new_group_ref,new_off=unpack_from(">HH",new,2)
+            expected=new_group if old_group==NATIVE_GROUP else old_group
+            if (new_group_ref,new_off)!=(expected,old_off):
+                raise ValueError("G5-P5p private pre-native RBSR not rebased")
     if updated[new_group]!=parts[NATIVE_GROUP]:
         raise ValueError("G5-P5p native group changed")
     tk=bytearray(tokens)
