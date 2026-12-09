@@ -56,8 +56,7 @@ public `Aga Screen Close`, encore sur un chemin historique 64.
   DIRTY/READY, BUSY, metadata stale, faux `guard_ptr`, owner étranger,
   epoch B8, libération des deux snapshots et no-op après fermeture ;
   puis reproductibilité AP20/HUNK/PC16 et comparaison de tous les tokens.
-- **Qualification du nouveau code : en cours dans ce relevé.** Ne
-  déclarer PASS qu'après lecture du log du commit exact.
+- **[CI 48274424699 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48274424699)** sur [`d58ed229`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/d58ed229244842025a417e1aa60e116ecc228b32) : **162 contrôles MC68020 P5q PASS**, plus **56 P5lk, 62 P5lm et 84 P5lo CPU PASS**, et **12 contrôles AP20/HUNK/PC16 PASS**. Candidate RAM **226856 octets** SHA256 `22d95c6ac5259c79d846b58e7a3299640d7eca17ab10ff1507492775ec7a62dc`, **284 sections**, groupe privé 263 **31016 octets**, portée PC16 max **31170**. Les **119 signatures AMOS** et tous les stubs publics restent octet pour octet inchangés. La CI confirme toujours **10 consommateurs publics 64 bloquants**.
 - Réentrance : vérifier BUSY évite un cas dangereux mais **n'est pas un
   mutex**, et ne prouve pas une sérialisation des appels publics.
 - Gates A intégrale publication, B Runtime/interprété AMOS,
