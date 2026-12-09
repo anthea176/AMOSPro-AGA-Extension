@@ -1,6 +1,9 @@
 # G5 / version 0.15 — un seul chantier, 128 Bobs maximum
 
-**ÉTAT ACTIF AU 09/12/2026 — [CI 48399812072 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48399812072) : 18 routes préparées P5d/B8, 1 compatible source (`Aga Bob Bank`), 6 encore non raccordées. 128 Bobs maximum ; candidate RAM NON INSTALLABLE.** Les précédents états 15/25, 14/25, 12/25 et 9/25 ci-dessous sont historiques. **Compatibilité avant Open des commandes de masque encore NON résolue.**
+**[ÉTAT G5/0.15 AU 09/12/2026 — 19 routes +1 Bank compatible /5 restantes](#)** : [CI 48406244718 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48406244718) ; 32 CPU Blit, 98 CPU AGBO/masques pré-Open, 653 HUNK/AP20, 38 dispatchs PASS. Candidate RAM **280648 octets /340 AP20**, groupe339, SHA256 `98b389b99badc986fed0accf912a60e51a73ed807bdbc1d40aea0e58a395e87c` ; 119 signatures inchangées. Priorité/Limit/Col/Flip/Planes en attente. Source/CPU ciblés ≠ Gate A intégrale/B/C/D/DMA. NON INSTALLABLE, alpha.14/LAST_GOOD/ASC/ABK protégés. [Audit des cinq](G5_015_REMAINING_5_PUBLIC_API_AUDIT_2026-12-09.md).
+
+
+**ÉTAT HISTORIQUE AU 09/12/2026 — [CI 48399812072 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48399812072) : 18 routes préparées P5d/B8, 1 compatible source (`Aga Bob Bank`), 6 encore non raccordées. 128 Bobs maximum ; candidate RAM NON INSTALLABLE.** Les précédents états 15/25, 14/25, 12/25 et 9/25 ci-dessous sont historiques. **Compatibilité avant Open des commandes de masque encore NON résolue.**
 
 **ÉTAT ACTIF AU 09/12/2026 — [CI 48394504761 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48394504761) : 15 routes P5d raccordées, 1 compatible source, 9 restantes sur 25. Limite définitive 128 Bobs. Candidate RAM non installable.** Les sections historiques qui suivent retracent les précédents états 9/25, 12/25 et 14/25, sans les rétablir comme état courant.
 
@@ -127,3 +130,17 @@ La nouvelle passerelle [m19_g5_015_bob_agbo_b8_128_emit.py](../tools/m19_g5_015_
 **ATTENTION : régression non résolue.** Les commandes de masque pouvaient être appelées avant `Aga Screen Open` sur la voie source ancienne, mais les wrappers 128 exigent aujourd'hui un propriétaire P5d actif et **les refusent avant l'ouverture**. Cet usage doit être restauré et qualifié, en conservant la sécurité du B7/Compiler et sans contourner B8. **Ne pas promouvoir cette candidate**, même si l'API est comptée « raccordée » : ce terme signifie **source publique préparée et tests CPU ciblés PASS**, **pas compatibilité comportementale intégrale**.
 
 **Six API toujours non raccordées à la racine 128 :** `Aga Bob Blit`, `Aga Bob Priority`, `Aga Limit Bob`, `Aga Bob Col`, `Aga Bob Flip`, `Aga Bob Planes`. La vieille famille 64 et les limites de géométrie non justifiées restent à revoir ; le test lexical des 10 fichiers historiques 64 n'est pas le nombre de commandes restantes. **Vrai Open/End, relocation Runtime et vrai Compiler, qualification Gate A intégrale/B/C/D et DMA matériel : NON EXÉCUTÉS**. La Lib alpha.14, LAST_GOOD, l'unique ASC et son ABK sont inchangés.
+
+## 09/12/2026 — validation pré-Open et Blit dans l'unique candidate
+
+### Reçu qualifié
+
+
+
+- [CI G5 48406244718 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48406244718) : **19 routes préparées +1 sélecteur Bank source-compatible / 5 encore pending** sur 25 ; **653 contrôles AP20/HUNK**, 38 dispatchs ; 32 CPU Blit, 98 CPU AGBO/masques pré-Open, 114 CPU getters, 64 Bank Free, 50 Del/Ins, 76 AGBO source, 63 P5k ; **119 signatures AMOS identiques**.
+- **Un seul** [builder RAM](../tools/build_m19_g5_015_bob_single_candidate_ram.py) et [registre de fermeture](../tools/m19_g5_015_bob_public_closure.py), 128 objets persistants **ID 1..128, jamais 256**, P5d 128×24=3072 octets, propriétaire unique P5d/P0f/P5k/B8, deux pages physiques.
+- RAM **280648 octets, 340 sections AP20**, racine native339, SHA256 `98b389b99badc986fed0accf912a60e51a73ed807bdbc1d40aea0e58a395e87c`. Les anciens groupes source 145 (Open) et 249 (B7) sont conservés.
+- Les masques **avant Open** utilisent un témoin P5ah **Rjsr non exécuté**. Sa relocation est **injectée par le banc**, pas réalisée sous AMOS réel. `Aga Bob Blit` utilise le même garde B8/P5d et le même peintre B7 Safe, sans Swap implicite ; seulement **32 scénarios CPU ciblés**, pas une preuve de DMA réel.
+- **Gates non acquises sur cette image** : Gate A intégrale, B vraie Runtime/Interpreter, C vrai AMOS Compiler, D Amiga physique, Safe/Disp/DMA matériel. **Aucune modification de `dist/AMOSPro_AGA.Lib`, LAST_GOOD, ASC Sprite annulé, ABK, archives.**
+
+Les cinq commandes restantes sont auditées dans [le plan de fermeture](G5_015_REMAINING_5_PUBLIC_API_AUDIT_2026-12-09.md). Les mots « préparées » et « PASS CPU » ne désignent ni une Lib installable ni une Gate B/C obtenue.
