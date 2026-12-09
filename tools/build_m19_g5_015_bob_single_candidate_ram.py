@@ -70,6 +70,9 @@ from m19_g5_015_limit_bob_128_emit import (
 from m19_g5_015_limit_intersection_128_emit import (
     emit as emit_limit_intersection,
 )
+from m19_g5_015_bob_planes_128_emit import (
+    emit as emit_planes_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -262,6 +265,16 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or limit_intersection_meta["max_id"]!=LIMIT
             or limit_intersection_meta["installable"] is not False):
         raise ValueError("G5-015 limit intersection must remain read-only P5d")
+    # The per-screen 128 Bob Planes selector uses P5d/P5h and the
+    # historic P2c inverted-mask encoding, but the ACTUAL source B7
+    # RastPort.Mask hook remains untouched until end-to-end rendering.
+    clipped_native=native
+    native,planes_128_labels,planes_128_meta=emit_planes_128(
+        clipped_native,source_labels,source_prefix=p5s)
+    if (not native.startswith(clipped_native)
+            or planes_128_meta["slots"]!=LIMIT
+            or planes_128_meta["installable"] is not False):
+        raise ValueError("G5-015 Planes must be one source P5d/B8 owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -428,6 +441,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_dispatch=priority_dispatch_meta,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
+        planes_128_private_source=planes_128_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
