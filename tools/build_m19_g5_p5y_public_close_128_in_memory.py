@@ -19,6 +19,7 @@ from compiler_relocation import RBSR,repack_ap20,unpack_ap20
 from compiler_bridge_v2_probe import DISPATCH_V2,MAX_UNIT_BYTES
 from m19_g5_batch_word_capacity_source import build as build_p4b
 from build_m19_g5_p5x_auto_update_swap_128_in_memory import stage as stage_p5x
+from m19_g5_p5u_p5tb_staged_bob_routes import INSERT_AT,ISLAND_SIZE
 from m19_g5_p5x_auto_update_swap_128_emit import emit as emit_p5x
 from m19_g5_p5y_public_close_128_emit import emit,ENTRY
 from m19_g5_b7_128_dependency_audit import audit as dependency_audit
@@ -65,8 +66,8 @@ def stage(parent:bytes,parent_report:dict)->tuple[bytes,dict]:
             old_stub[6:8]!=RTS or len(old_stub) not in (8,12)):
         raise ValueError("G5-P5y original Screen Close RBSR not verified")
     old_group,old_offset=unpack_from(">HH",old_stub,2)
-    if (old_group!=NATIVE_GROUP-2 or
-            not old_offset&1==0):
+    if (old_group!=INSERT_AT+ISLAND_SIZE or
+            old_offset & 1):
         raise ValueError("G5-P5y historical Close source target changed")
 
     changed=list(parts)
