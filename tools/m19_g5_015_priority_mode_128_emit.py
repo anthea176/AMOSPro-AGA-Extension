@@ -123,7 +123,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
 
     L(ROOT);c.raw("00"*12)
     native=c.out()
-    if not native.startswith(base) or c.labels[SET]!=len(base) or len(native)>=65534 or len(native)&1:
+    if (not native.startswith(base) or
+            c.labels["priority_mode_live"]!=len(base) or
+            c.labels[SET]<=c.labels["priority_mode_live"] or
+            c.labels[READ]<=c.labels[SET] or len(native)>=65534
+            or len(native)&1):
         raise ValueError("G5-015 Priority mode source must append to existing native")
     return native,c.labels,dict(
         native_sha256=sha256(native).hexdigest(),
