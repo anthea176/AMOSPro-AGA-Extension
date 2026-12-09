@@ -8,6 +8,7 @@ placements are modeled; NO true AMOS Interpreter/Compiler/hardware DMA.
 """
 from __future__ import annotations
 
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 
 from m19_g5_p5x_auto_update_swap_128_emit import emit,MODE,SWAP,ROOT,R
@@ -95,7 +96,27 @@ def check():
         front=m.get(DB+8)
         original_back=[p[:] for p in m.read_back()]
         expected=oracle([p[:] for p in original_back],image,5,7)
-        assert invoke(m,SWAP)==1
+        trace=[]
+        hooks=[]
+        for label in ("p5x_live","p5x_not_live","p5x_plain_swap",
+                      "p5x_call_swap","p5x_refuse","p5x_accept"):
+            at=m.p5tb_base+labels[label]
+            def on_pc(uc,pc,size,key):
+                trace.append((key,m.d(0),m.d(3),m.a(4)))
+            hooks.append(m.uc.hook_add(UC_HOOK_CODE,on_pc,user_data=label,
+                                        begin=at,end=at))
+        if "p5lj_p2d_update_then_swap_128_entry" in m.frame_labels:
+            at=m.frame_base+m.frame_labels["p5lj_p2d_update_then_swap_128_entry"]
+            hooks.append(m.uc.hook_add(
+                UC_HOOK_CODE,on_pc,user_data="SOURCE_P5LJ",
+                begin=at,end=at))
+        try:
+            actual=invoke(m,SWAP)
+        finally:
+            for hook in hooks:m.uc.hook_del(hook)
+        assert actual==1,(layout,"G5-P5x Swap first",trace,
+                          m.calls[-12:],m.guard_visits[-8:],
+                          m.get(DB+8),front,m.status())
         assert m.get(DB+8)!=front and m.status()==0
         assert m.bitmap_bytes(1)==b"".join(expected)
         assert m.get(m.b8root()+B8["valid"])==2
