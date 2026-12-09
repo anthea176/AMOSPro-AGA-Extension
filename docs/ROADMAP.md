@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**0.15 Bobs128 :** [RAM unique](G5_015_BOBS_128_SINGLE_CANDIDATE.md), CI114+76+63+50+64+645 PASS, 15 routes+1 compatible/25, NON installable.
+**0.15 Bobs128 :** [RAM unique](G5_015_BOBS_128_SINGLE_CANDIDATE.md), CI114+76+63+50+64+80+651 PASS, 18 routes+1 compatible/25, NON installable (masques avant Open à corriger).
 
 **G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281) : 661 CPU +255 P5af +149 P5ae PASS, RAM273920o/316 AP20, témoin Rjsr source13→B7 groupe249 non exécuté. Compiler C non testé, Open public inchangé, 10 blockers64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
 
