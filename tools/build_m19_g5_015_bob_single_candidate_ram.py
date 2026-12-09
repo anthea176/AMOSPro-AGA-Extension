@@ -43,6 +43,9 @@ from m19_g5_015_bob_bank_free_128_emit import (
 from m19_g5_015_bob_agbo_b8_128_emit import (
     emit as emit_agbo_guard, API as AGBO_API,
 )
+from m19_g5_015_bob_blit_128_emit import (
+    emit as emit_blit, NAME as BLIT_NAME, SIGNATURE as BLIT_SIGNATURE,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -61,16 +64,18 @@ FREE_GETP = EDIT_STUBS[-1] + 1
 FREE_STUB = FREE_GETP + 1
 AGBO_GETP=tuple(FREE_STUB+1+2*i for i in range(3))
 AGBO_STUBS=tuple(i+1 for i in AGBO_GETP)
-NATIVE_GROUP = AGBO_STUBS[-1] + 1
+BLIT_GETP = AGBO_STUBS[-1] + 1
+BLIT_STUB = BLIT_GETP + 1
+NATIVE_GROUP = BLIT_STUB + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
 assert (P5AH_PRIVATE_STUB,OPEN_GETP,OPEN_STUB,GETTER_GETP,GETTER_STUBS,
-        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,NATIVE_GROUP) == (
+        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,BLIT_GETP,BLIT_STUB,NATIVE_GROUP) == (
         314,317,318,(319,321,323),(320,322,324),(325,327),(326,328),
-        329,330,(331,333,335),(332,334,336),337)
+        329,330,(331,333,335),(332,334,336),337,338,339)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -132,6 +137,13 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         or agbo_meta["signatures"] != {name:signature
                 for name,_label,signature,_b7,_n in AGBO_API}):
         raise ValueError("G5-015 original B7 guarded AGBO source drift")
+    agbo_native = native
+    native, blit_labels, blit_meta = emit_blit(
+        agbo_native, source_labels, source_prefix=p5s)
+    if (not native.startswith(agbo_native)
+            or blit_meta["bob_capacity"] != LIMIT
+            or blit_meta["signatures"] != {BLIT_NAME: BLIT_SIGNATURE}):
+        raise ValueError("G5-015 Bob Blit must use ONE P5d/B8/B7 native owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -197,8 +209,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         changed.insert(marker,GETP)
         changed.insert(index,RBSR+pack(">HH",NATIVE_GROUP,
                             agbo_meta["entries"][name])+RTS)
+    changed.insert(BLIT_GETP, GETP)
+    changed.insert(BLIT_STUB, RBSR + pack(">HH",NATIVE_GROUP,
+                      blit_meta["entries"][BLIT_NAME]) + RTS)
     changed[NATIVE_GROUP] = native
-    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) or
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs) or
@@ -235,16 +250,23 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             raise ValueError("G5-015 source B7 image command role/signature drift "+name)
         route_index=dict(zip((a[0] for a in AGBO_API),AGBO_STUBS))[name]
         pack_into(">H",edited,indexes[0]["offset"],route_index)
+    blit_rows=[r for r in walk_tokens(tokens) if r["name"]==BLIT_NAME]
+    if (len(blit_rows)!=1 or blit_rows[0]["signature"]!=BLIT_SIGNATURE
+            or blit_rows[0]["instruction"]!=1
+            or blit_rows[0]["function"]>=OPEN_GETP):
+        raise ValueError("G5-015 original Bob Blit public function ABI drift")
+    pack_into(">H",edited,blit_rows[0]["offset"]+2,BLIT_STUB)
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS)) if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS) + 1) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)) or
-            [new_pc[i] for i in GETTER_STUBS] != [102,90,78] or
-            [new_pc[i] for i in EDIT_STUBS] != [66,54] or
-            new_pc[FREE_STUB] != 42 or
-            [new_pc[i] for i in AGBO_STUBS] != [30,18,6] or
+    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1) or
+            [new_pc[i] for i in GETTER_STUBS] != [114,102,90] or
+            [new_pc[i] for i in EDIT_STUBS] != [78,66] or
+            new_pc[FREE_STUB] != 54 or
+            [new_pc[i] for i in AGBO_STUBS] != [42,30,18] or
+            new_pc[BLIT_STUB] != 6 or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -255,7 +277,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 6 or closure["staged_count"] != 18 or
+            closure["pending_count"] != 5 or closure["staged_count"] != 19 or
             closure["compatible_count"] != 1):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
@@ -279,6 +301,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         agbo_guard_source=agbo_meta,
         agbo_guard_getp={name:i for (name,*_rest),i in zip(AGBO_API,AGBO_GETP)},
         agbo_guard_stubs={name:i for (name,*_rest),i in zip(AGBO_API,AGBO_STUBS)},
+        blit_source=blit_meta, blit_getp=BLIT_GETP, blit_stub=BLIT_STUB,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
