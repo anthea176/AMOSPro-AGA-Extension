@@ -48,3 +48,24 @@ Un premier workflow [48381324947](https://github.com/anthea176/AMOSPro-AGA-Exten
 5. Aucune activation de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun ASC actif ni campagne Sprite sans autorisation explicite.
 
 **État actuel : NON INSTALLABLE** malgré les 633 PASS ciblés. Le builder est désormais le point de convergence unique, pas une livraison de version 0.15.
+
+
+## 09/12/2026 — X/Y/I natifs 128 + banque B7 inchangée prouvée
+
+**Même builder RAM**, pas de deuxième moteur ni nouvelle version. Source `m19_g5_015_bob_getters_128_emit.py` append-only à la racine P5ah/P5d/P0f/P5k. `Aga X Bob`, `Aga Y Bob`, `Aga I Bob` lisent la vraie table P5d 128×24 après `life_preflight` (CPU 68020/owner/allocation), vérification de la registration P5k, puis `identity_check_entry` P0f (banque AGBO vivante et stamp). Les lectures ne modifient pas les fonds et restent possibles lorsque B5 est READY ; refus/identifiant absent/stamp invalide → sentinelle `-32769`, D2=0, A3 conservé.
+
+Trois marqueurs **GetP** requis par les signatures AMOS **`00`** : marqueurs AP20 **319,321,323**, stubs getters **320,322,324**, racine native originale 317→**325** avec préfixe P5ah byte-exact. Open reste GetP317/stub318, dix anciens stubs pointent vers la même racine. Original Open groupe145/offset62656 et groupe B7 249 intacts. Le témoin Rjsr P5ah non exécuté demeure dans le préfixe : sa relocation réelle sous AMOS est toujours non prouvée.
+
+**[CI source/CPU 48384017113 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48384017113)** au commit `7fca9237d05da7215b0a41a0f0bfa01dcf4793b2` : **114 scénarios CPU getter** (ID 0/1/64/65/127/128/129, Bob inactif, owner étranger, stamps incohérents, B5 READY, deux placements) et **639 contrôles AP20/source**, 24 dispatchs, 119 signatures préservées. Première [CI 48383405948](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48383405948) FAIL sur la signature getter `00`/marqueurs GetP manquants, **corrigée**, 114 CPU getters y avaient déjà PASS. 
+
+**[CI de confirmation 48384766727 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48384766727)** au commit `ddf6f8ca9920aa468df22bbcd67c926e108ea8e4` : mêmes **114 CPU getters +639 AP20**, plus **63 contrôles natifs P5k liés**, dont **42 scénarios** où la vraie unité B7 Bank Select est utilisée avec **128 Bobs simultanément actifs**. L'original `Aga Bob Bank` reste donc **compatible inchangé**, son token RBSR et B7 groupe249 byte-exacts, et P5k utilise le même `bank_active_state` original. **Il s'agit d'une compatibilité démontrée, pas d'un 13e relais P5.** [Politiques CPU et chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48384766732).
+
+**Image exacte RAM** : **274276 octets /326 sections AP20**, SHA256 `07fa13d8f036dc2fd40d12a78d55bc8dba80f9727fec79238f42dc6fbd50a839`, groupe natif **325**, **12 routes préparées +1 route source-compatible inchangée +12 commandes en attente = 25**. Les dix fichiers historiques limités à 64 sont toujours surveillés comme fichiers sources ; leur existence ne démontre ni l'activation d'un chemin 64 ni la fermeture des douze commandes restantes. **NON INSTALLABLE, Gates A intégrale/B/C/D/DMA réel NON EXÉCUTÉS**.
+
+### Douze commandes restantes : ordre de travail sans sous-candidates
+
+- **Gestion des banques/images (7)** : `Aga Bob Bank Free`, `Get AGA Bob`, `Make AGA Bob Mask`, `No AGA Bob Mask`, `Aga Bob Blit`, `Aga Del Bob`, `Aga Ins Bob`. Contrôler identité P0f, publication P1e/P5li, cache Chip B7 et fonds physiques B8. Ne pas considérer une fonction indépendante comme compatible sans preuve d'absence d'effet de bord sur les 128 Bobs.
+- **État graphique par Bob (4)** : `Aga Bob Priority`, `Aga Limit Bob`, `Aga Bob Flip`, `Aga Bob Planes`. Les sources P1c/P1d/P2b/P2c conservent leurs listes/slots 64 et le nouveau peintre P5i ne consomme pas automatiquement ces états. Nécessite une intégration réelle des 128, pas seulement la suppression d'une comparaison `64`.
+- **Collision (1)** : `Aga Bob Col` ; le contrôle de paire historique P2a refuse au-delà de 64. Lier à l'identité P5d/P0f et à la géométrie effective sans recréer de table.
+
+Les vrais Open/End, la sérialisation des callbacks, Compiler B/C, les traces DMA restent des exigences **transversales**, indépendantes de ce décompte de commandes. La **limite définitive reste 128** : aucun développement prévu au-delà.
