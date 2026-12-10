@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""G5 0.15 P0f/P0j -> real P2a source geometry -> real mask kernel.
+
+MC68020 in Unicorn, two independent address layouts. OS/AMOS/graphics
+are MODELED, no real AMOS Runtime, Compiler, Blitter or DMA. Original
+AGBO hotspot WORDs and G5 Limit screen owner remain TRUSTED HOST
+fixtures, not yet authenticated natively. No public Aga Bob Col token.
+"""
+from __future__ import annotations
+
+from struct import pack, unpack
+from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
+from amos_link_test_support import relocate
+from m19_g5_p5li_p1e_retire_then_edit_128_emit import emit as p5li_emit
+from m19_g5_015_bob_col_pair_128_emit import emit as pair_emit,ENTRY as PAIR_ENTRY
+from m19_g5_015_bob_col_pair_chip_128_emit import emit as chip_emit, ENTRY as CHIP_ENTRY
+from m19_g5_015_bob_col_pair_geometry_128_emit import emit as geometry_emit, ENTRY as GEOMETRY_ENTRY
+from m19_g5_015_bob_col_wide_mask_128_emit import emit as kernel_emit, ENTRY as KERNEL_ENTRY
+from m19_g5_015_bob_col_source_kernel_128_emit import emit,ENTRY
+from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
+from m19_p0a_multi_bob_abk import parse_payload
+from test_m5_generic import AMOS,DR,AR,STACK,STOP
+
+SCREEN=0x58000
+HOT=0x5E000
+LIMITS=0x5F000
+BOBS=((65,10,27,41),(128,11,33,43))
+LIMIT_BYTES=129*16
+MASK32=0xffffffff
+
+
+def prepare(layout):
+    m,_=loaded(layout)
+    callback=m.labels["p5i_b7_callback_entry"]
+    explicit=m.labels["explicit_image_resolve_entry"]
+    raw,labels,_=p5li_emit(m.bank_delta,m.guard_delta,
+        callback-m.labels["registry_state"],
+        callback-m.labels["registry_close_entry"])
+    pair,pi,_=pair_emit(raw,labels,source_prefix=raw,with_dispatcher=False)
+    wide,wi,_=kernel_emit(pair,source_prefix=raw,with_dispatcher=False)
+    chip,ci,_=chip_emit(wide,labels,source_prefix=raw,
+        pair_entry=pi[PAIR_ENTRY],resolver_delta=callback-explicit,
+        with_dispatcher=False)
+    geom,gi,_=geometry_emit(chip,source_prefix=raw,with_dispatcher=False)
+    native,li,receipt=emit(geom,source_prefix=raw,
+        pair_entry=pi[PAIR_ENTRY],
+        chip_entry=ci[CHIP_ENTRY]-0,
+        geometry_entry=gi[GEOMETRY_ENTRY]-0,
+        kernel_entry=wi[KERNEL_ENTRY]-0,
+        with_dispatcher=False)
+    assert native.startswith(geom) and receipt["capacity"]==128
+    assert receipt["no_caller_descriptors"] is True
+    m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
+    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
+    m.frame_labels.update(pi)
+    m.frame_labels.update(wi)
+    m.frame_labels.update(ci)
+    m.frame_labels.update(gi)
+    m.frame_labels.update(li)
+    return m,receipt
+
+
+def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
+           hot_ptr=HOT,count=35000000):
+    m.uc.mem_write(SCREEN,pack(">2I",*(v&MASK32 for v in screen)))
+    m.uc.mem_write(HOT,pack(">4h",*hot))
+    table=bytes(LIMIT_BYTES) if limits is None else bytes(limits)
+    assert len(table)==LIMIT_BYTES
+    m.uc.mem_write(LIMITS,table)
+    for i,r in enumerate(DR):
+        m.uc.reg_write(r,0x151000+i)
+    for i,r in enumerate(AR[:7]):
+        m.uc.reg_write(r,0x42000+256*i)
+    m.uc.reg_write(AR[5],owner)
+    for r,value in ((DR[0],a),(DR[1],b),(DR[4],mode),
+                    (AR[0],SCREEN),(AR[1],hot_ptr),(AR[4],LIMITS)):
+        m.uc.reg_write(r,value&MASK32)
+    before={r:m.uc.reg_read(r) for r in DR+AR[:7] if r not in (DR[2],DR[3])}
+    m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+    m.uc.reg_write(AR[7],STACK)
+    m.put(STACK,STOP)
+    try:
+        m.uc.emu_start(m.frame_base+m.frame_labels[ENTRY],STOP,count=count)
+    except Exception as exc:
+        raise AssertionError(("G5 source collision native",
+            a,b,mode,str(exc),hex(m.uc.reg_read(UC_M68K_REG_PC)),
+            m.calls[-16:],m.status())) from exc
+    assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+    assert m.a(7)==STACK+4
+    for r,value in before.items():
+        assert m.uc.reg_read(r)==value,("AMOS ABI",r)
+    assert m.d(2)==0
+    v=m.d(3)
+    v=v-0x100000000 if v & 0x80000000 else v
+    assert v in (-1,0,1)
+    return v
+
+
+def expected(m,mode,hot,screen=(640,480),limits=None):
+    records=[]
+    for i,(ident,bank,x,y) in enumerate(BOBS):
+        image=parse_payload(m.bank_payload(bank)).image(1)
+        ox=x-hot[i*2];oy=y-hot[i*2+1]
+        l,t=max(0,ox),max(0,oy)
+        r,b=min(screen[0],ox+image.width),min(screen[1],oy+image.height)
+        if limits is not None:
+            for slot in (0,ident):
+                rect=unpack(">4i",limits[slot*16:(slot+1)*16])
+                if rect!=(0,0,0,0):
+                    l,t=max(l,rect[0]),max(t,rect[1])
+                    r,b=min(r,rect[2]),min(b,rect[3])
+        records.append((image,ox,oy,l,t,r,b))
+    a,b=records
+    l,t=max(a[3],b[3]),max(a[4],b[4])
+    r,bottom=min(a[5],b[5]),min(a[6],b[6])
+    if r<=l or bottom<=t:
+        return 0
+    if mode==0:
+        return 1
+    for y in range(t,bottom):
+        for x in range(l,r):
+            if a[0].visible(x-a[1],y-a[2]) and b[0].visible(x-b[1],y-b[2]):
+                return 1
+    return 0
+
+
+def check():
+    checks=0
+    for layout in ("interpreted","compiled"):
+        m,receipt=prepare(layout)
+        assert receipt["public"].startswith("PENDING")
+        assert m.public_compat("p5k_boot_entry")==1
+        for ident,bank,x,y in BOBS:
+            assert m.run_select(bank)==1
+            assert m.public_compat("p5k_bob_set_entry",
+                 ident=ident,image=1,x=x,y=y)==1
+        hot=tuple(v for _,bank,_,_ in BOBS
+                  for v in (parse_payload(m.bank_payload(bank)).image(1).hotspot_x,
+                            parse_payload(m.bank_payload(bank)).image(1).hotspot_y))
+        assert invoke(m,65,128,0,hot)==-1 # no original Chip staging yet
+        assert m.public_compat("p5k_bob_draw_entry")==1
+        assert m.chip_live
+        checks+=8
+        immutable=(bytes(m.bank_payload(10)),bytes(m.bank_payload(11)),
+                   dict(m.chip_live),dict(m.metadata))
+        for mode in (0,1):
+            actual=invoke(m,65,128,mode,hot)
+            calculated=expected(m,mode,hot)
+            assert actual==calculated,(layout,mode,actual,calculated)
+            checks+=2
+        limits=bytearray(LIMIT_BYTES)
+        limits[:16]=pack(">4i",0,0,1,1)
+        assert invoke(m,65,128,0,hot,limits=limits)==0
+        assert invoke(m,65,128,1,hot,limits=limits)==0
+        checks+=2
+        limits[:16]=pack(">4i",0,0,640,480)
+        limits[128*16:129*16]=pack(">4i",31,41,40,49)
+        for mode in (0,1):
+            actual=invoke(m,65,128,mode,hot,limits=limits)
+            assert actual==expected(m,mode,hot,limits=limits)
+            checks+=1
+        for a,b,mode in ((0,128,0),(65,129,1),(65,65,1),
+                         (65,128,2),(65,128,-1)):
+            assert invoke(m,a,b,mode,hot)==-1,(layout,a,b,mode)
+            checks+=1
+        for screen in ((0,480),(-1,480)):
+            assert invoke(m,65,128,0,hot,screen=screen)==-1
+            checks+=1
+        assert invoke(m,65,128,0,hot,owner=AMOS+0x2000)==-1
+        assert invoke(m,65,128,1,hot,hot_ptr=0)==-1
+        checks+=2
+        stamp=m.frame_base+m.frame_labels["identity_stamp_table"]+64*16+4
+        orig=m.get(stamp);m.put(stamp,orig+1)
+        assert invoke(m,65,128,1,hot)==-1
+        m.put(stamp,orig)
+        assert invoke(m,65,128,0,hot)==expected(m,0,hot)
+        checks+=3
+        assert (bytes(m.bank_payload(10)),bytes(m.bank_payload(11)),
+                dict(m.chip_live),dict(m.metadata))==immutable
+        checks+=1
+    print("G5_015_P0F_P0J_P2A_SOURCE_COLLISION_128_MC68020_CPU_PASS",checks,
+          dict(layouts=2,capacity=128,source_Bob_IDs=(65,128),
+               original_bank_mask=True,full_120B_to_80B_to_kernel=True,
+               no_foreign_descriptors=True,exact_P0f_recheck=True,
+               hotspot_and_Limit="TRUSTED FIXTURE; NATIVE AUTH PENDING",
+               Flip="CHIP VARIANT PENDING",
+               public="PENDING",installable=False,
+               B_C_D_DMA="NOT EXECUTED"),flush=True)
+    return checks
+
+
+if __name__=="__main__":
+    check()
