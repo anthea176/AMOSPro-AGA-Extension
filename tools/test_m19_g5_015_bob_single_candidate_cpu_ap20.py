@@ -63,12 +63,14 @@ def exercise_priority_source_b7(parts, meta, b7_source):
         for mode in range(4):
             m,scope=attach_b7(layout,parts,meta,b7_source)
             m.frame_labels[PRIORITY_SET]=meta["priority_private_mode"]["entries"][PRIORITY_SET]
+            m.frame_labels[PRIORITY_DRAW]=meta["priority_private_dispatch"]["entries"][PRIORITY_DRAW]
             m.frame_labels[PRIORITY_UPDATE]=meta["priority_private_dispatch"]["entries"][PRIORITY_UPDATE]
             front=m.get(DB+8)
             shown_before=m.bitmap_bytes(front)
             expected=priority_pixels(m,m.read_back(),mode,{})
             assert invoke_priority_set(m,PRIORITY_SET,mode)==1
-            assert invoke_priority_update(m,PRIORITY_UPDATE)==1
+            command=PRIORITY_DRAW if mode in (0,2) else PRIORITY_UPDATE
+            assert invoke_priority_update(m,command)==1
             assert m.read_back()==expected,(layout,mode,"priority B7 pixels")
             assert m.bitmap_bytes(front)==shown_before and m.get(DB+8)==front
             assert m.status()==READY
@@ -77,7 +79,8 @@ def exercise_priority_source_b7(parts, meta, b7_source):
             checks+=7
     print("G5_015_PRIORITY_SET_P5LB_B8_SORTED_B7_SOURCE_LINKED_MC68020_CPU_PASS",
           checks,dict(layouts=2,modes=(0,1,2,3),source_root=meta["open_new_group"],
-                      source_b7=249,public_set="STAGED",public_update="LEGACY",
+                      source_b7=249,public_set="STAGED",
+                      public_draw_update="STAGED; AUTOUPDATE STILL LEGACY",
                       gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
     return checks
 
