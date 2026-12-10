@@ -76,7 +76,7 @@ def exercise(parts,meta,b7_source):
         checks+=5
 
     print("G5_015_PLANES_B7_SOURCE_LINKED_128_MC68020_CPU_PASS",checks,
-          dict(layouts=2,physical_pages=2,source_groups=(249,339),
+          dict(layouts=2,physical_pages=2,source_groups=(249,meta["open_new_group"]),
                real_P2c_RastPort_mask=True,mask_values=(0,0x55,0x81,0xf0,255),
                current_epoch_only=True,stale_mask_default_255=True,
                corrupt_mask_DIRTY=True,priority_modes=4,all_planes_checked=True,

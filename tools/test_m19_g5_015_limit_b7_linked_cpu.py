@@ -34,9 +34,11 @@ def attach(layout,parts,meta,b7_source):
     m,_=loaded(layout)
     prefix,labels,*_=source_parts(meta["source_p5s_args"])
     bob=parts[249][len(DISPATCH_V2):]
-    native=parts[339][len(DISPATCH_V2):]
+    root_group=meta["open_new_group"]
+    assert root_group==len(parts)-1
+    native=parts[root_group][len(DISPATCH_V2):]
     assert native.startswith(prefix)
-    # Group339 includes the P5ah non-executable extension-13 Rjsr
+    # The source-owned native root includes the P5ah non-executable extension-13 Rjsr
     # witness. The existing main-library-only CPU relocator must not
     # interpret it as a main-library call. This test begins AFTER the
     # modeled Open; preserve the exact marker bytes, do not claim its
@@ -47,7 +49,7 @@ def attach(layout,parts,meta,b7_source):
     assert 0<at<end<len(native) and at%2==0
     assert native[at:end]==RJSR and native[at-2:at]==bytes.fromhex("4e75")
     assert native.count(RJSR)==1
-    assert sha256(parts[339][:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
+    assert sha256(parts[root_group][:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
     relocated=(relocate(native[:at],m.frame_base,{},m.uc)+RJSR+
                relocate(native[end:],m.frame_base+end,{},m.uc))
     assert len(relocated)==len(native) and relocated[at:end]==RJSR
@@ -161,7 +163,7 @@ def exercise(parts,meta,b7_source):
         assert m3.get(DB+8)==front and m3.bitmap_bytes(front)==before
         checks+=6
     print("G5_015_LIMIT_B7_SOURCE_LINKED_128_MC68020_CPU_PASS",checks,
-          dict(layouts=2,physical_pages=2,source_groups=(249,339),
+          dict(layouts=2,physical_pages=2,source_groups=(249,meta["open_new_group"]),
                signed_hotspots=True,global_local=True,empty_noop=True,
                stale_epoch_ignored=True,priority_modes=4,
                original_P1d_and_Blitter=True,scope_cleared=True,
