@@ -22,7 +22,8 @@ from build_m19_g5_015_bob_single_candidate_ram import (
     stage, PARENT_SHA256, PARENT_SECTIONS,
     OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, EDIT_GETP, EDIT_STUBS,
     FREE_GETP, FREE_STUB, AGBO_GETP, AGBO_STUBS,
-    BLIT_GETP, BLIT_STUB, NATIVE_GROUP, OLD_NATIVE_GROUP,
+    BLIT_GETP, BLIT_STUB, PLANES_GETP, PLANES_STUB,
+    NATIVE_GROUP, OLD_NATIVE_GROUP,
     P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
 from m19_g5_015_bob_getters_128_emit import FIELDS as GETTER_FIELDS
@@ -30,6 +31,7 @@ from m19_g5_015_bob_image_edit_128_emit import API as EDIT_API
 from m19_g5_015_bob_bank_free_128_emit import ENTRY as BANKFREE_ENTRY
 from m19_g5_015_bob_agbo_b8_128_emit import API as AGBO_API
 from m19_g5_015_bob_blit_128_emit import NAME as BLIT_NAME, SIGNATURE as BLIT_SIGNATURE
+from m19_g5_015_bob_planes_128_emit import SET as PLANES_SET
 from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES as PRIORITY_BUFFER_BYTES
 from m19_g5_015_priority_paint_128_emit import LOCAL as PRIORITY_PAINT_STACK
 from m19_g5_015_bob_public_closure import (
@@ -53,7 +55,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1)*2
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -146,7 +148,7 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
-    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,NATIVE_GROUP)==(329,330,337,338,339)
+    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341)
     assert tuple(AGBO_GETP)==(331,333,335)
     assert tuple(AGBO_STUBS)==(332,334,336)
     assert parts[FREE_GETP] == GETP and meta["bank_free_getp"]==FREE_GETP
@@ -180,6 +182,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["blit_source"]["signatures"] == {BLIT_NAME: BLIT_SIGNATURE}
     assert unpack_from(">HH",parts[BLIT_STUB],2) == (
         NATIVE_GROUP, meta["blit_source"]["entries"][BLIT_NAME])
+    assert (PLANES_GETP,PLANES_STUB)==(meta["planes_public_getp"],meta["planes_public_stub"])
+    assert parts[PLANES_GETP]==GETP
+    assert unpack_from(">HH",parts[PLANES_STUB],2)==(
+        NATIVE_GROUP,meta["planes_128_private_source"]["entries"][PLANES_SET])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
     assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
@@ -224,6 +230,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert blit_new[0]["function"]==BLIT_STUB
     assert blit_old[0]["signature"]==blit_new[0]["signature"]==BLIT_SIGNATURE
     assert blit_new[0]["instruction"]==1
+    old_planes=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob planes"]
+    now_planes=[r for r in walk_tokens(tokens) if r["name"]=="aga bob planes"]
+    assert len(old_planes)==len(now_planes)==1
+    assert now_planes[0]["function"]==PLANES_STUB
+    assert old_planes[0]["signature"]==now_planes[0]["signature"]=="00,0"
+    assert old_planes[0]["instruction"]==now_planes[0]["instruction"]==1
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
@@ -242,22 +254,23 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (132 if i in refs else 0)
+    assert all(new_pc[i] == dist + (144 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 126
-    assert [new_pc[i] for i in GETTER_STUBS] == [114,102,90]
-    assert [new_pc[i] for i in EDIT_STUBS] == [78,66]
-    assert new_pc[FREE_STUB] == 54
-    assert [new_pc[i] for i in AGBO_STUBS] == [42,30,18] and new_pc[BLIT_STUB]==6
+    assert new_pc[OPEN_STUB] == 138
+    assert [new_pc[i] for i in GETTER_STUBS] == [126,114,102]
+    assert [new_pc[i] for i in EDIT_STUBS] == [90,78]
+    assert new_pc[FREE_STUB] == 66
+    assert [new_pc[i] for i in AGBO_STUBS] == [54,42,30] and new_pc[BLIT_STUB]==18
+    assert new_pc[PLANES_STUB]==6
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
-                              b7_source=b7_source)
+                              planes_stub=PLANES_STUB,b7_source=b7_source)
     assert closure == meta["closure"]
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 19 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 5
-    assert closure["staged_count"] == 19 and closure["compatible_count"] == 1 and closure["pending_count"] == 5
+    assert len(STAGED_ROUTE_NAMES) == 20 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 4
+    assert closure["staged_count"] == 20 and closure["compatible_count"] == 1 and closure["pending_count"] == 4
     assert closure["source_64_family_count"] == 10
     assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
     assert parts[249]==expected_b7
@@ -269,7 +282,7 @@ def check(vasm: Path, reference: Path) -> int:
         group, offset = unpack_from(">HH", parts[stub], 2)
         assert group == NATIVE_GROUP
         dispatches += dispatch_models(parts, group, offset, stub)
-    assert dispatches == 38
+    assert dispatches == 40
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
