@@ -60,7 +60,7 @@ def prepare(layout):
 
 def run(m, a, b, pair, hotspots, *, screen=(640, 480), limits=None,
         count=9000000):
-    m.uc.mem_write(PAIR, pair)
+    m.uc.mem_write(PAIR, bytes(pair))
     m.uc.mem_write(SCREEN, pack(">2I", *screen))
     m.uc.mem_write(HOT, pack(">4h", *hotspots))
     table = bytes(129 * 16) if limits is None else bytes(limits)
