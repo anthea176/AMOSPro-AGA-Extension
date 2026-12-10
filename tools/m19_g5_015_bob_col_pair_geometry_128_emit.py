@@ -57,7 +57,7 @@ def source_verified_variant() -> bytes:
     if src.count(old_side) != 2:
         raise ValueError("G5 Col P2a original image/screen caps changed")
     src = _once(src, old_side,
-                "c.imm('cmp',65535,D(4));B(2,'p2a_geo_reject')")
+                "c.imm('cmp',65535,D(4));B(2,'p2a_geo_reject')", 2)
     src = _once(src, old_side,
                 "# no arbitrary maximum screen size; caller supplies actual size")
     src = _once(
