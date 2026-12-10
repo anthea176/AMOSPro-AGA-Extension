@@ -89,7 +89,9 @@ def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
     assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
     assert m.a(7)==STACK+4
     for r,value in before.items():
-        assert m.uc.reg_read(r)==value,("AMOS ABI",r)
+        assert m.uc.reg_read(r)==value,("AMOS ABI",r,hex(value),hex(m.uc.reg_read(r)),
+            "D3",hex(m.d(3)),"PC",hex(m.uc.reg_read(UC_M68K_REG_PC)),
+            "SP",hex(m.a(7)),"LAST_CALLS",m.calls[-8:])
     assert m.d(2)==0
     v=m.d(3)
     v=v-0x100000000 if v & 0x80000000 else v
