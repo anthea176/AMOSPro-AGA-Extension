@@ -297,6 +297,11 @@ def check(vasm: Path, reference: Path) -> int:
     assert now_priority[0]["function"]==PRIORITY_STUB
     assert old_priority[0]["signature"]==now_priority[0]["signature"]=="00"
     assert old_priority[0]["instruction"]==now_priority[0]["instruction"]==1
+    assert meta["col_amos_abi_128_private_source"]["capacity"] == 128
+    assert meta["col_amos_abi_128_private_source"]["args_bytes"] == 8
+    assert (meta["col_amos_abi_128_private_source"]["source_entry"] ==
+            meta["col_source_kernel_128_private_source"]["entry"])
+    assert meta["col_amos_abi_128_private_source"]["public"].startswith("PENDING")
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}

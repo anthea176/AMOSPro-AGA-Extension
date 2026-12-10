@@ -102,6 +102,9 @@ from m19_g5_015_bob_col_pair_geometry_128_emit import (
 from m19_g5_015_bob_col_source_kernel_128_emit import (
     emit as emit_col_source_kernel_128,
 )
+from m19_g5_015_bob_col_amos_abi_128_emit import (
+    emit as emit_col_amos_abi_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -456,6 +459,16 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_source_meta["recheck_screen_limit"] is not True
             or col_source_meta["installable"] is not False):
         raise ValueError("G5-015 P0f/P0j/P2a one-source collision drift")
+    # Stage historical GETP A3=B,A calls without activating Col yet.
+    source_col_native=native
+    native,col_amos_abi_labels,col_amos_abi_meta=emit_col_amos_abi_128(
+        source_col_native,source_prefix=p5s,source_entry=col_source_meta["entry"])
+    if (not native.startswith(source_col_native)
+            or col_amos_abi_meta["capacity"] != LIMIT
+            or col_amos_abi_meta["args_bytes"] != 8
+            or col_amos_abi_meta["source_entry"] != col_source_meta["entry"]
+            or col_amos_abi_meta["installable"] is not False):
+        raise ValueError("G5-015 Col 128 public ABI private bridge drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -701,6 +714,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_chip_128_private_source=col_pair_chip_meta,
         col_pair_geometry_128_private_source=col_geometry_meta,
         col_source_kernel_128_private_source=col_source_meta,
+        col_amos_abi_128_private_source=col_amos_abi_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,

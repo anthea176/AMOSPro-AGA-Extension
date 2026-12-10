@@ -23,6 +23,9 @@ from m19_g5_015_bob_col_pair_chip_128_emit import emit as chip_emit, ENTRY as CH
 from m19_g5_015_bob_col_pair_geometry_128_emit import emit as geometry_emit, ENTRY as GEOMETRY_ENTRY
 from m19_g5_015_bob_col_wide_mask_128_emit import emit as kernel_emit, ENTRY as KERNEL_ENTRY
 from m19_g5_015_bob_col_source_kernel_128_emit import emit,ENTRY
+from m19_g5_015_bob_col_amos_abi_128_emit import (
+    emit as emit_col_amos_abi, ENTRY as ABI_ENTRY,
+)
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
 from m19_p0a_multi_bob_abk import parse_payload,set_hotspot
 from test_m5_generic import AMOS,DR,AR,STACK,STOP
@@ -33,6 +36,7 @@ LIMITS=0x5F000
 BOBS=((65,10,27,41),(128,11,33,43))
 LIMIT_BYTES=129*16
 MASK32=0xffffffff
+ARGS=SCREEN+0x100
 
 
 def prepare(layout):
@@ -61,6 +65,12 @@ def prepare(layout):
     assert receipt["no_caller_descriptors"] is True
     assert receipt["source_hotspots"] and receipt["recheck_source_hotspots"]
     assert receipt["source_screen_limit"] and receipt["recheck_screen_limit"]
+    full,abi_labels,abi_meta=emit_col_amos_abi(
+        native,source_prefix=raw,source_entry=receipt["entry"],
+        with_dispatcher=False)
+    assert full.startswith(native) and abi_meta["args_bytes"]==8
+    assert abi_meta["public"].startswith("PENDING")
+    native=full
     m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
     m.frame_labels.update(ll)
@@ -70,6 +80,7 @@ def prepare(layout):
     m.frame_labels.update(ci)
     m.frame_labels.update(gi)
     m.frame_labels.update(li)
+    m.frame_labels.update(abi_labels)
     return m,receipt
 
 
@@ -109,6 +120,34 @@ def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
     v=v-0x100000000 if v & 0x80000000 else v
     assert v in (-1,0,1)
     return v
+
+def invoke_amos_col(m,a,b,mode,*,owner=AMOS,count=35000000):
+    """Exact historical GETP: D3 mode, A3 -> [B,A], +8 unconditionally."""
+    m.uc.mem_write(ARGS,pack(">II",b&MASK32,a&MASK32))
+    for i,r in enumerate(DR):
+        m.uc.reg_write(r,0x151000+i)
+    for i,r in enumerate(AR[:7]):
+        m.uc.reg_write(r,0x42000+256*i)
+    m.uc.reg_write(AR[5],owner)
+    m.uc.reg_write(AR[3],ARGS)
+    m.uc.reg_write(DR[3],mode&MASK32)
+    before={r:m.uc.reg_read(r) for r in DR+AR[:7]
+            if r not in (DR[2],DR[3],AR[3])}
+    m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+    m.uc.reg_write(AR[7],STACK)
+    m.put(STACK,STOP)
+    try:
+        m.uc.emu_start(m.frame_base+m.frame_labels[ABI_ENTRY],STOP,count=count)
+    except Exception as exc:
+        raise AssertionError(("G5 source Col AMOS GETP ABI",a,b,mode,
+            str(exc),hex(m.uc.reg_read(UC_M68K_REG_PC)),m.calls[-12:])) from exc
+    assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+    assert m.a(7)==STACK+4 and m.a(3)==ARGS+8
+    for reg,value in before.items():
+        assert m.uc.reg_read(reg)==value,("G5 Col AMOS ABI",reg)
+    assert m.d(2)==0
+    value=m.d(3)
+    return value-0x100000000 if value&0x80000000 else value
 
 
 def expected(m,mode,hot,screen=(SCREEN_W,SCREEN_H),limits=None):
@@ -172,6 +211,11 @@ def check():
             calculated=expected(m,mode,hot)
             assert actual==calculated,(layout,mode,actual,calculated)
             checks+=2
+        # Exercise the historical A3 GETP ABI with source-owned B7/Chip.
+        for a,b,mode in ((65,128,0),(65,128,1),(65,128,2),
+                         (65,128,-1),(65,65,0),(0,128,0)):
+            assert invoke_amos_col(m,a,b,mode)==invoke(m,a,b,mode,hot)
+            checks+=1
         # No configured rectangle yet: reject external attempts to
         # supply a different screen or global clipping rectangle.
         limits=bytearray(LIMIT_BYTES)
@@ -194,6 +238,10 @@ def check():
             actual=invoke(m,65,128,mode,hot)
             assert actual==expected(m,mode,hot,limits=limits)
         checks+=8
+
+        for mode in (0,1):
+            assert invoke_amos_col(m,65,128,mode)==expected(m,mode,hot,limits=limits)
+            checks+=1
 
         # Stale Limit configuration is ignored; stale live P5lb/B8
         # identity is refused, not mistaken for an unconfigured screen.
@@ -265,6 +313,7 @@ def check():
                screen_and_Limit="source P5lb/B8 physical geometry and epoch; rechecked",
                caller_screen_limit_ignored=True,
                Flip="CHIP VARIANT PENDING",
+               public_amos_abi="PRIVATE SOURCE ADAPTER, 8-byte A3 pop",
                public="PENDING",installable=False,
                B_C_D_DMA="NOT EXECUTED"),flush=True)
     return checks
