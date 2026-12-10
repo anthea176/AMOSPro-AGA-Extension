@@ -153,6 +153,9 @@ def check():
         verify_descriptors(pair, hot, out, limits=limits)
         checks += 3
 
+        assert run(m, 65, 128, pair, hot, screen=(0, 480)) == (0, SENTINEL)
+        assert run(m, 65, 128, pair, hot, screen=(0xFFFFFFFF, 480)) == (0, SENTINEL)
+        checks += 2
         for ai, bi in ((0, 128), (65, 129), (65, 65)):
             assert run(m, ai, bi, pair, hot) == (0, SENTINEL)
             checks += 1
