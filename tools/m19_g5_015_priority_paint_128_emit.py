@@ -158,9 +158,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     if scoped:
         # Only the synchronous original B7 PAINT sees this borrowed
         # table and ID. Arm owner LAST; clear on every numeric return.
-        G("scope",A(0))
-        c.move(M(2,CONTEXT+8),M(0,8))
-        G("ident",D(0));c.move(D(0),M(0,12))
+        # Before publishing any scope bytes, validate the Planes
+        # configuration. A corrupted table must leave the entire scope
+        # disarmed AND cleared, while B5 DIRTY blocks Swap.
         # The source-owned 128 mask settings are inverted LONGs,
         # zero encoding default $FF. Never accept corrupt >$FF.
         c.move(I(255),D(7))
@@ -175,6 +175,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         c.raw("0a0700ff") # EORI.B #$FF,D7 -> true RastPort.Mask
         L("ordered_planes_selected")
         G("scope",A(0))
+        c.move(M(2,CONTEXT+8),M(0,8))
+        G("ident",D(0));c.move(D(0),M(0,12))
         c.move(D(7),M(0,16))
         c.move(A(5),M(0,4))
     c.move(M(1,0),D(3))  # original B7 AGBO bank
