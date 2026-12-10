@@ -14,9 +14,11 @@ from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from amos_link_test_support import relocate
 from m19_g5_p5li_p1e_retire_then_edit_128_emit import emit as p5li_emit
 from m19_g5_015_bob_col_wide_mask_128_emit import (
-    emit,ENTRY,HISTORICAL_SHA256,HISTORICAL_BYTES)
+    emit,ENTRY,HISTORICAL_SHA256,HISTORICAL_BYTES,
+    HISTORICAL_EMITTER_SHA256, AGBO_FIELD_SIDE_MAX,
+    source_verified_wide_variant)
 from m19_p2a_collision020_emit import (
-    emit_collision020,MAX_SIDE,AGBO_FIELD_SIDE_MAX)
+    emit_collision020,MAX_SIDE)
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
 from test_m5_generic import AMOS,DR,AR,STACK,STOP
 
@@ -90,6 +92,8 @@ def check():
     assert len(original)==HISTORICAL_BYTES
     assert sha256(original).hexdigest()==HISTORICAL_SHA256
     assert MAX_SIDE==4096 and AGBO_FIELD_SIDE_MAX==65535
+    assert len(source_verified_wide_variant()[0])>HISTORICAL_BYTES
+    assert len(HISTORICAL_EMITTER_SHA256)==64
     checks=3
     for layout in ("interpreted","compiled"):
         m,receipt=prepare(layout)

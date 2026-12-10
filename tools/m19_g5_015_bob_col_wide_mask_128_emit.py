@@ -25,11 +25,45 @@ No artificial 320x256x8 screen contract and no extra source table.
 from __future__ import annotations
 
 from hashlib import sha256
+from pathlib import Path
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_p2a_collision020_emit import (
     emit_collision020, DESCRIPTOR_BYTES, MAX_SIDE,
-    AGBO_FIELD_SIDE_MAX,
 )
+
+# Original P2a Python emitter is independently SHA-pinned by the
+# authoritative G5 geometry builder. NEVER modify its source file.
+# G5 source specialization mirrors m19_g5_bob_geometry_source.variant().
+AGBO_FIELD_SIDE_MAX=65535
+HISTORICAL_EMITTER_SHA256="b55eaec79fe033b9b372603c175391d956ba71d4ff44723c2490effe7f52bd3a"
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def source_verified_wide_variant():
+    source_file=ROOT/"tools"/"m19_p2a_collision020_emit.py"
+    original_bytes=source_file.read_bytes()
+    if sha256(original_bytes).hexdigest()!=HISTORICAL_EMITTER_SHA256:
+        raise ValueError("G5 P2a historical emitter source SHA drift")
+    original_source=original_bytes.decode("utf-8")
+    old="MAX_SIDE = 4096"
+    if original_source.count(old)!=1:
+        raise ValueError("G5 P2a historical dimension anchor changed")
+    modified=original_source.replace(old,"MAX_SIDE = 65535",1)
+    old_add="""            c.alu('add',M(4,extent),4)
+            c.alu('cmp',M(4,offset+8),4)"""
+    new_add="""            c.alu('add',M(4,extent),4)
+            B(9,'p2a_invalid')  # signed LONG origin+extent overflow
+            c.alu('cmp',M(4,offset+8),4)"""
+    if modified.count(old_add)!=1:
+        raise ValueError("G5 P2a original extent arithmetic anchor changed")
+    modified=modified.replace(old_add,new_add,1)
+    namespace={"__name__":"_g5_015_wide_p2a_source",
+               "__file__":str(source_file)}
+    # Execute only a repository-owned SHA-pinned full source emitter,
+    # not a disassembled or raw-binary opcode patch.
+    exec(compile(modified,str(source_file),"exec"),namespace)
+    native,labels=namespace["emit_collision020"]()
+    return native,labels
 
 ENTRY="g5_015_bob_col_wide_mask_128_private_entry"
 HISTORICAL_BYTES=764
@@ -46,7 +80,7 @@ def emit(base: bytes, *, source_prefix: bytes, with_dispatcher: bool = True):
             or sha256(historic).hexdigest()!=HISTORICAL_SHA256
             or hs.get("p2a_pair_entry")!=0 or MAX_SIDE!=4096):
         raise ValueError("G5 wide collision old P2a source byte provenance drift")
-    wide,labels=emit_collision020(max_side=AGBO_FIELD_SIDE_MAX)
+    wide,labels=source_verified_wide_variant()
     if (labels.get("p2a_pair_entry")!=0 or len(wide)&1
             or wide==historic or len(base)+len(wide)>=65534):
         raise ValueError("G5 wide 68020 collision must be append-only")
@@ -55,6 +89,7 @@ def emit(base: bytes, *, source_prefix: bytes, with_dispatcher: bool = True):
     return native,{ENTRY:pos},dict(
         source_sha256=sha256(source_prefix).hexdigest(),
         source_p2a_original_sha256=HISTORICAL_SHA256,
+        source_p2a_original_emitter_sha256=HISTORICAL_EMITTER_SHA256,
         sha256=sha256(native).hexdigest(),native_bytes=len(native),
         added_bytes=len(wide),entry=pos-len(dispatch),
         max_id=128,descriptor_bytes=DESCRIPTOR_BYTES,

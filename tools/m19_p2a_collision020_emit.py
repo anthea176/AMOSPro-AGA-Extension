@@ -26,22 +26,13 @@ from m68k_emit import Code, D, A, M, I
 
 DESCRIPTOR_BYTES = 40
 FRAME_BYTES = 64
-MAX_SIDE = 4096  # historical P2a source contract; default bytes remain unchanged
-AGBO_FIELD_SIDE_MAX = 0xFFFF  # AGBO ENTRY width/height are unsigned WORDs
+MAX_SIDE = 4096
 F = dict(mode=0, first=4, second=8, left=12, top=16,
          right=20, bottom=24, x=28, y=32)
 assert max(F.values())+4 <= FRAME_BYTES
 
 
-def emit_collision020(*, max_side: int = MAX_SIDE):
-    # The original 4,096-side source is byte-for-byte unchanged.
-    # G5 0.15 can request the actual unsigned-WORD AGBO field capacity.
-    # This is NOT a claim that older AGBO source parsers/painters accept
-    # these dimensions; callers must separately validate AGBO bank size,
-    # mask address/span and source object ownership.
-    if type(max_side) is not int or max_side not in (
-            MAX_SIDE, AGBO_FIELD_SIDE_MAX):
-        raise ValueError("P2a collision dimension must follow proven AGBO contract")
+def emit_collision020():
     c=Code()
     B,L=c.branch,c.label
     def setv(reg,key): c.move(reg,M(2,F[key]))
@@ -70,7 +61,7 @@ def emit_collision020(*, max_side: int = MAX_SIDE):
         for off in (24,28):
             c.move(M(4,off),D(4))
             c.imm('cmp',1,D(4));B(13,'p2a_invalid')
-            c.imm('cmp',max_side,D(4));B(14,'p2a_invalid')
+            c.imm('cmp',MAX_SIDE,D(4));B(14,'p2a_invalid')
         c.move(M(4,24),D(4))
         c.imm('add',15,D(4))
         c.shift(4,4,left=False)
@@ -84,10 +75,6 @@ def emit_collision020(*, max_side: int = MAX_SIDE):
             B(13,'p2a_invalid')       # clipped left is before image origin
             c.move(M(4,origin),D(4))
             c.alu('add',M(4,extent),4)
-            if max_side == AGBO_FIELD_SIDE_MAX:
-                # A signed origin+extent wrap must never authenticate a
-                # descriptor with a truncated visible footprint.
-                B(9,'p2a_invalid')   # BVS: MC68020 signed overflow
             c.alu('cmp',M(4,offset+8),4)
             B(13,'p2a_invalid')       # clipped right exceeds image extent
         L(prefix+'validated')
