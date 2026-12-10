@@ -73,7 +73,7 @@ def attach(layout,parts,meta,b7_source):
                                  begin=m.bridge_ptr,end=m.bridge_ptr)
     m.run_select=lambda bank:linked_bank_select(m,bank)
     scope=m.entry+meta["limit_b7_scope_source"]["scope_offset"]-len(DISPATCH_V2)
-    assert m.get(scope)==0x47354c21 and not any(m.uc.mem_read(scope+4,12))
+    assert m.get(scope)==0x47354c21 and not any(m.uc.mem_read(scope+4,16))
     for bank,(hx,hy) in HOT.items():
         new=set_hotspot(m.bank_payload(bank),1,hx,hy)
         assert len(new)==len(m.bank_payload(bank))
@@ -86,7 +86,7 @@ def attach(layout,parts,meta,b7_source):
               ident=ident,image=1,x=x,y=y)==1
     return m,scope
 
-def pixels(m,original,mode,rects):
+def pixels(m,original,mode,rects,planes=None):
     out=[bytearray(p) for p in original]
     ids=(sorted(OBJECTS,reverse=(mode==2)) if mode in (0,2) else
          sorted(OBJECTS,key=lambda i:(OBJECTS[i][2],i),reverse=(mode==3)))
@@ -104,6 +104,7 @@ def pixels(m,original,mode,rects):
                 col=img.colour(sx,sy)
                 off=py*STRIDE+px//8;bit=0x80>>(px&7)
                 for p in range(img.depth):
+                    if not ((planes or {}).get(ident,255)&(1<<p)):continue
                     out[p][off]=(out[p][off]|bit if col&(1<<p)
                                  else out[p][off]&(255^bit))
     return out
@@ -136,7 +137,7 @@ def exercise(parts,meta,b7_source):
             assert update(m,mode)==1,(layout,mode,m.calls[-12:],m.status())
             assert m.read_back()==expected,(layout,mode,"clipped pixels")
             assert m.bitmap_bytes(front)==front_before and m.get(DB+8)==front
-            assert m.status()==READY and not any(m.uc.mem_read(scope+4,12))
+            assert m.status()==READY and not any(m.uc.mem_read(scope+4,16))
             assert m.invoke_guard("swap")==1
             checks+=7
 
@@ -145,7 +146,7 @@ def exercise(parts,meta,b7_source):
         m2,scope2=attach(layout,parts,meta,b7_source)
         expected=pixels(m2,m2.read_back(),0,{})
         assert m2.public_compat("p5k_bob_draw_entry")==1
-        assert m2.read_back()==expected and not any(m2.uc.mem_read(scope2+4,12))
+        assert m2.read_back()==expected and not any(m2.uc.mem_read(scope2+4,16))
         checks+=3
 
         # A failed Safe notification after BEGIN cannot leak a scoped
@@ -155,7 +156,7 @@ def exercise(parts,meta,b7_source):
         m3.safe=False;m3.put(DB+20,1)
         front=m3.get(DB+8);before=m3.bitmap_bytes(front)
         assert draw(m3,0)==0
-        assert m3.status()==DIRTY and not any(m3.uc.mem_read(scope3+4,12))
+        assert m3.status()==DIRTY and not any(m3.uc.mem_read(scope3+4,16))
         assert m3.invoke_guard("swap")==0
         assert m3.get(DB+8)==front and m3.bitmap_bytes(front)==before
         checks+=6

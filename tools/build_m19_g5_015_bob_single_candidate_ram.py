@@ -238,6 +238,15 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or limit_context_meta["owner_epoch"] is not True
             or limit_context_meta["installable"] is not False):
         raise ValueError("G5-015 live Limit context source owner drift")
+    # Emit one P5d/B8 per-Bob Planes settings table BEFORE the actual
+    # ordered painter, so each frame can source-borrow its owner/epoch.
+    clipped_native=native
+    native,planes_128_labels,planes_128_meta=emit_planes_128(
+        clipped_native,source_labels,source_prefix=p5s)
+    if (not native.startswith(clipped_native)
+            or planes_128_meta["slots"]!=LIMIT
+            or planes_128_meta["installable"] is not False):
+        raise ValueError("G5-015 Planes must be one source P5d/B8 owner")
     # Exact B7 source hook: no replacement of its existing Blitter or
     # bank registry. Only one proven P1d head plus a temporary scope.
     scoped_b7,b7_scope_meta=emit_b7_limit_scope(parts[249],b7_p5i)
@@ -249,11 +258,14 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         planned_native,source_labels,source_prefix=p5s,
         planner_entry=priority_meta["entry"],
         limit_context_entry=limit_context_meta["entry"],
-        limit_scope_delta=b7_scope_meta["scope_delta"])
+        limit_scope_delta=b7_scope_meta["scope_delta"],
+        planes_root_entry=planes_128_meta["mode_root"],
+        planes_table_entry=planes_128_meta["mask_table"])
     if (not native.startswith(planned_native)
             or priority_paint_meta["capacity"]!=LIMIT
             or priority_paint_meta["stack_bytes"]!=PRIORITY_PAINT_STACK
             or priority_paint_meta["source_limit_scope"] is not True
+            or priority_paint_meta["source_planes_scope"] is not True
             or priority_paint_meta["installable"] is not False):
         raise ValueError("G5-015 ordered painter must use ONE original B7 owner")
     # The private two-physical-page Update uses the same source B8
@@ -306,13 +318,6 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_dispatch_meta["slots"]!=LIMIT
             or priority_dispatch_meta["installable"] is not False):
         raise ValueError("G5-015 mode-aware Draw/Update must preserve one P5d/B8 owner")
-    clipped_native=native
-    native,planes_128_labels,planes_128_meta=emit_planes_128(
-        clipped_native,source_labels,source_prefix=p5s)
-    if (not native.startswith(clipped_native)
-            or planes_128_meta["slots"]!=LIMIT
-            or planes_128_meta["installable"] is not False):
-        raise ValueError("G5-015 Planes must be one source P5d/B8 owner")
     # The source P0f pair check reads the same 128-P5d objects
     # atomically into caller-owned scratch; no real collision claim
     # until hotspot/mask/Flip/Limit are wired.

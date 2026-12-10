@@ -11,7 +11,7 @@ priority order, FINISH. A paint failure leaves B5 DIRTY and NEVER Swaps.
 D3=priority mode 0..3 on entry, D3=1/0 D2=0 on return; AMOS register
 file preserved. 1124-byte bounded local stack (96 header+1028 plan).
 The production builder supplies an authenticated current-epoch Limit
-context and a temporary B7 scope. Standalone historical fixtures may
+context, the current 128 Planes mode table and a temporary B7 scope.\nStandalone historical fixtures may
 omit both. Public Priority and old P5i Update/Draw routes are unchanged.
 No claim of Runtime/Compiler, real OS or hardware DMA validation.
 """
@@ -28,13 +28,14 @@ from m19_g5_015_limit_b7_scope_emit import MAGIC as LIMIT_MAGIC,SCOPE_BYTES
 ENTRY="g5_015_priority_paint_128_private_entry"
 HEADER=96
 LOCAL=HEADER+BUFFER_BYTES
-F=dict(mode=0,callback=4,table=8,cursor=12,remain=16,result=20,scope=24,ident=28)
+F=dict(mode=0,callback=4,table=8,cursor=12,remain=16,result=20,scope=24,ident=28,planes=80)
 CONTEXT=32
 assert LOCAL==1124 and max(F.values())+4<=HEADER
 
 def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
          planner_entry:int,limit_context_entry:int|None=None,
-         limit_scope_delta:int|None=None,with_dispatcher:bool=True):
+         limit_scope_delta:int|None=None,planes_root_entry:int|None=None,
+         planes_table_entry:int|None=None,with_dispatcher:bool=True):
     dispatch=DISPATCH_V2 if with_dispatcher else b""
     required=("frame_agbo_full_128_entry","p5k_owner_idle",
               "p5k_registration_state","object_root")
@@ -48,12 +49,17 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     # Production always supplies both source-proven values. The no-scope
     # option preserves the historical standalone B7-m2 CPU fixtures only.
     scoped=limit_context_entry is not None
-    if scoped!=(limit_scope_delta is not None):
-        raise ValueError("G5 Limit painter requires both scope/context source receipts")
+    if (scoped!=(limit_scope_delta is not None)
+            or scoped!=(planes_root_entry is not None)
+            or scoped!=(planes_table_entry is not None)):
+        raise ValueError("G5 Limit/Planes painter requires same scope and source table")
     if scoped and (not len(source_prefix)<=limit_context_entry<len(base)-len(dispatch)
                    or limit_context_entry&1 or not 4<=limit_scope_delta<65535
-                   or limit_scope_delta&1):
-        raise ValueError("G5 Limit painter source scope/context offsets invalid")
+                   or limit_scope_delta&1
+                   or not len(source_prefix)<=planes_root_entry<len(base)-len(dispatch)
+                   or planes_table_entry!=planes_root_entry+8
+                   or planes_table_entry+512>len(base)-len(dispatch)):
+        raise ValueError("G5 Limit/Planes scope/context offsets invalid")
     c=Code();c.raw(base.hex());B,L=c.branch,c.label
     def S(src,field):c.move(src,M(2,F[field]))
     def G(field,dst):c.move(M(2,F[field]),dst)
@@ -116,8 +122,20 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
             c.tst(D(0));B(7,"ordered_return")
         G("scope",A(0))
         c.imm("cmp",LIMIT_MAGIC,M(0,0));B(6,"ordered_return")
-        for off in (4,8,12):
+        for off in (4,8,12,16):
             c.tst(M(0,off));B(6,"ordered_return")
+        # No Planes configuration is the all-planes default. A mode
+        # table is borrowed ONLY for the current authenticated epoch.
+        pc_lea(planes_root_entry)
+        c.move(M(0,0),D(0));c.move(A(5),D(1))
+        c.alu("cmp",D(1),0);B(6,"ordered_planes_default")
+        c.move(M(0,4),D(0))
+        c.alu("cmp",M(2,CONTEXT+12),0)
+        B(6,"ordered_planes_default")
+        pc_lea(planes_table_entry);S(A(0),"planes")
+        B(0,"ordered_planes_ready")
+        L("ordered_planes_default");S(I(0),"planes")
+        L("ordered_planes_ready")
 
     # Begin only after all required preflight/planning completed.
     G("callback",A(0));c.move(I(0),D(5))
@@ -143,6 +161,21 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         G("scope",A(0))
         c.move(M(2,CONTEXT+8),M(0,8))
         G("ident",D(0));c.move(D(0),M(0,12))
+        # The source-owned 128 mask settings are inverted LONGs,
+        # zero encoding default $FF. Never accept corrupt >$FF.
+        c.move(I(255),D(7))
+        G("planes",D(0));c.tst(D(0))
+        B(7,"ordered_planes_selected")
+        c.move(D(0),A(0))
+        G("ident",D(7));c.quick(1,D(7),sub=True)
+        c.shift(7,2,left=True)
+        c.raw("d1c7") # ADDA.L D7,A0 -> P5d table[BobID-1]
+        c.move(M(0,0),D(7));c.imm("cmp",255,D(7))
+        B(2,"ordered_return") # B5 already DIRTY; no Swap allowed
+        c.raw("0a0700ff") # EORI.B #$FF,D7 -> true RastPort.Mask
+        L("ordered_planes_selected")
+        G("scope",A(0))
+        c.move(D(7),M(0,16))
         c.move(A(5),M(0,4))
     c.move(M(1,0),D(3))  # original B7 AGBO bank
     c.move(M(1,4),D(0))  # image
@@ -154,7 +187,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     c.move(A(7),A(2))
     if scoped:
         G("scope",A(0))
-        for off in (4,8,12):c.move(I(0),M(0,off))
+        for off in (4,8,12,16):c.move(I(0),M(0,off))
     c.tst(D(3));B(7,"ordered_return")
     G("cursor",A(4))
     c.raw("d9fc00000008") # ADDA.L #8,A4
@@ -185,7 +218,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         entry=c.labels[ENTRY]-len(dispatch),capacity=128,stack_bytes=LOCAL,
         painter="REAL P5i/B7 BEGIN/PAINT/FINISH in 128 signed-Y/ID plan",
         all_AGBO_preflight=True,original_B7=True,implicit_swap=False,
-        source_limit_scope=scoped,scope_cleared_after_paint=scoped,
+        source_limit_scope=scoped,source_planes_scope=scoped,
+        scope_cleared_after_paint=scoped,
         protected="ONE P5d/P0f/P5k/B8; no second table or Chip cache",
         public="PENDING; priority getter and Update/Draw public routes untouched",
         installable=False,gates="CPU mocked OS only; Runtime/Compiler/DMA NOT TESTED")

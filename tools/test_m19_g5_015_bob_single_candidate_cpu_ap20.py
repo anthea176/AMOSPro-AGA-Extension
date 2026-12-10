@@ -128,6 +128,8 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[145]==old_parts[145] and parts[249]==expected_b7
     assert scope==meta["limit_b7_scope_source"]
     assert meta["priority_private_paint"]["source_limit_scope"] is True
+    assert meta["priority_private_paint"]["source_planes_scope"] is True
+    assert meta["limit_b7_scope_source"]["real_rastport_mask"] is True
     assert meta["priority_private_paint"]["scope_cleared_after_paint"] is True
     assert unpack_from(">HH", parts[12], 2) == (145, 62656)
     old_priv = unpack_from(">HH", old_parts[P5AH_PRIVATE_STUB], 2)
