@@ -2,7 +2,7 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """Same G5 single AP20 candidate: 128 Bob Planes in REAL B7 RastPort.Mask.
 
-One P5d/B8 source owner, groups 249 and 339; original P2c InitRastPort
+One P5d/B8 source owner, group249 and current root from builder metadata; original P2c InitRastPort
 and Blitter. Both physical pages, the 8 destination bitplanes and the
 row padding are checked pixel-exact in Unicorn MC68020. No real DMA/B/C.
 """

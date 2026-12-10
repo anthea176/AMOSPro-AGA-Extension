@@ -158,7 +158,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert tuple(GETTER_GETP)==(319,321,323)
     assert tuple(GETTER_STUBS) == (320,322,324)
     assert tuple(EDIT_GETP) == (325,327) and tuple(EDIT_STUBS) == (326,328)
-    assert NATIVE_GROUP == 339
+    assert NATIVE_GROUP == PLANES_STUB + 1 == 341
     for (name, entry, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
         assert parts[marker] == GETP and meta["getter_getp"][name] == marker
         assert meta["getter_stubs"][name] == index
