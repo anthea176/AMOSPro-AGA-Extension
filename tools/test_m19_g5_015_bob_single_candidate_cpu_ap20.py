@@ -37,6 +37,8 @@ from m19_g5_015_bob_public_closure import (
     PENDING_NAMES, COMPATIBLE_NAMES, LIMIT, TABLE_BYTES,
 )
 from test_m19_p0j_public_draw_gate_a import dispatch_models
+from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
+from test_m19_g5_015_limit_b7_linked_cpu import exercise as exercise_limit_b7
 
 
 def check(vasm: Path, reference: Path) -> int:
@@ -120,7 +122,13 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]
     assert meta["original_native_sha256"] == sha256(old_parts[OLD_NATIVE_GROUP]).hexdigest()
-    assert parts[145] == old_parts[145] and parts[249] == old_parts[249]
+    b7_source=dict(source["bob_geometry_source"]["symbols"])
+    b7_source["p5i_b7_callback_entry"]=meta["limit_b7_scope_source"]["callback_offset"]
+    expected_b7,scope=emit_b7_scope(old_parts[249],b7_source)
+    assert parts[145]==old_parts[145] and parts[249]==expected_b7
+    assert scope==meta["limit_b7_scope_source"]
+    assert meta["priority_private_paint"]["source_limit_scope"] is True
+    assert meta["priority_private_paint"]["scope_cleared_after_paint"] is True
     assert unpack_from(">HH", parts[12], 2) == (145, 62656)
     old_priv = unpack_from(">HH", old_parts[P5AH_PRIVATE_STUB], 2)
     new_priv = unpack_from(">HH", parts[P5AH_PRIVATE_STUB], 2)
@@ -217,6 +225,8 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i][6:] == old[6:]
         elif i == OLD_NATIVE_GROUP:
             assert parts[NATIVE_GROUP].startswith(old)
+        elif i==249:
+            assert parts[i]==expected_b7
         else:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
@@ -231,14 +241,15 @@ def check(vasm: Path, reference: Path) -> int:
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
-                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
+                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
+                              b7_source=b7_source)
     assert closure == meta["closure"]
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
     assert len(STAGED_ROUTE_NAMES) == 19 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 5
     assert closure["staged_count"] == 19 and closure["compatible_count"] == 1 and closure["pending_count"] == 5
     assert closure["source_64_family_count"] == 10
     assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
-    assert old_parts[249] == parts[249]
+    assert parts[249]==expected_b7
     assert closure["installable"] is False and not closure["compiler_gate_c"]
     dispatches = 0
     for name in STAGED_ROUTE_NAMES:
@@ -249,6 +260,7 @@ def check(vasm: Path, reference: Path) -> int:
         dispatches += dispatch_models(parts, group, offset, stub)
     assert dispatches == 38
 
+    limit_checks=exercise_limit_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -258,7 +270,7 @@ def check(vasm: Path, reference: Path) -> int:
                compatible_unchanged=closure["compatible_count"],
                still_unrouted=closure["pending_count"],
                historical_64_source_files=closure["source_64_family_count"],
-               dispatch_models=dispatches,
+               dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
           flush=True)

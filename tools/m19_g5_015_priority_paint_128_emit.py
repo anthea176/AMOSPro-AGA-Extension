@@ -10,7 +10,9 @@ priority order, FINISH. A paint failure leaves B5 DIRTY and NEVER Swaps.
 
 D3=priority mode 0..3 on entry, D3=1/0 D2=0 on return; AMOS register
 file preserved. 1124-byte bounded local stack (96 header+1028 plan).
-The public Priority token and old P5i Update/Draw routes are UNCHANGED.
+The production builder supplies an authenticated current-epoch Limit
+context and a temporary B7 scope. Standalone historical fixtures may
+omit both. Public Priority and old P5i Update/Draw routes are unchanged.
 No claim of Runtime/Compiler, real OS or hardware DMA validation.
 """
 from __future__ import annotations
@@ -21,15 +23,18 @@ from struct import pack
 from m68k_emit import A,Code,D,I,M
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES
+from m19_g5_015_limit_b7_scope_emit import MAGIC as LIMIT_MAGIC,SCOPE_BYTES
 
 ENTRY="g5_015_priority_paint_128_private_entry"
 HEADER=96
 LOCAL=HEADER+BUFFER_BYTES
-F=dict(mode=0,callback=4,table=8,cursor=12,remain=16,result=20)
+F=dict(mode=0,callback=4,table=8,cursor=12,remain=16,result=20,scope=24,ident=28)
+CONTEXT=32
 assert LOCAL==1124 and max(F.values())+4<=HEADER
 
 def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
-         planner_entry:int,with_dispatcher:bool=True):
+         planner_entry:int,limit_context_entry:int|None=None,
+         limit_scope_delta:int|None=None,with_dispatcher:bool=True):
     dispatch=DISPATCH_V2 if with_dispatcher else b""
     required=("frame_agbo_full_128_entry","p5k_owner_idle",
               "p5k_registration_state","object_root")
@@ -40,6 +45,15 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         or not len(source_prefix)<=planner_entry<len(base)-len(dispatch)
         or planner_entry&1):
         raise ValueError("G5-015 ordered painter requires P5d and private planner")
+    # Production always supplies both source-proven values. The no-scope
+    # option preserves the historical standalone B7-m2 CPU fixtures only.
+    scoped=limit_context_entry is not None
+    if scoped!=(limit_scope_delta is not None):
+        raise ValueError("G5 Limit painter requires both scope/context source receipts")
+    if scoped and (not len(source_prefix)<=limit_context_entry<len(base)-len(dispatch)
+                   or limit_context_entry&1 or not 4<=limit_scope_delta<65535
+                   or limit_scope_delta&1):
+        raise ValueError("G5 Limit painter source scope/context offsets invalid")
     c=Code();c.raw(base.hex());B,L=c.branch,c.label
     def S(src,field):c.move(src,M(2,F[field]))
     def G(field,dst):c.move(M(2,F[field]),dst)
@@ -87,6 +101,24 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     c.raw("d1fc00000004") # ADDA.L #4,A0 -> first (Y, ID) pair
     S(A(0),"cursor")
 
+    if scoped:
+        # Snapshot authenticated actual screen/epoch once BEFORE BEGIN.
+        # The foreground AMOS caller owns both native groups until return.
+        c.raw("43ea0020") # LEA CONTEXT(A2),A1
+        pc_call(limit_context_entry)
+        c.move(A(7),A(2));c.tst(D(3));B(7,"ordered_return")
+        G("callback",D(0));c.imm("add",limit_scope_delta,D(0))
+        B(5,"ordered_return");S(D(0),"scope")
+        for extra in (0,SCOPE_BYTES-1):
+            G("scope",D(0))
+            if extra:c.imm("add",extra,D(0));B(5,"ordered_return")
+            c.move(D(0),A(1));c.raw("2c780004");c.call_os(-534)
+            c.tst(D(0));B(7,"ordered_return")
+        G("scope",A(0))
+        c.imm("cmp",LIMIT_MAGIC,M(0,0));B(6,"ordered_return")
+        for off in (4,8,12):
+            c.tst(M(0,off));B(6,"ordered_return")
+
     # Begin only after all required preflight/planning completed.
     G("callback",A(0));c.move(I(0),D(5))
     c.raw("4e90")  # actual B7 P5I! BEGIN
@@ -96,6 +128,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     G("remain",D(0));c.tst(D(0));B(7,"ordered_finish")
     G("cursor",A(4))
     c.move(M(4,4),D(0))  # 1-based Bob ID from private plan
+    if scoped:S(D(0),"ident")
     c.imm("sub",1,D(0));c.imm("cmp",127,D(0));B(2,"ordered_return")
     c.move(D(0),D(1))
     c.shift(0,4,left=True)
@@ -104,6 +137,13 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     G("table",A(1))
     c.raw("d3c0")          # ADDA.L D0,A1
     c.imm("cmp",1,M(1,16));B(6,"ordered_return")
+    if scoped:
+        # Only the synchronous original B7 PAINT sees this borrowed
+        # table and ID. Arm owner LAST; clear on every numeric return.
+        G("scope",A(0))
+        c.move(M(2,CONTEXT+8),M(0,8))
+        G("ident",D(0));c.move(D(0),M(0,12))
+        c.move(A(5),M(0,4))
     c.move(M(1,0),D(3))  # original B7 AGBO bank
     c.move(M(1,4),D(0))  # image
     c.move(M(1,8),D(1))  # X signed
@@ -111,7 +151,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     c.move(I(1),D(5))
     G("callback",A(0))
     c.raw("4e90")         # actual B7 P5I! Safe PAINT/WaitBlit
-    c.move(A(7),A(2));c.tst(D(3));B(7,"ordered_return")
+    c.move(A(7),A(2))
+    if scoped:
+        G("scope",A(0))
+        for off in (4,8,12):c.move(I(0),M(0,off))
+    c.tst(D(3));B(7,"ordered_return")
     G("cursor",A(4))
     c.raw("d9fc00000008") # ADDA.L #8,A4
     S(A(4),"cursor")
@@ -141,6 +185,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         entry=c.labels[ENTRY]-len(dispatch),capacity=128,stack_bytes=LOCAL,
         painter="REAL P5i/B7 BEGIN/PAINT/FINISH in 128 signed-Y/ID plan",
         all_AGBO_preflight=True,original_B7=True,implicit_swap=False,
+        source_limit_scope=scoped,scope_cleared_after_paint=scoped,
         protected="ONE P5d/P0f/P5k/B8; no second table or Chip cache",
         public="PENDING; priority getter and Update/Draw public routes untouched",
         installable=False,gates="CPU mocked OS only; Runtime/Compiler/DMA NOT TESTED")

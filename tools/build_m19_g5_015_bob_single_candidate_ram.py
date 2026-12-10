@@ -71,6 +71,7 @@ from m19_g5_015_limit_intersection_128_emit import (
     emit as emit_limit_intersection,
 )
 from m19_g5_015_limit_context_128_emit import emit as emit_limit_context
+from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_limit_scope
 from m19_g5_015_bob_planes_128_emit import (
     emit as emit_planes_128,
 )
@@ -206,16 +207,53 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_meta["buffer_bytes"]!=PRIORITY_BUFFER_BYTES
             or priority_meta["installable"] is not False):
         raise ValueError("G5-015 priority planner changed the common owner")
+    # Build the single canonical 129-rectangle table and its live context
+    # BEFORE the priority painter that now consumes them.
+    before_limits=native
+    native,limit_bob_labels,limit_bob_meta=emit_limit_bob(
+        before_limits,source_labels,source_prefix=p5s)
+    if (not native.startswith(before_limits)
+            or limit_bob_meta["max_id"]!=LIMIT
+            or limit_bob_meta["table_bytes"]!=LIMIT_RECT_TABLE_BYTES
+            or limit_bob_meta["installable"] is not False):
+        raise ValueError("G5-015 Limit Bob setter must keep one P5d owner")
+    # The read-only signed global/per-Bob rectangle intersection is
+    # appended to the same G5 native owner; actual B7 pixel clipping
+    # is NOT claimed until the original Safe painter consumes this result.
+    limit_native=native
+    native,limit_intersection_labels,limit_intersection_meta=emit_limit_intersection(
+        limit_native,source_labels,source_prefix=p5s,
+        limit_labels=limit_bob_labels)
+    if (not native.startswith(limit_native)
+            or limit_intersection_meta["max_id"]!=LIMIT
+            or limit_intersection_meta["installable"] is not False):
+        raise ValueError("G5-015 limit intersection must remain read-only P5d")
+    # Authenticate the real P5lb/B8 physical screen and current Limit epoch.
+    clipped_native=native
+    native,limit_context_labels,limit_context_meta=emit_limit_context(
+        clipped_native,source_labels,source_prefix=p5s,
+        limit_labels=limit_bob_labels,guard_delta=gd)
+    if (not native.startswith(clipped_native)
+            or limit_context_meta["capacity"]!=LIMIT
+            or limit_context_meta["owner_epoch"] is not True
+            or limit_context_meta["installable"] is not False):
+        raise ValueError("G5-015 live Limit context source owner drift")
+    # Exact B7 source hook: no replacement of its existing Blitter or
+    # bank registry. Only one proven P1d head plus a temporary scope.
+    scoped_b7,b7_scope_meta=emit_b7_limit_scope(parts[249],b7_p5i)
     # The private ordered painter consumes the sorted plan through the
     # ACTUAL P5i/B7 Safe callback, but public Draw/Update are still bound
     # to their historical source route pending ALL mode/auto-update hooks.
     planned_native=native
     native,priority_paint_labels,priority_paint_meta=emit_priority_paint(
         planned_native,source_labels,source_prefix=p5s,
-        planner_entry=priority_meta["entry"])
+        planner_entry=priority_meta["entry"],
+        limit_context_entry=limit_context_meta["entry"],
+        limit_scope_delta=b7_scope_meta["scope_delta"])
     if (not native.startswith(planned_native)
             or priority_paint_meta["capacity"]!=LIMIT
             or priority_paint_meta["stack_bytes"]!=PRIORITY_PAINT_STACK
+            or priority_paint_meta["source_limit_scope"] is not True
             or priority_paint_meta["installable"] is not False):
         raise ValueError("G5-015 ordered painter must use ONE original B7 owner")
     # The private two-physical-page Update uses the same source B8
@@ -268,40 +306,6 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or priority_dispatch_meta["slots"]!=LIMIT
             or priority_dispatch_meta["installable"] is not False):
         raise ValueError("G5-015 mode-aware Draw/Update must preserve one P5d/B8 owner")
-    # The 129 exclusive signed rectangles are private PER-SCREEN settings,
-    # not a second P5d object table. The original B7 painter is NOT
-    # clipped by these until a separate 128-safe pixel consumer is proven.
-    dispatch_native=native
-    native,limit_bob_labels,limit_bob_meta=emit_limit_bob(
-        dispatch_native,source_labels,source_prefix=p5s)
-    if (not native.startswith(dispatch_native)
-            or limit_bob_meta["max_id"]!=LIMIT
-            or limit_bob_meta["table_bytes"]!=LIMIT_RECT_TABLE_BYTES
-            or limit_bob_meta["installable"] is not False):
-        raise ValueError("G5-015 Limit Bob setter must keep one P5d owner")
-    # The read-only signed global/per-Bob rectangle intersection is
-    # appended to the same G5 native owner; actual B7 pixel clipping
-    # is NOT claimed until the original Safe painter consumes this result.
-    limit_native=native
-    native,limit_intersection_labels,limit_intersection_meta=emit_limit_intersection(
-        limit_native,source_labels,source_prefix=p5s,
-        limit_labels=limit_bob_labels)
-    if (not native.startswith(limit_native)
-            or limit_intersection_meta["max_id"]!=LIMIT
-            or limit_intersection_meta["installable"] is not False):
-        raise ValueError("G5-015 limit intersection must remain read-only P5d")
-    # The per-screen 128 Bob Planes selector uses P5d/P5h and the
-    # historic P2c inverted-mask encoding, but the ACTUAL source B7
-    # RastPort.Mask hook remains untouched until end-to-end rendering.
-    clipped_native=native
-    native,limit_context_labels,limit_context_meta=emit_limit_context(
-        clipped_native,source_labels,source_prefix=p5s,
-        limit_labels=limit_bob_labels,guard_delta=gd)
-    if (not native.startswith(clipped_native)
-            or limit_context_meta["capacity"]!=LIMIT
-            or limit_context_meta["owner_epoch"] is not True
-            or limit_context_meta["installable"] is not False):
-        raise ValueError("G5-015 live Limit context source owner drift")
     clipped_native=native
     native,planes_128_labels,planes_128_meta=emit_planes_128(
         clipped_native,source_labels,source_prefix=p5s)
@@ -406,7 +410,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # original P2a bit-mask kernel and a second P0f stamp comparison.
     # Original AGBO hotspots are read through the exact P0f bank stamp.
     # Live Limit/screen owner/epoch and physical geometry are now checked.
-    # B7 render clipping and Flip Chip variants remain unbound.
+    # The ordered B7 painter now consumes the same Limit table; Flip
+    # variants and the public routes remain unbound.
     # DO NOT route public Col.
     geometry_native = native
     native, col_source_labels, col_source_meta = emit_col_source_kernel_128(
@@ -494,11 +499,12 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     changed.insert(BLIT_STUB, RBSR + pack(">HH",NATIVE_GROUP,
                       blit_meta["entries"][BLIT_NAME]) + RTS)
     changed[NATIVE_GROUP] = native
+    changed[249]=scoped_b7
     if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
-                if i not in refs) or
-            changed[145] != parts[145] or changed[249] != parts[249]):
+                if i not in refs and i!=249) or
+            changed[145] != parts[145] or changed[249] != scoped_b7):
         raise ValueError("G5-015 protected AP20 source units modified")
 
     edited = bytearray(tokens)
@@ -556,7 +562,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     if (tk, ps, title) != (bytes(edited), changed, TITLE):
         raise ValueError("G5-015 HUNK/AP20 roundtrip mismatch")
     closure = inspect_closure(previous, result,
-                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB)
+                              native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
+                              b7_source=b7_p5i)
     if (closure["installable"] is not False or
             closure["pending_count"] != 5 or closure["staged_count"] != 19 or
             closure["compatible_count"] != 1):
@@ -592,6 +599,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
         limit_context_private_source=limit_context_meta,
+        limit_b7_scope_source=b7_scope_meta,
+        source_p5s_args=provenance["source_p5s_args"],
         planes_128_private_source=planes_128_meta,
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,

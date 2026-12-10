@@ -82,7 +82,8 @@ def _role(row: dict) -> tuple[str, int]:
     raise ValueError(f"G5-015 ambiguous AMOS public token role: {row['name']}")
 
 def inspect_closure(prior: bytes, candidate: bytes, *,
-                    native_group: int, open_stub: int) -> dict:
+                    native_group: int, open_stub: int,
+                    b7_source:dict[str,int]|None=None) -> dict:
     old_tokens, old_parts, _ = unpack_ap20(prior)
     tokens, parts, _ = unpack_ap20(candidate)
     old = inspect(parse(prior))
@@ -116,6 +117,15 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
            len(new_by_name.get(name, [])) != 1 for name in PUBLIC_COMMANDS):
         raise ValueError("G5-015 public Bob/Screen/Swap token missing or overloaded")
 
+    # Original Bank selector remains unchanged; a B7 change is allowed
+    # ONLY when independently re-emitted from the exact source clip hook.
+    if parts[249]!=old_parts[249]:
+        if b7_source is None:
+            raise ValueError("G5-015 missing B7 source proof")
+        from m19_g5_015_limit_b7_scope_emit import emit as emit_scope
+        expected,scope=emit_scope(old_parts[249],b7_source)
+        if parts[249]!=expected or not scope["original_blitter"]:
+            raise ValueError("G5-015 unrelated B7 source modification")
     routes, compatible, pending = {}, {}, {}
     for name in PUBLIC_COMMANDS:
         prev, cur = old_by_name[name][0], new_by_name[name][0]
@@ -134,8 +144,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         elif name in COMPATIBLE_NAMES:
             if (cur != prev or index >= len(parts)
                     or index >= len(old_parts) or
-                    parts[index] != old_parts[index] or
-                    parts[249] != old_parts[249]):
+                    parts[index] != old_parts[index]):
                 raise ValueError("G5-015 original P0a bank selector or B7 source changed")
             if not parts[index].startswith(RBSR):
                 raise ValueError("G5-015 original P0a bank selector RBSR missing")
