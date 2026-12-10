@@ -23,7 +23,7 @@ from build_m19_g5_015_bob_single_candidate_ram import (
     OPEN_GETP, OPEN_STUB, GETTER_GETP, GETTER_STUBS, EDIT_GETP, EDIT_STUBS,
     FREE_GETP, FREE_STUB, AGBO_GETP, AGBO_STUBS,
     BLIT_GETP, BLIT_STUB, PLANES_GETP, PLANES_STUB,
-    LIMIT_GETP, LIMIT_STUB,
+    LIMIT_GETP, LIMIT_STUB, PRIORITY_GETP, PRIORITY_STUB,
     NATIVE_GROUP, OLD_NATIVE_GROUP,
     P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
@@ -34,6 +34,8 @@ from m19_g5_015_bob_agbo_b8_128_emit import API as AGBO_API
 from m19_g5_015_bob_blit_128_emit import NAME as BLIT_NAME, SIGNATURE as BLIT_SIGNATURE
 from m19_g5_015_bob_planes_128_emit import SET as PLANES_SET
 from m19_g5_015_limit_bob_128_emit import ENTRY as LIMIT_SET
+from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
+from m19_g5_015_priority_mode_dispatch_128_emit import UPDATE as PRIORITY_UPDATE
 from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES as PRIORITY_BUFFER_BYTES
 from m19_g5_015_priority_paint_128_emit import LOCAL as PRIORITY_PAINT_STACK
 from m19_g5_015_bob_public_closure import (
@@ -42,9 +44,40 @@ from m19_g5_015_bob_public_closure import (
 )
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
-from test_m19_g5_015_limit_b7_linked_cpu import exercise as exercise_limit_b7
+from test_m19_g5_015_limit_b7_linked_cpu import (
+    exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
+)
+from test_m19_g5_015_priority_mode_128_cpu import invoke as invoke_priority_set
+from test_m19_g5_015_priority_mode_dispatch_128_cpu import invoke as invoke_priority_update
+from test_m19_p0j_swap_barrier_gate_a import DB, READY
 from test_m19_g5_015_planes_b7_linked_cpu import exercise as exercise_planes_b7
 from m19_g5_015_flip_pixels_128_emit import source_verified_variant
+
+
+def exercise_priority_source_b7(parts, meta, b7_source):
+    """Real current AP20 P5d/B8 source, priority setter and sorted B7 pixels."""
+    checks=0
+    for layout in ("interpreted","compiled"):
+        for mode in range(4):
+            m,scope=attach_b7(layout,parts,meta,b7_source)
+            m.frame_labels[PRIORITY_SET]=meta["priority_private_mode"]["entries"][PRIORITY_SET]
+            m.frame_labels[PRIORITY_UPDATE]=meta["priority_private_dispatch"]["entries"][PRIORITY_UPDATE]
+            front=m.get(DB+8)
+            shown_before=m.bitmap_bytes(front)
+            expected=priority_pixels(m,m.read_back(),mode,{})
+            assert invoke_priority_set(m,PRIORITY_SET,mode)==1
+            assert invoke_priority_update(m,PRIORITY_UPDATE)==1
+            assert m.read_back()==expected,(layout,mode,"priority B7 pixels")
+            assert m.bitmap_bytes(front)==shown_before and m.get(DB+8)==front
+            assert m.status()==READY
+            assert not any(m.uc.mem_read(scope+4,16))
+            assert m.invoke_guard("swap")==1
+            checks+=7
+    print("G5_015_PRIORITY_SET_P5LB_B8_SORTED_B7_SOURCE_LINKED_MC68020_CPU_PASS",
+          checks,dict(layouts=2,modes=(0,1,2,3),source_root=meta["open_new_group"],
+                      source_b7=249,public_set="STAGED",public_update="LEGACY",
+                      gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
+    return checks
 
 
 def check(vasm: Path, reference: Path) -> int:
@@ -57,7 +90,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1)*2
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -150,7 +183,7 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
-    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343)
+    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343,344,345)
     assert tuple(AGBO_GETP)==(331,333,335)
     assert tuple(AGBO_STUBS)==(332,334,336)
     assert parts[FREE_GETP] == GETP and meta["bank_free_getp"]==FREE_GETP
@@ -160,7 +193,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert tuple(GETTER_GETP)==(319,321,323)
     assert tuple(GETTER_STUBS) == (320,322,324)
     assert tuple(EDIT_GETP) == (325,327) and tuple(EDIT_STUBS) == (326,328)
-    assert NATIVE_GROUP == LIMIT_STUB + 1 == 343
+    assert NATIVE_GROUP == PRIORITY_STUB + 1 == 345
     for (name, entry, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
         assert parts[marker] == GETP and meta["getter_getp"][name] == marker
         assert meta["getter_stubs"][name] == index
@@ -192,6 +225,11 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[LIMIT_GETP]==GETP
     assert unpack_from(">HH",parts[LIMIT_STUB],2)==(
         NATIVE_GROUP,meta["limit_bob_private_source"]["entry"])
+    assert (PRIORITY_GETP,PRIORITY_STUB)==(
+        meta["priority_public_getp"],meta["priority_public_stub"])
+    assert parts[PRIORITY_GETP]==GETP
+    assert unpack_from(">HH",parts[PRIORITY_STUB],2)==(
+        NATIVE_GROUP,meta["priority_private_mode"]["entries"][PRIORITY_SET])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
     assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
@@ -248,6 +286,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert now_limit[0]["function"]==LIMIT_STUB
     assert old_limit[0]["signature"]==now_limit[0]["signature"]=="00,0,0,0,0"
     assert old_limit[0]["instruction"]==now_limit[0]["instruction"]==1
+    old_priority=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob priority"]
+    now_priority=[r for r in walk_tokens(tokens) if r["name"]=="aga bob priority"]
+    assert len(old_priority)==len(now_priority)==1
+    assert now_priority[0]["function"]==PRIORITY_STUB
+    assert old_priority[0]["signature"]==now_priority[0]["signature"]=="00"
+    assert old_priority[0]["instruction"]==now_priority[0]["instruction"]==1
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
@@ -266,24 +310,25 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (156 if i in refs else 0)
+    assert all(new_pc[i] == dist + (168 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 150
-    assert [new_pc[i] for i in GETTER_STUBS] == [138,126,114]
-    assert [new_pc[i] for i in EDIT_STUBS] == [102,90]
-    assert new_pc[FREE_STUB] == 78
-    assert [new_pc[i] for i in AGBO_STUBS] == [66,54,42] and new_pc[BLIT_STUB]==30
-    assert new_pc[PLANES_STUB]==18 and new_pc[LIMIT_STUB]==6
+    assert new_pc[OPEN_STUB] == 162
+    assert [new_pc[i] for i in GETTER_STUBS] == [150,138,126]
+    assert [new_pc[i] for i in EDIT_STUBS] == [114,102]
+    assert new_pc[FREE_STUB] == 90
+    assert [new_pc[i] for i in AGBO_STUBS] == [78,66,54] and new_pc[BLIT_STUB]==42
+    assert new_pc[PLANES_STUB]==30 and new_pc[LIMIT_STUB]==18
+    assert new_pc[PRIORITY_STUB]==6
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB,limit_stub=LIMIT_STUB,
-                               b7_source=b7_source)
+                               priority_stub=PRIORITY_STUB,b7_source=b7_source)
     assert closure == meta["closure"]
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 21 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 3
-    assert closure["staged_count"] == 21 and closure["compatible_count"] == 1 and closure["pending_count"] == 3
+    assert len(STAGED_ROUTE_NAMES) == 22 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 2
+    assert closure["staged_count"] == 22 and closure["compatible_count"] == 1 and closure["pending_count"] == 2
     assert closure["source_64_family_count"] == 10
     assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
     assert parts[249]==expected_b7
@@ -295,10 +340,11 @@ def check(vasm: Path, reference: Path) -> int:
         group, offset = unpack_from(">HH", parts[stub], 2)
         assert group == NATIVE_GROUP
         dispatches += dispatch_models(parts, group, offset, stub)
-    assert dispatches == 42
+    assert dispatches == 44
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
+    priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -310,6 +356,7 @@ def check(vasm: Path, reference: Path) -> int:
                historical_64_source_files=closure["source_64_family_count"],
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                planes_linked_cpu_checks=planes_checks,
+                priority_linked_cpu_checks=priority_checks,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
           flush=True)

@@ -66,6 +66,7 @@ STAGED_ROUTE_NAMES = (
     "aga bob blit",
     "aga bob planes",
     "aga limit bob",
+    "aga bob priority",
 )
 # The original P0a Bank selector touches AMOS AGBO and the SOURCE B7
 # bank_active_state, not a 64-object table. P5k reads EXACTLY that B7
@@ -85,6 +86,7 @@ def _role(row: dict) -> tuple[str, int]:
 
 def inspect_closure(prior: bytes, candidate: bytes, *,
                     native_group: int, open_stub: int, planes_stub: int, limit_stub: int,
+                    priority_stub: int,
                     b7_source:dict[str,int]|None=None) -> dict:
     old_tokens, old_parts, _ = unpack_ap20(prior)
     tokens, parts, _ = unpack_ap20(candidate)
@@ -102,8 +104,8 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         raise ValueError("G5-015 changed AMOS names, signatures, or count")
 
     if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
-            len(STAGED_ROUTE_NAMES) != 21 or len(COMPATIBLE_NAMES) != 1 or
-            len(PENDING_NAMES) != 3 or
+            len(STAGED_ROUTE_NAMES) != 22 or len(COMPATIBLE_NAMES) != 1 or
+            len(PENDING_NAMES) != 2 or
             len(set(PUBLIC_COMMANDS)) != 25):
         raise ValueError("G5-015 manual command closure drift")
 
@@ -148,6 +150,9 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if name == "aga limit bob" and (index != limit_stub or
                     role != "function" or cur["signature"] != "00,0,0,0,0"):
                 raise ValueError("G5-015 Limit must bind source P5lb/B8 public function")
+            if name == "aga bob priority" and (index != priority_stub or
+                    role != "function" or cur["signature"] != "00"):
+                raise ValueError("G5-015 Priority must bind P5lb/B8 mode setter")
             routes[name] = dict(role=role, old_index=old_index, new_index=index)
         elif name in COMPATIBLE_NAMES:
             if (cur != prev or index >= len(parts)
@@ -168,7 +173,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if cur != prev or index >= len(parts):
                 raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
             pending[name] = dict(role=role, still_legacy_index=index)
-    if (len(routes) != 21 or len(compatible) != 1 or len(pending) != 3 or
+    if (len(routes) != 22 or len(compatible) != 1 or len(pending) != 2 or
             len(routes) + len(compatible) + len(pending) != len(PUBLIC_COMMANDS)):
         raise ValueError("G5-015 no untracked Bob API is permitted")
     if len(old_parts) >= len(parts):
@@ -190,5 +195,5 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="3 public API routes, real Open/End, B/C/D and DMA still unqualified",
+        reason="2 public API routes (Col, Flip), real Open/End, B/C/D and DMA still unqualified",
     )
