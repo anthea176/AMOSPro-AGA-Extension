@@ -104,6 +104,7 @@ jobs:
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5-single-015"
+          PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_source_kernel_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_getters_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_bank_free_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_image_edit_128_cpu.py
@@ -125,7 +126,6 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_pair_wide_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_pair_chip_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_pair_geometry_128_cpu.py
-          PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_source_kernel_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5k_ap20_private_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bank_images_128_linked_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
