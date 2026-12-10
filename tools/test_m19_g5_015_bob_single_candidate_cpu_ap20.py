@@ -108,6 +108,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_source_kernel_128_private_source"]["capacity"] == 128
     assert meta["col_source_kernel_128_private_source"]["no_caller_descriptors"] is True
     assert meta["col_source_kernel_128_private_source"]["recheck_original_p0f"] is True
+    assert meta["col_source_kernel_128_private_source"]["source_hotspots"] is True
+    assert meta["col_source_kernel_128_private_source"]["recheck_source_hotspots"] is True
+    assert meta["col_source_kernel_128_private_source"]["no_caller_hotspot_pointer"] is True
     assert meta["col_source_kernel_128_private_source"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)

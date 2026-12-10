@@ -394,11 +394,12 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # The PRIVATE same-root collision entry now composes the actual
     # source P0f/P0j 120B pair, two 40B P2a geometry descriptors,
     # original P2a bit-mask kernel and a second P0f stamp comparison.
-    # Caller-supplied AGBO hotspot and Limit owner/epoch provenance,
-    # and Flip Chip variants, remain unbound. DO NOT route public Col.
+    # Original AGBO hotspots are read through the exact P0f bank stamp.
+    # Limit/screen owner/epoch and Flip Chip variants remain unbound.
+    # DO NOT route public Col.
     geometry_native = native
     native, col_source_labels, col_source_meta = emit_col_source_kernel_128(
-        geometry_native, source_prefix=p5s,
+        geometry_native, source_labels, source_prefix=p5s,
         pair_entry=col_pair_meta["entry"],
         chip_entry=col_pair_chip_meta["entry"],
         geometry_entry=col_geometry_meta["entry"],
@@ -407,6 +408,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_source_meta["capacity"] != LIMIT
             or col_source_meta["source_pair_bytes"] != 120
             or col_source_meta["collision_descriptor_bytes"] != 80
+            or col_source_meta["source_hotspots"] is not True
+            or col_source_meta["recheck_source_hotspots"] is not True
             or col_source_meta["installable"] is not False):
         raise ValueError("G5-015 P0f/P0j/P2a one-source collision drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.

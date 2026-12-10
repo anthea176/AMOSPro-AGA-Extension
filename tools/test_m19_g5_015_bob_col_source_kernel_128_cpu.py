@@ -4,8 +4,8 @@
 
 MC68020 in Unicorn, two independent address layouts. OS/AMOS/graphics
 are MODELED, no real AMOS Runtime, Compiler, Blitter or DMA. Original
-AGBO hotspot WORDs and G5 Limit screen owner remain TRUSTED HOST
-fixtures, not yet authenticated natively. No public Aga Bob Col token.
+AGBO hotspot WORDs are read from the source banks. Screen and G5 Limit
+owner remain TRUSTED HOST fixtures, not yet authenticated natively. No public Aga Bob Col token.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from m19_g5_015_bob_col_pair_geometry_128_emit import emit as geometry_emit, ENT
 from m19_g5_015_bob_col_wide_mask_128_emit import emit as kernel_emit, ENTRY as KERNEL_ENTRY
 from m19_g5_015_bob_col_source_kernel_128_emit import emit,ENTRY
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
-from m19_p0a_multi_bob_abk import parse_payload
+from m19_p0a_multi_bob_abk import parse_payload,set_hotspot
 from test_m5_generic import AMOS,DR,AR,STACK,STOP
 
 SCREEN=0x58000
@@ -43,7 +43,7 @@ def prepare(layout):
         pair_entry=pi[PAIR_ENTRY],resolver_delta=callback-explicit,
         with_dispatcher=False)
     geom,gi,_=geometry_emit(chip,source_prefix=raw,with_dispatcher=False)
-    native,li,receipt=emit(geom,source_prefix=raw,
+    native,li,receipt=emit(geom,labels,source_prefix=raw,
         pair_entry=pi[PAIR_ENTRY],
         chip_entry=ci[CHIP_ENTRY]-0,
         geometry_entry=gi[GEOMETRY_ENTRY]-0,
@@ -51,6 +51,7 @@ def prepare(layout):
         with_dispatcher=False)
     assert native.startswith(geom) and receipt["capacity"]==128
     assert receipt["no_caller_descriptors"] is True
+    assert receipt["source_hotspots"] and receipt["recheck_source_hotspots"]
     m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
     m.frame_labels.update(pi)
@@ -132,6 +133,14 @@ def check():
     for layout in ("interpreted","compiled"):
         m,receipt=prepare(layout)
         assert receipt["public"].startswith("PENDING")
+        # Distinct signed hotspots in the two original banks; align
+        # the two logical origins at (30,43). Modify source fixture
+        # BEFORE object binding/staging via the format's host builder.
+        for bank,hx,hy in ((10,-3,-2),(11,3,0)):
+            new=set_hotspot(m.bank_payload(bank),1,hx,hy)
+            assert len(new)==len(m.bank_payload(bank))
+            m.uc.mem_write(m.find(bank)+24,new)
+            assert m.bank_payload(bank)==new
         assert m.public_compat("p5k_boot_entry")==1
         for ident,bank,x,y in BOBS:
             assert m.run_select(bank)==1
@@ -170,8 +179,21 @@ def check():
             assert invoke(m,65,128,0,hot,screen=screen)==-1
             checks+=1
         assert invoke(m,65,128,0,hot,owner=AMOS+0x2000)==-1
-        assert invoke(m,65,128,1,hot,hot_ptr=0)==-1
-        checks+=2
+        # Independent caller hotspot storage is not a source of truth.
+        forged=(30000,30000,-30000,-30000)
+        assert expected(m,0,hot)==1 and expected(m,0,forged)==0
+        for mode in (0,1):
+            assert invoke(m,65,128,mode,forged)==expected(m,mode,hot)
+            assert invoke(m,65,128,mode,forged,hot_ptr=0)==expected(m,mode,hot)
+        # Reject malformed source directory size/offset, even when
+        # the generation and already staged Chip identity still match.
+        ptr=m.find(10)+24
+        for off,wrong in ((10,pack(">H",38)),(12,pack(">I",34))):
+            old=bytes(m.uc.mem_read(ptr+off,len(wrong)))
+            m.uc.mem_write(ptr+off,wrong)
+            assert invoke(m,65,128,0,hot)==-1
+            m.uc.mem_write(ptr+off,old)
+        checks+=8
         stamp=m.frame_base+m.frame_labels["identity_stamp_table"]+64*16+4
         orig=m.get(stamp);m.put(stamp,orig+1)
         assert invoke(m,65,128,1,hot)==-1
@@ -185,7 +207,9 @@ def check():
           dict(layouts=2,capacity=128,source_Bob_IDs=(65,128),
                original_bank_mask=True,full_120B_to_80B_to_kernel=True,
                no_foreign_descriptors=True,exact_P0f_recheck=True,
-               hotspot_and_Limit="TRUSTED FIXTURE; NATIVE AUTH PENDING",
+               hotspot_source="P0f stamp + original AGBO directory + recheck",
+               caller_hotspot_ignored=True,
+               screen_and_Limit="TRUSTED FIXTURE; NATIVE AUTH PENDING",
                Flip="CHIP VARIANT PENDING",
                public="PENDING",installable=False,
                B_C_D_DMA="NOT EXECUTED"),flush=True)
