@@ -59,7 +59,7 @@ def prepare(layout):
 
 
 def run(m, a, b, pair, hotspots, *, screen=(640, 480), limits=None,
-        count=9000000):
+        limit_ptr=LIMITS,count=9000000):
     m.uc.mem_write(PAIR, bytes(pair))
     m.uc.mem_write(SCREEN, pack(">2I", *screen))
     m.uc.mem_write(HOT, pack(">4h", *hotspots))
@@ -73,7 +73,7 @@ def run(m, a, b, pair, hotspots, *, screen=(640, 480), limits=None,
         m.uc.reg_write(reg, 0x42000 + i * 256)
     m.uc.reg_write(AR[5], AMOS)
     for reg, value in ((DR[0], a), (DR[1], b), (AR[0], PAIR),
-                       (AR[1], SCREEN), (AR[3], HOT), (AR[4], LIMITS),
+                       (AR[1], SCREEN), (AR[3], HOT), (AR[4], limit_ptr),
                        (AR[6], OUT)):
         m.uc.reg_write(reg, value & 0xFFFFFFFF)
     saved = {reg: m.uc.reg_read(reg) for reg in DR + AR[:7]
@@ -152,6 +152,10 @@ def check():
         assert status == 1
         verify_descriptors(pair, hot, out, limits=limits)
         checks += 3
+        status,out=run(m,65,128,pair,hot,limits=limits,limit_ptr=0)
+        assert status==1
+        verify_descriptors(pair,hot,out)
+        checks+=2
 
         assert run(m, 65, 128, pair, hot, screen=(0, 480)) == (0, SENTINEL)
         assert run(m, 65, 128, pair, hot, screen=(0xFFFFFFFF, 480)) == (0, SENTINEL)

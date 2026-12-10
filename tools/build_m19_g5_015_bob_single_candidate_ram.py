@@ -70,6 +70,7 @@ from m19_g5_015_limit_bob_128_emit import (
 from m19_g5_015_limit_intersection_128_emit import (
     emit as emit_limit_intersection,
 )
+from m19_g5_015_limit_context_128_emit import emit as emit_limit_context
 from m19_g5_015_bob_planes_128_emit import (
     emit as emit_planes_128,
 )
@@ -293,6 +294,15 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # historic P2c inverted-mask encoding, but the ACTUAL source B7
     # RastPort.Mask hook remains untouched until end-to-end rendering.
     clipped_native=native
+    native,limit_context_labels,limit_context_meta=emit_limit_context(
+        clipped_native,source_labels,source_prefix=p5s,
+        limit_labels=limit_bob_labels,guard_delta=gd)
+    if (not native.startswith(clipped_native)
+            or limit_context_meta["capacity"]!=LIMIT
+            or limit_context_meta["owner_epoch"] is not True
+            or limit_context_meta["installable"] is not False):
+        raise ValueError("G5-015 live Limit context source owner drift")
+    clipped_native=native
     native,planes_128_labels,planes_128_meta=emit_planes_128(
         clipped_native,source_labels,source_prefix=p5s)
     if (not native.startswith(clipped_native)
@@ -395,7 +405,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # source P0f/P0j 120B pair, two 40B P2a geometry descriptors,
     # original P2a bit-mask kernel and a second P0f stamp comparison.
     # Original AGBO hotspots are read through the exact P0f bank stamp.
-    # Limit/screen owner/epoch and Flip Chip variants remain unbound.
+    # Live Limit/screen owner/epoch and physical geometry are now checked.
+    # B7 render clipping and Flip Chip variants remain unbound.
     # DO NOT route public Col.
     geometry_native = native
     native, col_source_labels, col_source_meta = emit_col_source_kernel_128(
@@ -403,13 +414,15 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         pair_entry=col_pair_meta["entry"],
         chip_entry=col_pair_chip_meta["entry"],
         geometry_entry=col_geometry_meta["entry"],
-        kernel_entry=col_wide_meta["entry"])
+        kernel_entry=col_wide_meta["entry"],context_entry=limit_context_meta["entry"])
     if (not native.startswith(geometry_native)
             or col_source_meta["capacity"] != LIMIT
             or col_source_meta["source_pair_bytes"] != 120
             or col_source_meta["collision_descriptor_bytes"] != 80
             or col_source_meta["source_hotspots"] is not True
             or col_source_meta["recheck_source_hotspots"] is not True
+            or col_source_meta["source_screen_limit"] is not True
+            or col_source_meta["recheck_screen_limit"] is not True
             or col_source_meta["installable"] is not False):
         raise ValueError("G5-015 P0f/P0j/P2a one-source collision drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
@@ -578,6 +591,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_dispatch=priority_dispatch_meta,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
+        limit_context_private_source=limit_context_meta,
         planes_128_private_source=planes_128_meta,
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,

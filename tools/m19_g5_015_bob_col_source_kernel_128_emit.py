@@ -3,9 +3,8 @@
 """G5/0.15 PRIVATE source-chained 128-Bob P0f/P0j/P2a collision.
 
 D0/D1 = distinct Bob IDs 1..128; D4 = 0 rectangle / 1 pixel mask.
-A0 -> caller-verified screen width/height (two signed positive LONGs);
-A1 = ignored legacy private argument; hotspots are read from source AGBO;
-A4 -> current screen-owned G5 129x16 Limit table (2064 bytes).
+A0/A1/A4 = ignored legacy private arguments. Geometry and Limit are
+read from the current source-owned AGA/B8 screen; AGBO hotspots are native.
 A5 = current AMOS owner. Returns D3=-1 refused /0 miss /1 hit,
 D2=0, preserving D0,D1,D4..7,A0..A6,A3 and stack.
 
@@ -19,9 +18,10 @@ or installed Lib. A verified B7 Chip cache must already exist.
 
 Original AGBO hotspot WORDs are read from the exact P0f-verified bank
 stamp, using the original image ID and checked directory. The source
-stamp and hotspot are rechecked after collision. No external hotspot
-pointer is dereferenced. Screen geometry and Limit owner/epoch remain
-trusted internal inputs; Flip Chip variants are not handled. NOT PUBLIC.
+stamp and hotspot are rechecked after collision. The live P5lb/B8
+screen and Limit epoch/physical pages are checked before and after the
+query. No caller geometry/hotspot/Limit pointer is dereferenced.
+Flip Chip variants and B7 render clipping remain pending. NOT PUBLIC.
 Exec/AMOS/DMA in CPU fixtures are modeled, not actual B/C/D.
 """
 from __future__ import annotations
@@ -30,9 +30,10 @@ from hashlib import sha256
 from struct import pack
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m68k_emit import A, Code, D, I, M
+from m19_g5_015_limit_context_128_emit import CONTEXT_BYTES
 
 ENTRY="g5_015_bob_col_source_kernel_128_private_entry"
-FRAME=384
+FRAME=448
 PAIR=64
 DESCRIPTORS=184
 RECHECK=264
@@ -40,22 +41,24 @@ OBJECT_BYTES=24
 PAIR_BYTES=120
 DESCRIPTOR_BYTES=80
 CHECK_BYTES=48
-LIMIT_BYTES=2064
 HOTSPOTS=32
 STAMP_A=312
 STAMP_B=328
+CONTEXT=344
+CONTEXT_AGAIN=CONTEXT+CONTEXT_BYTES
 F=dict(id_a=0,id_b=4,mode=8,screen=12,hot=16,limits=20,result=24,saved_a3=28)
 assert DESCRIPTORS>=PAIR+PAIR_BYTES
 assert RECHECK>=DESCRIPTORS+DESCRIPTOR_BYTES
 assert RECHECK+CHECK_BYTES<=STAMP_A
-assert STAMP_B+16<=FRAME
+assert STAMP_B+16<=CONTEXT
+assert CONTEXT_AGAIN+CONTEXT_BYTES<=FRAME
 
 
 def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry:int,
-         chip_entry:int,geometry_entry:int,kernel_entry:int,
+         chip_entry:int,geometry_entry:int,kernel_entry:int,context_entry:int,
          with_dispatcher:bool=True):
     dispatch=DISPATCH_V2 if with_dispatcher else b""
-    offsets=(pair_entry,chip_entry,geometry_entry,kernel_entry)
+    offsets=(pair_entry,chip_entry,geometry_entry,kernel_entry,context_entry)
     required=("stamp_verify_entry","identity_stamp_table")
     if any(k not in source_labels or not 0<=source_labels[k]<len(source_prefix)
            for k in required):
@@ -66,7 +69,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
         or not source_prefix or len(base)>=64000
         or any(not len(source_prefix)<=v<len(base)-len(dispatch) or v&1
                for v in offsets)
-        or len(set(offsets))!=4):
+        or len(set(offsets))!=5):
         raise ValueError("G5 Col chain must use four native entries in ONE P5d/B7 root")
     c=Code();c.raw(base.hex());B,L=c.branch,c.label
     def S(src,k):c.move(src,M(2,F[k]))
@@ -83,19 +86,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
         c.move(A(2),D(4))
         c.imm("add",off,D(4))
         c.move(D(4),A(reg))
-    def mapped(key,size):
-        G(key,D(0));c.tst(D(0));B(7,"col_source_refuse")
-        c.move(D(0),D(1));c.imm("and",1,D(1))
-        B(6,"col_source_refuse")
-        for extra in (0,size-1):
-            G(key,D(0))
-            if extra:
-                c.imm("add",extra,D(0))
-                B(5,"col_source_refuse")
-            c.move(D(0),A(1))
-            c.raw("2c780004")
-            c.call_os(-534) # Exec TypeOfMem, endpoints only; caller owns span
-            c.tst(D(0));B(7,"col_source_refuse")
+    def live_context(where):
+        scratch(where)
+        pc_call(context_entry)
+        c.move(A(7),A(2));c.tst(D(3))
+        B(7,"col_source_refuse")
 
     def source_hotspot(id_key,record,stamp,hot,*,recheck=False):
         # The P0f/P0j pair has already checked these IDs and source banks.
@@ -157,13 +152,12 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
     c.word(0x4fef);c.word(-FRAME)
     c.move(A(7),A(2))
     S(D(0),"id_a");S(D(1),"id_b");S(D(4),"mode")
-    S(A(0),"screen");S(A(4),"limits") # A1 is deliberately ignored
+    # A0/A1/A4 are deliberately ignored; only native context is used.
     S(A(3),"saved_a3") # MOVEM AMOS mask deliberately excludes A3
     S(I(-1),"result")
     G("mode",D(0));c.imm("cmp",1,D(0))
     B(2,"col_source_refuse")
-    for key,size in (("screen",8),("limits",LIMIT_BYTES)):
-        mapped(key,size)
+    live_context(CONTEXT)
 
     # Read the two actual source P5d Bobs and their original P0j
     # per-bank already-staged Chip descriptors into private stack only.
@@ -180,9 +174,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
     # 40-byte collision descriptors.
     G("id_a",D(0));G("id_b",D(1))
     scratch(PAIR,0)
-    G("screen",A(1))
+    scratch(CONTEXT,1) # live width/height at offsets 0/4
     scratch(HOTSPOTS,3)
-    G("limits",A(4))
+    c.move(M(2,CONTEXT+8),A(4)) # current-epoch table or 0
     scratch(DESCRIPTORS,6)
     pc_call(geometry_entry)
     c.move(A(7),A(2));c.tst(D(3))
@@ -212,6 +206,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
             B(6,"col_source_refuse")
     source_hotspot("id_a",PAIR,STAMP_A,HOTSPOTS,recheck=True)
     source_hotspot("id_b",PAIR+60,STAMP_B,HOTSPOTS+4,recheck=True)
+    live_context(CONTEXT_AGAIN)
+    for off in range(0,CONTEXT_BYTES,4):
+        c.move(M(2,CONTEXT+off),D(4))
+        c.alu("cmp",M(2,CONTEXT_AGAIN+off),4)
+        B(6,"col_source_refuse")
     B(0,"col_source_return")
 
     L("col_source_refuse")
@@ -237,6 +236,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,pair_entry
         original_mask_kernel=True,one_source_owner=True,
         no_chip_allocation=True,source_hotspots=True,recheck_source_hotspots=True,
         no_caller_hotspot_pointer=True,
-        public="PENDING: Limit/screen owner/Flip and tokens",
+        source_screen_limit=True,recheck_screen_limit=True,
+        no_caller_screen_limit_pointer=True,
+        public="PENDING: B7 render clipping/Flip and tokens",
         installable=False,
         gates="MC68020 CPU and modeled OS only; B/C/D/DMA not executed")

@@ -7,7 +7,8 @@ Input to the appended private routine:
  A0: trusted, already authenticated P0f/P0j 120-byte pair
  A1: trusted screen width/height (two signed positive LONGs)
  A3: two signed AGBO hotspot WORD pairs (8 bytes, verified by CALLER)
- A4: current screen-owned G5 129x16 global/local Limit table
+ A4: current screen-owned G5 129x16 global/local Limit table, or 0
+     ONLY for the authenticated absence of current-screen configuration
  A6: trusted 80-byte writable destination for two P2a descriptors
 
 The original 64-Bob source emitter is SHA-pinned and re-emitted with
@@ -66,6 +67,15 @@ def source_verified_variant() -> bytes:
     src = _once(
         src, "c.alu('add',M(0,wh),4)\n            c.move(D(4),M(2,tmp+slot))",
         "c.alu('add',M(0,wh),4)\n            B(9,'p2a_geo_reject') # signed exclusive-end overflow\n            c.move(D(4),M(2,tmp+slot))")
+    # Null has one private meaning: no current-epoch configuration.
+    src = _once(src, "for name in ('pair','screen','hot','limits','out'):",
+                "for name in ('pair','screen','hot','out'):")
+    src = _once(src, "    G('screen',A(1))\n    for pos,name",
+                "    G('limits',D(4));c.imm('and',1,D(4));B(6,'p2a_geo_reject')\n    G('screen',A(1))\n    for pos,name")
+    src = _once(src, "        for zone in ('global','local'):",
+                "        G('limits',D(4));c.tst(D(4));B(7,f'{tag}_limits_done')\n        for zone in ('global','local'):")
+    src = _once(src, "        # Canonical empty footprint",
+                "        L(f'{tag}_limits_done')\n        # Canonical empty footprint")
     env = {"__name__": "_g5_015_128_geometry_source", "__file__": str(path)}
     exec(compile(src, str(path), "exec"), env)
     code, labels = env["emit_p2a_pair_geometry020"]()
@@ -91,7 +101,7 @@ def emit(base: bytes, *, source_prefix: bytes, with_dispatcher: bool = True):
         source_pair_bytes=PAIR_BYTES, limit_slots=129,
         geometry_max_side=65535, dynamic_screen=True,
         signed_origin_and_end_overflow="REJECT",
-        original_source_unchanged=True,
+        original_source_unchanged=True,null_limit_means_unconfigured=True,
         public="PENDING: AGBO hotspot/Flip/Limit owner and P2a kernel handoff",
         installable=False,
         gates="MC68020 CPU only; real Runtime/Compiler/DMA not qualified")

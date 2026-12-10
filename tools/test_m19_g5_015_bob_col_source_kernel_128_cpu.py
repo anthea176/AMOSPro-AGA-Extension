@@ -4,8 +4,9 @@
 
 MC68020 in Unicorn, two independent address layouts. OS/AMOS/graphics
 are MODELED, no real AMOS Runtime, Compiler, Blitter or DMA. Original
-AGBO hotspot WORDs are read from the source banks. Screen and G5 Limit
-owner remain TRUSTED HOST fixtures, not yet authenticated natively. No public Aga Bob Col token.
+AGBO hotspots, screen geometry and current-epoch Limit are read from
+native source state. The original fixture's A0/A1/A4 are decoys.
+No public Aga Bob Col token.
 """
 from __future__ import annotations
 
@@ -14,6 +15,10 @@ from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from amos_link_test_support import relocate
 from m19_g5_p5li_p1e_retire_then_edit_128_emit import emit as p5li_emit
 from m19_g5_015_bob_col_pair_128_emit import emit as pair_emit,ENTRY as PAIR_ENTRY
+from m19_g5_015_limit_bob_128_emit import emit as limit_emit,ROOT as LIMIT_ROOT,R as LIMIT_R
+from m19_g5_015_limit_context_128_emit import emit as context_emit
+from test_m19_g5_015_limit_bob_128_cpu import invoke as set_limit
+from test_m19_p0a_r88_get_gate_a import SCREEN_W,SCREEN_H
 from m19_g5_015_bob_col_pair_chip_128_emit import emit as chip_emit, ENTRY as CHIP_ENTRY
 from m19_g5_015_bob_col_pair_geometry_128_emit import emit as geometry_emit, ENTRY as GEOMETRY_ENTRY
 from m19_g5_015_bob_col_wide_mask_128_emit import emit as kernel_emit, ENTRY as KERNEL_ENTRY
@@ -37,7 +42,10 @@ def prepare(layout):
     raw,labels,_=p5li_emit(m.bank_delta,m.guard_delta,
         callback-m.labels["registry_state"],
         callback-m.labels["registry_close_entry"])
-    pair,pi,_=pair_emit(raw,labels,source_prefix=raw,with_dispatcher=False)
+    lim,ll,_=limit_emit(raw,labels,source_prefix=raw,with_dispatcher=False)
+    ctx,cl,cm=context_emit(lim,labels,source_prefix=raw,limit_labels=ll,
+                           guard_delta=m.guard_delta,with_dispatcher=False)
+    pair,pi,_=pair_emit(ctx,labels,source_prefix=raw,with_dispatcher=False)
     wide,wi,_=kernel_emit(pair,source_prefix=raw,with_dispatcher=False)
     chip,ci,_=chip_emit(wide,labels,source_prefix=raw,
         pair_entry=pi[PAIR_ENTRY],resolver_delta=callback-explicit,
@@ -47,13 +55,16 @@ def prepare(layout):
         pair_entry=pi[PAIR_ENTRY],
         chip_entry=ci[CHIP_ENTRY]-0,
         geometry_entry=gi[GEOMETRY_ENTRY]-0,
-        kernel_entry=wi[KERNEL_ENTRY]-0,
+        kernel_entry=wi[KERNEL_ENTRY]-0,context_entry=cm["entry"],
         with_dispatcher=False)
     assert native.startswith(geom) and receipt["capacity"]==128
     assert receipt["no_caller_descriptors"] is True
     assert receipt["source_hotspots"] and receipt["recheck_source_hotspots"]
+    assert receipt["source_screen_limit"] and receipt["recheck_screen_limit"]
     m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
+    m.frame_labels.update(ll)
+    m.frame_labels.update(cl)
     m.frame_labels.update(pi)
     m.frame_labels.update(wi)
     m.frame_labels.update(ci)
@@ -63,7 +74,7 @@ def prepare(layout):
 
 
 def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
-           hot_ptr=HOT,count=35000000):
+           hot_ptr=HOT,screen_ptr=SCREEN,limit_ptr=LIMITS,count=35000000):
     m.uc.mem_write(SCREEN,pack(">2I",*(v&MASK32 for v in screen)))
     m.uc.mem_write(HOT,pack(">4h",*hot))
     table=bytes(LIMIT_BYTES) if limits is None else bytes(limits)
@@ -75,7 +86,7 @@ def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
         m.uc.reg_write(r,0x42000+256*i)
     m.uc.reg_write(AR[5],owner)
     for r,value in ((DR[0],a),(DR[1],b),(DR[4],mode),
-                    (AR[0],SCREEN),(AR[1],hot_ptr),(AR[4],LIMITS)):
+                    (AR[0],screen_ptr),(AR[1],hot_ptr),(AR[4],limit_ptr)):
         m.uc.reg_write(r,value&MASK32)
     before={r:m.uc.reg_read(r) for r in DR+AR[:7] if r not in (DR[2],DR[3])}
     m.uc.reg_write(UC_M68K_REG_SR,0x2000)
@@ -100,7 +111,7 @@ def invoke(m,a,b,mode,hot,*,screen=(640,480),limits=None,owner=AMOS,
     return v
 
 
-def expected(m,mode,hot,screen=(640,480),limits=None):
+def expected(m,mode,hot,screen=(SCREEN_W,SCREEN_H),limits=None):
     records=[]
     for i,(ident,bank,x,y) in enumerate(BOBS):
         image=parse_payload(m.bank_payload(bank)).image(1)
@@ -142,6 +153,7 @@ def check():
             m.uc.mem_write(m.find(bank)+24,new)
             assert m.bank_payload(bank)==new
         assert m.public_compat("p5k_boot_entry")==1
+        assert m.page("bind")==1
         for ident,bank,x,y in BOBS:
             assert m.run_select(bank)==1
             assert m.public_compat("p5k_bob_set_entry",
@@ -160,24 +172,65 @@ def check():
             calculated=expected(m,mode,hot)
             assert actual==calculated,(layout,mode,actual,calculated)
             checks+=2
+        # No configured rectangle yet: reject external attempts to
+        # supply a different screen or global clipping rectangle.
         limits=bytearray(LIMIT_BYTES)
         limits[:16]=pack(">4i",0,0,1,1)
-        assert invoke(m,65,128,0,hot,limits=limits)==0
-        assert invoke(m,65,128,1,hot,limits=limits)==0
-        checks+=2
-        limits[:16]=pack(">4i",0,0,640,480)
+        for mode in (0,1):
+            assert invoke(m,65,128,mode,hot,limits=limits)==expected(m,mode,hot)
+            assert invoke(m,65,128,mode,hot,screen_ptr=0,limit_ptr=0)==expected(m,mode,hot)
+        checks+=4
+
+        # Set real limits in IDLE through the native setter.
+        assert m.invoke_guard("swap")==1
+        assert set_limit(m,0,0,0,1,1)==1
+        for mode in (0,1):
+            assert invoke(m,65,128,mode,hot,limit_ptr=0)==0
+        assert set_limit(m,0,0,0,SCREEN_W,SCREEN_H)==1
+        assert set_limit(m,128,31,41,9,8)==1
+        limits[:16]=pack(">4i",0,0,SCREEN_W,SCREEN_H)
         limits[128*16:129*16]=pack(">4i",31,41,40,49)
         for mode in (0,1):
-            actual=invoke(m,65,128,mode,hot,limits=limits)
+            actual=invoke(m,65,128,mode,hot)
             assert actual==expected(m,mode,hot,limits=limits)
-            checks+=1
+        checks+=8
+
+        # Stale Limit configuration is ignored; stale live P5lb/B8
+        # identity is refused, not mistaken for an unconfigured screen.
+        lr=m.frame_base+m.frame_labels[LIMIT_ROOT]
+        epoch=m.get(lr+LIMIT_R["epoch"])
+        m.put(lr+LIMIT_R["epoch"],epoch+1)
+        assert invoke(m,65,128,0,hot)==expected(m,0,hot)
+        m.put(lr+LIMIT_R["epoch"],epoch)
+        lb=m.p5lbroot()+4
+        orig=m.get(lb);m.put(lb,orig+1)
+        assert invoke(m,65,128,0,hot)==-1
+        m.put(lb,orig)
+        assert set_limit(m,0,0,0,0,0)==1
+        assert set_limit(m,128,0,0,0,0)==1
+        checks+=4
         for a,b,mode in ((0,128,0),(65,129,1),(65,65,1),
                          (65,128,2),(65,128,-1)):
             assert invoke(m,a,b,mode,hot)==-1,(layout,a,b,mode)
             checks+=1
-        for screen in ((0,480),(-1,480)):
-            assert invoke(m,65,128,0,hot,screen=screen)==-1
+        # Invalid caller screen is ignored, but actual logical width
+        # must be positive and fit the bound physical BitMaps.
+        assert invoke(m,65,128,0,hot,screen=(0,480))==expected(m,0,hot)
+        sw=m.real_state+12;sh=m.real_state+16
+        oldw=m.get(sw);oldh=m.get(sh)
+        for invalid in (0,0xffffffff,0x7fffffff):
+            m.put(sw,invalid)
+            assert invoke(m,65,128,0,hot)==-1
+            m.put(sw,oldw)
             checks+=1
+        m.put(sh,43)
+        assert invoke(m,65,128,0,hot)==0 # actual footprint starts at y=43
+        m.put(sh,oldh)
+        guard=m.entry+m.labels["frame_guard_state"]
+        oldstatus=m.get(guard);m.put(guard,3)
+        assert invoke(m,65,128,0,hot)==-1
+        m.put(guard,oldstatus)
+        checks+=3
         assert invoke(m,65,128,0,hot,owner=AMOS+0x2000)==-1
         # Independent caller hotspot storage is not a source of truth.
         forged=(30000,30000,-30000,-30000)
@@ -209,7 +262,8 @@ def check():
                no_foreign_descriptors=True,exact_P0f_recheck=True,
                hotspot_source="P0f stamp + original AGBO directory + recheck",
                caller_hotspot_ignored=True,
-               screen_and_Limit="TRUSTED FIXTURE; NATIVE AUTH PENDING",
+               screen_and_Limit="source P5lb/B8 physical geometry and epoch; rechecked",
+               caller_screen_limit_ignored=True,
                Flip="CHIP VARIANT PENDING",
                public="PENDING",installable=False,
                B_C_D_DMA="NOT EXECUTED"),flush=True)
