@@ -40,7 +40,7 @@ PAIR_BYTES=120
 DESCRIPTOR_BYTES=80
 CHECK_BYTES=48
 LIMIT_BYTES=2064
-F=dict(id_a=0,id_b=4,mode=8,screen=12,hot=16,limits=20,result=24)
+F=dict(id_a=0,id_b=4,mode=8,screen=12,hot=16,limits=20,result=24,saved_a3=28)
 assert DESCRIPTORS>=PAIR+PAIR_BYTES
 assert RECHECK>=DESCRIPTORS+DESCRIPTOR_BYTES
 assert RECHECK+CHECK_BYTES<=FRAME
@@ -88,6 +88,7 @@ def emit(base:bytes,*,source_prefix:bytes,pair_entry:int,
     c.move(A(7),A(2))
     S(D(0),"id_a");S(D(1),"id_b");S(D(4),"mode")
     S(A(0),"screen");S(A(1),"hot");S(A(4),"limits")
+    S(A(3),"saved_a3") # MOVEM AMOS mask deliberately excludes A3
     S(I(-1),"result")
     G("mode",D(0));c.imm("cmp",1,D(0))
     B(2,"col_source_refuse")
@@ -141,6 +142,7 @@ def emit(base:bytes,*,source_prefix:bytes,pair_entry:int,
     L("col_source_refuse")
     S(I(-1),"result")
     L("col_source_return")
+    G("saved_a3",A(3)) # restore caller A3 on every success/refusal
     G("result",D(3))
     c.word(0x4fef);c.word(FRAME)
     c.raw("4cdf77f774004e75")
