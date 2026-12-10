@@ -84,6 +84,7 @@ from m19_g5_015_bob_flip_128_emit import (
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
 )
+from m19_g5_015_flip_pixels_128_emit import emit as emit_flip_pixels_128
 from m19_g5_015_bob_col_wide_mask_128_emit import (
     emit as emit_col_wide_mask_128,
 )
@@ -352,6 +353,18 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_hotspot_meta["no_chip_or_dma"] is not True
             or flip_hotspot_meta["installable"] is not False):
         raise ValueError("G5-015 Flip hotspot changed original P5d/B7 owner")
+    # Preserve the exact historical P2b native pixel/mask mirror source
+    # in the SAME 128-Bob RAM root, without cache, caller activation or
+    # B7/Col/public-token handoff until Chip ownership is qualified.
+    hotspot_native=native
+    native,flip_pixels_labels,flip_pixels_meta=emit_flip_pixels_128(
+        hotspot_native,source_labels,source_prefix=p5s)
+    if (not native.startswith(hotspot_native)
+            or flip_pixels_meta["max_side"]!=32767
+            or flip_pixels_meta["plane_count_max"]!=9
+            or flip_pixels_meta["mask_mirror"] is not True
+            or flip_pixels_meta["installable"] is not False):
+        raise ValueError("G5-015 P2b pixel/mask source drift")
     # The original source-validated P2a rectangle/masked collision code
     # is extended to the AGBO format's actual unsigned-WORD dimensions.
     # Only a trusted descriptor pair is accepted, the P0f->AGBO source
@@ -611,6 +624,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
+        flip_pixels_128_private_source=flip_pixels_meta,
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,

@@ -40,6 +40,7 @@ from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
 from test_m19_g5_015_limit_b7_linked_cpu import exercise as exercise_limit_b7
 from test_m19_g5_015_planes_b7_linked_cpu import exercise as exercise_planes_b7
+from m19_g5_015_flip_pixels_128_emit import source_verified_variant
 
 
 def check(vasm: Path, reference: Path) -> int:
@@ -118,6 +119,13 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_source_kernel_128_private_source"]["recheck_screen_limit"] is True
     assert meta["limit_context_private_source"]["owner_epoch"] is True
     assert meta["limit_context_private_source"]["actual_screen_geometry"] is True
+    flip_raw,flip_labels,flip_proof=source_verified_variant()
+    flip_receipt=meta["flip_pixels_128_private_source"]
+    flip_at=len(DISPATCH_V2)+flip_receipt["entry"]
+    assert flip_receipt["mask_mirror"] is True
+    assert flip_receipt["max_side"]==32767 and flip_receipt["plane_count_max"]==9
+    assert parts[NATIVE_GROUP][flip_at:flip_at+len(flip_raw)]==flip_raw
+    assert flip_proof["native_sha256"]==flip_receipt["native_sha256"]
     assert meta["col_source_kernel_128_private_source"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
