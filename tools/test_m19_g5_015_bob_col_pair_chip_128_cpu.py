@@ -76,7 +76,7 @@ def invoke(m,a,b,*,owner=AMOS,out=OUT,count=35000000):
     return m.d(3),bytes(m.uc.mem_read(OUT,OUTPUT_BYTES))
 
 def record(m,ident):
-    root=m.frame_base+m.labels["object_root"]
+    root=m.frame_base+m.frame_labels["object_root"]
     table=m.get(root+4)
     return bytes(m.uc.mem_read(table+(ident-1)*24,24))
 
@@ -135,7 +135,7 @@ def check():
             checks+=1
         assert invoke(m,65,128,owner=AMOS+0x2000)==(0,CANARY)
         checks+=1
-        stamp=m.frame_base+m.labels["identity_stamp_table"]+64*16+4
+        stamp=m.frame_base+m.frame_labels["identity_stamp_table"]+64*16+4
         orig=m.get(stamp);m.put(stamp,orig+1)
         assert invoke(m,65,128)==(0,CANARY)
         m.put(stamp,orig)
