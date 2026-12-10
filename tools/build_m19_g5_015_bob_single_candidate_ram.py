@@ -82,6 +82,9 @@ from m19_g5_015_bob_flip_128_emit import (
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
 )
+from m19_g5_015_bob_col_wide_mask_128_emit import (
+    emit as emit_col_wide_mask_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -318,6 +321,18 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_hotspot_meta["no_chip_or_dma"] is not True
             or flip_hotspot_meta["installable"] is not False):
         raise ValueError("G5-015 Flip hotspot changed original P5d/B7 owner")
+    # The original source-validated P2a rectangle/masked collision code
+    # is extended to the AGBO format's actual unsigned-WORD dimensions.
+    # Only a trusted descriptor pair is accepted, the P0f->AGBO source
+    # descriptor builder is STILL PENDING; NO public Col route changes.
+    hotspot_native=native
+    native,col_wide_labels,col_wide_meta=emit_col_wide_mask_128(
+        hotspot_native,source_prefix=p5s)
+    if (not native.startswith(hotspot_native)
+            or col_wide_meta["max_id"]!=LIMIT
+            or col_wide_meta["geometry_max_side"]!=65535
+            or col_wide_meta["installable"] is not False):
+        raise ValueError("G5-015 Col wide P2a kernel must share one RAM root")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -488,6 +503,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
+        col_wide_mask_128_private_source=col_wide_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
