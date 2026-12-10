@@ -85,6 +85,9 @@ from m19_g5_015_bob_flip_hotspot_128_emit import (
 from m19_g5_015_bob_col_wide_mask_128_emit import (
     emit as emit_col_wide_mask_128,
 )
+from m19_g5_015_bob_col_pair_wide_128_emit import (
+    emit as emit_col_pair_wide_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -333,6 +336,19 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_wide_meta["geometry_max_side"]!=65535
             or col_wide_meta["installable"] is not False):
         raise ValueError("G5-015 Col wide P2a kernel must share one RAM root")
+    # The private Col pair->kernel adapter authenticates BOTH source
+    # P0f Bob IDs immediately before the actual P2a bit-mask operation.
+    # Source P0j AGBO geometry/hotspots/Limit descriptor resolution
+    # remains REQUIRED before any public Col route may be enabled.
+    wide_native=native
+    native,col_pair_wide_labels,col_pair_wide_meta=emit_col_pair_wide_128(
+        wide_native,source_prefix=p5s,
+        pair_entry=col_pair_meta["entry"],
+        kernel_entry=col_wide_meta["entry"])
+    if (not native.startswith(wide_native)
+            or col_pair_wide_meta["capacity"]!=LIMIT
+            or col_pair_wide_meta["installable"] is not False):
+        raise ValueError("G5 0.15 Col pair->kernel must keep P5d/P0f owner")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -504,6 +520,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_128_private_source=flip_128_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
         col_wide_mask_128_private_source=col_wide_meta,
+        col_pair_wide_128_private_source=col_pair_wide_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
