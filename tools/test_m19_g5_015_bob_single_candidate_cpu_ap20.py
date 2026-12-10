@@ -39,6 +39,7 @@ from m19_g5_015_bob_public_closure import (
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
 from test_m19_g5_015_limit_b7_linked_cpu import exercise as exercise_limit_b7
+from test_m19_g5_015_planes_b7_linked_cpu import exercise as exercise_planes_b7
 
 
 def check(vasm: Path, reference: Path) -> int:
@@ -263,6 +264,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert dispatches == 38
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
+    planes_checks=exercise_planes_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -273,6 +275,7 @@ def check(vasm: Path, reference: Path) -> int:
                still_unrouted=closure["pending_count"],
                historical_64_source_files=closure["source_64_family_count"],
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
+               planes_linked_cpu_checks=planes_checks,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
           flush=True)
