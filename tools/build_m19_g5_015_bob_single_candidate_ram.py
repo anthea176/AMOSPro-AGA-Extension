@@ -578,6 +578,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         open_new_getp=OPEN_GETP, open_new_stub=OPEN_STUB,
         open_new_group=NATIVE_GROUP, open_source_offset=open_offset,
         original_native_sha256=sha256(old_native).hexdigest(),
+        open_witness_offset=len(old_native)-len(RJSR),
         getters_source=getter_meta,
         getter_getp=dict(zip((name for name,_,_ in GETTER_FIELDS),GETTER_GETP)),
         getter_stubs=dict(zip((name for name,_,_ in GETTER_FIELDS),GETTER_STUBS)),

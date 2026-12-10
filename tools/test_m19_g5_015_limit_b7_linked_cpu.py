@@ -9,10 +9,12 @@ Both physical pages are compared pixel-for-pixel, including padding.
 OS/AMOS/graphics and physical DMA are modeled, not Gates B/C/D.
 """
 from __future__ import annotations
+from hashlib import sha256
 from unicorn import UC_HOOK_CODE
 from amos_link_test_support import relocate
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
+from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
 from m19_g5_015_limit_bob_128_emit import ENTRY as LIMIT_SET,ROOT as LIMIT_ROOT,R
 from m19_g5_015_priority_paint_128_emit import ENTRY as PAINT
 from m19_g5_015_priority_update_back_128_emit import ENTRY as UPDATE
@@ -34,9 +36,29 @@ def attach(layout,parts,meta,b7_source):
     bob=parts[249][len(DISPATCH_V2):]
     native=parts[339][len(DISPATCH_V2):]
     assert native.startswith(prefix)
-    for base,data in ((m.entry,bob),(m.frame_base,native)):
-        m.uc.mem_write(base,relocate(data,base,{},m.uc))
+    # Group339 includes the P5ah non-executable extension-13 Rjsr
+    # witness. The existing main-library-only CPU relocator must not
+    # interpret it as a main-library call. This test begins AFTER the
+    # modeled Open; preserve the exact marker bytes, do not claim its
+    # AMOS/Compiler relocation. Relocate BOTH surrounding regions at
+    # their original addresses, including calls appended after P5ah.
+    at=meta["open_witness_offset"]-len(DISPATCH_V2)
+    end=at+len(RJSR)
+    assert 0<at<end<len(native) and at%2==0
+    assert native[at:end]==RJSR and native[at-2:at]==bytes.fromhex("4e75")
+    assert native.count(RJSR)==1
+    assert sha256(parts[339][:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
+    relocated=(relocate(native[:at],m.frame_base,{},m.uc)+RJSR+
+               relocate(native[end:],m.frame_base+end,{},m.uc))
+    assert len(relocated)==len(native) and relocated[at:end]==RJSR
+    for base,data in ((m.entry,relocate(bob,m.entry,{},m.uc)),
+                      (m.frame_base,relocated)):
+        m.uc.mem_write(base,data)
         m.uc.ctl_remove_cache(base,base+len(data))
+    def forbidden_witness(uc,address,size,user):
+        raise AssertionError(("P5ah Open-only witness executed in Limit test",hex(address)))
+    m.uc.hook_add(UC_HOOK_CODE,forbidden_witness,
+                  begin=m.frame_base+at,end=m.frame_base+end-1)
     m.labels.update({k:v-len(DISPATCH_V2) for k,v in b7_source.items()})
     m.frame_labels=dict(labels)
     m.frame_labels.update({
@@ -142,6 +164,7 @@ def exercise(parts,meta,b7_source):
                signed_hotspots=True,global_local=True,empty_noop=True,
                stale_epoch_ignored=True,priority_modes=4,
                original_P1d_and_Blitter=True,scope_cleared=True,
+               P5ah_witness="preserved non-executed; NOT relocated by this test",
                no_implicit_swap=True,public="PENDING",installable=False,
                B_C_D_DMA="NOT EXECUTED"),flush=True)
     return checks
