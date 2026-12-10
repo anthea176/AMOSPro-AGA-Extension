@@ -1,9 +1,12 @@
 # Roadmap — AMOSPro AGA Extension
 
+**[ÉTAT COURANT G5/0.15 — 10/12/2026](G5_015_BOBS_128_SINGLE_CANDIDATE.md) :** [PlanES/CI 48600402555](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48600402555) validée en source/AP20, candidate RAM 296640o SHA256 `4d6d728c2bef6cc3afe0e171aa0ab34c8328fe77e05ed0b9ddcfa16040ddd973`. [Commit Limit a9aac725](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/a9aac725d3e846e21744bfd693a4bee5e96dc959) : **21 routes préparées +1 Bank /25, 3 en attente (Priority, Col, Flip)**, CI [48601479159](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48601479159) en attente de reçu exact. G5 **NON INSTALLABLE**, pas de Gate A intégrale/B/C/D ni OS/DMA réels.
+
+
 **[ÉTAT COURANT G5/0.15 — 10/12/2026](G5_015_COL_SOURCE_CHAIN_2026-12-10.md)** : [CI 48497784278 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48497784278), **58 contrôles CPU MC68020** de la vraie chaîne privée P0f/P0j → descripteurs P2a → collision rectangle/masque → recontrôle P0f, **42 CPU** du formateur P2a, [politique CPU 48497784229 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48497784229). Candidate RAM **292808 octets /340 AP20**, racine native339, SHA256 `39dc46cd6046bb926d56996778c42cbb7860c91e5d34e20bcdcafcd0edad8294` ; **653 AP20 PASS, 38 dispatchs, 119 signatures AMOS inchangées, 128 Bobs MAX**. **19 routes préparées +1 Bank compatible /5 restantes** : Priority, Limit, Col, Flip, Planes. **Col encore PRIVÉ** : provenance native des hotspots AGBO, Limit/epoch et variantes Chip Flip non reliées. **NON INSTALLABLE**, Gate A intégrale/B/C/D/DMA non qualifiées ; Lib alpha.14/LAST_GOOD/ASC/ABK inchangés.
 
 
-**0.15 Bobs128 :** 19 routes + 1 Bank /25, 5 restantes. [Candidate RAM, CI PASS et blocages](G5_015_BOBS_128_SINGLE_CANDIDATE.md). **NON INSTALLABLE**.
+**0.15 Bobs128 :** 21 routes source préparées + 1 Bank compatible /25, 3 restantes (CI Limit en attente). [Candidate RAM, CI PASS et blocages](G5_015_BOBS_128_SINGLE_CANDIDATE.md). **NON INSTALLABLE**.
 
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
