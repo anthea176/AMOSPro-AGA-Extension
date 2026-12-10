@@ -59,7 +59,7 @@ def source_verified_variant() -> bytes:
     src = _once(src, old_side,
                 "c.imm('cmp',65535,D(4));B(2,'p2a_geo_reject')", 2)
     src = _once(src, old_side,
-                "# no arbitrary maximum screen size; caller supplies actual size")
+                "c.tst(D(4));B(15,'p2a_geo_reject') # signed positive actual screen size")
     src = _once(
         src, "c.alu('sub',D(4),5)\n            c.move(D(5),M(2,tmp+origin))",
         "c.alu('sub',D(4),5)\n            B(9,'p2a_geo_reject') # signed origin overflow\n            c.move(D(5),M(2,tmp+origin))")
