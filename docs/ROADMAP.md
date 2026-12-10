@@ -1,5 +1,8 @@
 # Roadmap — AMOSPro AGA Extension
 
+**[ÉTAT COURANT G5/0.15 — 10/12/2026](G5_015_COL_NATIVE_2026-12-10.md)** : [CI 48474085769 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48474085769), **82 CPU vraie résolution P0j Chip de deux Bobs 65/128 sur banques d'origine et publication atomique 120 octets** ; [CI 48473015344 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48473015344), **49 CPU P2a masque pixel et 50 CPU paire P0f → P2a**. Candidate RAM UNIQUE **290428 octets /340 AP20**, racine native339, SHA256 `963558cbc030f862d3b67d5c6eb899346b5f45860fc9375b2757fb60e27ed454` ; **653 AP20 PASS, 38 dispatchs, 119 signatures AMOS inchangées, 128 Bobs MAX**. **Col encore PRIVÉ** : assembler les véritables descripteurs 40 octets depuis P0j + hotspots Flip + limites écran avant le token. **19 routes préparées +1 Bank compatible /5 restantes** : Priority, Limit, Col, Flip, Planes. **NON INSTALLABLE**, vrais Gates A intégrale/B/C/D/DMA non qualifiés ; Lib alpha.14/LAST_GOOD/ASC/ABK inchangés.
+
+
 **0.15 Bobs128 :** 19 routes + 1 Bank /25, 5 restantes. [Candidate RAM, CI PASS et blocages](G5_015_BOBS_128_SINGLE_CANDIDATE.md). **NON INSTALLABLE**.
 
 **G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281) : 661 CPU +255 P5af +149 P5ae PASS, RAM273920o/316 AP20, témoin Rjsr source13→B7 groupe249 non exécuté. Compiler C non testé, Open public inchangé, 10 blockers64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
