@@ -62,7 +62,8 @@ from m19_g5_015_priority_mode_128_emit import (
     emit as emit_priority_mode, SET as PRIORITY_SET,
 )
 from m19_g5_015_priority_mode_dispatch_128_emit import (
-    emit as emit_priority_dispatch,
+    emit as emit_priority_dispatch, DRAW as PRIORITY_DRAW,
+    UPDATE as PRIORITY_UPDATE,
 )
 from m19_g5_015_limit_bob_128_emit import (
     emit as emit_limit_bob, TABLE_BYTES as LIMIT_RECT_TABLE_BYTES,
@@ -502,6 +503,29 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     if found != refs:
         raise ValueError("G5-015 incomplete old route relocation")
 
+    # Replace ONLY the already staged no-argument public Draw/Update
+    # targets with the tested screen-epoch mode-aware P5i/B7 painter.
+    # No extra AP20 sections; do not touch AutoUpdate/P5x/End yet.
+    painter_routes={}
+    for name,target in (("aga bob draw",PRIORITY_DRAW),
+                        ("aga bob update",PRIORITY_UPDATE)):
+        matches=[r for r in walk_tokens(tokens) if r["name"]==name]
+        if (len(matches)!=1 or matches[0]["signature"]!="0"
+                or matches[0]["instruction"]!=1
+                or matches[0]["function"] not in refs):
+            raise ValueError("G5-015 source public painter role/ABI drift "+name)
+        index=matches[0]["function"]
+        previous_stub=parts[index]
+        if (len(previous_stub)!=8 or previous_stub[:2]!=RBSR
+                or previous_stub[6:]!=RTS
+                or unpack_from(">H",previous_stub,2)[0]!=OLD_NATIVE_GROUP):
+            raise ValueError("G5-015 source public painter stub provenance drift "+name)
+        new_offset=priority_dispatch_meta["entries"][target]
+        changed[index]=RBSR+pack(">HH",NATIVE_GROUP,new_offset)+RTS
+        painter_routes[name]=dict(index=index,
+                                  old_offset=unpack_from(">H",previous_stub,4)[0],
+                                  new_offset=new_offset,source_entry=target)
+
     changed.insert(OPEN_GETP, GETP)
     changed.insert(OPEN_STUB, RBSR + pack(">HH", NATIVE_GROUP, open_offset) + RTS)
     for (name, label, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
@@ -621,7 +645,10 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB, limit_stub=LIMIT_STUB,
-                              priority_stub=PRIORITY_STUB, b7_source=b7_p5i)
+                              priority_stub=PRIORITY_STUB,
+                              painter_routes={name:(r["index"],r["new_offset"])
+                                              for name,r in painter_routes.items()},
+                              b7_source=b7_p5i)
     if (closure["installable"] is not False or
             closure["pending_count"] != 2 or closure["staged_count"] != 22 or
             closure["compatible_count"] != 1):
@@ -658,6 +685,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_swap=priority_swap_meta,
         priority_private_mode=priority_mode_meta,
         priority_private_dispatch=priority_dispatch_meta,
+        public_painter_routes=painter_routes,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
         limit_context_private_source=limit_context_meta,

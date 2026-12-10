@@ -87,6 +87,7 @@ def _role(row: dict) -> tuple[str, int]:
 def inspect_closure(prior: bytes, candidate: bytes, *,
                     native_group: int, open_stub: int, planes_stub: int, limit_stub: int,
                     priority_stub: int,
+                    painter_routes:dict[str,tuple[int,int]]|None=None,
                     b7_source:dict[str,int]|None=None) -> dict:
     old_tokens, old_parts, _ = unpack_ap20(prior)
     tokens, parts, _ = unpack_ap20(candidate)
@@ -153,6 +154,12 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if name == "aga bob priority" and (index != priority_stub or
                     role != "function" or cur["signature"] != "00"):
                 raise ValueError("G5-015 Priority must bind P5lb/B8 mode setter")
+            if name in ("aga bob draw","aga bob update"):
+                expected=(painter_routes or {}).get(name)
+                if (expected is None or cur["signature"]!="0" or
+                        role!="function" or
+                        (index,unpack_from(">H",parts[index],4)[0])!=expected):
+                    raise ValueError("G5-015 public Draw/Update not using source sorted B7 "+name)
             routes[name] = dict(role=role, old_index=old_index, new_index=index)
         elif name in COMPATIBLE_NAMES:
             if (cur != prev or index >= len(parts)
@@ -190,6 +197,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         staged_count=len(routes), compatible_count=len(compatible),
         pending_count=len(pending),
         staged=routes, compatible=compatible, pending=pending,
+        public_sorted_draw_update=True,
         source_64_family_count=historical["blocker_count"],
         open_end_real=False, compiler_relocation_real=False,
         integrated_gate_a=False, runtime_gate_b=False,

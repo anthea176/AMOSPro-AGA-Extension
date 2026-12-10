@@ -35,7 +35,9 @@ from m19_g5_015_bob_blit_128_emit import NAME as BLIT_NAME, SIGNATURE as BLIT_SI
 from m19_g5_015_bob_planes_128_emit import SET as PLANES_SET
 from m19_g5_015_limit_bob_128_emit import ENTRY as LIMIT_SET
 from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
-from m19_g5_015_priority_mode_dispatch_128_emit import UPDATE as PRIORITY_UPDATE
+from m19_g5_015_priority_mode_dispatch_128_emit import (
+    DRAW as PRIORITY_DRAW, UPDATE as PRIORITY_UPDATE,
+)
 from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES as PRIORITY_BUFFER_BYTES
 from m19_g5_015_priority_paint_128_emit import LOCAL as PRIORITY_PAINT_STACK
 from m19_g5_015_bob_public_closure import (
@@ -296,11 +298,26 @@ def check(vasm: Path, reference: Path) -> int:
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
     assert sorted(refs) == meta["rebased_owner_refs"] and len(refs) == 10
+    painter_by_index={}
+    for name,target in (("aga bob draw",PRIORITY_DRAW),
+                        ("aga bob update",PRIORITY_UPDATE)):
+        route=meta["public_painter_routes"][name]
+        old_row=[r for r in walk_tokens(old_tk) if r["name"]==name]
+        current_row=[r for r in walk_tokens(tokens) if r["name"]==name]
+        assert len(old_row)==len(current_row)==1
+        assert old_row[0]["function"]==current_row[0]["function"]==route["index"]
+        assert current_row[0]["signature"]=="0" and current_row[0]["instruction"]==1
+        assert route["new_offset"]==meta["priority_private_dispatch"]["entries"][target]
+        assert route["source_entry"]==target
+        assert route["index"] in refs
+        painter_by_index[route["index"]]=route["new_offset"]
+    assert len(painter_by_index)==2
     for i, old in enumerate(old_parts):
         if i in refs:
             og, oo = unpack_from(">HH", old, 2)
             ng, no = unpack_from(">HH", parts[i], 2)
-            assert (og,ng,oo,no) == (OLD_NATIVE_GROUP,NATIVE_GROUP,oo,oo)
+            assert (og,ng,oo,no) == (
+                OLD_NATIVE_GROUP,NATIVE_GROUP,oo,painter_by_index.get(i,oo))
             assert parts[i][6:] == old[6:]
         elif i == OLD_NATIVE_GROUP:
             assert parts[NATIVE_GROUP].startswith(old)
@@ -324,8 +341,12 @@ def check(vasm: Path, reference: Path) -> int:
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB,limit_stub=LIMIT_STUB,
-                               priority_stub=PRIORITY_STUB,b7_source=b7_source)
+                               priority_stub=PRIORITY_STUB,
+                               painter_routes={name:(r["index"],r["new_offset"])
+                                               for name,r in meta["public_painter_routes"].items()},
+                               b7_source=b7_source)
     assert closure == meta["closure"]
+    assert closure["public_sorted_draw_update"] is True
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
     assert len(STAGED_ROUTE_NAMES) == 22 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 2
     assert closure["staged_count"] == 22 and closure["compatible_count"] == 1 and closure["pending_count"] == 2
@@ -357,6 +378,7 @@ def check(vasm: Path, reference: Path) -> int:
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                planes_linked_cpu_checks=planes_checks,
                 priority_linked_cpu_checks=priority_checks,
+                public_sorted_draw_update=True,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
           flush=True)
