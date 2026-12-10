@@ -5,17 +5,6 @@
 
 **0.15 Bobs128 :** 19 routes + 1 Bank /25, 5 restantes. [Candidate RAM, CI PASS et blocages](G5_015_BOBS_128_SINGLE_CANDIDATE.md). **NON INSTALLABLE**.
 
-**G5-P5ah :** [rapport](G5_P5AH_NONEXECUTED_RJSR_COMPILER_B7_2026-12-09.md), [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48371970281) : 661 CPU +255 P5af +149 P5ae PASS, RAM273920o/316 AP20, témoin Rjsr source13→B7 groupe249 non exécuté. Compiler C non testé, Open public inchangé, 10 blockers64 ; NON installable. [P5ag](G5_P5AG_SOURCE_CONTIGUOUS_B7_POINTER_2026-12-09.md).
-
-**G5-P5ab :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48352855420), [rapport](G5_P5AB_SIX_PUBLIC_ROUTES_ONE_OWNER_2026-12-09.md). Six routes publiques sur une seule racine native313, 588 AP20 +399 CPU PASS, RAM 272768o/314 sections ; non installable : Open/End, dix consommateurs64, A intégrale/B/C/D/DMA.
-
-**G5-P5aa :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48348334724), [rapport](G5_P5AA_COLOCATED_OPEN_128_2026-12-09.md). Co-localisation P5s/P5z source-exacte en RAM : 132 CPU +267 régressions +516 AP20 PASS, non installable. Les sources/anciens jalons restent documentés dans [NEXT_SESSION.md](NEXT_SESSION.md).
-
-**Historique G5-P5z/P5y :** [ARM End/rollback](G5_P5Z_128_POST_OPEN_ARM_ROLLBACK_2026-12-09.md) / [Close128](G5_P5Y_128_SCREEN_CLOSE_2026-12-09.md) : CI ciblées PASS, non installables.
-
-**G5-P5x :** [CI SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48333323330), [rapport](G5_P5X_128_AUTO_UPDATE_SWAP_2026-12-09.md). Auto Update 0/1 + vrai Swap B7 sur deux pages, 143 CPU +36 AP20 PASS, 301 sections/234916o, non installable.
-
-**G5-P5u :** [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48325290683), [rapport](G5_P5U_P5TB_STAGED_BOB_ROUTES_2026-12-09.md). Trois routes Bob en RAM, 298 sections, PC16 32416, 119 signatures. **Non installable : 10 consommateurs 64 bloquants.** Suite : routage public puis Gate A complète.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
