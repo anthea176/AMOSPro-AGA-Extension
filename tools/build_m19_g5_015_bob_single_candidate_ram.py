@@ -66,6 +66,7 @@ from m19_g5_015_priority_mode_dispatch_128_emit import (
 )
 from m19_g5_015_limit_bob_128_emit import (
     emit as emit_limit_bob, TABLE_BYTES as LIMIT_RECT_TABLE_BYTES,
+    ENTRY as LIMIT_SET,
 )
 from m19_g5_015_limit_intersection_128_emit import (
     emit as emit_limit_intersection,
@@ -122,16 +123,18 @@ BLIT_GETP = AGBO_STUBS[-1] + 1
 BLIT_STUB = BLIT_GETP + 1
 PLANES_GETP = BLIT_STUB + 1
 PLANES_STUB = PLANES_GETP + 1
-NATIVE_GROUP = PLANES_STUB + 1
+LIMIT_GETP = PLANES_STUB + 1
+LIMIT_STUB = LIMIT_GETP + 1
+NATIVE_GROUP = LIMIT_STUB + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
 assert (P5AH_PRIVATE_STUB,OPEN_GETP,OPEN_STUB,GETTER_GETP,GETTER_STUBS,
-        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,NATIVE_GROUP) == (
+        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,NATIVE_GROUP) == (
         314,317,318,(319,321,323),(320,322,324),(325,327),(326,328),
-        329,330,(331,333,335),(332,334,336),337,338,339,340,341)
+        329,330,(331,333,335),(332,334,336),337,338,339,340,341,342,343)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -522,9 +525,13 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     changed.insert(PLANES_GETP,GETP)
     changed.insert(PLANES_STUB,RBSR + pack(">HH",NATIVE_GROUP,
                            planes_128_meta["entries"][PLANES_SET]) + RTS)
+    # 128 Limit setter from source P5lb/B8, B7-scoped renderer and Col context.
+    changed.insert(LIMIT_GETP,GETP)
+    changed.insert(LIMIT_STUB,RBSR + pack(">HH",NATIVE_GROUP,
+                          limit_bob_meta["entry"]) + RTS)
     changed[NATIVE_GROUP] = native
     changed[249]=scoped_b7
-    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 + 2 or
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 + 2 + 2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs and i!=249) or
@@ -573,17 +580,24 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or planes_rows[0]["function"]>=OPEN_GETP):
         raise ValueError("G5-015 Bob Planes public function ABI drift")
     pack_into(">H",edited,planes_rows[0]["offset"]+2,PLANES_STUB)
+    limit_rows=[r for r in walk_tokens(tokens) if r["name"]=="aga limit bob"]
+    if (len(limit_rows)!=1 or limit_rows[0]["signature"]!="00,0,0,0,0"
+            or limit_rows[0]["instruction"]!=1
+            or limit_rows[0]["function"]>=OPEN_GETP):
+        raise ValueError("G5-015 Limit Bob public function ABI drift")
+    pack_into(">H",edited,limit_rows[0]["offset"]+2,LIMIT_STUB)
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS) + 1 + 1) if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS) + 1 + 1 + 1) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1) or
-            [new_pc[i] for i in GETTER_STUBS] != [126,114,102] or
-            [new_pc[i] for i in EDIT_STUBS] != [90,78] or
-            new_pc[FREE_STUB] != 66 or
-            [new_pc[i] for i in AGBO_STUBS] != [54,42,30] or
-            new_pc[BLIT_STUB] != 18 or new_pc[PLANES_STUB] != 6 or
+    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1) or
+            [new_pc[i] for i in GETTER_STUBS] != [138,126,114] or
+            [new_pc[i] for i in EDIT_STUBS] != [102,90] or
+            new_pc[FREE_STUB] != 78 or
+            [new_pc[i] for i in AGBO_STUBS] != [66,54,42] or
+            new_pc[BLIT_STUB] != 30 or new_pc[PLANES_STUB] != 18 or
+             new_pc[LIMIT_STUB] != 6 or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -593,9 +607,10 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         raise ValueError("G5-015 HUNK/AP20 roundtrip mismatch")
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
-                              planes_stub=PLANES_STUB, b7_source=b7_p5i)
+                              planes_stub=PLANES_STUB, limit_stub=LIMIT_STUB,
+                              b7_source=b7_p5i)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 4 or closure["staged_count"] != 20 or
+            closure["pending_count"] != 3 or closure["staged_count"] != 21 or
             closure["compatible_count"] != 1):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
@@ -622,6 +637,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         agbo_guard_stubs={name:i for (name,*_rest),i in zip(AGBO_API,AGBO_STUBS)},
         blit_source=blit_meta, blit_getp=BLIT_GETP, blit_stub=BLIT_STUB,
         planes_public_getp=PLANES_GETP, planes_public_stub=PLANES_STUB,
+        limit_public_getp=LIMIT_GETP, limit_public_stub=LIMIT_STUB,
         priority_private_source=priority_meta,
         priority_private_paint=priority_paint_meta,
         priority_private_update=priority_update_meta,
