@@ -149,7 +149,7 @@ def check():
         for mode in (-1,2,255):
             assert invoke(m,large,large,mode=mode)==-1
             checks+=1
-        assert not m.chip_live and len(m.snap_allocs)==2
+        assert not m.chip_live and not m.snap_allocs  # read-only Col, no B8 capture
         checks+=2
     print("G5_015_BOB_COL_WIDE_REAL_MASK_MC68020_CPU_PASS",checks,
           dict(layouts=2,capacity=128,mode0_rectangle=True,

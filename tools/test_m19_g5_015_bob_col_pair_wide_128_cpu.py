@@ -132,7 +132,7 @@ def check():
             checks+=2
         assert m.public_compat("p5k_bob_off_entry",ident=128)==1
         assert invoke(m,65,128,1,d,e,bytes(one),bytes(one))==-1
-        assert not m.chip_live and len(m.snap_allocs)==2
+        assert not m.chip_live and not m.snap_allocs  # read-only Col, no B8 capture
         checks+=3
     print("G5_015_COL_P0F_PAIR_TO_REAL_P2A_PIXEL_MASK_MC68020_CPU_PASS",checks,
           dict(layouts=2,capacity=128,Bob_IDs=(65,128),
