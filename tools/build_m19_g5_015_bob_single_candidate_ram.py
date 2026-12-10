@@ -91,6 +91,9 @@ from m19_g5_015_bob_col_pair_wide_128_emit import (
 from m19_g5_015_bob_col_pair_chip_128_emit import (
     emit as emit_col_pair_chip_128,
 )
+from m19_g5_015_bob_col_pair_geometry_128_emit import (
+    emit as emit_col_pair_geometry_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -372,6 +375,19 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_pair_chip_meta["original_p0j"] is not True
             or col_pair_chip_meta["installable"] is not False):
         raise ValueError("G5-015 P0j dual Chip resolution owner/provenance mismatch")
+    # Source-pinned P2a private formatter: two checked P0f/P0j 60-byte
+    # records -> two 40-byte collision descriptors, with only trusted
+    # original AGBO hotspot WORDs and screen-owned Limit table supplied
+    # by its future caller. This does NOT activate the public Col token.
+    chip_native = native
+    native, col_geometry_labels, col_geometry_meta = emit_col_pair_geometry_128(
+        chip_native, source_prefix=p5s)
+    if (not native.startswith(chip_native)
+            or col_geometry_meta["max_id"] != LIMIT
+            or col_geometry_meta["output_bytes"] != 80
+            or col_geometry_meta["limit_slots"] != 129
+            or col_geometry_meta["installable"] is not False):
+        raise ValueError("G5-015 P2a collision geometry source/128 contract drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -545,6 +561,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,
+        col_pair_geometry_128_private_source=col_geometry_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
