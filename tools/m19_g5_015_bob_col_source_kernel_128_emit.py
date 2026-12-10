@@ -65,9 +65,9 @@ def emit(base:bytes,*,source_prefix:bytes,pair_entry:int,
         assert -(1<<31)<=delta<(1<<31)
         c.raw("4ebb0170"+pack(">i",delta).hex())
     def scratch(off,reg=1):
-        c.move(A(2),D(0))
-        c.imm("add",off,D(0))
-        c.move(D(0),A(reg))
+        c.move(A(2),D(4))
+        c.imm("add",off,D(4))
+        c.move(D(4),A(reg))
     def mapped(key,size):
         G(key,D(0));c.tst(D(0));B(7,"col_source_refuse")
         c.move(D(0),D(1));c.imm("and",1,D(1))
