@@ -9,6 +9,7 @@ handoff, no true Amiga Runtime B, Compiler C or physical DMA D.
 from __future__ import annotations
 
 from struct import unpack
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 
 from amos_link_test_support import relocate
@@ -17,7 +18,7 @@ from m19_g5_015_bob_col_pair_128_emit import emit as pair_emit,ENTRY as PAIR
 from m19_g5_015_bob_col_pair_chip_128_emit import (
     emit as chip_pair_emit,ENTRY as PAIR_CHIP)
 from m19_g5_015_bob_flip_128_emit import (
-    emit as flip_emit,SET as FLIP_SET,READ as FLIP_READ)
+    emit as flip_emit,SET as FLIP_SET,READ as FLIP_READ,TABLE as FLIP_TABLE)
 from m19_g5_015_flip_pixels_128_emit import emit as pixels_emit
 from m19_g5_015_flip_p0j_chip_128_emit import (
     emit as flip_chip_emit,ENTRY as FLIP_CHIP,POST_ALLOC)
@@ -54,6 +55,10 @@ def _p2b_chip_allocmem_os(self,uc,address,size,user):
         self.next_chip+=(extent+15)&~15
         assert self.next_chip<0xf00000
         self.chip_live[ptr]=extent
+        if getattr(self,"flip_corrupt_new_chip_type",False):
+            # Reject the new Chip pointer only AFTER original source
+            # TypeOfMem has been validated. Tests P2b FreeMem rollback.
+            self.bad_type="first"
         self.uc.mem_write(ptr,bytes([0xcc])*extent)
         self.uc.mem_write(ptr+extent,bytes.fromhex("a55aabcd"))
         return self._os_return(ptr)
@@ -204,10 +209,60 @@ def check():
         assert m.chip_live==originals
         m.put(mask_address,oldmask)
         checks+=3
+
+        # No successful allocation may escape when the OS rejects
+        # AllocMem(MEMF_CHIP). This is the real P2b refusal path.
+        before_allocs=m.chip_allocs
+        m.chip_fail=True
+        try:
+            assert stage(m,65,PAIR_OUT+24)==(0,CANARY)
+        finally:
+            m.chip_fail=False
+        assert m.chip_allocs==before_allocs+1
+        assert m.chip_live==originals
+        checks+=3
+
+        # Source endpoints validated first. Fail TypeOfMem on the NEW
+        # P2b allocation, which must be FreeMem'd before any publication.
+        frees=m.chip_frees
+        m.flip_corrupt_new_chip_type=True
+        try:
+            assert stage(m,65,PAIR_OUT+24)==(0,CANARY)
+        finally:
+            m.flip_corrupt_new_chip_type=False
+            m.bad_type=None
+        assert m.chip_frees==frees+1 and m.chip_live==originals
+        checks+=3
+
+        # The source-owned Flip mode may change after the new Chip
+        # allocation but before the P0j descriptor is published.
+        # Inject precisely at the native post-AllocMem recheck entry.
+        table=m.frame_base+m.frame_labels[FLIP_TABLE]+64*4
+        assert m.get(table)==3
+        post=m.frame_base+m.frame_labels[POST_ALLOC]
+        switched=[]
+        def race(uc,address,size,user):
+            switched.append(address)
+            m.put(table,2)
+        hook=m.uc.hook_add(UC_HOOK_CODE,race,begin=post,end=post)
+        frees=m.chip_frees
+        try:
+            assert stage(m,65,PAIR_OUT+24)==(0,CANARY)
+        finally:
+            m.uc.hook_del(hook)
+            m.put(table,3)
+        assert switched==[post] and m.chip_frees==frees+1
+        assert m.chip_live==originals
+        assert all(bytes(m.bank_payload(b))==rawb
+                   for b,rawb in bank_bytes.items())
+        checks+=5
+
     print("G5_015_FLIP_P0F_P0J_REAL_CHIP_P2B_SOURCE_MIRROR_MC68020_CPU_PASS",checks,
           dict(layouts=2,capacity=128,modes=(1,2,3),
                original_P0f_P0j_chip=True,mask_and_color_exact=True,
                original_chip_untouched=True,allocation_retired_by_caller=True,
+               failures="AllocMem; TypeOfMem new block; post-AllocMem Flip ABA",
+               no_leaks_or_descriptor_mutation=True,
                private_stage_only=True,B7_Col_dispatch="PENDING",
                Gates_B_C_D_DMA="NOT EXECUTED"),flush=True)
     return checks
