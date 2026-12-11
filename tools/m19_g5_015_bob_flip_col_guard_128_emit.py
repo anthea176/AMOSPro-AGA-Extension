@@ -38,8 +38,10 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
     dispatch = DISPATCH_V2 if with_dispatcher else b""
     required = ("p5lb_state","b8_service_root")
     offsets = (flip_root_entry,flip_table_entry,col_amos_entry)
+    # The exact appended native-unit bound is checked AFTER emission.
+    # Do not impose an unrelated 64500-byte preflight ceiling on G5.
     if (not base.startswith(dispatch + source_prefix) or len(base)&1
-            or not source_prefix or len(base)>=64500
+            or not source_prefix or len(base)>=65534
             or any(k not in source_labels or not 0<=source_labels[k]<len(source_prefix)
                    or source_labels[k]&1 for k in required)
             or any(not len(source_prefix)<=v<len(base)-len(dispatch) or v&1
