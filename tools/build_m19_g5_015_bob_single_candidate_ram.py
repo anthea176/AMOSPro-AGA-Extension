@@ -81,8 +81,9 @@ from m19_g5_015_bob_col_pair_128_emit import (
     emit as emit_col_pair_128,
 )
 from m19_g5_015_bob_flip_128_emit import (
-    emit as emit_flip_128,
+    emit as emit_flip_128, READ as FLIP_READ,
 )
+from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
 )
@@ -383,6 +384,19 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_pixels_meta["mask_mirror"] is not True
             or flip_pixels_meta["installable"] is not False):
         raise ValueError("G5-015 P2b pixel/mask source drift")
+    # TRUE original P0f/P0j checked Chip descriptor -> P2b color/mask
+    # mirror, privately prepared, NEVER installed as a B7/Col cache.
+    pixels_native=native
+    native,flip_p0j_chip_labels,flip_p0j_chip_meta=emit_flip_p0j_chip_128(
+        pixels_native,source_labels,source_prefix=p5s,
+        flip_read_entry=flip_128_meta["entries"][FLIP_READ],
+        chip_entry=flip_pixels_meta["chip_entry"])
+    if (not native.startswith(pixels_native)
+            or flip_p0j_chip_meta["capacity"]!=LIMIT
+            or flip_p0j_chip_meta["descriptor_bytes"]!=36
+            or flip_p0j_chip_meta["rollback_on_recheck"] is not True
+            or flip_p0j_chip_meta["installable"] is not False):
+        raise ValueError("G5-015 source P0j mirrored Chip descriptor drift")
     # The original source-validated P2a rectangle/masked collision code
     # is extended to the AGBO format's actual unsigned-WORD dimensions.
     # Only a trusted descriptor pair is accepted, the P0f->AGBO source
@@ -745,6 +759,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_128_private_source=flip_128_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
         flip_pixels_128_private_source=flip_pixels_meta,
+        flip_p0j_chip_private_source=flip_p0j_chip_meta,
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,
