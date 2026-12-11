@@ -31,7 +31,7 @@ from test_m19_g5_015_flip_pixels_128_cpu import mirror
 from test_m5_generic import AMOS,DR,AR,STACK,STOP,EXEC
 from test_m19_p0j_swap_barrier_gate_a import READY
 
-OUT=0x5E000
+OUT=0x6F000  # private fixture output; 0x5E000 is P0c BankChip CONTEXT
 GUARD=bytes([0x4c])*16
 CANARY=bytes([0xa5])*36
 MASK32=0xffffffff
