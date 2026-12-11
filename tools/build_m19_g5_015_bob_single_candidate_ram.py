@@ -84,6 +84,7 @@ from m19_g5_015_bob_col_pair_128_emit import (
 from m19_g5_015_bob_flip_128_emit import (
     emit as emit_flip_128, READ as FLIP_READ,
 )
+from m19_g5_015_flip_draw_read_128_emit import emit as emit_flip_draw_read_128
 from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_flip_chip_retire_128_emit import emit as emit_flip_chip_retire_128
 from m19_g5_015_flip_source_origin_128_emit import emit as emit_flip_source_origin_128
@@ -375,6 +376,20 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_128_meta["slots"]!=LIMIT
             or flip_128_meta["installable"] is not False):
         raise ValueError("G5-015 Flip orientation must share P5d/B8 owner")
+    # Separate private READ for the serialized B7 DIRTY frame. The
+    # historical Flip READ/SET stays source-identical and IDLE-only.
+    # This still uses the SAME original P5d 128 mode table and B8 root.
+    plain_flip_native=native
+    native,flip_draw_read_meta=emit_flip_draw_read_128(
+        plain_flip_native,source_labels,source_prefix=p5s,
+        idle_read_entry=flip_128_meta["entries"][FLIP_READ],
+        flip_root_entry=flip_128_meta["mode_root"],
+        flip_table_entry=flip_128_meta["mode_table"])
+    if (not native.startswith(plain_flip_native)
+            or flip_draw_read_meta["capacity"]!=LIMIT
+            or flip_draw_read_meta["ready"]!="REFUSE"
+            or flip_draw_read_meta["installable"] is not False):
+        raise ValueError("G5 in-B7 Flip READ must preserve IDLE-only settings")
     # The original P2b mirrored-hotspot arithmetic is now available
     # in the SAME native root on actual P5d anchors and epoch-scoped
     # Flip modes. AGBO image-directory provenance and Chip variant
@@ -405,7 +420,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     pixels_native=native
     native,flip_p0j_chip_labels,flip_p0j_chip_meta=emit_flip_p0j_chip_128(
         pixels_native,source_labels,source_prefix=p5s,
-        flip_read_entry=flip_128_meta["entries"][FLIP_READ],
+        flip_read_entry=flip_draw_read_meta["entry"],
         chip_entry=flip_pixels_meta["chip_entry"])
     if (not native.startswith(pixels_native)
             or flip_p0j_chip_meta["capacity"]!=LIMIT
@@ -436,7 +451,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         b7_p5i["p5i_b7_callback_entry"]-b7[resolver_name])
     native,flip_origin_labels,flip_origin_meta=emit_flip_source_origin_128(
         chip_retire_native,source_labels,source_prefix=p5s,
-        flip_read_entry=flip_128_meta["entries"][FLIP_READ],
+        flip_read_entry=flip_draw_read_meta["entry"],
         resolver_delta=flip_source_resolver_delta)
     if (not native.startswith(chip_retire_native)
             or flip_origin_meta["capacity"]!=LIMIT
@@ -822,6 +837,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         planes_128_private_source=planes_128_meta,
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,
+        flip_draw_read_private_source=flip_draw_read_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
         flip_pixels_128_private_source=flip_pixels_meta,
         flip_p0j_chip_private_source=flip_p0j_chip_meta,

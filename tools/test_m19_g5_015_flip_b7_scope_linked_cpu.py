@@ -18,6 +18,7 @@ from m19_p0j_swap_barrier_emit import STATE_A5,G as B5
 
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
+from m19_g5_015_flip_draw_read_128_emit import ENTRY as FLIP_DRAW_READ
 from m19_g5_015_flip_source_to_chip_128_emit import ENTRY as CHAIN
 from m19_g5_015_flip_chip_retire_128_emit import ENTRY as RETIRE
 from m19_g5_015_flip_b7_scope_emit import MAGIC,SOURCE_BYTES,S
@@ -89,6 +90,7 @@ def expected_pixels(m,base,mode):
 def prepared(layout,parts,meta,b7_source,mode):
     m,_=attach(layout,parts,meta,b7_source)
     m.frame_labels[FLIP_SET]=meta["flip_128_private_source"]["entries"][FLIP_SET]
+    m.frame_labels[FLIP_DRAW_READ]=meta["flip_draw_read_private_source"]["entry"]
     m.frame_labels[CHAIN]=meta["flip_source_to_chip_private_source"]["entry"]
     m.frame_labels[RETIRE]=meta["flip_chip_retire_private_source"]["entry"]
     # One live Bob. The original source Chip cache must exist BEFORE
@@ -128,17 +130,22 @@ def check(parts,meta,b7_source):
             m.put(guard+B5["status"],DIRTY)
             m.put(guard+B5["owner"],AMOS)
             m.put(guard+B5["state"],m.get(AMOS+STATE_A5))
+            assert flip_set(m,FLIP_DRAW_READ,65)==mode
             assert scope_call(m,meta,"arm_offset",ident=65)==1
             assert scope_call(m,meta,"clear_offset")==1
             m.put(guard+B5["owner"],AMOS+0x1000)
+            assert flip_set(m,FLIP_DRAW_READ,65)==-1
             assert scope_call(m,meta,"arm_offset",ident=65)==0
             m.put(guard+B5["owner"],AMOS)
             m.put(guard+B5["state"],m.get(AMOS+STATE_A5)+4)
+            assert flip_set(m,FLIP_DRAW_READ,65)==-1
             assert scope_call(m,meta,"arm_offset",ident=65)==0
             m.put(guard+B5["state"],m.get(AMOS+STATE_A5))
             m.put(guard+B5["status"],READY)
+            assert flip_set(m,FLIP_DRAW_READ,65)==-1
             assert scope_call(m,meta,"arm_offset",ident=65)==0
             m.uc.mem_write(guard,old_guard)
+            assert flip_set(m,FLIP_DRAW_READ,65)==mode
             assert scope_call(m,meta,"arm_offset",ident=65)==1
             assert m.get(scope+S["owner"])==AMOS
             assert m.get(scope+S["state"])==m.get(AMOS+STATE_A5)!=0
@@ -188,7 +195,7 @@ def check(parts,meta,b7_source):
             retire(m)
             assert m.chip_live==chip_before
             assert m.invoke_guard("swap")==1 and m.status()==0
-            checks+=22
+            checks+=26
 
         # Exact pre-DMA descriptor mismatch must leave the visible
         # front unchanged, B5 DIRTY (Swap refused), and allow CLEANUP.
