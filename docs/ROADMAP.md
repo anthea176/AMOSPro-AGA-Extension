@@ -1,18 +1,18 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[ÉTAT COURANT G5/0.15 — 11/12/2026](G5_015_BOBS_128_SINGLE_CANDIDATE.md) :** [`f6de983b`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/f6de983b25cd5315ccb10a48f0dd008625b2e125) + [`8edfa64`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/8edfa64c8c6a807bfe90b0dd4cfeae31ec7b1dd1) : Flip setter 128 et Draw/Update orientés raccordés dans l'unique candidate RAM ; [CI G5 48851596904 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48851596904), 52 nouveaux contrôles pixel CPU + 661 AP20/MC68020 PASS. RAM **302236 o /348 sections**, groupe347, SHA256 `a0e1eebe569de726b7a962bec0b3df7d320d7e786f2ee3b42c8c0949090480dd`, **23 routes préparées +1 Bank /25**, seule route publique Col restante. **NON INSTALLABLE** : raccordement Col/Flip, AutoUpdate, End/Close récupérable, Gate A intégrale/B/C/D et DMA réel à qualifier. Lib alpha.14, LAST_GOOD, ASC/ABK inchangés.
+**G5 / 0.15 — 11/12/2026 : candidate RAM non installable.**
 
+Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) conserve **128 Bobs maximum** et les **119 signatures AMOS**.
+Après [Flip `f6de983b`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/f6de983b25cd5315ccb10a48f0dd008625b2e125), [Draw/Update `8edfa64`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/8edfa64c8c6a807bfe90b0dd4cfeae31ec7b1dd1) et [Col `2de63361`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/2de63361a153587b46be8cb7cb5ee609cf7f3150), **24 routes préparées +1 sélecteur Bank compatible /25**.
+Col utilise les vrais masques AGBO non retournés ; si l'un des deux Bobs est en Flip 1/2/3, le calcul est refusé avec **-1**. Le raccordement n'est pas une validation des collisions miroir.
 
-**[HISTORIQUE G5/0.15 — 10/12/2026](G5_015_BOBS_128_SINGLE_CANDIDATE.md) :** [PlanES/CI 48600402555](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48600402555) validée en source/AP20, candidate RAM 296640o SHA256 `4d6d728c2bef6cc3afe0e171aa0ab34c8328fe77e05ed0b9ddcfa16040ddd973`. [Commit Limit a9aac725](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/a9aac725d3e846e21744bfd693a4bee5e96dc959) : **21 routes préparées +1 Bank /25, 3 en attente (Priority, Col, Flip)**, CI [48601479159](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48601479159) en attente de reçu exact. G5 **NON INSTALLABLE**, pas de Gate A intégrale/B/C/D ni OS/DMA réels.
+**Dernier reçu G5 complètement validé avant Col :** [48851596904 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48851596904) — candidate RAM **302236 octets /348 AP20**, SHA256 `a0e1eebe569de726b7a962bec0b3df7d320d7e786f2ee3b42c8c0949090480dd`.
+[Nouvelle CI Col 48881070932](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48881070932) : reçu distinct, non encore qualifié à cette édition.
 
+**À traiter avant une Lib 0.15 :** collisions Flip (hotspots et masques originaux réorientés), P5x AutoUpdate, récupération Chip à End/Close, Gate A intégrale, Runtime B, vrai Compiler C et DMA/physique D.
+La Lib alpha.14 et LAST_GOOD restent protégées ; ASC/ABK inchangés.
 
-**[ÉTAT COURANT G5/0.15 — 10/12/2026](G5_015_COL_SOURCE_CHAIN_2026-12-10.md)** : [CI 48497784278 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48497784278), **58 contrôles CPU MC68020** de la vraie chaîne privée P0f/P0j → descripteurs P2a → collision rectangle/masque → recontrôle P0f, **42 CPU** du formateur P2a, [politique CPU 48497784229 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48497784229). Candidate RAM **292808 octets /340 AP20**, racine native339, SHA256 `39dc46cd6046bb926d56996778c42cbb7860c91e5d34e20bcdcafcd0edad8294` ; **653 AP20 PASS, 38 dispatchs, 119 signatures AMOS inchangées, 128 Bobs MAX**. **19 routes préparées +1 Bank compatible /5 restantes** : Priority, Limit, Col, Flip, Planes. **Col encore PRIVÉ** : provenance native des hotspots AGBO, Limit/epoch et variantes Chip Flip non reliées. **NON INSTALLABLE**, Gate A intégrale/B/C/D/DMA non qualifiées ; Lib alpha.14/LAST_GOOD/ASC/ABK inchangés.
-
-
-**Historique 0.15 Bobs128 (avant routage Flip) :** 22 routes préparées +1 Bank /25, 2 restantes (`Col`, `Flip`). [CI intégrée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48625855127) en cours ; **NON INSTALLABLE**. [Candidate RAM, CI PASS et blocages](G5_015_BOBS_128_SINGLE_CANDIDATE.md). **NON INSTALLABLE**.
-
-
-Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
+Reçus et historique : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
 
 ## 1. État actuel et objectif
 
