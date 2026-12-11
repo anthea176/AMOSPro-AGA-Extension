@@ -74,6 +74,7 @@ from m19_g5_015_limit_intersection_128_emit import (
 )
 from m19_g5_015_limit_context_128_emit import emit as emit_limit_context
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_limit_scope
+from m19_g5_015_flip_b7_scope_emit import emit as emit_b7_flip_scope
 from m19_g5_015_bob_planes_128_emit import (
     emit as emit_planes_128, SET as PLANES_SET,
 )
@@ -273,6 +274,18 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # Exact B7 source hook: no replacement of its existing Blitter or
     # bank registry. Only one proven P1d head plus a temporary scope.
     scoped_b7,b7_scope_meta=emit_b7_limit_scope(parts[249],b7_p5i)
+    # Source-checked B7/P0d join borrows one P0f-authenticated mirrored
+    # Chip descriptor and signed AGBO origin. ARM/CLEAR remain private;
+    # public 128 painter is NOT routed through them until cleanup is linked.
+    original_scoped_b7=scoped_b7
+    scoped_b7,flip_b7_scope_meta=emit_b7_flip_scope(
+        original_scoped_b7,b7_p5i,limit_scope_meta=b7_scope_meta)
+    if (flip_b7_scope_meta["original_sha256"]!=b7_scope_meta["native_sha256"]
+            or flip_b7_scope_meta["capacity"]!=LIMIT
+            or flip_b7_scope_meta["patch_bytes"]!=8
+            or flip_b7_scope_meta["entry_join_p0d"] is not True
+            or flip_b7_scope_meta["installable"] is not False):
+        raise ValueError("G5 B7 P0d Flip scope must preserve Limit/Planes")
     # The private ordered painter consumes the sorted plan through the
     # ACTUAL P5i/B7 Safe callback, but public Draw/Update are still bound
     # to their historical source route pending ALL mode/auto-update hooks.
@@ -804,6 +817,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         limit_intersection_private_source=limit_intersection_meta,
         limit_context_private_source=limit_context_meta,
         limit_b7_scope_source=b7_scope_meta,
+        flip_b7_scope_source=flip_b7_scope_meta,
         source_p5s_args=provenance["source_p5s_args"],
         planes_128_private_source=planes_128_meta,
         col_pair_128_private_source=col_pair_meta,

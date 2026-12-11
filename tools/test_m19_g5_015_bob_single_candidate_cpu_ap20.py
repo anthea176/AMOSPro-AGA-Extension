@@ -46,6 +46,8 @@ from m19_g5_015_bob_public_closure import (
 )
 from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
+from m19_g5_015_flip_b7_scope_emit import emit as emit_flip_b7_scope
+from test_m19_g5_015_flip_b7_scope_linked_cpu import check as exercise_flip_p0d
 from test_m19_g5_015_limit_b7_linked_cpu import (
     exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
 )
@@ -244,9 +246,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["original_native_sha256"] == sha256(old_parts[OLD_NATIVE_GROUP]).hexdigest()
     b7_source=dict(source["bob_geometry_source"]["symbols"])
     b7_source["p5i_b7_callback_entry"]=meta["limit_b7_scope_source"]["callback_offset"]
-    expected_b7,scope=emit_b7_scope(old_parts[249],b7_source)
+    limit_scoped_b7,scope=emit_b7_scope(old_parts[249],b7_source)
+    expected_b7,flip_b7=emit_flip_b7_scope(
+        limit_scoped_b7,b7_source,limit_scope_meta=scope)
     assert parts[145]==old_parts[145] and parts[249]==expected_b7
     assert scope==meta["limit_b7_scope_source"]
+    assert flip_b7==meta["flip_b7_scope_source"]
     assert meta["priority_private_paint"]["source_limit_scope"] is True
     assert meta["priority_private_paint"]["source_planes_scope"] is True
     assert meta["limit_b7_scope_source"]["real_rastport_mask"] is True
@@ -462,6 +467,7 @@ def check(vasm: Path, reference: Path) -> int:
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
+    flip_p0d_checks=exercise_flip_p0d(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
@@ -475,6 +481,7 @@ def check(vasm: Path, reference: Path) -> int:
                historical_64_source_files=closure["source_64_family_count"],
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                planes_linked_cpu_checks=planes_checks,
+               flip_p0d_safe_cpu_checks=flip_p0d_checks,
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 public_sorted_draw_update=True,
