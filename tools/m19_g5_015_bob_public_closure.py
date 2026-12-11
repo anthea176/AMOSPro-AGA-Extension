@@ -128,9 +128,17 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         if b7_source is None:
             raise ValueError("G5-015 missing B7 source proof")
         from m19_g5_015_limit_b7_scope_emit import emit as emit_scope
-        expected,scope=emit_scope(old_parts[249],b7_source)
-        if parts[249]!=expected or not scope["original_blitter"]:
-            raise ValueError("G5-015 unrelated B7 source modification")
+        from m19_g5_015_flip_b7_scope_emit import emit as emit_flip_scope
+        limit_only,scope=emit_scope(old_parts[249],b7_source)
+        expected,flip_scope=emit_flip_scope(
+            limit_only,b7_source,limit_scope_meta=scope)
+        if (parts[249]!=expected
+                or not scope["original_blitter"]
+                or not flip_scope["entry_join_p0d"]
+                or not flip_scope["original_36B_rechecked"]
+                or flip_scope["patch_bytes"]!=10
+                or flip_scope["installable"] is not False):
+            raise ValueError("G5-015 B7 Limit/P0d Flip dual source proof mismatch")
     routes, compatible, pending = {}, {}, {}
     for name in PUBLIC_COMMANDS:
         prev, cur = old_by_name[name][0], new_by_name[name][0]
