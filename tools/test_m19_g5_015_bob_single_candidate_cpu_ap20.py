@@ -50,6 +50,7 @@ from m19_g5_015_flip_b7_scope_emit import emit as emit_flip_b7_scope
 from test_m19_g5_015_flip_b7_scope_linked_cpu import check as exercise_flip_p0d
 from test_m19_g5_015_flip_b7_inframe_cpu import check as exercise_flip_inframe
 from test_m19_g5_015_flip_b7_serial_cpu import check as exercise_flip_serial
+from test_m19_g5_015_flip_priority_auto_cpu import check as exercise_flip_auto
 from test_m19_g5_015_limit_b7_linked_cpu import (
     exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
 )
@@ -201,6 +202,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_pair_128_private_source"]["public"].startswith("PENDING")
     assert meta["flip_b7_serial_private_source"]["capacity"] == 128
     assert meta["flip_b7_serial_private_source"]["engine_buffers"] == (116,116)
+    assert meta["priority_private_paint"]["private_flip_hook"] is True
+    assert meta["priority_private_paint"]["flip_hook_site"] is not None
+    assert meta["flip_priority_link"]["priority_loop"] is True
+    assert meta["flip_priority_link"]["source_glue_target"] == meta["flip_b7_serial_private_source"]["entry"]
     assert meta["flip_b7_serial_private_source"]["installable"] is False
     assert meta["flip_draw_read_private_source"]["capacity"] == 128
     assert meta["flip_draw_read_private_source"]["ready"] == "REFUSE"
@@ -258,6 +263,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_source_kernel_128_private_source"]["public"].startswith("PENDING")
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
+    hook=meta["flip_priority_link"]
+    hook_at=len(DISPATCH_V2)+hook["source_patch_site"]
+    assert parts[NATIVE_GROUP][hook_at:hook_at+4]==bytes.fromhex("4ebb0170")
+    assert unpack_from(">i",parts[NATIVE_GROUP],hook_at+4)[0]==hook["ap20_delta"]
+    assert hook_at+2+hook["ap20_delta"]==len(DISPATCH_V2)+hook["source_glue_target"]
+    assert sha256(parts[NATIVE_GROUP][hook_at:hook_at+8]).hexdigest()==hook["actual_8B_sha256"]
     assert sha256(parts[NATIVE_GROUP]).hexdigest() == meta["native_sha256"]
     assert meta["original_native_sha256"] == sha256(old_parts[OLD_NATIVE_GROUP]).hexdigest()
     b7_source=dict(source["bob_geometry_source"]["symbols"])
@@ -486,6 +497,7 @@ def check(vasm: Path, reference: Path) -> int:
     flip_p0d_checks=exercise_flip_p0d(parts,meta,b7_source)
     flip_inframe_checks=exercise_flip_inframe(parts,meta,b7_source)
     flip_serial_checks=exercise_flip_serial(parts,meta,b7_source)
+    flip_auto_checks=exercise_flip_auto(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
@@ -502,6 +514,7 @@ def check(vasm: Path, reference: Path) -> int:
                flip_p0d_safe_cpu_checks=flip_p0d_checks,
                flip_inframe_cpu_checks=flip_inframe_checks,
                flip_serial_one_native_cpu_checks=flip_serial_checks,
+               flip_priority_auto_cpu_checks=flip_auto_checks,
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 public_sorted_draw_update=True,

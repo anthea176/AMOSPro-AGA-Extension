@@ -298,12 +298,15 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         limit_context_entry=limit_context_meta["entry"],
         limit_scope_delta=b7_scope_meta["scope_delta"],
         planes_root_entry=planes_128_meta["mode_root"],
-        planes_table_entry=planes_128_meta["mask_table"])
+        planes_table_entry=planes_128_meta["mask_table"],
+        flip_scope_delta=flip_b7_scope_meta["scope_offset"]-b7_p5i["p5i_b7_callback_entry"])
     if (not native.startswith(planned_native)
             or priority_paint_meta["capacity"]!=LIMIT
             or priority_paint_meta["stack_bytes"]!=PRIORITY_PAINT_STACK
             or priority_paint_meta["source_limit_scope"] is not True
             or priority_paint_meta["source_planes_scope"] is not True
+            or priority_paint_meta["private_flip_hook"] is not True
+            or priority_paint_meta["flip_hook_site"] is None
             or priority_paint_meta["installable"] is not False):
         raise ValueError("G5-015 ordered painter must use ONE original B7 owner")
     # The private two-physical-page Update uses the same source B8
@@ -637,6 +640,30 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_serial_meta["mode0"].startswith("2") is not True
             or flip_serial_meta["installable"] is not False):
         raise ValueError("G5 single-Bob in-B7 serial paint owner/source drift")
+    # Resolve the source-issued eight-byte PC32 call site of the EARLIER
+    # priority painter to this LATER 68020 native one-Bob transaction.
+    # This is the ONLY non-append changed window, in fresh candidate
+    # source (never in protected P5d/P0f/P5k/parent or installed Lib).
+    # All other native bytes are still from the pinned single builder.
+    call_at=len(DISPATCH_V2)+priority_paint_meta["flip_hook_site"]
+    call_dst=len(DISPATCH_V2)+flip_serial_meta["entry"]
+    call_original=bytes.fromhex("4ebb017000000000")
+    call_delta=call_dst-(call_at+2)
+    if (call_dst<=call_at or call_at&1 or call_dst&1
+            or not -(1<<31)<=call_delta<(1<<31)
+            or native[call_at:call_at+8]!=call_original):
+        raise ValueError("G5 one-slot priority Flip PC32 patch window drift")
+    call_patched=bytes.fromhex("4ebb0170")+pack(">i",call_delta)
+    assert len(call_patched)==8 and call_patched!=call_original
+    native=native[:call_at]+call_patched+native[call_at+8:]
+    flip_priority_link_meta=dict(
+        source_patch_site=call_at-len(DISPATCH_V2),
+        source_glue_target=flip_serial_meta["entry"],
+        patch_bytes=8,ap20_delta=call_delta,
+        original_8B_sha256=sha256(call_original).hexdigest(),
+        actual_8B_sha256=sha256(call_patched).hexdigest(),
+        priority_loop=True,one_source_B7_owner=True,
+        installable=False)
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -878,6 +905,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_128_private_source=flip_128_meta,
         flip_draw_read_private_source=flip_draw_read_meta,
         flip_b7_serial_private_source=flip_serial_meta,
+        flip_priority_link=flip_priority_link_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
         flip_pixels_128_private_source=flip_pixels_meta,
         flip_p0j_chip_private_source=flip_p0j_chip_meta,

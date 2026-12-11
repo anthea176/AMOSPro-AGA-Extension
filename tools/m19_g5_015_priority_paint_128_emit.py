@@ -26,6 +26,8 @@ from m19_g5_015_priority_plan_128_emit import BUFFER_BYTES
 from m19_g5_015_limit_b7_scope_emit import MAGIC as LIMIT_MAGIC,SCOPE_BYTES
 
 ENTRY="g5_015_priority_paint_128_private_entry"
+FLIP_HOOK="g5_015_priority_flip_serial_paint_patchpoint"
+FLIP_CALL_PLACEHOLDER=bytes.fromhex("4ebb017000000000")
 HEADER=96
 LOCAL=HEADER+BUFFER_BYTES
 F=dict(mode=0,callback=4,table=8,cursor=12,remain=16,result=20,scope=24,ident=28,planes=80)
@@ -35,7 +37,8 @@ assert LOCAL==1124 and max(F.values())+4<=HEADER
 def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
          planner_entry:int,limit_context_entry:int|None=None,
          limit_scope_delta:int|None=None,planes_root_entry:int|None=None,
-         planes_table_entry:int|None=None,with_dispatcher:bool=True):
+         planes_table_entry:int|None=None,flip_scope_delta:int|None=None,
+         with_dispatcher:bool=True):
     dispatch=DISPATCH_V2 if with_dispatcher else b""
     required=("frame_agbo_full_128_entry","p5k_owner_idle",
               "p5k_registration_state","object_root")
@@ -60,6 +63,10 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
                    or planes_table_entry!=planes_root_entry+8
                    or planes_table_entry+512>len(base)-len(dispatch)):
         raise ValueError("G5 Limit/Planes scope/context offsets invalid")
+    flip_hook=flip_scope_delta is not None
+    if flip_hook and (not scoped or not 4<=flip_scope_delta<65534
+                     or flip_scope_delta&1):
+        raise ValueError("G5 private Flip painter must borrow exact B7 source scope")
     c=Code();c.raw(base.hex());B,L=c.branch,c.label
     def S(src,field):c.move(src,M(2,F[field]))
     def G(field,dst):c.move(M(2,F[field]),dst)
@@ -179,6 +186,29 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         G("ident",D(0));c.move(D(0),M(0,12))
         c.move(D(7),M(0,16))
         c.move(A(5),M(0,4))
+    if flip_hook:
+        # Legacy CPU scope fixture may have already armed the private
+        # P0d mirror before B7 BEGIN. NEVER double-ARM that scope:
+        # let the original P0d hook validate and paint it as before.
+        G("callback",D(0))
+        c.imm("add",flip_scope_delta,D(0))
+        B(5,"ordered_flip_reject")
+        c.move(D(0),A(0))
+        c.tst(M(0,4))
+        B(6,"ordered_default_paint")
+        # Otherwise, a single native entry orchestrates P0j cold-cache
+        # prep, P2b mirror, P0d ARM/PAINT/CLEAR and WaitBlit/FreeMem.
+        # Its return D3=2 means normal-mode fallback, 1 rendered/retired,
+        # 0 refused (B5 stays DIRTY). Only one exact eight-byte patch site.
+        G("ident",D(3));G("callback",A(0))
+        L(FLIP_HOOK);c.raw(FLIP_CALL_PLACEHOLDER.hex())
+        c.imm("cmp",2,D(3));B(7,"ordered_default_paint")
+        c.imm("cmp",1,D(3));B(2,"ordered_flip_reject")
+        B(0,"ordered_after_paint")
+        L("ordered_flip_reject")
+        c.move(I(0),D(3))
+        B(0,"ordered_after_paint")
+        L("ordered_default_paint")
     c.move(M(1,0),D(3))  # original B7 AGBO bank
     c.move(M(1,4),D(0))  # image
     c.move(M(1,8),D(1))  # X signed
@@ -186,6 +216,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     c.move(I(1),D(5))
     G("callback",A(0))
     c.raw("4e90")         # actual B7 P5I! Safe PAINT/WaitBlit
+    if flip_hook:L("ordered_after_paint")
     c.move(A(7),A(2))
     if scoped:
         G("scope",A(0))
@@ -222,6 +253,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
         all_AGBO_preflight=True,original_B7=True,implicit_swap=False,
         source_limit_scope=scoped,source_planes_scope=scoped,
         scope_cleared_after_paint=scoped,
+        private_flip_hook=flip_hook,
+        flip_hook_site=c.labels[FLIP_HOOK]-len(dispatch) if flip_hook else None,
+        flip_scope_delta=flip_scope_delta,
         protected="ONE P5d/P0f/P5k/B8; no second table or Chip cache",
         public="PENDING; priority getter and Update/Draw public routes untouched",
         installable=False,gates="CPU mocked OS only; Runtime/Compiler/DMA NOT TESTED")
