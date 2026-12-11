@@ -181,6 +181,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     c.move(M(5,STATE_A5),D(0))
     c.tst(D(0));B(7,"flip_b7_arm_return")
     c.imm("and",1,D(0));B(6,"flip_b7_arm_return")
+    # Alignment tested in D0: reload the POINTER, not its masked bit.
+    c.move(M(5,STATE_A5),D(0))
     fs(D(0),"state")
     lea0(source_labels["frame_guard_state"])
     c.tst(M(0,B5["status"]));B(6,"flip_b7_arm_return")

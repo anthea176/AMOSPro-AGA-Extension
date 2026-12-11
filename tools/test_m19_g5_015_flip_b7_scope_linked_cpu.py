@@ -14,6 +14,7 @@ from __future__ import annotations
 from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from m19_p0d_safe_bank_blit_emit import F as P0D
+from m19_p0j_swap_barrier_emit import STATE_A5
 
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
@@ -121,6 +122,7 @@ def check(parts,meta,b7_source):
             assert m.get(scope+S["owner"])==0
             assert scope_call(m,meta,"arm_offset",ident=65)==1
             assert m.get(scope+S["owner"])==AMOS
+            assert m.get(scope+S["state"])==m.get(AMOS+STATE_A5)!=0
             assert scope_call(m,meta,"arm_offset",ident=65)==0
             assert bytes(m.uc.mem_read(scope+S["original"],36))==payload[24:60]
             assert bytes(m.uc.mem_read(scope+S["mirror"],36))==payload[80:116]
