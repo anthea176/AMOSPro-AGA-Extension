@@ -3,7 +3,9 @@
 """MC68020 pixel oracle for the private G5 source-mask Flip collision kernel.
 
 The 40-byte geometry is source-shaped and independently clipped. The
-raw AGBO mask bytes are NEVER mirrored in the fixture; only the real
+source descriptors and raw masks use AGBO 16-pixel-word stride, NOT the
+8-bit-rounded host visibility model. Raw AGBO mask bytes are NEVER mirrored;
+only the real
 native X/Y pixel sampler sees orientation flags. This is a pure CPU
 test, not the public 128-Bob source/owner/epoch/End handoff, nor B/C/D.
 """
@@ -159,7 +161,7 @@ def check():
             for mode in (0,1):
                 a=bob(ia,65,21,30,fa)
                 b=bob(ib,128,21+rng.randint(-3,3),30+rng.randint(-2,2),fb)
-                srca,srcb=host_image(ia),host_image(ib)
+                srca,srcb=ia,ib
                 da=descriptor(a,srca,MASK_A,SCREEN,None,{})
                 db=descriptor(b,srcb,MASK_B,SCREEN,None,{})
                 result=expected(a,ia,b,ib,fa,fb,mode,SCREEN,None,{})
@@ -172,7 +174,7 @@ def check():
     # local clipping and absent mask (opaque pen zero) are not assumed away.
     ia=image(17,5,[1 if i%7 else 0 for i in range(85)],hot=(-3,2))
     ib=image(9,7,None,hot=(3,-2))
-    sa,sb=host_image(ia),host_image(ib)
+    sa,sb=ia,ib
     for fa,fb in product(range(4),repeat=2):
         a=bob(ia,1,-1,4,fa)
         b=bob(ib,128,2,6,fb)
@@ -192,7 +194,7 @@ def check():
     # signature and no accidental acceptance of a negative orientation.
     ia=image(8,3,[1]*24)
     a=bob(ia,65,7,9,0);b=bob(ia,128,9,9,0)
-    src=host_image(ia)
+    src=ia
     da=descriptor(a,src,MASK_A,SCREEN,None,{})
     db=descriptor(b,src,MASK_B,SCREEN,None,{})
     for cpu in machines:
