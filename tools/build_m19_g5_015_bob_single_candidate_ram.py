@@ -282,7 +282,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         original_scoped_b7,b7_p5i,limit_scope_meta=b7_scope_meta)
     if (flip_b7_scope_meta["original_sha256"]!=b7_scope_meta["native_sha256"]
             or flip_b7_scope_meta["capacity"]!=LIMIT
-            or flip_b7_scope_meta["patch_bytes"]!=8
+            or flip_b7_scope_meta["patch_bytes"]!=10
             or flip_b7_scope_meta["entry_join_p0d"] is not True
             or flip_b7_scope_meta["installable"] is not False):
         raise ValueError("G5 B7 P0d Flip scope must preserve Limit/Planes")

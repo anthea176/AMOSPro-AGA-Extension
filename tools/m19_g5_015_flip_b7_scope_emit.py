@@ -3,8 +3,8 @@
 """G5 0.15 source-pinned PRIVATE B7/P0d Flip descriptor borrowing.
 
 Append to the one already Limit/Planes-scoped P5i/B7 native group249.
-Patch ONLY the exact eight bytes at original draw_live_image_resolved:
-two 4-byte MOVE.L instructions. A private 104B source-owned scope
+Patch ONLY the exact ten bytes at original draw_live_image_resolved:
+two 4-byte MOVE.L instructions and their 2-byte CMP.L depth check. A private 104B source-owned scope
 is normally unarmed, so the exact historical P0d path is replayed.
 
 Private ARM accepts A0=the trusted 116B result of the SAME G5 P0f/
@@ -49,7 +49,7 @@ MAGIC=0x47354621  # G5F!
 SOURCE_BYTES=116
 DESCRIPTOR_BYTES=36
 SCOPE_BYTES=104
-JOIN_BYTES=8
+JOIN_BYTES=10
 F=dict(src=0,ident=4,state=8,result=12)
 FRAME=32
 S=dict(magic=0,owner=4,state=8,ident=12,bank=16,image=20,
@@ -75,6 +75,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     witness=Code()
     witness.move(M(4,P0D["depth"]),D(0))
     witness.move(M(4,20),D(1))
+    witness.alu("cmp",D(1),0)
     original=witness.out()
     if (len(original)!=JOIN_BYTES or base[at:at+JOIN_BYTES]!=original
             or at+JOIN_BYTES>=source_labels["draw_reject"]):
