@@ -234,7 +234,11 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
             or any(base[i]!=native[i] for i in range(len(base))
                    if i not in allowed)
             or c.labels[SCOPE]+SCOPE_BYTES!=len(native)):
-        raise ValueError("G5 B7 Flip hook overflow or protected P0d source drift")
+        raise ValueError("G5 B7 Flip: base=%d native=%d max=%d modified_prefix=%s scope_tail=%s" %
+            (len(base),len(native),MAX_UNIT_BYTES,
+             any(base[i]!=native[i] for i in range(len(base))
+                 if i not in allowed),
+             c.labels[SCOPE]+SCOPE_BYTES==len(native)))
     return native,dict(
         capacity=128,source_p0d_join=at,patch_bytes=JOIN_BYTES,
         hook_offset=c.labels[HOOK],arm_offset=c.labels[ARM],
