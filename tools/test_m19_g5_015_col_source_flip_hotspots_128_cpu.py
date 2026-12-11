@@ -46,7 +46,7 @@ def invoke(m,name,a=65,b=128,*,pair=PAIR,hot=HOT,out=OUT,owner=AMOS,
     m.uc.reg_write(DR[0],a&MASK32)
     m.uc.reg_write(DR[1],b&MASK32)
     m.uc.reg_write(AR[0],pair)
-    m.uc.reg_write(AR[1],out if name==CHIP_ENTRY else hot)
+    m.uc.reg_write(AR[1],pair if name==CHIP_ENTRY else hot)
     m.uc.reg_write(AR[6],out)
     before={r:m.uc.reg_read(r) for r in DR+AR[:7] if r not in (DR[2],DR[3])}
     m.uc.reg_write(UC_M68K_REG_SR,0x2000)
