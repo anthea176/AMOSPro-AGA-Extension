@@ -54,6 +54,11 @@ from test_m19_g5_015_priority_mode_dispatch_128_cpu import invoke as invoke_prio
 from test_m19_p0j_swap_barrier_gate_a import DB, READY
 from test_m19_g5_015_planes_b7_linked_cpu import exercise as exercise_planes_b7
 from m19_g5_015_flip_pixels_128_emit import source_verified_variant
+from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET,ROOT as FLIP_ROOT,TABLE as FLIP_TABLE
+from m19_g5_015_bob_flip_b7_guard_128_emit import (
+    CHECK as FLIP_CHECK,DRAW as FLIP_DRAW,UPDATE as FLIP_UPDATE,
+)
+from test_m19_g5_015_bob_flip_128_cpu import invoke as set_flip
 
 
 def exercise_priority_source_b7(parts, meta, b7_source):
@@ -84,6 +89,64 @@ def exercise_priority_source_b7(parts, meta, b7_source):
                       gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
     return checks
 
+def exercise_flip_guard_b7(parts,meta,b7_source):
+    """Real RAM P5d/B8 and B7: no silent unmirrored Flip on public paint."""
+    count=0
+    for layout in ("interpreted","compiled"):
+        m,scope=attach_b7(layout,parts,meta,b7_source)
+        m.frame_labels[FLIP_SET]=meta["flip_128_private_source"]["entries"][FLIP_SET]
+        m.frame_labels[FLIP_DRAW]=meta["flip_b7_guard_source"]["entries"][FLIP_DRAW]
+        m.frame_labels[FLIP_UPDATE]=meta["flip_b7_guard_source"]["entries"][FLIP_UPDATE]
+        back=[p[:] for p in m.read_back()]
+        front=m.get(DB+8)
+        front_bytes=m.bitmap_bytes(front)
+        assert m.status()==0 and not any(m.uc.mem_read(scope+4,16))
+        count+=2
+        for mode in (1,2,3):
+            assert set_flip(m,FLIP_SET,65,mode)==1
+            for command in (FLIP_DRAW,FLIP_UPDATE):
+                assert invoke_priority_update(m,command)==0,(layout,mode,command)
+                assert m.read_back()==back and m.bitmap_bytes(front)==front_bytes
+                assert m.get(DB+8)==front and m.status()==0
+                assert not any(m.uc.mem_read(scope+4,16))
+                count+=4
+        # A corrupt source mode must also refuse before touching either page.
+        table=m.frame_base+meta["flip_128_private_source"]["mode_table"]
+        m.put(table+(65-1)*4,4)
+        assert invoke_priority_update(m,FLIP_DRAW)==0
+        assert m.read_back()==back and m.get(DB+8)==front
+        count+=2
+        # Explicit source setting back to zero restores ordinary B7 paint.
+        assert set_flip(m,FLIP_SET,65,0)==1
+        expected=priority_pixels(m,back,0,{})
+        assert invoke_priority_update(m,FLIP_DRAW)==1
+        assert m.read_back()==expected
+        assert m.bitmap_bytes(front)==front_bytes
+        assert m.status()==READY
+        assert m.invoke_guard("swap")==1
+        count+=5
+        # A stale Flip mode epoch cannot apply to the current screen.
+        assert set_flip(m,FLIP_SET,65,3)==1
+        root=m.frame_base+meta["flip_128_private_source"]["mode_root"]
+        m.put(root+4,m.get(root+4)+1)
+        front=m.get(DB+8)
+        front_bytes=m.bitmap_bytes(front)
+        back=[p[:] for p in m.read_back()]
+        expected=priority_pixels(m,back,0,{})
+        assert invoke_priority_update(m,FLIP_UPDATE)==1
+        assert m.read_back()==expected and m.bitmap_bytes(front)==front_bytes
+        assert m.get(DB+8)==front and m.status()==READY
+        assert m.invoke_guard("swap")==1
+        count+=4
+    print("G5_015_FLIP_NONZERO_SOURCE_B7_PUBLIC_DRAW_UPDATE_FAIL_CLOSED_MC68020_CPU_PASS",
+          count,dict(layouts=2,source_root=meta["open_new_group"],
+                     source_b7=249,modes_refused=(1,2,3,4),
+                     mode0="actual original B7 pixels",stale_epoch="mode0",
+                     front_unchanged=True,source_scope_cleared=True,
+                     chip_mirror="NOT YET ROUTED",public_flip="PENDING",
+                     gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
+    return count
+
 
 def check(vasm: Path, reference: Path) -> int:
     parent, source = build_p4b(vasm, reference, return_image=True)
@@ -99,7 +162,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_source_kernel_128_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_source_kernel_128_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -302,20 +365,23 @@ def check(vasm: Path, reference: Path) -> int:
     assert (meta["col_amos_abi_128_private_source"]["source_entry"] ==
             meta["col_source_kernel_128_private_source"]["entry"])
     assert meta["col_amos_abi_128_private_source"]["public"].startswith("PENDING")
+    assert meta["flip_b7_guard_source"]["capacity"] == 128
+    assert meta["flip_b7_guard_source"]["no_extra_cache"] is True
+    assert meta["flip_b7_guard_source"]["mode123"].startswith("refuse before B7")
     assert meta["signatures"] == 119
 
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
     assert sorted(refs) == meta["rebased_owner_refs"] and len(refs) == 10
     painter_by_index={}
-    for name,target in (("aga bob draw",PRIORITY_DRAW),
-                        ("aga bob update",PRIORITY_UPDATE)):
+    for name,target in (("aga bob draw",FLIP_DRAW),
+                        ("aga bob update",FLIP_UPDATE)):
         route=meta["public_painter_routes"][name]
         old_row=[r for r in walk_tokens(old_tk) if r["name"]==name]
         current_row=[r for r in walk_tokens(tokens) if r["name"]==name]
         assert len(old_row)==len(current_row)==1
         assert old_row[0]["function"]==current_row[0]["function"]==route["index"]
         assert current_row[0]["signature"]=="0" and current_row[0]["instruction"]==1
-        assert route["new_offset"]==meta["priority_private_dispatch"]["entries"][target]
+        assert route["new_offset"]==meta["flip_b7_guard_source"]["entries"][target]
         assert route["source_entry"]==target
         assert route["index"] in refs
         painter_by_index[route["index"]]=route["new_offset"]
@@ -373,6 +439,7 @@ def check(vasm: Path, reference: Path) -> int:
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
+    flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
@@ -386,6 +453,7 @@ def check(vasm: Path, reference: Path) -> int:
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                planes_linked_cpu_checks=planes_checks,
                 priority_linked_cpu_checks=priority_checks,
+                flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 public_sorted_draw_update=True,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),

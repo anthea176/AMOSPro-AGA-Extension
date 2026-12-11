@@ -105,6 +105,10 @@ from m19_g5_015_bob_col_source_kernel_128_emit import (
 from m19_g5_015_bob_col_amos_abi_128_emit import (
     emit as emit_col_amos_abi_128,
 )
+from m19_g5_015_bob_flip_b7_guard_128_emit import (
+    emit as emit_flip_b7_guard_128,
+    DRAW as FLIP_DRAW, UPDATE as FLIP_UPDATE,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -469,6 +473,21 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_amos_abi_meta["source_entry"] != col_source_meta["entry"]
             or col_amos_abi_meta["installable"] is not False):
         raise ValueError("G5-015 Col 128 public ABI private bridge drift")
+    # A configured nonzero Flip must NOT silently render the original
+    # unmirrored B7 Chip image while oriented variants are incomplete.
+    # Guard the two already-staged public Draw/Update entries before B7.
+    staged_native=native
+    native,flip_b7_guard_labels,flip_b7_guard_meta=emit_flip_b7_guard_128(
+        staged_native,source_labels,source_prefix=p5s,
+        flip_root_entry=flip_128_meta["mode_root"],
+        flip_table_entry=flip_128_meta["mode_table"],
+        draw_entry=priority_dispatch_meta["entries"][PRIORITY_DRAW],
+        update_entry=priority_dispatch_meta["entries"][PRIORITY_UPDATE])
+    if (not native.startswith(staged_native)
+            or flip_b7_guard_meta["capacity"] != LIMIT
+            or flip_b7_guard_meta["no_extra_cache"] is not True
+            or flip_b7_guard_meta["installable"] is not False):
+        raise ValueError("G5-015 Flip B7 public fail-closed owner drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -516,12 +535,12 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     if found != refs:
         raise ValueError("G5-015 incomplete old route relocation")
 
-    # Replace ONLY the already staged no-argument public Draw/Update
-    # targets with the tested screen-epoch mode-aware P5i/B7 painter.
+    # Replace ONLY the two existing public Draw/Update stubs with the
+    # mode-aware painter GUARDED against unsupported oriented Chip data.
     # No extra AP20 sections; do not touch AutoUpdate/P5x/End yet.
     painter_routes={}
-    for name,target in (("aga bob draw",PRIORITY_DRAW),
-                        ("aga bob update",PRIORITY_UPDATE)):
+    for name,target in (("aga bob draw",FLIP_DRAW),
+                        ("aga bob update",FLIP_UPDATE)):
         matches=[r for r in walk_tokens(tokens) if r["name"]==name]
         if (len(matches)!=1 or matches[0]["signature"]!="0"
                 or matches[0]["instruction"]!=1
@@ -533,7 +552,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
                 or previous_stub[6:]!=RTS
                 or unpack_from(">H",previous_stub,2)[0]!=OLD_NATIVE_GROUP):
             raise ValueError("G5-015 source public painter stub provenance drift "+name)
-        new_offset=priority_dispatch_meta["entries"][target]
+        new_offset=flip_b7_guard_meta["entries"][target]
         changed[index]=RBSR+pack(">HH",NATIVE_GROUP,new_offset)+RTS
         painter_routes[name]=dict(index=index,
                                   old_offset=unpack_from(">H",previous_stub,4)[0],
@@ -715,6 +734,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_geometry_128_private_source=col_geometry_meta,
         col_source_kernel_128_private_source=col_source_meta,
         col_amos_abi_128_private_source=col_amos_abi_meta,
+        flip_b7_guard_source=flip_b7_guard_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,
