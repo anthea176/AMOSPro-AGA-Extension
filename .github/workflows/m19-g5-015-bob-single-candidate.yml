@@ -127,6 +127,8 @@ jobs:
           # Fast fail on B7/AP20 native-size and source provenance before
           # spending minutes on the independent historical CPU fixtures.
           PYTHONPATH=tools python -B tools/build_m19_g5_015_bob_single_candidate_ram.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          # Run the final B7/P0d real-pixel and AP20 closure first.
+          PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_source_kernel_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_getters_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_bank_free_128_cpu.py
@@ -157,7 +159,6 @@ jobs:
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_col_pair_geometry_128_cpu.py
           PYTHONPATH=tools python -B tools/test_m19_g5_p5k_ap20_private_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
           PYTHONPATH=tools python -B tools/test_m19_g5_015_bank_images_128_linked_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
-          PYTHONPATH=tools python -B tools/test_m19_g5_015_bob_single_candidate_cpu_ap20.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Explicit historical 64 dependency sentinel (expected BLOCKED)
         run: PYTHONPATH=tools python -B tools/m19_g5_b7_128_dependency_audit.py
       - name: Preserve installed binary, tests and archives
