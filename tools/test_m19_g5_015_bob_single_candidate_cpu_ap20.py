@@ -24,7 +24,7 @@ from build_m19_g5_015_bob_single_candidate_ram import (
     FREE_GETP, FREE_STUB, AGBO_GETP, AGBO_STUBS,
     BLIT_GETP, BLIT_STUB, PLANES_GETP, PLANES_STUB,
     LIMIT_GETP, LIMIT_STUB, PRIORITY_GETP, PRIORITY_STUB,
-    FLIP_GETP, FLIP_STUB,
+    FLIP_GETP, FLIP_STUB, COL_GETP, COL_STUB,
     NATIVE_GROUP, OLD_NATIVE_GROUP,
     P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
@@ -68,6 +68,10 @@ from m19_g5_015_bob_flip_b7_guard_128_emit import (
     CHECK as FLIP_CHECK,DRAW as FLIP_DRAW,UPDATE as FLIP_UPDATE,
 )
 from test_m19_g5_015_bob_flip_128_cpu import invoke as set_flip
+from test_m19_g5_015_bob_col_source_kernel_128_cpu import invoke_amos_col
+from m19_g5_015_bob_flip_col_guard_128_emit import ENTRY as COL_GUARD
+from test_m19_g5_015_limit_b7_linked_cpu import OBJECTS as COL_OBJECTS
+from test_m19_p0a_r88_get_gate_a import SCREEN_W, SCREEN_H
 
 
 def exercise_priority_source_b7(parts, meta, b7_source):
@@ -211,6 +215,89 @@ def exercise_flip_public_sorted_b7(parts,meta,b7_source):
                       gate_b_c_d_dma="NOT EXECUTED"),flush=True)
     return checks
 
+
+def col_expected_unflipped(m,a,b,mode):
+    """Independent AGBO mask oracle, actual P5d anchors and screen bounds."""
+    from m19_p0a_multi_bob_abk import parse_payload
+    if mode not in (0,1) or a==b or a not in COL_OBJECTS or b not in COL_OBJECTS:
+        return -1
+    shapes=[]
+    for ident in (a,b):
+        bank,x,y=COL_OBJECTS[ident]
+        im=parse_payload(m.bank_payload(bank)).image(1)
+        shapes.append((im,x-im.hotspot_x,y-im.hotspot_y))
+    ia,xa,ya=shapes[0];ib,xb,yb=shapes[1]
+    left=max(0,xa,xb)
+    top=max(0,ya,yb)
+    right=min(SCREEN_W,xa+ia.width,xb+ib.width)
+    bottom=min(SCREEN_H,ya+ia.height,yb+ib.height)
+    if right<=left or bottom<=top:
+        return 0
+    if mode==0:
+        return 1
+    for y in range(top,bottom):
+        for x in range(left,right):
+            if ia.visible(x-xa,y-ya) and ib.visible(x-xb,y-yb):
+                return 1
+    return 0
+
+
+def exercise_col_public_fail_closed(parts,meta,b7_source):
+    """RAM public Col route, source pixels when unflipped, -1 if flipped.
+
+    This does NOT claim working Col for reflected Chip pixels: it tests
+    the current fail-closed interim implementation, not final 0.15.
+    """
+    checks=0
+    for layout in ("interpreted","compiled"):
+        m,_=attach_b7(layout,parts,meta,b7_source)
+        m.frame_labels[COL_GUARD]=meta["flip_col_guard_source"]["entry"]
+        m.frame_labels[FLIP_SET]=meta["flip_128_private_source"]["entries"][FLIP_SET]
+        assert invoke_amos_col(m,65,128,0)==-1  # original P0j Chip not primed
+        assert m.public_compat("p5k_bob_draw_entry")==1
+        assert m.status()==READY
+        front=m.get(DB+8);image=m.bitmap_bytes(front)
+        allocations=m.chip_allocs;frees=m.chip_frees
+        checks+=3
+        for a,b,mode in (
+                (1,65,0),(1,128,0),(65,128,0),
+                (1,65,1),(65,128,1),(128,1,1)):
+            actual=invoke_amos_col(m,a,b,mode)
+            expected=col_expected_unflipped(m,a,b,mode)
+            assert actual==expected,(layout,a,b,mode,actual,expected)
+            assert m.status()==READY
+            checks+=2
+        for a,b,mode in ((65,65,0),(0,128,0),(65,129,1),
+                         (65,128,-1),(65,128,2)):
+            assert invoke_amos_col(m,a,b,mode)==-1
+            checks+=1
+        assert m.chip_allocs==allocations and m.chip_frees==frees
+        assert m.bitmap_bytes(front)==image and m.get(DB+8)==front
+        assert m.invoke_guard("swap")==1 and m.status()==0
+        checks+=3
+        for ident,flip in ((65,1),(128,2),(65,3)):
+            assert set_flip(m,FLIP_SET,ident,flip)==1
+            for mode in (0,1):
+                assert invoke_amos_col(m,65,128,mode)==-1
+                checks+=1
+            assert set_flip(m,FLIP_SET,ident,0)==1
+            for mode in (0,1):
+                assert invoke_amos_col(m,65,128,mode)==col_expected_unflipped(
+                    m,65,128,mode)
+                checks+=1
+            checks+=2
+        assert m.chip_allocs==allocations and m.chip_frees==frees
+        checks+=1
+    print("G5_015_RAM_PUBLIC_COL_FAIL_CLOSED_128_MC68020_CPU_PASS",checks,
+          dict(layouts=2,source_p0f_p0j_p2a=True,
+               bobs=(1,65,128),collision_modes=(0,1),
+               original_hotspots=True,real_mask_oracle=True,
+               flip_123="REFUSED (-1), NOT MIRRORED",
+               reads_in_READY=True,zero_chip_mutation=True,
+               amos_getp_a3_pop=8,installable=False,
+               gates="MODELED CPU, NOT B/C/D/REAL DMA"),flush=True)
+    return checks
+
 def check(vasm: Path, reference: Path) -> int:
     parent, source = build_p4b(vasm, reference, return_image=True)
     before, base = stage_p5aj(parent, source)
@@ -221,7 +308,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1)*2
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -347,7 +434,7 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
-    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,FLIP_GETP,FLIP_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343,344,345,346,347)
+    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,FLIP_GETP,FLIP_STUB,COL_GETP,COL_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343,344,345,346,347,348,349)
     assert tuple(AGBO_GETP)==(331,333,335)
     assert tuple(AGBO_STUBS)==(332,334,336)
     assert parts[FREE_GETP] == GETP and meta["bank_free_getp"]==FREE_GETP
@@ -357,7 +444,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert tuple(GETTER_GETP)==(319,321,323)
     assert tuple(GETTER_STUBS) == (320,322,324)
     assert tuple(EDIT_GETP) == (325,327) and tuple(EDIT_STUBS) == (326,328)
-    assert NATIVE_GROUP == FLIP_STUB + 1 == 347
+    assert NATIVE_GROUP == COL_STUB + 1 == 349
     for (name, entry, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
         assert parts[marker] == GETP and meta["getter_getp"][name] == marker
         assert meta["getter_stubs"][name] == index
@@ -398,6 +485,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[FLIP_GETP]==GETP
     assert unpack_from(">HH",parts[FLIP_STUB],2)==(
         NATIVE_GROUP,meta["flip_128_private_source"]["entries"][FLIP_SET])
+    assert (COL_GETP,COL_STUB)==(meta["col_public_getp"],meta["col_public_stub"])
+    assert parts[COL_GETP]==GETP
+    assert unpack_from(">HH",parts[COL_STUB],2)==(
+        NATIVE_GROUP,meta["flip_col_guard_source"]["entry"])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
     assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
@@ -460,6 +551,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert old_flip[0]["signature"]==new_flip[0]["signature"]=="00,0"
     assert old_flip[0]["instruction"]==new_flip[0]["instruction"]==1
     assert new_flip[0]["function"]==FLIP_STUB
+    old_col=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob col"]
+    new_col=[r for r in walk_tokens(tokens) if r["name"]=="aga bob col"]
+    assert len(old_col)==len(new_col)==1
+    assert old_col[0]["signature"]==new_col[0]["signature"]=="00,0,0"
+    assert old_col[0]["instruction"]==new_col[0]["instruction"]==1
+    assert new_col[0]["function"]==COL_STUB
     old_priority=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob priority"]
     now_priority=[r for r in walk_tokens(tokens) if r["name"]=="aga bob priority"]
     assert len(old_priority)==len(now_priority)==1
@@ -524,29 +621,29 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (180 if i in refs else 0)
+    assert all(new_pc[i] == dist + (192 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 174
-    assert [new_pc[i] for i in GETTER_STUBS] == [162,150,138]
-    assert [new_pc[i] for i in EDIT_STUBS] == [126,114]
-    assert new_pc[FREE_STUB] == 102
-    assert [new_pc[i] for i in AGBO_STUBS] == [90,78,66] and new_pc[BLIT_STUB]==54
-    assert new_pc[PLANES_STUB]==42 and new_pc[LIMIT_STUB]==30
-    assert new_pc[PRIORITY_STUB]==18 and new_pc[FLIP_STUB]==6
+    assert new_pc[OPEN_STUB] == 186
+    assert [new_pc[i] for i in GETTER_STUBS] == [174,162,150]
+    assert [new_pc[i] for i in EDIT_STUBS] == [138,126]
+    assert new_pc[FREE_STUB] == 114
+    assert [new_pc[i] for i in AGBO_STUBS] == [102,90,78] and new_pc[BLIT_STUB]==66
+    assert new_pc[PLANES_STUB]==54 and new_pc[LIMIT_STUB]==42
+    assert new_pc[PRIORITY_STUB]==30 and new_pc[FLIP_STUB]==18 and new_pc[COL_STUB]==6
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB,limit_stub=LIMIT_STUB,
-                               priority_stub=PRIORITY_STUB,flip_stub=FLIP_STUB,
+                               priority_stub=PRIORITY_STUB,flip_stub=FLIP_STUB,col_stub=COL_STUB,
                                painter_routes={name:(r["index"],r["new_offset"])
                                                for name,r in meta["public_painter_routes"].items()},
                                b7_source=b7_source)
     assert closure == meta["closure"]
     assert closure["public_sorted_draw_update"] is True
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 23 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 1
-    assert closure["staged_count"] == 23 and closure["compatible_count"] == 1 and closure["pending_count"] == 1
+    assert len(STAGED_ROUTE_NAMES) == 24 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 0
+    assert closure["staged_count"] == 24 and closure["compatible_count"] == 1 and closure["pending_count"] == 0
     assert closure["source_64_family_count"] == 10
     assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
     assert parts[249]==expected_b7
@@ -558,7 +655,7 @@ def check(vasm: Path, reference: Path) -> int:
         group, offset = unpack_from(">HH", parts[stub], 2)
         assert group == NATIVE_GROUP
         dispatches += dispatch_models(parts, group, offset, stub)
-    assert dispatches == 46
+    assert dispatches == 48
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
@@ -569,6 +666,7 @@ def check(vasm: Path, reference: Path) -> int:
     flip_mixed_checks=exercise_flip_mixed(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     flip_public_checks=exercise_flip_public_sorted_b7(parts,meta,b7_source)
+    col_public_checks=exercise_col_public_fail_closed(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
@@ -589,6 +687,7 @@ def check(vasm: Path, reference: Path) -> int:
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 flip_public_painter_cpu_checks=flip_public_checks,
+                col_public_fail_closed_cpu_checks=col_public_checks,
                 public_sorted_draw_update=True,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),

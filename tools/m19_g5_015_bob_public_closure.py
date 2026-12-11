@@ -68,6 +68,7 @@ STAGED_ROUTE_NAMES = (
     "aga limit bob",
     "aga bob priority",
     "aga bob flip",
+    "aga bob col",
 )
 # The original P0a Bank selector touches AMOS AGBO and the SOURCE B7
 # bank_active_state, not a 64-object table. P5k reads EXACTLY that B7
@@ -87,7 +88,7 @@ def _role(row: dict) -> tuple[str, int]:
 
 def inspect_closure(prior: bytes, candidate: bytes, *,
                     native_group: int, open_stub: int, planes_stub: int, limit_stub: int,
-                    priority_stub: int, flip_stub: int,
+                    priority_stub: int, flip_stub: int, col_stub: int,
                     painter_routes:dict[str,tuple[int,int]]|None=None,
                     b7_source:dict[str,int]|None=None) -> dict:
     old_tokens, old_parts, _ = unpack_ap20(prior)
@@ -106,8 +107,8 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         raise ValueError("G5-015 changed AMOS names, signatures, or count")
 
     if (len(BOB_COMMANDS) != 22 or len(PUBLIC_COMMANDS) != 25 or
-            len(STAGED_ROUTE_NAMES) != 23 or len(COMPATIBLE_NAMES) != 1 or
-            len(PENDING_NAMES) != 1 or
+            len(STAGED_ROUTE_NAMES) != 24 or len(COMPATIBLE_NAMES) != 1 or
+            len(PENDING_NAMES) != 0 or
             len(set(PUBLIC_COMMANDS)) != 25):
         raise ValueError("G5-015 manual command closure drift")
 
@@ -166,6 +167,9 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if name == "aga bob flip" and (index != flip_stub or
                     role != "function" or cur["signature"] != "00,0"):
                 raise ValueError("G5-015 Flip must bind source P5d/B8 128 setter")
+            if name == "aga bob col" and (index != col_stub or
+                    role != "function" or cur["signature"] != "00,0,0"):
+                raise ValueError("G5-015 Col must bind guarded P0f/P0j/P2a function")
             if name in ("aga bob draw","aga bob update"):
                 expected=(painter_routes or {}).get(name)
                 if (expected is None or cur["signature"]!="0" or
@@ -192,7 +196,7 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
             if cur != prev or index >= len(parts):
                 raise ValueError("G5-015 legacy auxiliary API unexpectedly changed " + name)
             pending[name] = dict(role=role, still_legacy_index=index)
-    if (len(routes) != 23 or len(compatible) != 1 or len(pending) != 1 or
+    if (len(routes) != 24 or len(compatible) != 1 or len(pending) != 0 or
             len(routes) + len(compatible) + len(pending) != len(PUBLIC_COMMANDS)):
         raise ValueError("G5-015 no untracked Bob API is permitted")
     if len(old_parts) >= len(parts):
@@ -210,10 +214,12 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         pending_count=len(pending),
         staged=routes, compatible=compatible, pending=pending,
         public_sorted_draw_update=True,
+        public_col_flip_modes_123="REFUSED (-1) rather than false unmirrored hit",
+        all_25_ap20_routes_present=True,
         source_64_family_count=historical["blocker_count"],
         open_end_real=False, compiler_relocation_real=False,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="Col still legacy; Flip, Draw and Update source-staged, P5x AutoUpdate/End and B/C/D/DMA unqualified",
+        reason="All 25 AMOS routes source-staged but Col still refuses Flip 1..3; mirrored collision, P5x AutoUpdate/End, B/C/D/DMA remain unqualified",
     )

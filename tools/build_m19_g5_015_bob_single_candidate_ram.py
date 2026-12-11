@@ -147,16 +147,18 @@ PRIORITY_GETP = LIMIT_STUB + 1
 PRIORITY_STUB = PRIORITY_GETP + 1
 FLIP_GETP = PRIORITY_STUB + 1
 FLIP_STUB = FLIP_GETP + 1
-NATIVE_GROUP = FLIP_STUB + 1
+COL_GETP = FLIP_STUB + 1
+COL_STUB = COL_GETP + 1
+NATIVE_GROUP = COL_STUB + 1
 RTS = bytes.fromhex("4e75")
 OPEN_PROLOGUE = bytes.fromhex("2f0348e7efee")
 TITLE = (b"AMOSPro AGA 0.15 one 128-Bob RAM integration candidate\0"
          b"$VER: 128 Bob hard limit; auxiliary 64 public paths NOT READY; B/C/D/DMA NOT QUALIFIED\0")
 TITLE += bytes(len(TITLE) & 1)
 assert (P5AH_PRIVATE_STUB,OPEN_GETP,OPEN_STUB,GETTER_GETP,GETTER_STUBS,
-        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,FLIP_GETP,FLIP_STUB,NATIVE_GROUP) == (
+        EDIT_GETP,EDIT_STUBS,FREE_GETP,FREE_STUB,AGBO_GETP,AGBO_STUBS,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,FLIP_GETP,FLIP_STUB,COL_GETP,COL_STUB,NATIVE_GROUP) == (
         314,317,318,(319,321,323),(320,322,324),(325,327),(326,328),
-        329,330,(331,333,335),(332,334,336),337,338,339,340,341,342,343,344,345,346,347)
+        329,330,(331,333,335),(332,334,336),337,338,339,340,341,342,343,344,345,346,347,348,349)
 assert LIMIT == 128 and TABLE_BYTES == 3072
 
 
@@ -777,9 +779,16 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     changed.insert(FLIP_GETP,GETP)
     changed.insert(FLIP_STUB,RBSR + pack(">HH",NATIVE_GROUP,
                          flip_128_meta["entries"][FLIP_SET]) + RTS)
+    # The historical Col function now reaches the SAME source-proven P2a
+    # 128-Bob kernel through the per-screen Flip guard. It is intentionally
+    # fail-closed (-1) if either queried Bob has orientation 1/2/3 until
+    # genuine mirrored mask/hotspot collision data is connected. RAM only.
+    changed.insert(COL_GETP,GETP)
+    changed.insert(COL_STUB,RBSR + pack(">HH",NATIVE_GROUP,
+                        flip_col_guard_meta["entry"]) + RTS)
     changed[NATIVE_GROUP] = native
     changed[249]=scoped_b7
-    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 + 2 + 2 + 2 + 2 or
+    if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 + 2 + 2 + 2 + 2 + 2 or
             changed[NATIVE_GROUP] != native or
             any(changed[i] != part for i, part in enumerate(parts[:OPEN_GETP])
                 if i not in refs and i!=249) or
@@ -846,19 +855,25 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_rows[0]["function"]>=OPEN_GETP):
         raise ValueError("G5-015 Flip public function role/signature drift")
     pack_into(">H",edited,flip_rows[0]["offset"]+2,FLIP_STUB)
+    col_rows=[r for r in walk_tokens(tokens) if r["name"]=="aga bob col"]
+    if (len(col_rows)!=1 or col_rows[0]["signature"]!="00,0,0"
+            or col_rows[0]["instruction"]!=1
+            or col_rows[0]["function"]>=OPEN_GETP):
+        raise ValueError("G5-015 Col function role/signature drift")
+    pack_into(">H",edited,col_rows[0]["offset"]+2,COL_STUB)
     old_pc = pc16_displacements(parts)
     new_pc = pc16_displacements(changed)
     for i, value in old_pc.items():
-        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS) + 1 + 1 + 1 + 1 + 1) if i in refs else 0):
+        if new_pc[i] != value + (len(GETP) + 8 + 12 * (len(GETTER_STUBS) + len(EDIT_STUBS) + 1 + len(AGBO_STUBS) + 1 + 1 + 1 + 1 + 1 + 1) if i in refs else 0):
             raise ValueError(f"G5-015 unexpected signed PC16 drift at {i}")
-    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1) or
-            [new_pc[i] for i in GETTER_STUBS] != [162,150,138] or
-            [new_pc[i] for i in EDIT_STUBS] != [126,114] or
-            new_pc[FREE_STUB] != 102 or
-            [new_pc[i] for i in AGBO_STUBS] != [90,78,66] or
-            new_pc[BLIT_STUB] != 54 or new_pc[PLANES_STUB] != 42 or
-             new_pc[LIMIT_STUB] != 30 or new_pc[PRIORITY_STUB] != 18 or
-            new_pc[FLIP_STUB] != 6 or
+    if (new_pc[OPEN_STUB] != 6 + 12 * (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1+1) or
+            [new_pc[i] for i in GETTER_STUBS] != [174,162,150] or
+            [new_pc[i] for i in EDIT_STUBS] != [138,126] or
+            new_pc[FREE_STUB] != 114 or
+            [new_pc[i] for i in AGBO_STUBS] != [102,90,78] or
+            new_pc[BLIT_STUB] != 66 or new_pc[PLANES_STUB] != 54 or
+             new_pc[LIMIT_STUB] != 42 or new_pc[PRIORITY_STUB] != 30 or
+            new_pc[FLIP_STUB] != 18 or new_pc[COL_STUB] != 6 or
             max(map(abs, new_pc.values())) >= 32766):
         raise ValueError("G5-015 Open/old route PC16 displacement invalid")
 
@@ -869,12 +884,12 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     closure = inspect_closure(previous, result,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB, limit_stub=LIMIT_STUB,
-                              priority_stub=PRIORITY_STUB,flip_stub=FLIP_STUB,
+                              priority_stub=PRIORITY_STUB,flip_stub=FLIP_STUB,col_stub=COL_STUB,
                               painter_routes={name:(r["index"],r["new_offset"])
                                               for name,r in painter_routes.items()},
                               b7_source=b7_p5i)
     if (closure["installable"] is not False or
-            closure["pending_count"] != 1 or closure["staged_count"] != 23 or
+            closure["pending_count"] != 0 or closure["staged_count"] != 24 or
             closure["compatible_count"] != 1):
         raise ValueError("G5-015 incomplete public closure became installable")
     return result, dict(
@@ -904,6 +919,8 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         limit_public_getp=LIMIT_GETP, limit_public_stub=LIMIT_STUB,
         priority_public_getp=PRIORITY_GETP, priority_public_stub=PRIORITY_STUB,
         flip_public_getp=FLIP_GETP, flip_public_stub=FLIP_STUB,
+        col_public_getp=COL_GETP, col_public_stub=COL_STUB,
+        col_public_mode123="REFUSED (-1) until mirrored P2b data is connected",
         priority_private_source=priority_meta,
         priority_private_paint=priority_paint_meta,
         priority_private_update=priority_update_meta,
