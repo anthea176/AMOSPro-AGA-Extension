@@ -122,21 +122,35 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     # The original resolver has already authenticated the live AGBO
     # bank and exact Chip source. Require its entire nine-LONG result
     # to equal the source P0f/P0j record saved by the private chain.
-    for off in range(0,DESCRIPTOR_BYTES,4):
-        c.move(M(1,S["original"]+off),D(0))
-        c.alu("cmp",M(4,off),0);B(6,"flip_b7_bad")
+    # MC68020 indexed long comparisons, not nine unrolled CMPs.
+    c.raw("41e90018") # LEA 24(A1),A0 -> saved original P0j
+    c.move(A(4),A(6))
+    c.move(I(9),D(7))
+    L("flip_b7_orig_compare")
+    c.move(POST(0),D(0));c.alu("cmp",POST(6),0)
+    B(6,"flip_b7_bad")
+    c.quick(1,D(7),sub=True);B(6,"flip_b7_orig_compare")
     # Geometry/depth must stay identical; only color/mask pointers
     # may change. The *original* P0d painter revalidates Chip bounds.
-    for off in (8,12,16,20,24):
-        c.move(M(1,S["mirror"]+off),D(0))
-        c.alu("cmp",M(1,S["original"]+off),0);B(6,"flip_b7_bad")
+    c.lea(1,SCOPE)
+    c.raw("41e90044") # LEA mirror+8=68(A1),A0
+    c.raw("4de90020") # LEA original+8=32(A1),A6
+    c.move(I(5),D(7))
+    L("flip_b7_geometry_compare")
+    c.move(POST(0),D(0));c.alu("cmp",POST(6),0)
+    B(6,"flip_b7_bad")
+    c.quick(1,D(7),sub=True);B(6,"flip_b7_geometry_compare")
     c.move(M(1,S["mirror"]+28),D(0))
     c.alu("cmp",M(1,S["mirror"]),0);B(6,"flip_b7_bad")
     # Copy the private P2b descriptor and the authentic mirrored origin
     # into the SAME original P0d stack frame, before its Safe checks.
-    for off in range(0,DESCRIPTOR_BYTES,4):
-        c.move(M(1,S["mirror"]+off),D(0))
-        c.move(D(0),M(4,off))
+    c.lea(1,SCOPE)
+    c.raw("41e9003c") # LEA mirror=60(A1),A0
+    c.move(A(4),A(6))
+    c.move(I(9),D(7))
+    L("flip_b7_copy_mirror")
+    c.move(POST(0),POST(6))
+    c.quick(1,D(7),sub=True);B(6,"flip_b7_copy_mirror")
     c.move(M(1,S["x"]),D(0));c.move(D(0),M(4,P0D["x"]))
     c.move(M(1,S["y"]),D(0));c.move(D(0),M(4,P0D["y"]))
     L("flip_b7_legacy")
@@ -179,10 +193,14 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     mem_input(4);c.tst(D(0));B(7,"flip_b7_arm_return")
     mem_input(76);c.imm("cmp",1,D(0));B(5,"flip_b7_arm_return")
     c.imm("cmp",3,D(0));B(2,"flip_b7_arm_return")
-    for off in (8,12,16,20,24):
-        mem_input(80+off,D(0))
-        fg("src",A(0))
-        c.alu("cmp",M(0,24+off),0);B(6,"flip_b7_arm_return")
+    fg("src",A(0))
+    c.raw("43e80058") # LEA +88(A0),A1 -> returned Chip geometry
+    c.raw("4de80020") # LEA +32(A0),A6 -> original geometry
+    c.move(I(5),D(7))
+    L("flip_b7_arm_geometry")
+    c.move(POST(1),D(0));c.alu("cmp",POST(6),0)
+    B(6,"flip_b7_arm_return")
+    c.quick(1,D(7),sub=True);B(6,"flip_b7_arm_geometry")
     mem_input(80);c.tst(D(0));B(7,"flip_b7_arm_return")
     mem_input(80+28)
     fg("src",A(0));c.alu("cmp",M(0,80),0);B(6,"flip_b7_arm_return")
@@ -194,10 +212,18 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     for src_off,scope_off in ((0,S["bank"]),(4,S["image"]),
                               (60,S["x"]),(64,S["y"])):
         mem_input(src_off);c.move(D(0),M(1,scope_off))
-    for src_start,scope_start in ((24,S["original"]),(80,S["mirror"])):
-        for off in range(0,DESCRIPTOR_BYTES,4):
-            mem_input(src_start+off)
-            c.move(D(0),M(1,scope_start+off))
+    # One trusted source ticket, two compact nine-long copies.
+    for src_start,scope_start,label in (
+            (24,S["original"],"flip_b7_arm_copy_original"),
+            (80,S["mirror"],"flip_b7_arm_copy_mirror")):
+        fg("src",A(0))
+        c.raw("d1fc"+pack(">i",src_start).hex()) # ADDA.L offset,A0
+        c.raw("43e9"+pack(">h",scope_start).hex()) # LEA offset(A1),A1
+        c.move(I(9),D(7))
+        L(label)
+        c.move(POST(0),POST(1))
+        c.quick(1,D(7),sub=True);B(6,label)
+        c.lea(1,SCOPE)
     c.move(A(5),M(1,S["owner"]))
     fs(I(1),"result")
     L("flip_b7_arm_return")
