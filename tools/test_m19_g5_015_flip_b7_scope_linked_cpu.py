@@ -192,22 +192,35 @@ def check(parts,meta,b7_source):
         m,scope,chip_before,payload=prepared(
             layout,parts,meta,b7_source,2)
         assert scope_call(m,meta,"arm_offset")==1
-        m.safe=False;m.put(DB+20,1)
+        # Preserve the real B8 capture/restore: injecting a missing
+        # SafePort before Update can make B8 refuse while B5 is IDLE.
+        # Fail only at the ORIGINAL P0d join, AFTER the genuine B7 BEGIN
+        # latched DIRTY, as in the historical P0j-b5 SafePort regression.
         front=m.get(DB+8);front_before=m.bitmap_bytes(front)
         safe_calls=[]
+        p0d_hits=[]
         def saw_getmsg(uc,address,size,user):
             safe_calls.append(hex(address))
+        def refuse_at_real_p0d(uc,address,size,user):
+            p0d_hits.append((m.status(),m.get(DB+20)))
+            m.safe=False
+            m.put(DB+20,3)  # pending Safe + Disp, GetMsg must refuse
+        p0d_join=m.entry+fl["hook_offset"]-len(DISPATCH_V2)
         hk=m.uc.hook_add(UC_HOOK_CODE,saw_getmsg,
                          begin=EXEC-372,end=EXEC-372)
+        hp=m.uc.hook_add(UC_HOOK_CODE,refuse_at_real_p0d,
+                         begin=p0d_join,end=p0d_join)
         try:
             status=update(m,0)
         finally:
+            m.uc.hook_del(hp)
             m.uc.hook_del(hk)
         assert status==0 and m.status()==DIRTY,(
-            "SafePort refusal",layout,"rc",status,"B5",m.status(),
-            "GetMsg",safe_calls,"DB_safe",m.get(DB+20),
-            "paint_count",m.b7_paints,"calls",m.calls[-12:])
-        assert safe_calls
+            "P0d SafePort refusal",layout,"rc",status,"B5",m.status(),
+            "P0d hits",p0d_hits,"GetMsg",safe_calls,
+            "DB_safe",m.get(DB+20),"calls",m.calls[-12:])
+        assert len(p0d_hits)==1 and p0d_hits[0][0]==DIRTY
+        assert safe_calls  # the real Exec GetMsg SafePort path executed
         assert m.invoke_guard("swap")==0
         assert m.bitmap_bytes(front)==front_before
         assert scope_call(m,meta,"clear_offset")==1
