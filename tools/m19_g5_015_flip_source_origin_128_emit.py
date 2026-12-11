@@ -34,6 +34,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2
 from m68k_emit import A,Code,D,I,M,POST
 
 ENTRY="g5_015_flip_source_origin_single_128_private_entry"
+RECHECK="g5_015_flip_source_origin_before_recheck"
 FRAME=320
 OUTPUT_BYTES=80
 REC=64
@@ -204,6 +205,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
 
     # A true single-Bob second read; no pair or second active Bob is
     # required. All provenance must match before publishing 80 bytes.
+    L(RECHECK)
     record_and_chip(RECHECK_REC,RECHECK_IMG)
     for off in range(0,24,4):
         c.move(M(2,REC+off),D(4))
@@ -235,8 +237,9 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     if (not native.startswith(base) or c.labels[ENTRY]!=len(base)
             or len(native)&1 or len(native)>=65534):
         raise ValueError("G5 single origin source must append in ONE P5d root")
-    return native,{ENTRY:c.labels[ENTRY]},dict(
+    return native,{ENTRY:c.labels[ENTRY],RECHECK:c.labels[RECHECK]},dict(
         capacity=128,entry=c.labels[ENTRY]-len(dispatch),
+        recheck=c.labels[RECHECK]-len(dispatch),
         added_bytes=len(native)-len(base),
         native_sha256=sha256(native).hexdigest(),
         source_sha256=sha256(source_prefix).hexdigest(),

@@ -24,6 +24,8 @@ from m19_g5_015_flip_p0j_chip_128_emit import (
     emit as flip_chip_emit,ENTRY as FLIP_CHIP,POST_ALLOC)
 from m19_g5_015_flip_chip_retire_128_emit import (
     emit as retire_emit,ENTRY as RETIRE_CHIP,PRE_WAIT,POST_WAIT)
+from m19_g5_015_flip_source_origin_128_emit import (
+    emit as origin_emit,ENTRY as ORIGIN_ENTRY,RECHECK as ORIGIN_RECHECK)
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
 from test_m19_p0c_checked_bank_stage_native import BankChipMachine
@@ -107,8 +109,14 @@ def prepare(layout):
     combined,rl,rm=retire_emit(
         code,labels,source_prefix=raw,with_dispatcher=False)
     assert combined.startswith(code) and rm["capacity"]==128
-    m.uc.mem_write(m.frame_base,relocate(combined,m.frame_base,{},m.uc))
-    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(combined))
+    native,ol,om=origin_emit(
+        combined,labels,source_prefix=raw,
+        flip_read_entry=fm["entries"][FLIP_READ],
+        resolver_delta=delta,with_dispatcher=False)
+    assert native.startswith(combined) and om["capacity"]==128
+    m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
+    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
+    m.frame_labels.update(ol)
     m.frame_labels.update(rl)
     m.frame_labels.update(cl)
     m.frame_labels.update(fl)

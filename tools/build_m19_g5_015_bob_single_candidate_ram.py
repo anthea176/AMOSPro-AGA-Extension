@@ -85,6 +85,7 @@ from m19_g5_015_bob_flip_128_emit import (
 )
 from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_flip_chip_retire_128_emit import emit as emit_flip_chip_retire_128
+from m19_g5_015_flip_source_origin_128_emit import emit as emit_flip_source_origin_128
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
 )
@@ -410,6 +411,26 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or not flip_chip_retire_meta["release"].startswith("graphics.library WaitBlit")
             or flip_chip_retire_meta["installable"] is not False):
         raise ValueError("G5-015 P2b Chip retirement WaitBlit provenance drift")
+    # SINGLE P5d Bob original P0f/P0j Chip + canonical AGBO mirrored
+    # hotspot and P5d logical origin. This output is private and is
+    # rechecked before publication; only later can P0d B7 borrow it.
+    chip_retire_native=native
+    resolver_name="explicit_image_resolve_entry"
+    if resolver_name not in b7:
+        raise ValueError("G5-015 source P0j resolver absent for single Bob origin")
+    flip_source_resolver_delta=(
+        b7_p5i["p5i_b7_callback_entry"]-b7[resolver_name])
+    native,flip_origin_labels,flip_origin_meta=emit_flip_source_origin_128(
+        chip_retire_native,source_labels,source_prefix=p5s,
+        flip_read_entry=flip_128_meta["entries"][FLIP_READ],
+        resolver_delta=flip_source_resolver_delta)
+    if (not native.startswith(chip_retire_native)
+            or flip_origin_meta["capacity"]!=LIMIT
+            or flip_origin_meta["output_bytes"]!=80
+            or flip_origin_meta["no_second_bob"] is not True
+            or flip_origin_meta["no_caller_geometry"] is not True
+            or flip_origin_meta["installable"] is not False):
+        raise ValueError("G5-015 single source P0f/P0j Flip AGBO origin drift")
     # The original source-validated P2a rectangle/masked collision code
     # is extended to the AGBO format's actual unsigned-WORD dimensions.
     # Only a trusted descriptor pair is accepted, the P0f->AGBO source
@@ -774,6 +795,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_pixels_128_private_source=flip_pixels_meta,
         flip_p0j_chip_private_source=flip_p0j_chip_meta,
         flip_chip_retire_private_source=flip_chip_retire_meta,
+        flip_source_origin_private_source=flip_origin_meta,
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,
