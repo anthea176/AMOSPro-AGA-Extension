@@ -44,7 +44,7 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
                 "p5lb_state", "b8_service_root", "object_root")
     offsets = (flip_root_entry, flip_table_entry, draw_entry, update_entry)
     if (not base.startswith(dispatch + source_prefix) or len(base) & 1
-            or not source_prefix or len(base) >= 64500
+            or not source_prefix or len(base) >= 65534
             or any(k not in source_labels or not 0 <= source_labels[k] < len(source_prefix)
                    or source_labels[k] & 1 for k in required)
             or any(not len(source_prefix) <= off < len(base)-len(dispatch)
