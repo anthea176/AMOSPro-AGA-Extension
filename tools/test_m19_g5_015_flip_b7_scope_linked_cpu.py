@@ -11,7 +11,9 @@ NOT do it yet). Exec/OS/Chip/DMA are modeled, no real B/C/D claim.
 """
 from __future__ import annotations
 
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
+from m19_p0d_safe_bank_blit_emit import F as P0D
 
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
@@ -127,7 +129,33 @@ def check(parts,meta,b7_source):
             front=m.get(DB+8);front_before=m.bitmap_bytes(front)
             back=[p[:] for p in m.read_back()]
             expected=expected_pixels(m,back,mode)
-            assert update(m,0)==1,(layout,mode,m.calls[-12:])
+            # Instrument only the source-labelled native join/reject.
+            # No manufactured P0d frame, source buffer or new oracle.
+            hook=m.entry+fl["hook_offset"]-len(DISPATCH_V2)
+            bad=m.entry+fl["bad_offset"]-len(DISPATCH_V2)
+            trace=[]
+            def snap(uc,address,size,user):
+                a4=m.a(4)
+                row=dict(where="BAD" if address==bad else "HOOK",
+                         status=m.status(),frame_addr=hex(a4),
+                         frame_p0j=[hex(m.get(a4+i)) for i in range(0,36,4)],
+                         saved_p0j=[hex(m.get(scope+S["original"]+i))
+                                    for i in range(0,36,4)],
+                         bank=m.get(a4+P0D["bank"]),
+                         image=m.get(a4+P0D["image"]),
+                         expected_bank=m.get(scope+S["bank"]),
+                         expected_image=m.get(scope+S["image"]),
+                         state=hex(m.get(a4+P0D["state"])),
+                         scope_state=hex(m.get(scope+S["state"])))
+                trace.append(row)
+            hooks=[m.uc.hook_add(UC_HOOK_CODE,snap,begin=a,end=a)
+                   for a in (hook,bad)]
+            try:
+                status=update(m,0)
+            finally:
+                for h in hooks:m.uc.hook_del(h)
+            assert status==1,(layout,mode,"P0d join audit",trace[-4:],
+                              "calls",m.calls[-12:],"B5",m.status())
             assert m.read_back()==expected,(layout,mode,"actual P0d Flip pixels")
             assert m.bitmap_bytes(front)==front_before
             assert m.status()==READY and m.get(DB+8)==front

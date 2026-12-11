@@ -267,7 +267,8 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
              c.labels[SCOPE]+SCOPE_BYTES==len(native)))
     return native,dict(
         capacity=128,source_p0d_join=at,patch_bytes=JOIN_BYTES,
-        hook_offset=c.labels[HOOK],arm_offset=c.labels[ARM],
+        hook_offset=c.labels[HOOK],bad_offset=c.labels["flip_b7_bad"],
+        legacy_offset=c.labels["flip_b7_legacy"],arm_offset=c.labels[ARM],
         clear_offset=c.labels[CLEAR],scope_offset=c.labels[SCOPE],
         scope_bytes=SCOPE_BYTES,entry_join_p0d=True,
         temporary_owner_last=True,clear_owner_first=True,
