@@ -131,6 +131,17 @@ def check(parts,meta,b7_source):
             m.put(guard+B5["owner"],AMOS)
             m.put(guard+B5["state"],m.get(AMOS+STATE_A5))
             assert flip_set(m,FLIP_DRAW_READ,65)==mode
+            # The actual P0f/P0j->P2b native chain must also work
+            # while B5 DIRTY. Use separate engine-only buffers, so
+            # the already prepared mirror stays owned and untouched.
+            chip_saved=dict(m.chip_live)
+            extra_out,extra_tmp=0x77000,0x78000
+            extra_ok,extra_payload=source_to_chip(
+                m,65,out=extra_out,tmp=extra_tmp)
+            assert extra_ok==1 and len(extra_payload)==SOURCE_BYTES
+            assert m.chip_live!=chip_saved
+            retire(m,extra_out+80)
+            assert m.chip_live==chip_saved
             assert scope_call(m,meta,"arm_offset",ident=65)==1
             assert scope_call(m,meta,"clear_offset")==1
             m.put(guard+B5["owner"],AMOS+0x1000)
@@ -195,7 +206,7 @@ def check(parts,meta,b7_source):
             retire(m)
             assert m.chip_live==chip_before
             assert m.invoke_guard("swap")==1 and m.status()==0
-            checks+=26
+            checks+=30
 
         # Exact pre-DMA descriptor mismatch must leave the visible
         # front unchanged, B5 DIRTY (Swap refused), and allow CLEANUP.

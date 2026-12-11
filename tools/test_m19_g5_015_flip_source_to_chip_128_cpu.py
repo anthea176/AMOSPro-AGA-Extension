@@ -31,10 +31,10 @@ MASK32=0xffffffff
 
 
 def stage(m,ident,*,out=OUT,tmp=TMP,owner=AMOS,count=35000000):
-    m.uc.mem_write(OUT-16,GUARD)
-    m.uc.mem_write(OUT,CANARY)
-    m.uc.mem_write(OUT+OUTPUT_BYTES,GUARD)
-    m.uc.mem_write(TMP,bytes([0xcc])*OUTPUT_BYTES)
+    m.uc.mem_write(out-16,GUARD)
+    m.uc.mem_write(out,CANARY)
+    m.uc.mem_write(out+OUTPUT_BYTES,GUARD)
+    m.uc.mem_write(tmp,bytes([0xcc])*OUTPUT_BYTES)
     for i,r in enumerate(DR):
         m.uc.reg_write(r,0x151000+i)
     for i,r in enumerate(AR[:7]):
@@ -57,9 +57,9 @@ def stage(m,ident,*,out=OUT,tmp=TMP,owner=AMOS,count=35000000):
     for reg,val in saved.items():
         assert m.uc.reg_read(reg)==val,("G5 source->Chip ABI",reg)
     assert m.d(2)==0 and m.d(3) in (0,1)
-    assert bytes(m.uc.mem_read(OUT-16,16))==GUARD
-    assert bytes(m.uc.mem_read(OUT+OUTPUT_BYTES,16))==GUARD
-    return m.d(3),bytes(m.uc.mem_read(OUT,OUTPUT_BYTES))
+    assert bytes(m.uc.mem_read(out-16,16))==GUARD
+    assert bytes(m.uc.mem_read(out+OUTPUT_BYTES,16))==GUARD
+    return m.d(3),bytes(m.uc.mem_read(out,OUTPUT_BYTES))
 
 
 def release(m,where=OUT+80):
