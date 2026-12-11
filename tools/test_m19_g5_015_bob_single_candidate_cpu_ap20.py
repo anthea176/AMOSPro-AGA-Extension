@@ -49,6 +49,7 @@ from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
 from m19_g5_015_flip_b7_scope_emit import emit as emit_flip_b7_scope
 from test_m19_g5_015_flip_b7_scope_linked_cpu import check as exercise_flip_p0d
 from test_m19_g5_015_flip_b7_inframe_cpu import check as exercise_flip_inframe
+from test_m19_g5_015_flip_b7_serial_cpu import check as exercise_flip_serial
 from test_m19_g5_015_limit_b7_linked_cpu import (
     exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
 )
@@ -165,7 +166,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_source_kernel_128_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_col_guard_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_source_kernel_128_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_col_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -198,6 +199,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_pair_128_private_source"]["slots"] == 128
     assert meta["col_pair_128_private_source"]["pair_bytes"] == 48
     assert meta["col_pair_128_private_source"]["public"].startswith("PENDING")
+    assert meta["flip_b7_serial_private_source"]["capacity"] == 128
+    assert meta["flip_b7_serial_private_source"]["engine_buffers"] == (116,116)
+    assert meta["flip_b7_serial_private_source"]["installable"] is False
     assert meta["flip_draw_read_private_source"]["capacity"] == 128
     assert meta["flip_draw_read_private_source"]["ready"] == "REFUSE"
     assert meta["flip_draw_read_private_source"]["installable"] is False
@@ -481,6 +485,7 @@ def check(vasm: Path, reference: Path) -> int:
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
     flip_p0d_checks=exercise_flip_p0d(parts,meta,b7_source)
     flip_inframe_checks=exercise_flip_inframe(parts,meta,b7_source)
+    flip_serial_checks=exercise_flip_serial(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
@@ -496,6 +501,7 @@ def check(vasm: Path, reference: Path) -> int:
                planes_linked_cpu_checks=planes_checks,
                flip_p0d_safe_cpu_checks=flip_p0d_checks,
                flip_inframe_cpu_checks=flip_inframe_checks,
+               flip_serial_one_native_cpu_checks=flip_serial_checks,
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 public_sorted_draw_update=True,

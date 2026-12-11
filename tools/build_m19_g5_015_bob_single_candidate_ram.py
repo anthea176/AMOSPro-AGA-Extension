@@ -85,6 +85,7 @@ from m19_g5_015_bob_flip_128_emit import (
     emit as emit_flip_128, READ as FLIP_READ,
 )
 from m19_g5_015_flip_draw_read_128_emit import emit as emit_flip_draw_read_128
+from m19_g5_015_flip_b7_serial_paint_emit import emit as emit_flip_b7_serial_paint
 from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_flip_chip_retire_128_emit import emit as emit_flip_chip_retire_128
 from m19_g5_015_flip_source_origin_128_emit import emit as emit_flip_source_origin_128
@@ -613,6 +614,29 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_col_guard_meta["arguments_popped"]!=8
             or flip_col_guard_meta["installable"] is not False):
         raise ValueError("G5-015 Col Flip fail-closed native owner drift")
+    # The compact private ONE-Bob transaction now owns its full
+    # B7-DIRTY lifetime inside one native entry: original P0j-b2
+    # cache prime (including first frame), P0f/P2b mirror, P0d
+    # ARM/PAINT/CLEAR and WaitBlit/FreeMem before caller FINISH.
+    # This is NOT routed from the Priority 128-Bob loop yet.
+    post_col_guard_native=native
+    prepare_name="explicit_registry_prepare_entry"
+    if prepare_name not in b7:
+        raise ValueError("G5 first-frame P0j-b2 source prepare label missing")
+    native,flip_serial_labels,flip_serial_meta=emit_flip_b7_serial_paint(
+        post_col_guard_native,source_labels,source_prefix=p5s,
+        draw_read_entry=flip_draw_read_meta["entry"],
+        chain_entry=flip_chain_meta["entry"],
+        retire_entry=flip_chip_retire_meta["entry"],
+        b7_prepare_delta=b7_p5i["p5i_b7_callback_entry"]-b7[prepare_name],
+        b7_arm_delta=flip_b7_scope_meta["arm_offset"]-b7_p5i["p5i_b7_callback_entry"],
+        b7_clear_delta=flip_b7_scope_meta["clear_offset"]-b7_p5i["p5i_b7_callback_entry"])
+    if (not native.startswith(post_col_guard_native)
+            or flip_serial_meta["capacity"]!=LIMIT
+            or flip_serial_meta["engine_buffers"]!=(116,116)
+            or flip_serial_meta["mode0"].startswith("2") is not True
+            or flip_serial_meta["installable"] is not False):
+        raise ValueError("G5 single-Bob in-B7 serial paint owner/source drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -853,6 +877,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_128_private_source=col_pair_meta,
         flip_128_private_source=flip_128_meta,
         flip_draw_read_private_source=flip_draw_read_meta,
+        flip_b7_serial_private_source=flip_serial_meta,
         flip_hotspot_128_private_source=flip_hotspot_meta,
         flip_pixels_128_private_source=flip_pixels_meta,
         flip_p0j_chip_private_source=flip_p0j_chip_meta,
