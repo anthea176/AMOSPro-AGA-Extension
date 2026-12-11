@@ -81,6 +81,8 @@ def check():
         assert origin(m,65)==(0,CANARY) # authentic P0j not staged
         assert m.public_compat("p5k_bob_draw_entry")==1
         assert m.status()==READY and m.chip_live
+        assert m.invoke_guard("swap")==1
+        assert m.status()==0 # Flip SET is deliberately IDLE-only
         assert pair(m,65,128)[0]==1
         original_cache=dict(m.chip_live)
         bank_bytes={bank:bytes(m.bank_payload(bank)) for bank in (10,11)}
@@ -103,13 +105,12 @@ def check():
                 assert (ox,oy,mhx,mhy,actual_mode)==(
                     x-xm,y-ym,xm,ym,mode)
                 assert m.chip_live==original_cache
-                assert m.status()==READY
+                assert m.status()==0
                 checks+=8
             assert flip_set(m,FLIP_SET,ident,0)==1
 
         # No second Bob is needed for this read after staging:
         # only ID65 remains live, unlike the Col pair adapter.
-        assert m.invoke_guard("swap")==1
         assert m.public_compat("p5k_bob_off_entry",ident=128)==1
         assert flip_set(m,FLIP_SET,65,3)==1
         assert origin(m,65)[0]==1
