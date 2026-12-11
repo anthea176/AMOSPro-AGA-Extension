@@ -109,6 +109,9 @@ from m19_g5_015_bob_flip_b7_guard_128_emit import (
     emit as emit_flip_b7_guard_128,
     DRAW as FLIP_DRAW, UPDATE as FLIP_UPDATE,
 )
+from m19_g5_015_bob_flip_col_guard_128_emit import (
+    emit as emit_flip_col_guard_128,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -488,6 +491,20 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_b7_guard_meta["no_extra_cache"] is not True
             or flip_b7_guard_meta["installable"] is not False):
         raise ValueError("G5-015 Flip B7 public fail-closed owner drift")
+    # Querying Col with a current Flip mode 1/2/3 would otherwise
+    # compare original P0j masks. Refuse rather than returning a false hit.
+    # The source-owned Col kernel stays unchanged; no public token yet.
+    guard_b7_native=native
+    native,flip_col_guard_labels,flip_col_guard_meta=emit_flip_col_guard_128(
+        guard_b7_native,source_labels,source_prefix=p5s,
+        flip_root_entry=flip_128_meta["mode_root"],
+        flip_table_entry=flip_128_meta["mode_table"],
+        col_amos_entry=col_amos_abi_meta["entry"])
+    if (not native.startswith(guard_b7_native)
+            or flip_col_guard_meta["capacity"]!=LIMIT
+            or flip_col_guard_meta["arguments_popped"]!=8
+            or flip_col_guard_meta["installable"] is not False):
+        raise ValueError("G5-015 Col Flip fail-closed native owner drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -735,6 +752,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_source_kernel_128_private_source=col_source_meta,
         col_amos_abi_128_private_source=col_amos_abi_meta,
         flip_b7_guard_source=flip_b7_guard_meta,
+        flip_col_guard_source=flip_col_guard_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,

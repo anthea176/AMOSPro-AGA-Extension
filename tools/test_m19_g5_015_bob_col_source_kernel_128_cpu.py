@@ -26,6 +26,11 @@ from m19_g5_015_bob_col_source_kernel_128_emit import emit,ENTRY
 from m19_g5_015_bob_col_amos_abi_128_emit import (
     emit as emit_col_amos_abi, ENTRY as ABI_ENTRY,
 )
+from m19_g5_015_bob_flip_128_emit import emit as emit_flip_128, SET as FLIP_SET
+from m19_g5_015_bob_flip_col_guard_128_emit import (
+    emit as emit_flip_col_guard, ENTRY as FLIP_COL_ENTRY,
+)
+from test_m19_g5_015_bob_flip_128_cpu import invoke as set_flip
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
 from m19_p0a_multi_bob_abk import parse_payload,set_hotspot
 from test_m5_generic import AMOS,DR,AR,STACK,STOP
@@ -65,12 +70,21 @@ def prepare(layout):
     assert receipt["no_caller_descriptors"] is True
     assert receipt["source_hotspots"] and receipt["recheck_source_hotspots"]
     assert receipt["source_screen_limit"] and receipt["recheck_screen_limit"]
+    flipped,flip_labels,flip_meta=emit_flip_128(
+        native,labels,source_prefix=raw,with_dispatcher=False)
+    assert flipped.startswith(native) and flip_meta["slots"]==128
     full,abi_labels,abi_meta=emit_col_amos_abi(
-        native,source_prefix=raw,source_entry=receipt["entry"],
+        flipped,source_prefix=raw,source_entry=receipt["entry"],
         with_dispatcher=False)
-    assert full.startswith(native) and abi_meta["args_bytes"]==8
+    assert full.startswith(flipped) and abi_meta["args_bytes"]==8
+    guarded,guard_labels,guard_meta=emit_flip_col_guard(
+        full,labels,source_prefix=raw,
+        flip_root_entry=flip_meta["mode_root"],
+        flip_table_entry=flip_meta["mode_table"],
+        col_amos_entry=abi_meta["entry"],with_dispatcher=False)
+    assert guarded.startswith(full) and guard_meta["arguments_popped"]==8
     assert abi_meta["public"].startswith("PENDING")
-    native=full
+    native=guarded
     m.uc.mem_write(m.frame_base,relocate(native,m.frame_base,{},m.uc))
     m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
     m.frame_labels.update(ll)
@@ -80,7 +94,9 @@ def prepare(layout):
     m.frame_labels.update(ci)
     m.frame_labels.update(gi)
     m.frame_labels.update(li)
+    m.frame_labels.update(flip_labels)
     m.frame_labels.update(abi_labels)
+    m.frame_labels.update(guard_labels)
     return m,receipt
 
 
@@ -137,7 +153,7 @@ def invoke_amos_col(m,a,b,mode,*,owner=AMOS,count=35000000):
     m.uc.reg_write(AR[7],STACK)
     m.put(STACK,STOP)
     try:
-        m.uc.emu_start(m.frame_base+m.frame_labels[ABI_ENTRY],STOP,count=count)
+        m.uc.emu_start(m.frame_base+m.frame_labels[FLIP_COL_ENTRY],STOP,count=count)
     except Exception as exc:
         raise AssertionError(("G5 source Col AMOS GETP ABI",a,b,mode,
             str(exc),hex(m.uc.reg_read(UC_M68K_REG_PC)),m.calls[-12:])) from exc
@@ -224,6 +240,24 @@ def check():
             assert invoke(m,65,128,mode,hot,limits=limits)==expected(m,mode,hot)
             assert invoke(m,65,128,mode,hot,screen_ptr=0,limit_ptr=0)==expected(m,mode,hot)
         checks+=4
+
+        # A current nonzero Flip must never return a false collision
+        # on the old unmirrored Chip masks. B5 can be READY for Col:
+        # only the current screen Flip mode table is examined.
+        assert m.invoke_guard("swap")==1
+        for ident,mode in ((65,1),(65,2),(128,3)):
+            assert set_flip(m,FLIP_SET,ident,mode)==1
+            for collision_mode in (0,1):
+                assert invoke_amos_col(m,65,128,collision_mode)==-1
+                checks+=1
+            assert set_flip(m,FLIP_SET,ident,0)==1
+            assert invoke_amos_col(m,65,128,0)==expected(m,0,hot)
+            checks+=2
+        # Original native Col remains read-only in READY after a draw.
+        assert m.public_compat("p5k_bob_draw_entry")==1
+        assert invoke_amos_col(m,65,128,0)==expected(m,0,hot)
+        assert m.invoke_guard("swap")==1
+        checks+=3
 
         # Set real limits in IDLE through the native setter.
         assert m.invoke_guard("swap")==1
@@ -314,6 +348,7 @@ def check():
                caller_screen_limit_ignored=True,
                Flip="CHIP VARIANT PENDING",
                public_amos_abi="PRIVATE SOURCE ADAPTER, 8-byte A3 pop",
+               flip_guard="MODE 1/2/3 REFUSED, READY mode0 READ-ONLY",
                public="PENDING",installable=False,
                B_C_D_DMA="NOT EXECUTED"),flush=True)
     return checks
