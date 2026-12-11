@@ -120,7 +120,7 @@ def check():
                     m.put(state+8,gfx)
                 checks+=2
 
-            status=m.frame_base+m.frame_labels["frame_guard_state"]
+            status=m.entry+m.labels["frame_guard_state"]  # Original B7 B5 latch, not P5lb
             prev=m.get(status)
             m.put(status,READY if mode==1 else DIRTY)
             m.pending_dma=True
