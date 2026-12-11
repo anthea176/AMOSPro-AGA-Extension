@@ -23,6 +23,7 @@ from m19_g5_015_flip_p0j_chip_128_emit import (
     emit as flip_chip_emit,ENTRY as FLIP_CHIP,POST_ALLOC)
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
+from test_m19_p0c_checked_bank_stage_native import BankChipMachine
 from test_m19_g5_015_bob_col_pair_chip_128_cpu import (
     invoke as pair,OUT as PAIR_OUT)
 from test_m19_g5_015_bob_flip_128_cpu import invoke as flip_set
@@ -35,9 +36,44 @@ GUARD=bytes([0x4c])*16
 CANARY=bytes([0xa5])*36
 MASK32=0xffffffff
 
+# The original B7 regression fixture mocks AllocVec(-684)/FreeVec(-690).
+# P2b deliberately uses the distinct, valid Exec AllocMem(-198)/
+# FreeMem(-210) ABI. Model both WITHOUT changing native source or B7
+# per-bank cache behavior; TypeOfMem still checks the same Chip blocks.
+_original_chip_os_call=BankChipMachine.os_call
+
+def _p2b_chip_allocmem_os(self,uc,address,size,user):
+    if address==EXEC-198:
+        assert self.d(1)==2 # P2b MEMF_CHIP
+        extent=self.d(0)
+        assert 0<extent<=16*1024*1024 and extent%2==0
+        self.chip_allocs+=1
+        if self.chip_fail:
+            return self._os_return(0)
+        ptr=self.next_chip
+        self.next_chip+=(extent+15)&~15
+        assert self.next_chip<0xf00000
+        self.chip_live[ptr]=extent
+        self.uc.mem_write(ptr,bytes([0xcc])*extent)
+        self.uc.mem_write(ptr+extent,bytes.fromhex("a55aabcd"))
+        return self._os_return(ptr)
+    if address==EXEC-210 and self.a(1) in self.chip_live:
+        ptr=self.a(1)
+        assert self.chip_live[ptr]==self.d(0)
+        assert not self.pending_dma
+        del self.chip_live[ptr]
+        self.chip_frees+=1
+        return self._os_return(0)
+    return _original_chip_os_call(self,uc,address,size,user)
+
+BankChipMachine.os_call=_p2b_chip_allocmem_os
+
 
 def prepare(layout):
     m,_=loaded(layout)
+    # Exec LVO entry stubs required for CPU hooks on the P2b path.
+    m.uc.mem_write(EXEC-198,bytes.fromhex("4e75"))
+    m.uc.mem_write(EXEC-210,bytes.fromhex("4e75"))
     cb=m.labels["p5i_b7_callback_entry"]
     explicit=m.labels["explicit_image_resolve_entry"]
     delta=cb-explicit
