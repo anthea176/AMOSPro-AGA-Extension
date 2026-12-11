@@ -212,12 +212,20 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["flip_source_to_chip_private_source"]["installable"] is False
     assert meta["flip_hotspot_128_private_source"]["slots"] == 128
     assert meta["flip_hotspot_128_private_source"]["no_chip_or_dma"] is True
+    assert meta["flip_hotspot_128_private_source"]["included_in_candidate"] is False
+    assert meta["flip_hotspot_128_private_source"]["omitted_bytes"] == 512
+    assert meta["flip_hotspot_128_private_source"]["added_bytes"] == 0
     assert meta["flip_hotspot_128_private_source"]["public"].startswith("PENDING")
     assert meta["col_wide_mask_128_private_source"]["geometry_max_side"] == 65535
     assert meta["col_wide_mask_128_private_source"]["source_p2a_original_sha256"].startswith("2546b269")
     assert meta["col_wide_mask_128_private_source"]["public"].startswith("PENDING")
     assert meta["col_pair_wide_128_private_source"]["capacity"] == 128
     assert meta["col_pair_wide_128_private_source"]["source_p0f"] is True
+    assert meta["col_pair_wide_128_private_source"]["included_in_candidate"] is False
+    assert meta["col_pair_wide_128_private_source"]["omitted_bytes"] == 202
+    assert meta["col_pair_wide_128_private_source"]["added_bytes"] == 0
+    assert sum(meta[key]["omitted_bytes"] for key in
+        ("flip_hotspot_128_private_source","col_pair_wide_128_private_source"))==714
     assert meta["col_pair_wide_128_private_source"]["public"].startswith("PENDING")
     assert meta["col_pair_chip_128_private_source"]["output_bytes"] == 120
     assert meta["col_pair_chip_128_private_source"]["original_p0j"] is True

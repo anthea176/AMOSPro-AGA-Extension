@@ -390,19 +390,26 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_draw_read_meta["ready"]!="REFUSE"
             or flip_draw_read_meta["installable"] is not False):
         raise ValueError("G5 in-B7 Flip READ must preserve IDLE-only settings")
-    # The original P2b mirrored-hotspot arithmetic is now available
-    # in the SAME native root on actual P5d anchors and epoch-scoped
-    # Flip modes. AGBO image-directory provenance and Chip variant
-    # transformation remain unconnected, so NO public Flip claim.
-    flipped_native=native
-    native,flip_hotspot_labels,flip_hotspot_meta=emit_flip_hotspot_128(
-        flipped_native,source_labels,source_prefix=p5s,
-        flip_labels=flip_128_labels)
-    if (not native.startswith(flipped_native)
-            or flip_hotspot_meta["slots"]!=LIMIT
-            or flip_hotspot_meta["no_chip_or_dma"] is not True
-            or flip_hotspot_meta["installable"] is not False):
-        raise ValueError("G5-015 Flip hotspot changed original P5d/B7 owner")
+    # Source-audit the legacy P5d-only P2b hotspot stage, but do NOT
+    # embed this redundant 512B entry in the RAM candidate. The later
+    # authenticated P0f/P0j/AGBO source-origin stage supplies the SAME
+    # mirrored hotspot to the real P2b/P0d chain. Retain the standalone
+    # emitter and its original CPU tests unchanged for regression.
+    standalone_flip,_,legacy_flip_meta=emit_flip_hotspot_128(
+        native,source_labels,source_prefix=p5s,flip_labels=flip_128_labels)
+    if (not standalone_flip.startswith(native)
+            or legacy_flip_meta["added_bytes"]!=512
+            or legacy_flip_meta["slots"]!=LIMIT
+            or legacy_flip_meta["no_chip_or_dma"] is not True
+            or legacy_flip_meta["installable"] is not False):
+        raise ValueError("G5 retired Flip hotspot stand-alone source drift")
+    flip_hotspot_meta=dict(
+        (key,val) for key,val in legacy_flip_meta.items()
+        if key not in ("native_sha256","added_bytes","bytes","entries"))
+    flip_hotspot_meta.update(
+        added_bytes=0,omitted_bytes=512,included_in_candidate=False,
+        audit_native_sha256=legacy_flip_meta["native_sha256"],
+        superseded_by="one source-checked P0f/P0j/AGBO Flip origin")
     # Preserve the exact historical P2b native pixel/mask mirror source
     # in the SAME 128-Bob RAM root, without cache, caller activation or
     # B7/Col/public-token handoff until Chip ownership is qualified.
@@ -488,19 +495,27 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or col_wide_meta["geometry_max_side"]!=65535
             or col_wide_meta["installable"] is not False):
         raise ValueError("G5-015 Col wide P2a kernel must share one RAM root")
-    # The private Col pair->kernel adapter authenticates BOTH source
-    # P0f Bob IDs immediately before the actual P2a bit-mask operation.
-    # Source P0j AGBO geometry/hotspots/Limit descriptor resolution
-    # remains REQUIRED before any public Col route may be enabled.
-    wide_native=native
-    native,col_pair_wide_labels,col_pair_wide_meta=emit_col_pair_wide_128(
-        wide_native,source_prefix=p5s,
+    # The superseding source-authenticated Col kernel below already
+    # composes real P0f pair -> TWO P0j Chip descriptors -> geometry ->
+    # original P2a mask kernel. The older pair->kernel stub is 202B of
+    # duplicated adapter code with NO live caller. Source-audit it once
+    # in temporary Python memory, but do not append it to group345.
+    standalone_col,_,legacy_col_meta=emit_col_pair_wide_128(
+        native,source_prefix=p5s,
         pair_entry=col_pair_meta["entry"],
         kernel_entry=col_wide_meta["entry"])
-    if (not native.startswith(wide_native)
-            or col_pair_wide_meta["capacity"]!=LIMIT
-            or col_pair_wide_meta["installable"] is not False):
-        raise ValueError("G5 0.15 Col pair->kernel must keep P5d/P0f owner")
+    if (not standalone_col.startswith(native)
+            or legacy_col_meta["added_bytes"]!=202
+            or legacy_col_meta["capacity"]!=LIMIT
+            or legacy_col_meta["installable"] is not False):
+        raise ValueError("G5 retired Col pair-wide stand-alone source drift")
+    col_pair_wide_meta=dict(
+        (key,val) for key,val in legacy_col_meta.items()
+        if key not in ("native_sha256","added_bytes","bytes","entries"))
+    col_pair_wide_meta.update(
+        added_bytes=0,omitted_bytes=202,included_in_candidate=False,
+        audit_native_sha256=legacy_col_meta["native_sha256"],
+        superseded_by="P0f/P0j/AGBO checked Col source kernel")
     # The private G5 Col source pair now resolves BOTH ORIGINAL AGBO
     # banks/images through the existing B7 P0j-b3 Chip cache service.
     # B7 callback -> P0j resolver delta is source-labeled, not guessed,
