@@ -48,6 +48,7 @@ from test_m19_p0j_public_draw_gate_a import dispatch_models
 from m19_g5_015_limit_b7_scope_emit import emit as emit_b7_scope
 from m19_g5_015_flip_b7_scope_emit import emit as emit_flip_b7_scope
 from test_m19_g5_015_flip_b7_scope_linked_cpu import check as exercise_flip_p0d
+from test_m19_g5_015_flip_b7_inframe_cpu import check as exercise_flip_inframe
 from test_m19_g5_015_limit_b7_linked_cpu import (
     exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
 )
@@ -471,6 +472,7 @@ def check(vasm: Path, reference: Path) -> int:
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
     flip_p0d_checks=exercise_flip_p0d(parts,meta,b7_source)
+    flip_inframe_checks=exercise_flip_inframe(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
@@ -485,6 +487,7 @@ def check(vasm: Path, reference: Path) -> int:
                dispatch_models=dispatches,limit_linked_cpu_checks=limit_checks,
                planes_linked_cpu_checks=planes_checks,
                flip_p0d_safe_cpu_checks=flip_p0d_checks,
+               flip_inframe_cpu_checks=flip_inframe_checks,
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 public_sorted_draw_update=True,
