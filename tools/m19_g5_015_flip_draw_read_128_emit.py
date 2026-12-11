@@ -16,7 +16,7 @@ from __future__ import annotations
 from hashlib import sha256
 from struct import pack
 from compiler_bridge_v2_probe import DISPATCH_V2
-from m68k_emit import A,Code,D,I,M
+from m68k_emit import A,Code,D,I,M,POST
 from m19_g5_p5k_public_compat_128_emit import R as P5K
 from m19_g5_p5lb_two_page_bridge_emit import R as P5LB
 from m19_b8_page_manager_emit import R as B8
@@ -82,8 +82,10 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     S(D(3),"result")
     B(0,"flip_draw_read_return")
     L("flip_draw_read_dirty")
-    pc_call(source("life_preflight"))
-    c.move(A(7),A(2));c.tst(D(0));B(7,"flip_draw_read_refuse")
+    # The source full-AGBO gate below calls life_preflight itself,
+    # before any dereference of the 128-P5d object island. Repeating
+    # it here is redundant. P5k static state is source-resident and
+    # its dynamic B5 guard pointer is still checked with TypeOfMem.
     pc_lea(source("p5k_registration_state"))
     c.move(M(0,P5K["owner"]),D(0))
     c.move(A(5),D(1));c.alu("cmp",D(1),0)
@@ -110,11 +112,20 @@ def emit(base:bytes,source_labels:dict[str,int],*,source_prefix:bytes,
     B(6,"flip_draw_read_refuse")
     c.move(M(1,B8["epoch"]),D(0))
     c.alu("cmp",D(4),0);B(6,"flip_draw_read_refuse")
-    # Detect half-bound B8 in the same frame.
-    for field in ("screen","db","bitmap0","bitmap1"):
-        c.move(M(0,P5LB[field]),D(0))
-        c.alu("cmp",M(1,B8[field]),0)
-        B(6,"flip_draw_read_refuse")
+    # Detect half-bound B8 without four copies of the comparator.
+    # Both original source structs hold exactly four consecutive LONGs
+    # in the same order: screen/db/bitmap0/bitmap1, at +8/+4.
+    assert ([P5LB[k] for k in ("screen","db","bitmap0","bitmap1")]
+            ==[8,12,16,20])
+    assert ([B8[k] for k in ("screen","db","bitmap0","bitmap1")]
+            ==[4,8,12,16])
+    c.raw("4de80008") # LEA 8(A0),A6 (P5lb screen)
+    c.raw("49e90004") # LEA 4(A1),A4 (B8 screen)
+    c.move(I(4),D(7))
+    L("flip_draw_read_compare_b8")
+    c.move(POST(6),D(0));c.alu("cmp",POST(4),0)
+    B(6,"flip_draw_read_refuse")
+    c.quick(1,D(7),sub=True);B(6,"flip_draw_read_compare_b8")
     pc_call(source("frame_agbo_full_128_entry"))
     c.move(A(7),A(2));c.tst(D(3));B(7,"flip_draw_read_refuse")
     pc_lea(source("object_root"))
