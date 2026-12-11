@@ -185,7 +185,18 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
     c.move(M(5,STATE_A5),D(0))
     fs(D(0),"state")
     lea0(source_labels["frame_guard_state"])
-    c.tst(M(0,B5["status"]));B(6,"flip_b7_arm_return")
+    # The scoped painter already called the authentic P5I! BEGIN.
+    # Accept IDLE for existing private preparation and DIRTY for
+    # serialized in-frame painting, NEVER READY or a foreign screen.
+    c.move(M(0,B5["status"]),D(0))
+    c.tst(D(0));B(7,"flip_b7_arm_b5_allowed")
+    c.imm("cmp",DIRTY,D(0));B(6,"flip_b7_arm_return")
+    c.move(M(0,B5["owner"]),D(0))
+    c.move(A(5),D(1));c.alu("cmp",D(1),0)
+    B(6,"flip_b7_arm_return")
+    c.move(M(0,B5["state"]),D(0))
+    c.alu("cmp",M(2,F["state"]),0);B(6,"flip_b7_arm_return")
+    L("flip_b7_arm_b5_allowed")
     c.lea(1,SCOPE)
     c.imm("cmp",MAGIC,M(1,S["magic"]));B(6,"flip_b7_arm_return")
     c.tst(M(1,S["owner"]));B(6,"flip_b7_arm_return")
@@ -276,6 +287,7 @@ def emit(base:bytes,source_labels:dict[str,int],*,limit_scope_meta:dict):
         temporary_owner_last=True,clear_owner_first=True,
         original_36B_rechecked=True,mirror_36B_p0d=True,
         signed_origin_from_agbo=True,variant_cache=False,
+        arm_in_frame="B5 DIRTY exact owner/State, or IDLE; READY refuses",
         original_sha256=sha256(base).hexdigest(),
         native_sha256=sha256(native).hexdigest(),
         added_bytes=len(native)-len(base),
