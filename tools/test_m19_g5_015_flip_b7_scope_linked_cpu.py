@@ -29,7 +29,7 @@ from test_m19_g5_015_flip_source_to_chip_128_cpu import (
     stage as source_to_chip,release as retire,OUT)
 from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY,DB
 from test_m19_p0a_r88_get_gate_a import SCREEN_W,SCREEN_H,STRIDE
-from test_m5_generic import AMOS,DR,AR,STACK,STOP
+from test_m5_generic import AMOS,DR,AR,STACK,STOP,EXEC
 
 ZERO=bytes(100)
 
@@ -194,13 +194,26 @@ def check(parts,meta,b7_source):
         assert scope_call(m,meta,"arm_offset")==1
         m.safe=False;m.put(DB+20,1)
         front=m.get(DB+8);front_before=m.bitmap_bytes(front)
-        assert update(m,0)==0 and m.status()==DIRTY
+        safe_calls=[]
+        def saw_getmsg(uc,address,size,user):
+            safe_calls.append(hex(address))
+        hk=m.uc.hook_add(UC_HOOK_CODE,saw_getmsg,
+                         begin=EXEC-372,end=EXEC-372)
+        try:
+            status=update(m,0)
+        finally:
+            m.uc.hook_del(hk)
+        assert status==0 and m.status()==DIRTY,(
+            "SafePort refusal",layout,"rc",status,"B5",m.status(),
+            "GetMsg",safe_calls,"DB_safe",m.get(DB+20),
+            "paint_count",m.b7_paints,"calls",m.calls[-12:])
+        assert safe_calls
         assert m.invoke_guard("swap")==0
         assert m.bitmap_bytes(front)==front_before
         assert scope_call(m,meta,"clear_offset")==1
         retire(m)
         assert m.chip_live==chip_before
-        checks+=7
+        checks+=8
 
     print("G5_015_FLIP_P0F_P2B_REAL_B7_P0D_SAFE_PIXELS_MC68020_CPU_PASS",
           checks,dict(layouts=2,modes=(1,2,3),bob_id=65,
