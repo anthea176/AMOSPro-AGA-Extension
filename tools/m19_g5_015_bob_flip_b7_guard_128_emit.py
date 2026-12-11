@@ -75,13 +75,9 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
 
     L(CHECK)
     c.raw(PROTECTED_PROLOGUE.hex())
-    pc_call(source_labels["p5lc_consumer_guard"])
-    c.tst(D(0))
-    B(7,"flip_guard_refuse")
-    pc_call(source_labels["frame_agbo_full_128_entry"])
-    c.tst(D(3))
-    B(7,"flip_guard_refuse")
-
+    # Cheap zero-configuration fast path: real P5i Draw/Update will
+    # perform the standard complete P5h preflight itself. Scan/stamp
+    # check again ONLY when this owner+epoch has Flip settings.
     # Exact same current owner/epoch accepted by the Flip SET/READ
     # source. A stale Flip preferences table means all modes are zero.
     pc_lea(source_labels["p5lb_state"])
@@ -110,6 +106,12 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
     c.move(M(0,4),D(0))
     c.alu("cmp",D(4),0)
     B(6,"flip_guard_accept")  # no Flip setting for current epoch
+    pc_call(source_labels["p5lc_consumer_guard"])
+    c.tst(D(0))
+    B(7,"flip_guard_refuse")
+    pc_call(source_labels["frame_agbo_full_128_entry"])
+    c.tst(D(3))
+    B(7,"flip_guard_refuse")
 
     # Source P5d object slots, not a 64-Bob table or a second cache.
     # Only live Bobs matter. Inactive Bobs retain their configuration.
@@ -169,7 +171,7 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
         capacity=SLOTS,owner="original P5d/P0f/P5lb/B8",
         old_dispatch_entries=dict(draw=draw_entry,update=update_entry),
         role="temporary fail-closed guard before REAL public B7 Draw/Update",
-        mode0="unchanged original rendering",
+        mode0="unchanged original rendering; no duplicate 128-stamp scan",
         mode123="refuse before B7 BEGIN; no unmirrored pixels",
         stale_epoch="current screen defaults to no Flip",
         no_extra_cache=True,no_chip_allocation=True,installable=False,

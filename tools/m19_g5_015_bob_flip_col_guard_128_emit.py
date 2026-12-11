@@ -66,7 +66,7 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
         c.raw(pack(">i",delta).hex())
 
     L(ENTRY)
-    c.raw("48e7fffe") # all except AMOS return D2/D3/A3
+    c.raw("48e7efee") # save D0,D1,D4..7,A0..A2,A4..A6; NEVER save A3
     # The original Col checked source is authoritative for invalid IDs,
     # bank generations, screen lifetime and historical GETP signature.
     # This additional guard only rejects mode 1/2/3 (or corrupt mode).
@@ -113,10 +113,10 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
 
     L("col_flip_call_source")
     pc_call(col_amos_entry) # consumes A3+8 even if source Col refuses
-    c.raw("4cdf7fff74004e75") # preserve D3 signed -1/0/1
+    c.raw("4cdf77f774004e75") # preserve A3+8, D3 signed -1/0/1
     L("col_flip_refuse")
     c.raw("d7fc00000008") # ADDA.L #8,A3 on guard refusal
-    c.raw("4cdf7fff76ff74004e75") # -1, D2=0, RTS
+    c.raw("4cdf77f776ff74004e75") # preserve A3+8; -1, D2=0, RTS
 
     native=c.out()
     if (not native.startswith(base) or c.labels[ENTRY]!=len(base)
