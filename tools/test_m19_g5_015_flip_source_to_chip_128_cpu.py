@@ -34,7 +34,12 @@ def stage(m,ident,*,out=OUT,tmp=TMP,owner=AMOS,count=35000000):
     m.uc.mem_write(out-16,GUARD)
     m.uc.mem_write(out,CANARY)
     m.uc.mem_write(out+OUTPUT_BYTES,GUARD)
-    m.uc.mem_write(tmp,bytes([0xcc])*OUTPUT_BYTES)
+    # Do NOT initialize an intentionally aliased/overlapping scratch:
+    # this negative fixture must prove the native stage refuses without
+    # mutating its output CANARY, not overwrite the CANARY in Python.
+    if (tmp+OUTPUT_BYTES<=out-len(GUARD)
+            or tmp>=out+OUTPUT_BYTES+len(GUARD)):
+        m.uc.mem_write(tmp,bytes([0xcc])*OUTPUT_BYTES)
     for i,r in enumerate(DR):
         m.uc.reg_write(r,0x151000+i)
     for i,r in enumerate(AR[:7]):
