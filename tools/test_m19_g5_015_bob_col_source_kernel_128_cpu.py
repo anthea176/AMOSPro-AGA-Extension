@@ -97,6 +97,13 @@ def prepare(layout):
     m.frame_labels.update(flip_labels)
     m.frame_labels.update(abi_labels)
     m.frame_labels.update(guard_labels)
+    # Expose ONLY the exact unrelocated source/Flip root to a separate
+    # private source-integrated CPU fixture. No change to this test's
+    # existing Col semantics or to the public candidate/AP20.
+    m.col_source_unrelocated_native = native
+    m.col_source_original_prefix = raw
+    m.col_source_labels = labels
+    m.col_flip_meta = flip_meta
     return m,receipt
 
 
