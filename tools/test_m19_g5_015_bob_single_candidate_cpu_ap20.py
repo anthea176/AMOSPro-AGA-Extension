@@ -3,7 +3,7 @@
 """0.15 single-candidate AP20/MC68020 source closure and Open routing checks.
 
 Exhaustive 22 Bob public commands + Screen Open/Close/Swap. Actual
-MC68020 RBSR dispatch under two memory layouts for ALL eighteen staged
+MC68020 RBSR dispatch under two memory layouts for ALL staged
 routes. No actual source Open OS call, Compiler relocation or DMA.
 """
 from __future__ import annotations
@@ -24,6 +24,7 @@ from build_m19_g5_015_bob_single_candidate_ram import (
     FREE_GETP, FREE_STUB, AGBO_GETP, AGBO_STUBS,
     BLIT_GETP, BLIT_STUB, PLANES_GETP, PLANES_STUB,
     LIMIT_GETP, LIMIT_STUB, PRIORITY_GETP, PRIORITY_STUB,
+    FLIP_GETP, FLIP_STUB,
     NATIVE_GROUP, OLD_NATIVE_GROUP,
     P5AH_PRIVATE_STUB, OPEN_PROLOGUE,
 )
@@ -164,7 +165,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["bob_limit"] == LIMIT == 128 and meta["owner_allocation_bytes"] == TABLE_BYTES
     old_tk, old_parts, _ = unpack_ap20(before)
     tokens, parts, _ = unpack_ap20(image)
-    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1)*2
+    assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -290,7 +291,7 @@ def check(vasm: Path, reference: Path) -> int:
     new_open = unpack_from(">HH", parts[OPEN_STUB], 2)
     assert old_priv[0] == OLD_NATIVE_GROUP
     assert (new_priv, new_open) == ((NATIVE_GROUP,old_priv[1]),)*2
-    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343,344,345)
+    assert (FREE_GETP,FREE_STUB,BLIT_GETP,BLIT_STUB,PLANES_GETP,PLANES_STUB,LIMIT_GETP,LIMIT_STUB,PRIORITY_GETP,PRIORITY_STUB,FLIP_GETP,FLIP_STUB,NATIVE_GROUP)==(329,330,337,338,339,340,341,342,343,344,345,346,347)
     assert tuple(AGBO_GETP)==(331,333,335)
     assert tuple(AGBO_STUBS)==(332,334,336)
     assert parts[FREE_GETP] == GETP and meta["bank_free_getp"]==FREE_GETP
@@ -300,7 +301,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert tuple(GETTER_GETP)==(319,321,323)
     assert tuple(GETTER_STUBS) == (320,322,324)
     assert tuple(EDIT_GETP) == (325,327) and tuple(EDIT_STUBS) == (326,328)
-    assert NATIVE_GROUP == PRIORITY_STUB + 1 == 345
+    assert NATIVE_GROUP == FLIP_STUB + 1 == 347
     for (name, entry, _), marker, index in zip(GETTER_FIELDS, GETTER_GETP, GETTER_STUBS):
         assert parts[marker] == GETP and meta["getter_getp"][name] == marker
         assert meta["getter_stubs"][name] == index
@@ -337,6 +338,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[PRIORITY_GETP]==GETP
     assert unpack_from(">HH",parts[PRIORITY_STUB],2)==(
         NATIVE_GROUP,meta["priority_private_mode"]["entries"][PRIORITY_SET])
+    assert (FLIP_GETP,FLIP_STUB)==(meta["flip_public_getp"],meta["flip_public_stub"])
+    assert parts[FLIP_GETP]==GETP
+    assert unpack_from(">HH",parts[FLIP_STUB],2)==(
+        NATIVE_GROUP,meta["flip_128_private_source"]["entries"][FLIP_SET])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
     assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
@@ -393,6 +398,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert now_limit[0]["function"]==LIMIT_STUB
     assert old_limit[0]["signature"]==now_limit[0]["signature"]=="00,0,0,0,0"
     assert old_limit[0]["instruction"]==now_limit[0]["instruction"]==1
+    old_flip=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob flip"]
+    new_flip=[r for r in walk_tokens(tokens) if r["name"]=="aga bob flip"]
+    assert len(old_flip)==len(new_flip)==1
+    assert old_flip[0]["signature"]==new_flip[0]["signature"]=="00,0"
+    assert old_flip[0]["instruction"]==new_flip[0]["instruction"]==1
+    assert new_flip[0]["function"]==FLIP_STUB
     old_priority=[r for r in walk_tokens(old_tk) if r["name"]=="aga bob priority"]
     now_priority=[r for r in walk_tokens(tokens) if r["name"]=="aga bob priority"]
     assert len(old_priority)==len(now_priority)==1
@@ -457,29 +468,29 @@ def check(vasm: Path, reference: Path) -> int:
             assert parts[i] == old
     old_pc = pc16_displacements(old_parts)
     new_pc = pc16_displacements(parts)
-    assert all(new_pc[i] == dist + (168 if i in refs else 0)
+    assert all(new_pc[i] == dist + (180 if i in refs else 0)
                for i, dist in old_pc.items())
-    assert new_pc[OPEN_STUB] == 162
-    assert [new_pc[i] for i in GETTER_STUBS] == [150,138,126]
-    assert [new_pc[i] for i in EDIT_STUBS] == [114,102]
-    assert new_pc[FREE_STUB] == 90
-    assert [new_pc[i] for i in AGBO_STUBS] == [78,66,54] and new_pc[BLIT_STUB]==42
-    assert new_pc[PLANES_STUB]==30 and new_pc[LIMIT_STUB]==18
-    assert new_pc[PRIORITY_STUB]==6
+    assert new_pc[OPEN_STUB] == 174
+    assert [new_pc[i] for i in GETTER_STUBS] == [162,150,138]
+    assert [new_pc[i] for i in EDIT_STUBS] == [126,114]
+    assert new_pc[FREE_STUB] == 102
+    assert [new_pc[i] for i in AGBO_STUBS] == [90,78,66] and new_pc[BLIT_STUB]==54
+    assert new_pc[PLANES_STUB]==42 and new_pc[LIMIT_STUB]==30
+    assert new_pc[PRIORITY_STUB]==18 and new_pc[FLIP_STUB]==6
     assert max(map(abs,new_pc.values())) == meta["signed_pc16_max"] < 32766
 
     closure = inspect_closure(before, image,
                               native_group=NATIVE_GROUP, open_stub=OPEN_STUB,
                               planes_stub=PLANES_STUB,limit_stub=LIMIT_STUB,
-                               priority_stub=PRIORITY_STUB,
+                               priority_stub=PRIORITY_STUB,flip_stub=FLIP_STUB,
                                painter_routes={name:(r["index"],r["new_offset"])
                                                for name,r in meta["public_painter_routes"].items()},
                                b7_source=b7_source)
     assert closure == meta["closure"]
     assert closure["public_sorted_draw_update"] is True
     assert len(BOB_COMMANDS) == 22 and len(SCREEN_COMMANDS) == 3
-    assert len(STAGED_ROUTE_NAMES) == 22 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 2
-    assert closure["staged_count"] == 22 and closure["compatible_count"] == 1 and closure["pending_count"] == 2
+    assert len(STAGED_ROUTE_NAMES) == 23 and len(COMPATIBLE_NAMES) == 1 and len(PENDING_NAMES) == 1
+    assert closure["staged_count"] == 23 and closure["compatible_count"] == 1 and closure["pending_count"] == 1
     assert closure["source_64_family_count"] == 10
     assert closure["compatible"]["aga bob bank"]["b7_native_group"] == 249
     assert parts[249]==expected_b7
@@ -491,7 +502,7 @@ def check(vasm: Path, reference: Path) -> int:
         group, offset = unpack_from(">HH", parts[stub], 2)
         assert group == NATIVE_GROUP
         dispatches += dispatch_models(parts, group, offset, stub)
-    assert dispatches == 44
+    assert dispatches == 46
 
     limit_checks=exercise_limit_b7(parts,meta,b7_source)
     planes_checks=exercise_planes_b7(parts,meta,b7_source)
