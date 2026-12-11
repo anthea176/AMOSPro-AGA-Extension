@@ -123,7 +123,7 @@ def emit(base: bytes, source_labels: dict[str, int], *, source_prefix: bytes,
     native=c.out()
     if (not native.startswith(base) or c.labels[ENTRY]!=len(base)
             or len(native)&1 or len(native)>=65534):
-        raise ValueError("G5 Col Flip source guard must append in one native group")
+        raise ValueError("G5 Col Flip: AP20 group345 base=%d emitted=%d limit=65534 over=%d" % (len(base),len(native),len(native)-65534))
     return native,{ENTRY:c.labels[ENTRY]},dict(
         native_sha256=sha256(native).hexdigest(),
         source_sha256=sha256(source_prefix).hexdigest(),
