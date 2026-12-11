@@ -86,6 +86,7 @@ from m19_g5_015_bob_flip_128_emit import (
 from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_flip_chip_retire_128_emit import emit as emit_flip_chip_retire_128
 from m19_g5_015_flip_source_origin_128_emit import emit as emit_flip_source_origin_128
+from m19_g5_015_flip_source_to_chip_128_emit import emit as emit_flip_source_to_chip_128
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
 )
@@ -431,6 +432,22 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_origin_meta["no_caller_geometry"] is not True
             or flip_origin_meta["installable"] is not False):
         raise ValueError("G5-015 single source P0f/P0j Flip AGBO origin drift")
+    # Real SINGLE Bob P5d/P0f/P0j/AGBO source origin -> original P2b
+    # Chip mirror in the SAME private RAM root. Publish only one 116B
+    # receipt after both authentic stages succeed, no B7/Col activation.
+    flip_origin_native=native
+    native,flip_chain_labels,flip_chain_meta=emit_flip_source_to_chip_128(
+        flip_origin_native,source_labels,source_prefix=p5s,
+        origin_entry=flip_origin_meta["entry"],
+        chip_entry=flip_p0j_chip_meta["entry"])
+    if (not native.startswith(flip_origin_native)
+            or flip_chain_meta["capacity"]!=LIMIT
+            or flip_chain_meta["origin_bytes"]!=80
+            or flip_chain_meta["output_bytes"]!=116
+            or flip_chain_meta["no_second_bob"] is not True
+            or flip_chain_meta["output_atomic_on_failure"] is not True
+            or flip_chain_meta["installable"] is not False):
+        raise ValueError("G5 single source/Chip mirror pipeline provenance drift")
     # The original source-validated P2a rectangle/masked collision code
     # is extended to the AGBO format's actual unsigned-WORD dimensions.
     # Only a trusted descriptor pair is accepted, the P0f->AGBO source
@@ -796,6 +813,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_p0j_chip_private_source=flip_p0j_chip_meta,
         flip_chip_retire_private_source=flip_chip_retire_meta,
         flip_source_origin_private_source=flip_origin_meta,
+        flip_source_to_chip_private_source=flip_chain_meta,
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,
