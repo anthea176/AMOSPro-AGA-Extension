@@ -7,7 +7,7 @@ Après [Flip `f6de983b`](https://github.com/anthea176/AMOSPro-AGA-Extension/comm
 Col utilise les vrais masques AGBO non retournés ; si l'un des deux Bobs est en Flip 1/2/3, le calcul est refusé avec **-1**. Le raccordement n'est pas une validation des collisions miroir.
 
 **Dernier reçu G5 complètement validé avant Col :** [48851596904 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48851596904) — candidate RAM **302236 octets /348 AP20**, SHA256 `a0e1eebe569de726b7a962bec0b3df7d320d7e786f2ee3b42c8c0949090480dd`.
-[CI Col 48881070932 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48881070932) : 84 CPU Col +663 AP20/MC68020, RAM 302252o/350 sections groupe349, SHA256 `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. Le noyau miroir P2a H/V/HV est **privé, non raccordé** (test distinct [48882157422](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48882157422)).
+[CI Col 48881070932 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48881070932) : 84 CPU Col +663 AP20/MC68020, RAM 302252o/350 sections groupe349, SHA256 `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. Le noyau miroir P2a H/V/HV reste **privé, non raccordé** ; [CI G5 48882157422 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48882157422) : **688 CPU** miroir + **663 AP20/MC68020**, SHA candidate inchangé.
 
 **À traiter avant une Lib 0.15 :** collisions Flip (hotspots et masques originaux réorientés), P5x AutoUpdate, récupération Chip à End/Close, Gate A intégrale, Runtime B, vrai Compiler C et DMA/physique D.
 La Lib alpha.14 et LAST_GOOD restent protégées ; ASC/ABK inchangés.
