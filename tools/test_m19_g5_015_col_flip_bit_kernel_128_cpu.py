@@ -9,6 +9,7 @@ test, not the public 128-Bob source/owner/epoch/End handoff, nor B/C/D.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from itertools import product
 from random import Random
 from struct import pack
@@ -19,7 +20,7 @@ from unicorn.m68k_const import (
     UC_M68K_REG_D0,UC_M68K_REG_D1,UC_M68K_REG_D2,
     UC_M68K_REG_D3,UC_M68K_REG_D4,
 )
-from m19_p2a_bob_collision_model import Bob,Rect,visible_footprint
+from m19_p2a_bob_collision_model import Rect,visible_footprint
 from m19_p2a_agbo_bridge import host_image
 from m19_g5_015_col_flip_bit_kernel_128_emit import emit
 from test_m19_p2a_collision020_gate_a import (
@@ -72,10 +73,45 @@ class NativeFlipPair(NativePair):
         return v-0x100000000 if v&0x80000000 else v
 
 
+@dataclass(frozen=True)
+class Bob128:
+    """The original host oracle has a 64-ID guard; never modify it.
+
+    This independent 128-ID fixture implements only the duck-typed fields
+    used by descriptor() and visible_footprint(), with the G5 limit.
+    """
+    bob_id: int
+    bank_id: int
+    image_id: int
+    x: int
+    y: int
+    image: object
+    hotspot_x: int = 0
+    hotspot_y: int = 0
+    active: bool = True
+
+    def __post_init__(self):
+        if not 1 <= self.bob_id <= 128:
+            raise ValueError("G5 test Bob ID out of 1..128")
+
+    @property
+    def origin_x(self):
+        return self.x-self.hotspot_x
+
+    @property
+    def origin_y(self):
+        return self.y-self.hotspot_y
+
+    @property
+    def footprint(self):
+        return Rect(self.origin_x,self.origin_y,
+                    self.image.width,self.image.height)
+
+
 def bob(img,ident,x,y,flip):
     hx=img.width-1-img.hotspot_x if flip&1 else img.hotspot_x
     hy=img.height-1-img.hotspot_y if flip&2 else img.hotspot_y
-    return Bob(ident,ident+20,img.image_id,x,y,host_image(img),hx,hy)
+    return Bob128(ident,ident+20,img.image_id,x,y,host_image(img),hx,hy)
 
 
 def expected(a,ia,b,ib,fa,fb,mode,screen,gl,limits):
