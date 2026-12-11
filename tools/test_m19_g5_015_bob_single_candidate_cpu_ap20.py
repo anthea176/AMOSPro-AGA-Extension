@@ -52,13 +52,15 @@ from test_m19_g5_015_flip_b7_scope_linked_cpu import check as exercise_flip_p0d
 from test_m19_g5_015_flip_b7_inframe_cpu import check as exercise_flip_inframe
 from test_m19_g5_015_flip_b7_serial_cpu import check as exercise_flip_serial
 from test_m19_g5_015_flip_priority_auto_cpu import check as exercise_flip_auto
-from test_m19_g5_015_flip_priority_mixed_cpu import check as exercise_flip_mixed
+from test_m19_g5_015_flip_priority_mixed_cpu import (
+    check as exercise_flip_mixed, oracle as mixed_flip_oracle,
+)
 from test_m19_g5_015_limit_b7_linked_cpu import (
     exercise as exercise_limit_b7, attach as attach_b7, pixels as priority_pixels,
 )
 from test_m19_g5_015_priority_mode_128_cpu import invoke as invoke_priority_set
 from test_m19_g5_015_priority_mode_dispatch_128_cpu import invoke as invoke_priority_update
-from test_m19_p0j_swap_barrier_gate_a import DB, READY
+from test_m19_p0j_swap_barrier_gate_a import DB, READY, DIRTY
 from test_m19_g5_015_planes_b7_linked_cpu import exercise as exercise_planes_b7
 from m19_g5_015_flip_pixels_128_emit import source_verified_variant
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET,ROOT as FLIP_ROOT,TABLE as FLIP_TABLE
@@ -97,7 +99,7 @@ def exercise_priority_source_b7(parts, meta, b7_source):
     return checks
 
 def exercise_flip_guard_b7(parts,meta,b7_source):
-    """Real RAM P5d/B8 and B7: no silent unmirrored Flip on public paint."""
+    """Preserved private historical fail-closed guard, now off public routes."""
     count=0
     for layout in ("interpreted","compiled"):
         m,scope=attach_b7(layout,parts,meta,b7_source)
@@ -154,6 +156,60 @@ def exercise_flip_guard_b7(parts,meta,b7_source):
                      gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
     return count
 
+
+
+def exercise_flip_public_sorted_b7(parts,meta,b7_source):
+    """Staged public Draw/Update entries reach REAL flipped 128-Bob pixels.
+
+    Original B8 BACK, P5i BEGIN/FINISH, source P0j/P2b mirror and P0d
+    all run natively in two MC68020 model layouts. No auto-swap and
+    no real WinUAE Runtime/Compiler/DMA claim.
+    """
+    checks=0
+    for layout in ("interpreted","compiled"):
+        m,scope=attach_b7(layout,parts,meta,b7_source)
+        m.frame_labels[FLIP_SET]=meta["flip_128_private_source"]["entries"][FLIP_SET]
+        m.frame_labels[PRIORITY_SET]=meta["priority_private_mode"]["entries"][PRIORITY_SET]
+        for label in (PRIORITY_DRAW,PRIORITY_UPDATE):
+            m.frame_labels[label]=meta["priority_private_dispatch"]["entries"][label]
+        for flips,priority,command in (
+                ({1:0,65:1,128:0},0,PRIORITY_DRAW),
+                ({1:3,65:2,128:1},2,PRIORITY_UPDATE)):
+            for ident,mode in flips.items():
+                assert set_flip(m,FLIP_SET,ident,mode)==1
+            assert invoke_priority_set(m,PRIORITY_SET,priority)==1
+            front=m.get(DB+8)
+            front_image=m.bitmap_bytes(front)
+            back=[p[:] for p in m.read_back()]
+            expected=mixed_flip_oracle(m,back,flips,priority)
+            freed=m.chip_frees
+            assert invoke_priority_update(m,command)==1
+            assert m.read_back()==expected,(layout,command,flips)
+            assert m.status()==READY
+            assert m.chip_frees==freed+sum(mode!=0 for mode in flips.values())
+            assert m.get(DB+8)==front and m.bitmap_bytes(front)==front_image
+            assert not any(m.uc.mem_read(scope+4,16))
+            assert m.invoke_guard("swap")==1 and m.status()==0
+            checks+=11
+
+        # A corrupt source Flip mode MUST fail after BEGIN, leaving the
+        # active front untouched and B5 DIRTY (Swap prohibited). Partial
+        # BACK writes are not published as a successful frame.
+        table=m.frame_base+meta["flip_128_private_source"]["mode_table"]
+        m.put(table+(65-1)*4,4)
+        front=m.get(DB+8);front_image=m.bitmap_bytes(front)
+        assert invoke_priority_update(m,PRIORITY_DRAW)==0
+        assert m.status()==DIRTY and m.invoke_guard("swap")==0
+        assert m.get(DB+8)==front and m.bitmap_bytes(front)==front_image
+        checks+=4
+    print("G5_015_PUBLIC_DRAW_UPDATE_SOURCE_FLIP_128_MC68020_CPU_PASS",
+          checks,dict(layouts=2,commands=("aga bob draw","aga bob update"),
+                      bob_ids=(1,65,128),flips=(0,1,2,3),
+                      priority_modes=(0,2),source_b7=True,
+                      both_physical_pages=True,real_mask_pixels=True,
+                      bad_mode="B5 DIRTY, no Swap",public_col="PENDING",
+                      gate_b_c_d_dma="NOT EXECUTED"),flush=True)
+    return checks
 
 def check(vasm: Path, reference: Path) -> int:
     parent, source = build_p4b(vasm, reference, return_image=True)
@@ -440,15 +496,15 @@ def check(vasm: Path, reference: Path) -> int:
     refs = set(base["rebased_owner_refs"]) | {OLD_NATIVE_GROUP-1}
     assert sorted(refs) == meta["rebased_owner_refs"] and len(refs) == 10
     painter_by_index={}
-    for name,target in (("aga bob draw",FLIP_DRAW),
-                        ("aga bob update",FLIP_UPDATE)):
+    for name,target in (("aga bob draw",PRIORITY_DRAW),
+                        ("aga bob update",PRIORITY_UPDATE)):
         route=meta["public_painter_routes"][name]
         old_row=[r for r in walk_tokens(old_tk) if r["name"]==name]
         current_row=[r for r in walk_tokens(tokens) if r["name"]==name]
         assert len(old_row)==len(current_row)==1
         assert old_row[0]["function"]==current_row[0]["function"]==route["index"]
         assert current_row[0]["signature"]=="0" and current_row[0]["instruction"]==1
-        assert route["new_offset"]==meta["flip_b7_guard_source"]["entries"][target]
+        assert route["new_offset"]==meta["priority_private_dispatch"]["entries"][target]
         assert route["source_entry"]==target
         assert route["index"] in refs
         painter_by_index[route["index"]]=route["new_offset"]
@@ -512,6 +568,7 @@ def check(vasm: Path, reference: Path) -> int:
     flip_auto_checks=exercise_flip_auto(parts,meta,b7_source)
     flip_mixed_checks=exercise_flip_mixed(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
+    flip_public_checks=exercise_flip_public_sorted_b7(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
@@ -531,6 +588,7 @@ def check(vasm: Path, reference: Path) -> int:
                flip_priority_mixed_cpu_checks=flip_mixed_checks,
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
+                flip_public_painter_cpu_checks=flip_public_checks,
                 public_sorted_draw_update=True,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),

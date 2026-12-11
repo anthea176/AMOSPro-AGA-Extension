@@ -215,5 +215,5 @@ def inspect_closure(prior: bytes, candidate: bytes, *,
         integrated_gate_a=False, runtime_gate_b=False,
         compiler_gate_c=False, amiga_gate_d=False, physical_dma_proven=False,
         installable=False,
-        reason="Col still legacy; Flip setter staged but Draw/Update fail-closed for oriented frames; AutoUpdate/End, B/C/D and DMA unqualified",
+        reason="Col still legacy; Flip, Draw and Update source-staged, P5x AutoUpdate/End and B/C/D/DMA unqualified",
     )

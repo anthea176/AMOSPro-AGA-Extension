@@ -713,12 +713,14 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     if found != refs:
         raise ValueError("G5-015 incomplete old route relocation")
 
-    # Replace ONLY the two existing public Draw/Update stubs with the
-    # mode-aware painter GUARDED against unsupported oriented Chip data.
-    # No extra AP20 sections; do not touch AutoUpdate/P5x/End yet.
+    # The source-checked B7 Priority/Update painter now handles real Flip
+    # color/mask/hotspot on IDs 1..128. Route the existing Draw/Update
+    # stubs DIRECTLY to it; keep the older fail-closed guard code as
+    # read-only regression witness. P5x AutoUpdate/End remain unconnected.
+    # No extra AP20 sections or installed binary are created.
     painter_routes={}
-    for name,target in (("aga bob draw",FLIP_DRAW),
-                        ("aga bob update",FLIP_UPDATE)):
+    for name,target in (("aga bob draw",PRIORITY_DRAW),
+                        ("aga bob update",PRIORITY_UPDATE)):
         matches=[r for r in walk_tokens(tokens) if r["name"]==name]
         if (len(matches)!=1 or matches[0]["signature"]!="0"
                 or matches[0]["instruction"]!=1
@@ -730,7 +732,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
                 or previous_stub[6:]!=RTS
                 or unpack_from(">H",previous_stub,2)[0]!=OLD_NATIVE_GROUP):
             raise ValueError("G5-015 source public painter stub provenance drift "+name)
-        new_offset=flip_b7_guard_meta["entries"][target]
+        new_offset=priority_dispatch_meta["entries"][target]
         changed[index]=RBSR+pack(">HH",NATIVE_GROUP,new_offset)+RTS
         painter_routes[name]=dict(index=index,
                                   old_offset=unpack_from(">H",previous_stub,4)[0],
