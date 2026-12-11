@@ -22,6 +22,8 @@ from m19_g5_015_bob_flip_128_emit import (
 from m19_g5_015_flip_pixels_128_emit import emit as pixels_emit
 from m19_g5_015_flip_p0j_chip_128_emit import (
     emit as flip_chip_emit,ENTRY as FLIP_CHIP,POST_ALLOC)
+from m19_g5_015_flip_chip_retire_128_emit import (
+    emit as retire_emit,ENTRY as RETIRE_CHIP,PRE_WAIT,POST_WAIT)
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_g5_p5li_p1e_retire_then_edit_128_cpu import loaded
 from test_m19_p0c_checked_bank_stage_native import BankChipMachine
@@ -102,8 +104,12 @@ def prepare(layout):
         flip_read_entry=fm["entries"][FLIP_READ],
         chip_entry=pm["chip_entry"],with_dispatcher=False)
     assert code.startswith(pixels) and meta["capacity"]==128
-    m.uc.mem_write(m.frame_base,relocate(code,m.frame_base,{},m.uc))
-    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(code))
+    combined,rl,rm=retire_emit(
+        code,labels,source_prefix=raw,with_dispatcher=False)
+    assert combined.startswith(code) and rm["capacity"]==128
+    m.uc.mem_write(m.frame_base,relocate(combined,m.frame_base,{},m.uc))
+    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(combined))
+    m.frame_labels.update(rl)
     m.frame_labels.update(cl)
     m.frame_labels.update(fl)
     m.frame_labels.update(px)
