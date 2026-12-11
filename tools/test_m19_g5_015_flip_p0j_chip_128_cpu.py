@@ -119,6 +119,7 @@ def check():
         assert meta["original_source"].startswith("P0f/P0j")
         assert meta["no_original_chip_mutation"]
         assert m.public_compat("p5k_boot_entry")==1
+        assert m.page("bind")==1  # P5lb/B8 owner+epoch required by live Flip
         for ident,bank,x,y in ((65,10,27,41),(128,11,33,43)):
             assert m.run_select(bank)==1
             assert m.public_compat("p5k_bob_set_entry",
