@@ -23,7 +23,7 @@ Ces deux CI **ne sont pas une Gate A monolithique**, et leurs fixtures modélise
 - Lib installée autoritative alpha.20 : 194 888 octets, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`. Parent alpha.14 historique : SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`.
 - Builder privé : `tools/m19_g6_rgb4_relative_source.py` ; résout les sources `d98c73d...`, les unités CORE/Sprite et les stubs AP20, via VASM `8b85ef6...`. Ne pas construire depuis un désassemblage de `.Lib`.
 - Consommation observée dans la CI interrompue : **1 752/2 048 octets** (CORE +280 dont reçu PIN 32, Sprite +1 472), marge 296 ; image source privée de 196 640 octets. Ces nombres sont ceux de la variante exacte `c120494`, pas une mesure de RAM Chip réelle.
-- `tools/test_m19_g6_alpha21_staging.py` vérifie les empreintes exactes, le nombre de groupes AP20 (257), les tokens, les seuls groupes modifiés, les branches PC16, la structure AP20 et le budget ; il remplace **uniquement l'étiquette interne** `G6-REL-P` par `alpha.21` et garde le binaire **en mémoire**. Il ne génère ni ZIP ni fichier sous `dist`.
+- `tools/test_m19_g6_alpha21_staging.py` vérifie les empreintes exactes, le nombre de groupes AP20 (257), les tokens, les seuls groupes modifiés, les branches PC16, la structure AP20 et le budget ; il **préserve le titre AP20 et les octets exacts** du prototype G6, en mémoire seulement. `alpha.21` nomme ici le jalon de préparation ; il ne s'agit pas d'une version installable. Il ne génère ni ZIP ni fichier sous `dist`.
 - CI de staging : [workflow dédié](../.github/workflows/m19-g6-alpha21-staging.yml). Deux essais CPU représentatifs uniquement, jamais la matrice de 45 minutes.
 
 ## Audit technique — propriété, mutations et sécurité
