@@ -8,7 +8,8 @@ Visuels fournis par HWARF et adaptés à partir des images générées pour la d
 | [SIGNAL_END.IFF](SIGNAL_END.IFF) | Actif V0.1. Carton chargé avant la musique, mémorisé en AGAPIC puis affiché avec le lien GitHub et les crédits. |
 | [SIGNAL_RASTER.IFF](SIGNAL_RASTER.IFF) | Actif V0.3. Deux nuanciers de 128 pens, chargés avant la musique. |
 | [raster.png](raster.png) | Référence visuelle pour l'intro reproduite avec le Copper. |
-| [SIGNAL_CANAL.IFF](SIGNAL_CANAL.IFF) | Actif V0.5. Canal PAL LowRes 320 × 256, 8 plans. Seuls les reflets utilisent les pens 128–143, le reste du décor utilise les pens 144–255. |
+| [SIGNAL_CANAL.IFF](SIGNAL_CANAL.IFF) | Actif V0.11. Canal PAL LowRes 320 × 256, 8 plans. Seuls les reflets situés dans le masque du lit du canal utilisent les pens 128–143, le reste du décor utilise les pens 144–255. |
+| [SIGNAL_SHIP.ABK](SIGNAL_SHIP.ABK) | Vaisseau AGSP en banque 34, 16 × 12, 3 couleurs appariées aux pens 21–23 du canal. |
 | [canal.png](canal.png) | Source graphique du canal. |
 | [SIGNAL_PORTAL.IFF](SIGNAL_PORTAL.IFF) | Actif V0.6. Motif PAL 320 × 256 à 8 plans dans les pens partagés sous 128, converti en chunky avant le MOD. |
 | [portal.png](portal.png) | Source graphique du portail. |
