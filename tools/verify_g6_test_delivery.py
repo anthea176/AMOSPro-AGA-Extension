@@ -99,8 +99,8 @@ def source_closure(raw):
 def verify_asc(raw,bank):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
-    assert len(raw)==34077 and sha256(raw).hexdigest()=="5a3bf26a3ab90255370d58ce8b375efe7d9d6166b65e3007ac40af117c5f02c9"
-    assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="b79b1991551d80323a121983587ab3083b945180"
+    assert len(raw)==39042 and sha256(raw).hexdigest()=="68012c54eb21412d3d5f5a6484c34c8398617955a6afb38e00c2052b77a06f02"
+    assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="740f128e81ec2cd0af82725db7f9ae5161b0d085"
     assert raw==campaign(G6_ALPHA19_SHA)
     preflight(raw)
     return True

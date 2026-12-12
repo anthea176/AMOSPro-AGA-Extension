@@ -39,6 +39,106 @@ def fixture():
     return raw
 
 
+def bob_trace(stage,depth):
+    # Read-only diagnostics. The original drawing and refusal checks stay.
+    # AGBO v1: header 32 bytes, one directory entry 40 bytes,
+    # inclusive 16x16 unmasked capture = 32 bytes per plane.
+    source = """_STAGE=@S0@ : Print #1,"STAGE ";_STAGE;" AGBO BANK SELECT"
+Aga Bob Bank 24
+Print #1,"BOB BANK LEN ";Length(24)
+_STAGE=@S1@ : Print #1,"STAGE ";_STAGE;" GET AGA BOB"
+Get AGA Bob 1,17,17,32,32
+_BLEN=Length(24)
+Print #1,"BOB GET LEN ";_BLEN;" EXPECTED ";@SIZE@
+If _BLEN>=72
+   _BP=Start(24)
+   Print #1,"AGBO MAGIC ";Leek(_BP);" COUNT ";Deek(_BP+8);" TOTAL ";Leek(_BP+20)
+   Print #1,"AGBO ID ";Deek(_BP+32);" W ";Deek(_BP+34);" H ";Deek(_BP+36)
+   Print #1,"AGBO DEPTH ";Deek(_BP+38);" STRIDE ";Deek(_BP+40);" FLAGS ";Deek(_BP+42)
+   Print #1,"AGBO PIXOFF ";Leek(_BP+44);" PIXLEN ";Leek(_BP+48)
+   If Leek(_BP)=$4147424F and Leek(_BP+44)=72 and _BLEN=@SIZE@
+      _BADROW=-1 : _BADWORD=0
+      For _BR=0 To 15
+         _BW=Deek(_BP+72+2*_BR) and $FFFF
+         If _BW<>$5555 and _BADROW=-1
+            _BADROW=_BR : _BADWORD=_BW
+         End If
+      Next _BR
+      Print #1,"AGBO FIRST BAD ROW ";_BADROW;" WORD ";_BADWORD;" EXPECTED 21845"
+   End If
+End If
+If Length(24)<=32
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+_STAGE=@S2@ : Print #1,"STAGE ";_STAGE;" AGA BOB BLIT"
+_RC=Aga Bob Blit(1,208,17)
+Print #1,"BOB BLIT RC ";_RC
+If _RC<>1
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+_STAGE=@S3@ : Print #1,"STAGE ";_STAGE;" BOB PIXEL READBACK"
+_RC=Aga F Icon Capture(12,1,208,17)
+Print #1,"BOB READBACK RC ";_RC
+If _RC<>1
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+For _ROW=0 To 15
+   _P=Start(12)+12+18*_ROW
+   If (Deek(_P) and $FFFF)<>$AAAA or (Deek(_P+2) and $FFFF)<>$5555
+      Print #1,"BAD ROW ";_ROW;" MASK ";(Deek(_P) and $FFFF);" P0 ";(Deek(_P+2) and $FFFF)
+      _ERR=_STAGE : Goto _CLEANUP
+   End If
+   For _PL=1 To 7
+      If Deek(_P+2+2*_PL)<>0
+         Print #1,"BAD ROW ";_ROW;" PLANE ";_PL;" WORD ";(Deek(_P+2+2*_PL) and $FFFF)
+         _ERR=_STAGE : Goto _CLEANUP
+      End If
+   Next _PL
+Next _ROW
+Print #1,"BOB PIXELS PASS"
+_STAGE=@S4@ : Print #1,"STAGE ";_STAGE;" AGA BOB SET ID64"
+Aga Bob 64,240,17,1
+_BI=Aga I Bob(64) : _BX=Aga X Bob(64) : _BY=Aga Y Bob(64)
+Print #1,"BOB SET I ";_BI;" X ";_BX;" Y ";_BY
+If _BI<>1 or _BX<>240 or _BY<>17
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+_STAGE=@S5@ : Print #1,"STAGE ";_STAGE;" AGA BOB UPDATE"
+_RC=Aga Bob Update
+Print #1,"BOB UPDATE RC ";_RC
+If _RC<>1
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+_STAGE=@S6@ : Print #1,"STAGE ";_STAGE;" AGA SWAP"
+_SW=0 : _ATTEMPTS=0
+For _TRY=1 To 40
+   If _SW=0
+      _ATTEMPTS=_ATTEMPTS+1
+      _SW=Aga Swap
+      If _SW=0
+         Aga Wait Vbl
+      End If
+   End If
+Next _TRY
+Print #1,"BOB SWAP RC ";_SW;" ATTEMPTS ";_ATTEMPTS
+If _SW<>1
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+Aga Wait Vbl
+Aga Wait Vbl
+_STAGE=@S7@ : Print #1,"STAGE ";_STAGE;" AGA BOB OFF"
+Aga Bob Off 64
+_BI=Aga I Bob(64)
+Print #1,"BOB OFF I ";_BI
+If _BI<>-32769
+   _ERR=_STAGE : Goto _CLEANUP
+End If
+_BOB_OK=_BOB_OK+1"""
+    for i in range(8):
+        source=source.replace(f"@S{i}@",str(stage+i))
+    return source.replace("@SIZE@",str(72+32*depth))
+
+
 def campaign(candidate_sha=None):
     if candidate_sha is not None:
         assert re.fullmatch(r"[a-f0-9]{64}",candidate_sha)
@@ -84,7 +184,7 @@ Next _TRY""")
         for bank in BANKS:
             add(f"{indent}If Length({bank})<>0\n{indent}   Erase {bank}\n{indent}End If")
 
-    add("""' G6 ALPHA.19: ONE transversal B/C test, not yet executed in AMOS.
+    add("""' G6 ALPHA.19: V2 Bob diagnostic, same transversal B/C test.
 ' Empty program; banks 11..17,20,24,29 free; c2p.library v1.9 in LIBS:.
 ' Existing AGSP_HOTSPOT_TEST.ABK beside the program.
 Set Buffer 200
@@ -120,7 +220,7 @@ If _IO<>0
    Print "LOG OPEN FAILED ";_IO
    End
 End If
-Print #1,"SOURCE_TAG G6_ALPHA19_TRANSVERSAL_V1"
+Print #1,"SOURCE_TAG G6_ALPHA19_TRANSVERSAL_V2"
 Print #1,"PRG_STATE ";_PRG;" RUN_MODE ";_MODE$
 Print #1,"EXPECTED LIBRARY 0.15.0-alpha.19" """.rstrip())
     add(f'Print #1,"EXPECTED LIB SHA256 {candidate_sha or "PENDING"}"')
@@ -244,18 +344,8 @@ Next _Y""")
         call("Aga C2P Close")
         add("_C2P=0 : _C2P_OK=_C2P_OK+1")
 
-        stage(b+60,"AGBO CAPTURE BLIT PERSISTENT ID64")
-        add("Aga Bob Bank 24\nGet AGA Bob 1,17,17,32,32")
-        require("Length(24)<=32")
-        call("Aga Bob Blit(1,208,17)")
-        pixels(208,17)
-        add("Aga Bob 64,240,17,1")
-        require("Aga I Bob(64)<>1 or Aga X Bob(64)<>240 or Aga Y Bob(64)<>17")
-        call("Aga Bob Update")
-        present()
-        add("Aga Bob Off 64")
-        require("Aga I Bob(64)<>-32769")
-        add("_BOB_OK=_BOB_OK+1")
+        # V2: isolate the Runtime V1 ERR260 without dropping any test.
+        add(bob_trace(b+60,depth))
 
         if index==3:
             stage(b+70,"SPRITE CLASSIC ON SHORT SCREEN")
