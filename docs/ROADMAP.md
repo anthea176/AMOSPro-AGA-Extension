@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md)** : Batch 1..65535 selon MULU.W et banque réelle ; [14 tests CPU CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747). 12/12 : 128 Bobs annulés. Maintien à 64. Suite AGBO et budgets.
+**[G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md)** : Batch 1..65535 selon MULU.W et banque réelle ; [14 tests CPU CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747). 12/12 : 128 Bobs annulés. Maintien à 64. Plafonds maintenus. [Audit écran, C2P et Copper](NEXT_SESSION.md).
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
