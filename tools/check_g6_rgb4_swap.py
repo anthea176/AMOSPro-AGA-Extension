@@ -63,8 +63,8 @@ def report(samples):
             if len(words)>=9 and words[-9:]==ref[-1][-9:]:
                 warn(phase,'same raster tail as ON')
             continue
-        if count!=567 or len(words)!=567:
-            warn(phase,'outside current 567/567 CPU fixture')
+        if len(words)!=567:
+            warn(phase,'expected 567 instructions through CEND')
         if (view,vp,cpr,lof,count)!=(*ref[:2],*ref[3:6]):
             warn(phase,'changed view, descriptor, start or capacity since ON')
         bpl=None

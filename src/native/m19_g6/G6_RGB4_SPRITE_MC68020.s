@@ -94,8 +94,12 @@ g6_attached:
     movea.l 24(a6),a1
     cmpa.l 4(a4),a1
     bne.w g6_no
+    ; MaxCount bounds the readable list. CEND, not MaxCount, ends it.
+    ; The pinned fixture still requires exactly 567 used instructions.
     cmpi.w #567,8(a1)
-    bne.w g6_no
+    bcs.w g6_no
+    cmpi.w #8192,8(a1)
+    bhi.w g6_no
     movea.l 28(a6),a5
     cmpa.l 50(a3),a5
     bne.w g6_no

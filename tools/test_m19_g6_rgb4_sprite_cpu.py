@@ -141,7 +141,7 @@ def attach(m,h):
     m.put32(VIEW+8,0)
     m.put16(VIEW+16,0)
     m.put16(GFX+158,0)
-    m.put16(CPR1+8,567)
+    m.put16(CPR1+8,580)
     # Model OS palette and bitplane setup, never run DMA on these values.
     words=[0x2201fffe]
     for bank in range(8):
@@ -154,6 +154,8 @@ def attach(m,h):
     for line,rgb in BANDS:
         words.extend([((line+44)<<24)|0x1fffe,0x01800000|rgb])
     m.uc.mem_write(LOF,pack('>567I',*words,0xfffffffe))
+    # Poison the 13 spare entries reported by the real V40 descriptor.
+    m.uc.mem_write(LOF+567*4,pack('>13I',*([0x00880000]*13)))
     for address,size in [(LIST,12),(COP,32),(DATA,6144)]:
         m.uc.mem_write(address,bytes(h.mem.r_block(address,size)))
     m.put32(VP+20,h.mem.r32(SCREEN+64))
@@ -213,6 +215,7 @@ def refusals(image,info):
              (COP+12,0xdeadbeef),(COP+16,DATA+48),(COP+28,8<<16|1024),
              (DATA+6,0x000001a2),(DATA+48,0),(GFX+50,0xdeadbeef),
              (VIEW+8,1),(CPR1+4,0xdeadbeef),(CPR1+8,566<<16),
+             (CPR1+8,8193<<16),
              (LOF+8,0x00880000),(LOF+529*4,0x010c0022),
              (LOF+533*4,0x01060e40),(LOF+558*4,0x4001ffff),
              (LOF+559*4,0x01a20f00),(LOF+561*4,0x01800001),
@@ -224,6 +227,7 @@ def refusals(image,info):
             assert m.sprite5(n=17,image=1,layer=1)!=1,hex(addr)
             assert m.os_pointer()==ptr and m.get(addr)==value and not m.ext
             m.put32(addr,old)
+        m.put16(CPR1+8,567)  # Original compact fixture must still work.
         assert m.sprite5(n=17,image=7,layer=1)!=1 and not m.ext
         assert m.sprite5(n=17,image=10,layer=1)!=1 and not m.ext
         assert m.sprite5(n=17,image=1,layer=1)==1
@@ -236,7 +240,7 @@ def refusals(image,info):
         assert m.off(17)==1 and m.os_pointer()==ptr
         h.call('off')
         h.detached()
-        print('20 list faults, attached/width, second sprite, drift PASS',flush=True)
+        print('21 list faults, attached/width, second sprite, drift PASS',flush=True)
     finally:
         h.machine.cleanup()
     for failure in ('make','rethink'):
@@ -310,7 +314,7 @@ def profile(image,info):
             attach(m,h)
             reads=[]
             m.uc.hook_add(UC_HOOK_MEM_READ,
-                          lambda uc,t,a,n,v,u: reads.append(a),begin=LOF,end=LOF+2267)
+                          lambda uc,t,a,n,v,u: reads.append(a),begin=LOF,end=LOF+580*4-1)
             # The prototype is inserted immediately before the final
             # Sprite->Bob relay. Keep its range separate from native OS calls.
             first=CODE+info['mixed_site']-info['g6_delta']
@@ -324,6 +328,7 @@ def profile(image,info):
                 instructions.clear()
                 assert m.sprite5(n=17,image=ident,layer=layer,x=x,y=60)==1
                 totals.append(len(instructions))
+                assert reads and max(reads)<LOF+567*4, 'read past CEND'
                 counts.append((reads.count(LOF+8),reads.count(LOF+566*4)))
                 m.published(2*layer,ident,x,60)
             assert all(0<n<limit for n,limit in zip(totals,(36661,16284,52923))),totals

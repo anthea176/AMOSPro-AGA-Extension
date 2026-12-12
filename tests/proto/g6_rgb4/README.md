@@ -1,6 +1,19 @@
 # G6 — Stabilité Copper RGB4 pendant Swap
 
-**12 décembre 2026.** Essai préparé pour WinUAE sur alpha.14. Aucun résultat AmigaOS à ce stade.
+**12 décembre 2026.** Journal WinUAE reçu pour l’essai sur alpha.14, PRG_STATE 1, graphics.library V40. L’auteur a dû utiliser `Set Buffer 200`. Le source reprend cette valeur. Le journal ne donne pas la taille minimale du tampon.
+
+| Phase | Adresse LOF | Instructions jusqu’à CEND / capacité | Tampon |
+|---|---|---|---|
+| BASE, CLEAR | $5EDC8 | 559 / 571 | A |
+| ON, SWAP2, IDLE | $73F50 | 567 / 580 | A |
+| SWAP1, SWAP3 | $73F50 | 567 / 580 | B |
+| OFF | $5EDC8 | 559 / 571 | B |
+
+Aucune différence entre les deux lectures de chaque phase. Les trois échanges modifient seulement les 16 mots des pointeurs de bitplanes. BPLCON3 reste à $0C40 avant les quatre bandes. Les instructions de SWAP2 et IDLE sont identiques. Off renvoie 1 et détache UCopIns. Le journal se termine sur ERR 0 et SAMPLES 8. SHA-256 du journal privé `73b789dea2cd2fe8c5c692cd4828ff53a4efda66c72b37ef477aef689362c848`.
+
+Le [prototype RAM](../../../src/native/m19_g6/G6_RGB4_SPRITE_MC68020.s) conserve une longueur utile stricte de 567 instructions, CEND inclus. Le contrôle de capacité accepte désormais une borne de 567 à 8 192 comme limite de lecture du descripteur. La capacité de la liste utilisateur est inchangée. Les cinq listes actives ont été rejouées localement dans le simulateur CPU avec un sprite sur le canal 2, sans lecture des 13 entrées après CEND. Les 21 anomalies de liste ou de contexte et les quatre corruptions en place sont refusées. Code privé de 1 316 + 68 = 1 384 octets. L’image RAM hors adaptateurs mesure 196 272 octets, SHA-256 `77fdad5c560970cf123a25ec7ebdc9934da59659de13d43e44905ab58ae4459b`.
+
+## Reproduire le relevé
 
 1. Garder la configuration AGA PAL en cycle exact. Importer [G6_SWAP.asc](G6_SWAP.asc) comme source ASCII dans AMOS Pro. Aucune banque ni image nécessaire.
 2. Exécuter une fois sans changer d’écran. Le programme ouvre un écran de test, réalise trois échanges puis revient automatiquement dans AMOS. Il remplace son propre journal `RAM:G6_SWAP.TXT`.
@@ -12,7 +25,7 @@ Le programme reprend [les bandes RGB4](../../../examples/copper.asc) et les cont
 
 Lancer `python tools/check_g6_rgb4_swap.py G6_SWAP.TXT` depuis la racine du dépôt. Le code de sortie 0 indique une trace compatible avec les contrôles effectués, 1 des écarts à examiner et 2 un journal incomplet ou invalide.
 
-Le lecteur distingue les changements de pointeurs de bitplanes du reste de la liste. Il signale les variations des adresses, une alternance A/B/A/B absente, une différence pendant la pause ou une capacité différente des 567 instructions du modèle privé. Un descripteur plus grand que la longueur jusqu’à CEND peut être valide côté OS. Dans ce cas, revoir la garde du prototype.
+Le lecteur distingue les changements de pointeurs de bitplanes du reste de la liste. Il signale les variations des adresses, une alternance A/B/A/B absente, une différence pendant la pause ou une longueur active différente des 567 instructions du modèle privé. Il contrôle séparément la capacité annoncée et la longueur utilisée.
 
 Les lectures ne sont pas atomiques. TypeOfMem aux extrémités ne garantit pas la propriété d’une allocation. Un journal stable n’exclut pas les modifications transitoires entre relevés. Aucun sprite applicatif n’est engagé car l’alpha.14 refuse cette combinaison. Cet essai ne qualifie ni la coexistence native ni le RGB24.
 

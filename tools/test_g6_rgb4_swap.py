@@ -46,6 +46,7 @@ class TestSwap(unittest.TestCase):
         source=path.read_text(encoding='ascii')
         self.assertEqual(analyze_source(path,strict_target=True),[])
         verify(source)
+        self.assertIn('Set Buffer 200',source.splitlines())
         self.assertFalse(any(BARE_COPPER_FUNC.match(s) for s in source.splitlines()))
         self.assertEqual(re.findall(r'_PHASE\$="(\w+)"',source),PHASES)
         self.assertEqual(source.count('=Aga Swap'),3)
@@ -57,6 +58,11 @@ class TestSwap(unittest.TestCase):
         log=make_log(fixture())
         with redirect_stdout(StringIO()):
             self.assertEqual(report(read_log(log)),[])
+            padded=log.replace('COUNT  567','COUNT  580').replace('COUNT  559','COUNT  571')
+            self.assertEqual(report(read_log(padded)),[])
+            for size in (566,8193):
+                with self.assertRaises(ValueError):
+                    read_log(log.replace('COUNT  567','COUNT  '+str(size)))
             for old,new in [('COUNT  567','COUNT  577'),('DIFF  0','DIFF  1'),
                             ('LOF  8 COUNT  567','LOF  10 COUNT  567'),
                             ('W  25169664','W  25169665')]:

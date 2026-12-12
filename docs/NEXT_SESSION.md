@@ -32,7 +32,7 @@
 
 **G6 · [Optimisation RGB4 en RAM](GENERALISATION_API_0_15.md#optimisation-du-contrôle-rgb4-en-ram).** 1 374 octets sur 2 048. Parcours complets ramenés à 5 / 2 / 7 pour afficher, déplacer et changer d’image. Quatre corruptions à adresse constante refusées sur banc CPU. Reste à prouver la stabilité de la palette entre contrôles en conditions réelles. Aucune livraison native.
 
-**G6 · [Diagnostic automatique Swap sur alpha.14](../tests/proto/g6_rgb4/README.md).** G6_SWAP.asc produit RAM:G6_SWAP.TXT en huit phases. Contrôles statiques et journaux synthétiques vérifiés. Attendre la trace avant de conclure sur la stabilité de la liste et la capacité déclarée. Aucune modification native.
+**G6 · [Diagnostic Swap sur alpha.14](../tests/proto/g6_rgb4/README.md).** Retour WinUAE V40 reçu, 8 relevés, 3 échanges A/B/A/B. Seuls les pointeurs de bitplanes changent pendant Swap. Set Buffer 200 repris dans le test. Prototype RAM corrigé pour 567 instructions utiles sur 580 déclarées, 1 384 octets. Coexistence réelle avec sprite encore non testée.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
