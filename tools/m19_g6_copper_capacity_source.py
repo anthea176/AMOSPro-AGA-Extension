@@ -99,3 +99,29 @@ def build(vasm, reference):
     result = relink(parent)
     print("G6 CAPACITY RAM", len(result), sha256(result).hexdigest(), flush=True)
     return result
+
+# Internal title and $VER identify a distinct candidate. This is a packaging
+# operation on the exact source-built G6 base, not an activation.
+TEST_VERSION = "0.15.0-alpha.19"
+BASE_G6_SHA = "0b8a317b148ac190b17474dcc9f2be72d60802ae7abcdfaf04eee19830de30dc"
+
+
+def version_test_candidate(image):
+    """Retitle the authenticated grouped base without changing native bytes.
+
+    The private RGB4/Sprite two-VM prototype is deliberately NOT linked.
+    Keep the existing public UCopIns guards. No file is written by this
+    function and no Gate A/B/C/D or delivery is implied.
+    """
+    assert len(image) == 194956 and sha256(image).hexdigest() == BASE_G6_SHA
+    tokens, groups, old_title = unpack_ap20(image)
+    assert b"alpha.14-G2384-bob" in old_title
+    title = (f"AMOSPro AGA {TEST_VERSION} MC68020\0"
+             f"$VER: AMOSPro_AGA {TEST_VERSION}\0").encode("ascii")
+    title += bytes(len(title) % 2)
+    result = repack_ap20(image, tokens, groups, title)
+    assert unpack_ap20(result) == (tokens, groups, title)
+    assert pc16_displacements(unpack_ap20(result)[1]) == pc16_displacements(groups)
+    audit = inspect(parse(result))
+    assert not audit["issues"] and not token_role_issues(audit["tokens"])
+    return result
