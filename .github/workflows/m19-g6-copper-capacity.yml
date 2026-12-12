@@ -1,4 +1,4 @@
-name: G6 Copper 1024 fixed capacity MC68020
+name: G6 Copper 1024 and grouped RAM build MC68020
 on:
   push:
     branches: [main]
@@ -7,6 +7,7 @@ on:
       - 'tools/test_m7_copper_contract.py'
       - 'tools/m19_g6_copper_capacity_source.py'
       - 'tools/test_m19_g6_copper_capacity_cpu.py'
+      - 'tools/test_m19_g5_batch_word_capacity_cpu.py'
       - '.github/workflows/m19-g6-copper-capacity.yml'
   workflow_dispatch:
 permissions:
@@ -54,7 +55,58 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
-          PYTHONPATH=tools python -B tools/test_m19_g6_copper_capacity_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          # Rebuild the complete approved source chain, not the private
+          # two-VM RGB4/Sprite experiment with fixed test RAM addresses.
+          PYTHONPATH=tools python -B - "$RUNNER_TEMP/vasm/vasmm68k_mot" "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" <<'PY'
+          import gc,json,sys
+          from hashlib import sha1,sha256
+          from pathlib import Path
+          from audit_ap20 import inspect,parse,token_role_issues,walk_tokens
+          from compiler_relocation import unpack_ap20
+          from ap20_v2_island_dispatch import pc16_displacements
+          from m19_g6_copper_capacity_source import build
+          from test_m19_g6_copper_capacity_cpu import check as copper
+          from test_m19_g5_agapic_public_cpu import run as pic
+          from test_m19_g5_agapic_batch_cpu import run as batch
+          from test_m19_g5_agapic_palette_cpu import run as palette
+          from test_m19_g5_batch_word_capacity_cpu import check_image as batch_word
+          vasm,ref=map(Path,sys.argv[1:])
+          expected='0b8a317b148ac190b17474dcc9f2be72d60802ae7abcdfaf04eee19830de30dc'
+          assert sha256(ref.read_bytes()).hexdigest()=='e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7'
+          image=build(vasm,ref)
+          assert len(image)==194956 and sha256(image).hexdigest()==expected
+          assert build(vasm,ref)==image, 'non-reproducible grouped source build'
+          tokens,parts,title=unpack_ap20(image)
+          old_tokens,_,_=unpack_ap20(ref.read_bytes())
+          rows=[r for r in walk_tokens(tokens) if r['signature']]
+          old_rows=[r for r in walk_tokens(old_tokens) if r['signature']]
+          assert [(r['name'],r['signature']) for r in rows]==[(r['name'],r['signature']) for r in old_rows]
+          assert len(parts)==257 and len(rows)==119 and len({r['name'] for r in rows})==118
+          assert max(map(len,parts))<=65534
+          audit=inspect(parse(image))
+          assert not audit['issues'] and not token_role_issues(audit['tokens'])
+          links=pc16_displacements(parts)
+          assert all(-32768<=d<=32767 and d%2==0 for d in links.values())
+          print('G6_GROUPED_BUILD_REPRODUCIBLE',len(image),expected,flush=True)
+          copper(image)
+          gc.collect()
+          assert pic(image)==656
+          gc.collect()
+          assert batch(image)==122
+          gc.collect()
+          assert palette(image)==68
+          gc.collect()
+          batch_word(image)
+          receipt=dict(bytes=len(image),sha256=expected,
+              git_blob=sha1(b'blob '+str(len(image)).encode()+b'\0'+image).hexdigest(),
+              entries=len(parts),names=len({r['name'] for r in rows}),
+              signatures=len(rows),pc16_max=max(map(abs,links.values())),
+              source_revision=__import__('os').environ['GITHUB_SHA'],
+              rgb4_sprite_public=False,installed=False,
+              gate_a_integral=False,gates_b_c_d='NOT RUN')
+          print('G6_GROUPED_RAM_RECEIPT',json.dumps(receipt,sort_keys=True),flush=True)
+          print('G6_GROUPED_RAM_REGRESSIONS_PASS_NOT_ACTIVATION',flush=True)
+          PY
       - name: Protected files unchanged
         run: |
           git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/

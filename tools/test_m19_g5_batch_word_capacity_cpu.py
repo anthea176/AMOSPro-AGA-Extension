@@ -38,6 +38,10 @@ def check(vasm,reference):
     image,meta=build(vasm,reference,return_image=True)
     assert sha256(image).hexdigest()==meta["sha256"]
     assert meta["batch_word_capacity"]["exact_mulu_word_max"]==65535
+    check_image(image)
+
+def check_image(image):
+    """Run the same public boundary suite on a caller-authenticated image."""
     tiny=_source()
     checks=0
     for layout in ("runtime","direct"):
@@ -66,7 +70,7 @@ def check(vasm,reference):
         checks+=1
         print("G5_P4B_BATCH_LAYOUT_PASS",layout,7,flush=True)
     assert checks==14
-    print("G5_P4B_BATCH_WORD_CAPACITY_CPU_PASS",checks,meta["sha256"],
+    print("G5_P4B_BATCH_WORD_CAPACITY_CPU_PASS",checks,sha256(image).hexdigest(),
           "source+public AP20 MC68020/AMOS-OS modeled; B/C/D NOT RUN",flush=True)
 
 if __name__=="__main__":
