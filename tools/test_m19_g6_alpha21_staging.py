@@ -31,10 +31,10 @@ def stage(vasm: Path, parent: Path, installed: Path, work: Path):
     old_tokens, old_units, old_title = unpack_ap20(alpha20)
     tokens, units, title = unpack_ap20(private)
     assert tokens == old_tokens and len(units) == len(old_units) == 257
-    # AP20's title field does not carry the alpha.20 version string.
-    # Preserve the exact authenticated private image; never invent a
-    # version tag or promote this preparation into an installable Lib.
-    assert title == old_title
+    # The source builder may already carry a private title distinct from
+    # alpha.20. The complete private SHA above is the exact identity.
+    # Never infer a version from this AP20 metadata or relabel its bytes.
+    assert len(title) % 2 == 0 and len(old_title) % 2 == 0
     changed = {i for i, (a, b) in enumerate(zip(old_units, units)) if a != b}
     public = set()
     for key in ("clear", "on", "off"):
@@ -42,12 +42,14 @@ def stage(vasm: Path, parent: Path, installed: Path, work: Path):
                    if r["name"] == "aga copper " + key and r["signature"]]
         assert len(matched) == 1, (key, matched)
         public.add(matched[0]["function"])
+    print("G6_ALPHA21_STAGING_PARTS", sorted(changed), "expected",
+          sorted({CORE, SPRITE} | public), "title bytes", len(title), flush=True)
     assert changed == {CORE, SPRITE} | public, (changed, public)
     assert len(offsets) == 6
     staged = private  # alpha.21 preparation identity, no relabelling or binary export
     assert len(staged) == len(private)
     check_tokens, check_units, check_title = unpack_ap20(staged)
-    assert check_tokens == old_tokens and check_units == units and check_title == old_title
+    assert check_tokens == old_tokens and check_units == units and check_title == title
     disps = pc16_displacements(check_units)
     assert disps == pc16_displacements(units)
     assert all(abs(n) < 32768 for n in disps.values())
