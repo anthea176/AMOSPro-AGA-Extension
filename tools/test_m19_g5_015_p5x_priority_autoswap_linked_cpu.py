@@ -17,6 +17,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
 from m19_g5_p5x_auto_update_swap_128_emit import MODE,SWAP
+from m19_g5_015_p5x_priority_swap_link import undo as unpatch_p5x
 from m19_g5_p5tb_dirty_ready_end_128_emit import CALLBACK
 from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
@@ -47,7 +48,12 @@ def prepared(layout,parts,meta,b7_source):
             and p5z==p5z_integrated
             and zlabels==zlabels_integrated)
     native=parts[group][len(DISPATCH_V2):]
-    assert native.startswith(p5s_integrated+p5z)
+    # The fresh candidate intentionally changes exactly 12 bytes inside
+    # historical P5x. The source PREFIX proof must compare the UNPATCHED
+    # reversible witness; execution below must use the PATCHED bytes.
+    source=unpatch_p5x(parts[group],meta["p5x_priority_swap_source_patch"])
+    assert source[len(DISPATCH_V2):].startswith(p5s_integrated+p5z)
+    assert native!=source[len(DISPATCH_V2):]
     end=meta["open_witness_offset"]-len(DISPATCH_V2)
     after=end+len(RJSR)
     assert native[end:after]==RJSR and len(p5s_default)<end
