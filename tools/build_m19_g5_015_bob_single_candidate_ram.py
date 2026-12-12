@@ -128,8 +128,8 @@ from m19_g5_015_col_source_flip_pair_hotspots_128_emit import (
 from m19_g5_015_col_flip_bit_kernel_128_emit import (
     emit as emit_col_flip_mask_128, ENTRY as COL_FLIP_MASK_ENTRY,
 )
-from m19_g5_015_col_flip_atomic_128_emit import (
-    emit as emit_col_flip_atomic_128, ENTRY as COL_ATOMIC_ENTRY,
+from m19_g5_015_col_flip_compact_128_emit import (
+    emit as emit_col_flip_compact_128, ENTRY as COL_COMPACT_ENTRY,
 )
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
@@ -528,33 +528,42 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
                               omitted_bytes=202,
                               historical_sha256=legacy_col_meta["native_sha256"])
 
-    # Original P0f/P0j 120-byte pair and B7 image cache. No second Bob
-    # table and no caller pointer used for masks, bank or geometry.
-    chip_parent = native
-    resolver_name = "explicit_image_resolve_entry"
-    if resolver_name not in b7:
-        raise ValueError("G5 Col original P0j source resolver absent")
-    resolver_delta = b7_p5i["p5i_b7_callback_entry"] - b7[resolver_name]
-    native, col_pair_chip_labels, col_pair_chip_meta = emit_col_pair_chip_128(
-        chip_parent, source_labels, source_prefix=p5s,
-        pair_entry=col_pair_meta["entry"], resolver_delta=resolver_delta)
-    if (not native.startswith(chip_parent)
-            or col_pair_chip_meta["output_bytes"] != 120
-            or col_pair_chip_meta["original_p0j"] is not True
-            or col_pair_chip_meta["installable"] is not False):
-        raise ValueError("G5 Col source pair+Chip provenance mismatch")
-
-    # Project authenticated AGBO signed-WORD hotspots to signed LONG
-    # using the SAME P5d/B8 Flip owner and live screen epoch.
-    projected_parent = native
-    native, col_projection_labels, col_projection_meta = emit_col_flip_projection_128(
-        projected_parent, source_labels, source_prefix=p5s,
+    # Retain exact ORIGINAL P0j pair and 24B Flip-projection emitters
+    # as source oracles, but DO NOT append them: the already-linked
+    # single-Bob Flip-origin service validates both Bobs for Col now.
+    # Their standalone CPU tests continue to exercise historical paths.
+    chip_probe, _, chip_probe_meta = emit_col_pair_chip_128(
+        native, source_labels, source_prefix=p5s,
+        pair_entry=col_pair_meta["entry"],
+        resolver_delta=b7_p5i["p5i_b7_callback_entry"]-
+                       b7["explicit_image_resolve_entry"])
+    if (not chip_probe.startswith(native)
+            or chip_probe_meta["output_bytes"]!=120
+            or chip_probe_meta["original_p0j"] is not True
+            or chip_probe_meta["installable"] is not False):
+        raise ValueError("G5 retired Col pair-Chip source oracle drift")
+    projection_probe, _, projection_probe_meta = emit_col_flip_projection_128(
+        chip_probe, source_labels, source_prefix=p5s,
         flip_root_entry=flip_128_meta["mode_root"],
         flip_table_entry=flip_128_meta["mode_table"])
-    if (not native.startswith(projected_parent)
-            or col_projection_meta["bytes"] != 24
-            or col_projection_meta["installable"] is not False):
-        raise ValueError("G5 Col source Flip hotspot LONG projection drift")
+    if (not projection_probe.startswith(chip_probe)
+            or projection_probe_meta["bytes"]!=24
+            or projection_probe_meta["installable"] is not False):
+        raise ValueError("G5 retired Col projection source oracle drift")
+    col_pair_chip_meta = {
+        key:value for key,value in chip_probe_meta.items()
+        if key not in ("entry","native_sha256")}
+    col_pair_chip_meta.update(
+        added_bytes=0,omitted_bytes=chip_probe_meta["added_bytes"],
+        included_in_candidate=False,
+        historical_sha256=chip_probe_meta["native_sha256"])
+    col_projection_meta = {
+        key:value for key,value in projection_probe_meta.items()
+        if key not in ("entry","native_sha256")}
+    col_projection_meta.update(
+        added_bytes=0,omitted_bytes=projection_probe_meta["added_bytes"],
+        included_in_candidate=False,
+        historical_sha256=projection_probe_meta["native_sha256"])
 
     # Geometry and pixel kernel from pinned P2a source transforms only.
     geom = emit_col_geometry_variant(long_hotspots=True)
@@ -580,23 +589,26 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     col_mask_meta.update(entry=kernel_entry, added_bytes=len(mask),
                          native_fragment_sha256=sha256(mask).hexdigest())
 
-    # SINGLE atomic MC68020 read: source pair, P0j Chip, epoch and three
-    # Limit rectangles rechecked BEFORE D3 is accepted as 0/1.
+    # Deduplicate Col provenance using the existing SINGLE-Bob
+    # 80-byte Flip-origin service (P0f/P0j/AGBO/Flip authenticated).
+    # Read A and B, run the exact P2a geometry/mask, then read BOTH
+    # source receipts and their original 16B bank-generation stamps
+    # again. Also recheck P5lb/B8 and all three Limit rectangles.
+    # No extra Chip allocation or mirrored mask cache.
     atomic_parent = native
-    native, col_atomic_labels, col_atomic_meta = emit_col_flip_atomic_128(
+    native, col_atomic_labels, col_atomic_meta = emit_col_flip_compact_128(
         atomic_parent, source_labels, source_prefix=p5s,
-        pair_entry=col_pair_meta["entry"],
-        chip_entry=col_pair_chip_meta["entry"],
+        origin_entry=flip_origin_meta["entry"],
         geometry_entry=geometry_entry, kernel_entry=kernel_entry,
-        context_entry=limit_context_meta["entry"],
-        projection_entry=col_projection_meta["entry"])
+        context_entry=limit_context_meta["entry"])
     if (not native.startswith(atomic_parent)
-            or col_atomic_labels[COL_ATOMIC_ENTRY] != len(atomic_parent)
+            or col_atomic_labels[COL_COMPACT_ENTRY]!=len(atomic_parent)
             or col_atomic_meta["source_chip_rechecked"] is not True
             or col_atomic_meta["flip_modes_rechecked"] is not True
+            or col_atomic_meta["original_bank_stamps_rechecked"] is not True
             or col_atomic_meta["limit_three_slots_rechecked"] is not True
             or col_atomic_meta["installable"] is not False):
-        raise ValueError("G5 Col native atomic Flip source chain drift")
+        raise ValueError("G5 compact source-origin Col atomic provenance drift")
 
     # Historical GETP: Bob B then Bob A, A3 += 8, D2 = 0 on all exits.
     source_col_native = native
@@ -780,7 +792,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     changed.insert(FLIP_GETP,GETP)
     changed.insert(FLIP_STUB,RBSR + pack(">HH",NATIVE_GROUP,
                          flip_128_meta["entries"][FLIP_SET]) + RTS)
-    # The public Col GETP now uses the source-verified atomic Flip path
+    # Public Col GETP uses one compact source-origin atomic Flip path
     # in RAM only; real Runtime/Compiler/DMA remain unqualified.
     changed.insert(COL_GETP,GETP)
     changed.insert(COL_STUB,RBSR + pack(">HH",NATIVE_GROUP,

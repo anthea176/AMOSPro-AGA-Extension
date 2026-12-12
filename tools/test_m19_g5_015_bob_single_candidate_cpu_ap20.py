@@ -326,6 +326,7 @@ def exercise_col_public_mirrored(parts,meta,b7_source):
         checks+=1
     print("G5_015_RAM_PUBLIC_COL_MIRRORED_128_MC68020_CPU_PASS",checks,
           dict(layouts=2,source_p0f_p0j_p2a=True,
+               compact_reuses_original_flip_origin=True,
                bobs=(1,65,128),collision_modes=(0,1),
                original_hotspots=True,real_mask_oracle=True,
                flip_123="MIRRORED ORIGINAL AGBO SOURCE",
@@ -413,6 +414,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_pair_wide_128_private_source"]["omitted_bytes"] == 202
     assert meta["col_pair_chip_128_private_source"]["output_bytes"] == 120
     assert meta["col_pair_chip_128_private_source"]["original_p0j"] is True
+    assert meta["col_pair_chip_128_private_source"]["added_bytes"] == 0
+    assert meta["col_pair_chip_128_private_source"]["included_in_candidate"] is False
+    assert meta["col_flip_projection_private_source"]["added_bytes"] == 0
+    assert meta["col_flip_projection_private_source"]["included_in_candidate"] is False
     assert meta["col_pair_geometry_128_private_source"]["signed_long_hotspots"] is True
     assert meta["col_pair_geometry_128_private_source"]["limit_slots"] == 129
     assert meta["col_flip_projection_private_source"]["bytes"] == 24
@@ -421,6 +426,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert atomic["capacity"] == 128 and atomic["atomic_single_native_entry"] is True
     assert atomic["source_chip_rechecked"] and atomic["flip_modes_rechecked"]
     assert atomic["limit_three_slots_rechecked"]
+    assert atomic["original_bank_stamps_rechecked"] is True
+    assert atomic["checked_origin_calls"] == 4
+    assert atomic["checked_origin_bytes"] == 80
     assert atomic["installable"] is False
     assert meta["limit_context_private_source"]["owner_epoch"] is True
     assert meta["limit_context_private_source"]["actual_screen_geometry"] is True
