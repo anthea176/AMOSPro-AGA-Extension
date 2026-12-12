@@ -191,3 +191,11 @@ jobs:
         run: |
           git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ archive/
           git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ archive/
+
+  # Gate A is the complete source/artifact regression on the SAME commit.
+  # This is NOT a Runtime/Compiler/DMA validation and publishes no G5 Lib.
+  full-artifact-regression:
+    needs: single-128-bob-source-closure
+    uses: ./.github/workflows/artifact-regression-full.yml
+    permissions:
+      contents: read
