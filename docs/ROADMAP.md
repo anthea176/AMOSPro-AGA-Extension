@@ -1,17 +1,12 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/0.15, 12/12 : Col Flip source non construit (66 352o >65 534o) — [CI FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48948224688).**
+**G5/0.15 (12/12) : [Col miroir CPU/AP20 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950160916), RAM non installable.**
 
-Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) conserve **128 Bobs maximum** et les **119 signatures AMOS**.
-Après [Flip `f6de983b`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/f6de983b25cd5315ccb10a48f0dd008625b2e125), [Draw/Update `8edfa64`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/8edfa64c8c6a807bfe90b0dd4cfeae31ec7b1dd1) et [Col `2de63361`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/2de63361a153587b46be8cb7cb5ee609cf7f3150), **24 routes préparées +1 sélecteur Bank compatible /25**.
-Col utilise les vrais masques AGBO non retournés ; si l'un des deux Bobs est en Flip 1/2/3, le calcul est refusé avec **-1**. Le raccordement n'est pas une validation des collisions miroir.
+Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) prend en charge **128 Bobs maximum**, **119 signatures** et les 25 API (24 routes source + 1 Bank compatible). **Candidate RAM : 301904 octets /350 sections, groupe natif349=64988 octets (<65534), SHA256 `762060289292ef074e93453538cdd1129c4b3bb1bf8c2f1d00668aed53471e2b`.** [Commit `7d23697`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/7d2369741dd202982de77b5d9fb9cb367e2329d1) : 84 contrôles Col public masque/rectangle Flip0..3, 52 Draw/Update et 663 fermeture AP20/MC68020 PASS. Le lecteur Col READY/epoch est distinct du lecteur de rendu B7 strict, les stamps P0f/P0j/AGBO sont recontrôlés, aucun second cache Bob. **[Politique CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950161127).**
 
-**[CI G5 antérieure 48945279903 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48945279903)** : **450 CPU** pour la requête privée Col Flip *atomique* (dont 192 collisions pixel, 2 dispositions et injections d'erreur Flip/Limit/epoch), **616 CPU** géométrie miroir et **663 AP20/MC68020** de fermeture PASS. Le natif atomique privé fait **40358 octets**, sans second cache Bob ; la candidate publique RAM reste **302252 octets /350 sections /groupe349 /119 signatures**, SHA256 `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. **Col public Flip1/2/3 renvoie encore -1** : cette CI source/CPU n'est pas B/C/D.
+**Avant une Lib 0.15 :** compléter P5x AutoUpdate, End/Close et retrait Chip si CLEAR refuse, Gate A intégrale, Runtime B, vrai Compiler C et OS/DMA physique D. **Alpha.14/LAST_GOOD, ASC/ABK inchangés.**
 
-**À traiter avant une Lib 0.15 :** substituer les anciens fragments Col à l'unique groupe natif **65302/65534 octets** (232 octets libres), raccorder le GETP public et requalifier son ABI ; P5x AutoUpdate, récupération Chip End/Close, Gate A intégrale, Runtime B, vrai Compiler C et DMA physique D restent ouverts.
-La Lib alpha.14 et LAST_GOOD restent protégées ; ASC/ABK inchangés.
-
-Reçus et historique : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
+Reçus : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
 
 ## 1. État actuel et objectif
 
