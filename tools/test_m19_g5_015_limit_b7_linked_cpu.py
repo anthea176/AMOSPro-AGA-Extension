@@ -10,6 +10,7 @@ OS/AMOS/graphics and physical DMA are modeled, not Gates B/C/D.
 """
 from __future__ import annotations
 from hashlib import sha256
+from m19_g5_015_p5x_priority_swap_link import undo as undo_p5x_priority_swap
 from unicorn import UC_HOOK_CODE
 from amos_link_test_support import relocate
 from compiler_bridge_v2_probe import DISPATCH_V2
@@ -49,7 +50,12 @@ def attach(layout,parts,meta,b7_source):
     assert 0<at<end<len(native) and at%2==0
     assert native[at:end]==RJSR and native[at-2:at]==bytes.fromhex("4e75")
     assert native.count(RJSR)==1
-    assert sha256(parts[root_group][:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
+    # Source P5x includes a reversible 12B immediate-target patch.
+    # Recover and hash the EXACT original P5ah source prefix, including
+    # its non-executed Rjsr marker, without weakening the provenance gate.
+    original=undo_p5x_priority_swap(
+        parts[root_group],meta["p5x_priority_swap_source_patch"])
+    assert sha256(original[:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
     relocated=(relocate(native[:at],m.frame_base,{},m.uc)+RJSR+
                relocate(native[end:],m.frame_base+end,{},m.uc))
     assert len(relocated)==len(native) and relocated[at:end]==RJSR

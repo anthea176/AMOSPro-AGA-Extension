@@ -9,6 +9,10 @@ routes. No actual source Open OS call, Compiler relocation or DMA.
 from __future__ import annotations
 
 from hashlib import sha256
+from m19_g5_015_p5x_priority_swap_link import undo as undo_p5x_priority_swap
+from test_m19_g5_015_p5x_priority_autoswap_linked_cpu import (
+    check as exercise_p5x_priority_autoswap,
+)
 from pathlib import Path
 from struct import unpack_from
 
@@ -426,7 +430,9 @@ def check(vasm: Path, reference: Path) -> int:
     tokens, parts, _ = unpack_ap20(image)
     assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
-    assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
+    original_native=undo_p5x_priority_swap(
+        parts[NATIVE_GROUP],meta["p5x_priority_swap_source_patch"])
+    assert original_native.startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
     assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["auto_mode_private_source"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_readonly_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["col_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_flip_projection_private_source"]["added_bytes"]+meta["col_flip_kernel_private_source"]["added_bytes"]+meta["col_flip_atomic_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
@@ -445,6 +451,15 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["auto_mode_private_source"]["capacity"] == 128
     assert meta["auto_mode_private_source"]["no_public_token"] is True
     assert meta["auto_mode_private_source"]["no_end_hook"] is True
+    swap_link=meta["p5x_priority_swap_source_patch"]
+    assert swap_link["patch_bytes"]==12
+    assert swap_link["exact_b7_end_pair_unchanged"] is True
+    assert swap_link["fail_closed_carry"] is True
+    assert swap_link["priority_swap_target"]==meta["priority_private_dispatch"]["entries"][
+        __import__("m19_g5_015_priority_mode_dispatch_128_emit").EXPLICIT_SWAP]
+    assert len(swap_link["windows"])==2 and all(
+        len(bytes.fromhex(oldhex))==len(bytes.fromhex(newhex))==6
+        for _at,oldhex,newhex in swap_link["windows"])
     assert meta["priority_private_swap"]["public"].startswith("PENDING")
     assert meta["priority_private_mode"]["capacity"] == 128
     assert meta["priority_private_mode"]["mode_count"] == 4
@@ -681,6 +696,18 @@ def check(vasm: Path, reference: Path) -> int:
     assert len(old_priority)==len(now_priority)==1
     assert now_priority[0]["function"]==PRIORITY_STUB
     assert old_priority[0]["signature"]==now_priority[0]["signature"]=="00"
+    # Public P5x AutoUpdate and Swap were already source-routed to the
+    # one group; patch exactly their authenticated mode1 painter target.
+    for name,sig,target in (
+            ("aga bob auto update","00",swap_link["p5x_mode_entry"]),
+            ("aga swap","0",swap_link["p5x_swap_entry"])):
+        old_rows=[r for r in walk_tokens(old_tk) if r["name"]==name]
+        new_rows=[r for r in walk_tokens(tokens) if r["name"]==name]
+        assert len(old_rows)==len(new_rows)==1
+        a,b=old_rows[0],new_rows[0]
+        assert a["signature"]==b["signature"]==sig
+        assert a["function"]==b["function"] and a["instruction"]==b["instruction"]==1
+        assert unpack_from(">HH",parts[b["function"]],2)==(NATIVE_GROUP,target)
     assert old_priority[0]["instruction"]==now_priority[0]["instruction"]==1
     assert meta["col_amos_abi_128_private_source"]["capacity"] == 128
     assert meta["col_amos_abi_128_private_source"]["args_bytes"] == 8
@@ -734,7 +761,7 @@ def check(vasm: Path, reference: Path) -> int:
                 OLD_NATIVE_GROUP,NATIVE_GROUP,oo,painter_by_index.get(i,oo))
             assert parts[i][6:] == old[6:]
         elif i == OLD_NATIVE_GROUP:
-            assert parts[NATIVE_GROUP].startswith(old)
+            assert original_native.startswith(old)
         elif i==249:
             assert parts[i]==expected_b7
         else:
@@ -789,6 +816,7 @@ def check(vasm: Path, reference: Path) -> int:
     col_public_checks=exercise_col_public_mirrored(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     auto_mode_checks=exercise_auto_mode_private(parts,meta,b7_source)
+    autoswap_checks=exercise_p5x_priority_autoswap(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -807,6 +835,7 @@ def check(vasm: Path, reference: Path) -> int:
                flip_priority_mixed_cpu_checks=flip_mixed_checks,
                 priority_linked_cpu_checks=priority_checks,
                 private_auto_mode_cpu_checks=auto_mode_checks,
+                source_p5x_auto_swap_cpu_checks=autoswap_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 flip_public_painter_cpu_checks=flip_public_checks,
                 col_public_mirrored_cpu_checks=col_public_checks,

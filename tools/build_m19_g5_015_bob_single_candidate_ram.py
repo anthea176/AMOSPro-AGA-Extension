@@ -63,7 +63,11 @@ from m19_g5_015_priority_mode_128_emit import (
 )
 from m19_g5_015_priority_mode_dispatch_128_emit import (
     emit as emit_priority_dispatch, DRAW as PRIORITY_DRAW,
-    UPDATE as PRIORITY_UPDATE,
+    UPDATE as PRIORITY_UPDATE, EXPLICIT_SWAP as PRIORITY_EXPLICIT_SWAP,
+)
+from m19_g5_015_p5x_priority_swap_link import link as link_source_p5x_swap
+from m19_g5_p5x_auto_update_swap_128_emit import (
+    emit as emit_source_p5x, MODE as SOURCE_AUTO_MODE, SWAP as SOURCE_SWAP,
 )
 from m19_g5_015_auto_mode_128_emit import (
     emit as emit_auto_mode_128,
@@ -192,7 +196,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         raise ValueError("G5-015 unexpected parent AP20 shape")
     old_native = parts[OLD_NATIVE_GROUP]
     _, provenance = stage_p5aa(parent, report)
-    p5s, source_labels, _, _, _, _ = source_parts(provenance["source_p5s_args"])
+    p5s, source_labels, p5z, p5z_labels, _, _ = source_parts(provenance["source_p5s_args"])
     native, getter_labels, getter_meta = emit_getters(
         old_native, source_labels, source_prefix=p5s)
     if (native[:len(old_native)] != old_native or
@@ -754,6 +758,29 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or auto_mode_meta["installable"] is not False):
         raise ValueError("G5 private AutoUpdate owner/epoch state drift")
 
+    # The P5x AutoUpdate mode and guarded Swap already ARE the public
+    # source-P5aa routes, but legacy P5x auto mode1 still called P5lj,
+    # omitting Priority/Flip/Limit of this same G5 native owner.
+    # Preserve the frozen P5x/P5tb/P5y source and its End/Swap logic;
+    # change ONLY the authenticated old P5lj delta pair to address our
+    # source-proven Priority/Flip Update+Swap dispatcher. The source
+    # 6+6 byte windows are reversible and never modify installed Lib.
+    original_p5x,p5x_src_labels,p5x_source_meta=emit_source_p5x()
+    if (p5z[:len(original_p5x)]!=original_p5x
+            or p5z_labels[SOURCE_AUTO_MODE]!=p5x_src_labels[SOURCE_AUTO_MODE]
+            or p5z_labels[SOURCE_SWAP]!=p5x_src_labels[SOURCE_SWAP]):
+        raise ValueError("G5 single source P5aa/P5x original mode/Swap drift")
+    unlinked_native=native
+    native,p5x_priority_swap_meta=link_source_p5x_swap(
+        unlinked_native,p5s=p5s,p5s_labels=source_labels,
+        p5z=p5z,p5z_labels=p5z_labels,
+        target_entry=priority_dispatch_meta["entries"][PRIORITY_EXPLICIT_SWAP],
+        source_p5x_delta=p5x_source_meta["p5lj_callback_delta"])
+    if (len(native)!=len(unlinked_native)
+            or p5x_priority_swap_meta["patch_bytes"]!=12
+            or not p5x_priority_swap_meta["exact_b7_end_pair_unchanged"]
+            or p5x_priority_swap_meta["installable"] is not False):
+        raise ValueError("G5 single source AutoSwap route identity drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -1012,6 +1039,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_mode=priority_mode_meta,
         priority_private_dispatch=priority_dispatch_meta,
         auto_mode_private_source=auto_mode_meta,
+        p5x_priority_swap_source_patch=p5x_priority_swap_meta,
         public_painter_routes=painter_routes,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,

@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Actual G5 RAM candidate: source P5t-b End + P5x AutoSwap -> G5 Flip painter.
+
+Loads the EXACT candidate B7 group249 and native group349 into the
+existing source P5aa/P5tb MC68020 physical-B8 and OS/Blitter mock.
+Runs source P5s/P5z Open ARM BEFORE setting public AutoUpdate mode1.
+Mode1 calls the patched P5x authentic P5r->Priority Update+Swap path
+and must restore P5tb End, clean B5 after original guarded B7 Swap.
+No true AMOS Interpreter/Compiler/hardware DMA is claimed.
+"""
+from __future__ import annotations
+
+from unicorn import UC_HOOK_CODE
+from amos_link_test_support import relocate
+from compiler_bridge_v2_probe import DISPATCH_V2
+from m19_g5_p5aa_colocated_open_128_emit import source_parts
+from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
+from m19_g5_p5x_auto_update_swap_128_emit import MODE,SWAP
+from m19_g5_p5tb_dirty_ready_end_128_emit import CALLBACK
+from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
+from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
+from m19_p0a_multi_bob_abk import set_hotspot
+from m19_b8_page_manager_emit import R as B8
+from m19_g5_015_limit_b7_scope_emit import SCOPE_BYTES
+from test_m19_g5_p5aa_colocated_open_128_cpu import (
+    loaded as opened_fixture,invoke as source_open,
+)
+from test_m19_g5_p5x_auto_update_swap_128_cpu import invoke as source_swap
+from test_m19_g5_015_priority_mode_128_cpu import invoke as set_priority
+from test_m19_g5_015_bob_flip_128_cpu import invoke as set_flip
+from test_m19_g5_015_flip_priority_mixed_cpu import oracle as flip_oracle
+from test_m19_g5_015_limit_b7_linked_cpu import OBJECTS,HOT
+from test_m19_g5_p5k_ap20_private_cpu import linked_bank_select
+from test_m19_p0j_swap_barrier_gate_a import DB,DIRTY
+from test_m5_generic import AMOS
+
+def prepared(layout,parts,meta,b7_source):
+    m,_=opened_fixture(layout)
+    group=meta["open_new_group"]
+    assert group==349 and len(parts)==350
+    p5s_default,src_labels,p5z,zlabels,_,_=source_parts()
+    p5s_integrated,integrated_labels,p5z_integrated,zlabels_integrated,_,_=(
+        source_parts(meta["source_p5s_args"]))
+    assert (len(p5s_default)==len(p5s_integrated)
+            and src_labels==integrated_labels
+            and p5z==p5z_integrated
+            and zlabels==zlabels_integrated)
+    native=parts[group][len(DISPATCH_V2):]
+    assert native.startswith(p5s_integrated+p5z)
+    end=meta["open_witness_offset"]-len(DISPATCH_V2)
+    after=end+len(RJSR)
+    assert native[end:after]==RJSR and len(p5s_default)<end
+    # Keep the existing fixture's source P5s bytes with its exact B7
+    # relocation values; code offsets are identical to the P4b build.
+    # Overlay only source P5z and all later G5 routines, including both
+    # 6B P5x source patch windows, WITHOUT executing the P5ah Rjsr marker.
+    tail=(relocate(native[len(p5s_default):end],
+                   m.frame_base+len(p5s_default),{},m.uc)
+          +RJSR+relocate(native[after:],
+                   m.frame_base+after,{},m.uc))
+    assert len(tail)==len(native)-len(p5s_default)
+    m.uc.mem_write(m.frame_base+len(p5s_default),tail)
+    m.uc.ctl_remove_cache(m.frame_base+len(p5s_default),
+                          m.frame_base+len(native))
+    m.p5tb_base=m.frame_base+len(p5s_default)
+    m.p5tb_labels=dict(zlabels)
+    # P5aa fixture P5s and P5z code currently share this SAME memory.
+    m.p5aa_base=m.frame_base
+
+    # Authenticate B7 source, install exact Limit+Flip P0d scoped code.
+    bob=parts[249][len(DISPATCH_V2):]
+    m.uc.mem_write(m.entry,relocate(bob,m.entry,{},m.uc))
+    m.uc.ctl_remove_cache(m.entry,m.entry+len(bob))
+    m.labels.update({k:v-len(DISPATCH_V2) for k,v in b7_source.items()})
+    m.bridge_ptr=m.entry+m.labels["p5i_b7_callback_entry"]
+    m.uc.hook_del(m.callback_hook)
+    m.callback_hook=m.uc.hook_add(UC_HOOK_CODE,m._bridge_hook,
+                                 begin=m.bridge_ptr,end=m.bridge_ptr)
+    m.run_select=lambda bank:linked_bank_select(m,bank)
+    scope=(m.entry+meta["flip_b7_scope_source"]["scope_offset"]
+           -len(DISPATCH_V2))
+    assert m.get(scope)==0x47354621
+    m.frame_labels.update({
+        PRIORITY_SET:meta["priority_private_mode"]["entries"][PRIORITY_SET],
+        FLIP_SET:meta["flip_128_private_source"]["entries"][FLIP_SET],
+    })
+    for bank,(hx,hy) in HOT.items():
+        new=set_hotspot(m.bank_payload(bank),1,hx,hy)
+        assert len(new)==len(m.bank_payload(bank))
+        m.uc.mem_write(m.find(bank)+24,new)
+    # Source P5s opens the P5k/B8 owner, P5z installs real P5tb End.
+    assert source_open(m)==1
+    p5tb=m.p5tb_base+zlabels[CALLBACK]
+    assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==p5tb
+    assert len(m.snap_allocs)==2 and m.island_allocs==1
+    for ident,(bank,x,y) in OBJECTS.items():
+        assert m.run_select(bank)==1
+        assert m.public_compat("p5k_bob_set_entry",
+             ident=ident,image=1,x=x,y=y)==1
+    assert source_swap(m,MODE,mode=1)==1
+    return m,scope,p5tb
+
+def check(parts,meta,b7_source):
+    checks=0
+    receipt=meta["p5x_priority_swap_source_patch"]
+    assert receipt["patch_bytes"]==12
+    assert receipt["exact_b7_end_pair_unchanged"]
+    for layout in ("interpreted","compiled"):
+        m,scope,owner=prepared(layout,parts,meta,b7_source)
+        for priority,flips in (
+                (0,{1:0,65:1,128:0}),
+                (2,{1:3,65:2,128:1})):
+            assert set_priority(m,PRIORITY_SET,priority)==1
+            for ident,mode in flips.items():
+                assert set_flip(m,FLIP_SET,ident,mode)==1
+            front=m.get(DB+8)
+            shown=m.bitmap_bytes(front)
+            back=[p[:] for p in m.read_back()]
+            expected=flip_oracle(m,back,flips,priority)
+            swaps=m.swap_count
+            assert source_swap(m,SWAP)==1,(
+                layout,priority,m.calls[-12:],m.guard_visits[-8:])
+            assert m.get(DB+8)==1-front
+            assert m.bitmap_bytes(1-front)==b"".join(expected)
+            assert m.bitmap_bytes(front)==shown
+            assert m.status()==0 and m.swap_count==swaps+1
+            assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==owner
+            assert m.get(m.b8root()+B8["valid"]) & (2 if front==0 else 1)
+            assert m.get(scope+4)==0
+            checks+=9
+        # Auto 0 uses source original guarded Swap only, no redraw.
+        assert source_swap(m,MODE,mode=0)==1
+        front=m.get(DB+8)
+        valid=m.get(m.b8root()+B8["valid"])
+        assert source_swap(m,SWAP)==1
+        assert m.get(DB+8)==1-front and m.status()==0
+        assert m.get(m.b8root()+B8["valid"])==valid
+        assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==owner
+        checks+=5
+        # Foreign owner/half-patched End pair MUST refuse unchanged.
+        front=m.get(DB+8)
+        assert source_swap(m,MODE,mode=1,owner=AMOS+0x1000)==0
+        assert source_swap(m,SWAP,owner=AMOS+0x1000)==0
+        old=m.get(AMOS+0x1d0)
+        m.put(AMOS+0x1d0,m.old_end)
+        assert source_swap(m,SWAP)==0
+        assert m.get(DB+8)==front
+        m.put(AMOS+0x1d0,old)
+        checks+=4
+
+        fault,scope2,owner2=prepared(layout,parts,meta,b7_source)
+        assert set_priority(fault,PRIORITY_SET,2)==1
+        for ident,mode in ((1,1),(65,2),(128,3)):
+            assert set_flip(fault,FLIP_SET,ident,mode)==1
+        front=fault.get(DB+8);shown=fault.bitmap_bytes(front)
+        # Actual source B7 Safe event after one Bob was painted.
+        safe_blit=fault.entry+fault.labels["explicit_safe_blit_entry"]
+        paints=[0]
+        def fail_second(uc,pc,size,user):
+            paints[0]+=1
+            if paints[0]==2:
+                fault.safe=False
+                fault.put(DB+20,3)
+        h=fault.uc.hook_add(UC_HOOK_CODE,fail_second,
+                           begin=safe_blit,end=safe_blit)
+        try:
+            assert source_swap(fault,SWAP)==0
+        finally:
+            fault.uc.hook_del(h)
+        assert paints[0]==2
+        assert fault.get(DB+8)==front
+        assert fault.bitmap_bytes(front)==shown
+        assert fault.status()==DIRTY
+        assert fault.get(AMOS+0x1cc)==fault.get(AMOS+0x1d0)==owner2
+        assert fault.get(scope2+4)==0
+        assert source_swap(fault,SWAP)==0
+        checks+=8
+    print("G5_015_SOURCE_P5X_AUTOSWAP_PRIORITY_FLIP_END_LINKED_MC68020_CPU_PASS",
+          checks,dict(layouts=2,auto0_source_swap=True,auto1_priority=(0,2),
+          flip=(0,1,2,3),source_B7=True,physical_pages=2,
+          source_P5tb_end_rearmed=True,dirty_prevents_publication=True,
+          public_tokens_unchanged=True,source_patch_bytes=12,
+          installable=False,gates="MODELED CPU; B/C/D/REAL DMA NOT EXECUTED"),
+          flush=True)
+    return checks
