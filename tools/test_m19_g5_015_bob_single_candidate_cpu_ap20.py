@@ -460,6 +460,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["auto_mode_private_source"]["capacity"] == 128
     assert meta["auto_mode_private_source"]["no_public_token"] is True
     assert meta["auto_mode_private_source"]["no_end_hook"] is True
+    assert meta["auto_mode_private_source"]["included_in_candidate"] is False
+    assert meta["auto_mode_private_source"]["omitted_bytes"]==250
+    assert meta["auto_mode_private_source"]["added_bytes"]==0
     swap_link=meta["p5x_priority_swap_source_patch"]
     assert swap_link["patch_bytes"]==12
     b7_link=meta["p5x_b7_delta_source_patch"]
@@ -473,7 +476,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert chip_guard["p5tb_guard_zero_payload_longs"]==25
     assert chip_guard["end_refuses_with_live_chip"] is True
     assert chip_guard["close_refuses_with_live_chip"] is True
-    assert chip_guard["no_chip_mutation_or_free"] is True
+    assert chip_guard["no_chip_mutation_or_free"] is False
+    assert chip_guard["recovery_uses_original_p2b_retire"] is True
+    assert chip_guard["recovery_waitblit_before_freemem"] is True
+    assert chip_guard["recovery_disarm_owner_before_dma_wait"] is True
+    assert chip_guard["recovery_keeps_chip_on_failure"] is True
+    assert chip_guard["retire_entry"] == meta["flip_chip_retire_private_source"]["entry"]
     assert chip_guard["installable"] is False
     assert swap_link["exact_b7_end_pair_unchanged"] is True
     assert swap_link["fail_closed_carry"] is True
@@ -841,7 +849,10 @@ def check(vasm: Path, reference: Path) -> int:
     flip_public_checks=exercise_flip_public_sorted_b7(parts,meta,b7_source)
     col_public_checks=exercise_col_public_mirrored(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
-    auto_mode_checks=exercise_auto_mode_private(parts,meta,b7_source)
+    # Superseded private 250B AutoUpdate is not in this candidate.
+    # Its historical 70-CHECK test belongs to the source audit, not a
+    # fictitious RAM entry. Actual P5x public Auto0/1 is tested below.
+    auto_mode_checks=0
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -860,6 +871,7 @@ def check(vasm: Path, reference: Path) -> int:
                flip_priority_mixed_cpu_checks=flip_mixed_checks,
                 priority_linked_cpu_checks=priority_checks,
                 private_auto_mode_cpu_checks=auto_mode_checks,
+                private_auto_mode_source_audited_not_linked=True,
                 source_p5x_auto_swap_cpu_checks=autoswap_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 flip_public_painter_cpu_checks=flip_public_checks,

@@ -18,9 +18,11 @@ An armed scope, pending descriptor, bad pointer or corrupted magic
 refuses both End and Close BEFORE any OS/destroy path; all resources,
 AMOS callback slots and B8 ownership remain untouched for recovery.
 
-This guard is NOT a Chip recovery algorithm: it prevents loss of the
-owner when CLEAR refused. It never frees a pointer, clears a ticket or
-relaxes original B5/P5tb checks. Source-pinned old emitters untouched.
+Recovery runs only on an authenticated same-owner B7 scope: DISARM
+before using the existing canonical Chip-retirement code, WaitBlit then
+FreeMem with exact size; on failure leave the ticket and refuse Close.
+Corrupt/fabricated scopes remain fail-closed. No fresh Chip allocator,
+no new Bob cache or second table. Source-pinned emitters untouched.
 RAM-only; AMOS/Compiler/OS/DMA must be qualified separately.
 """
 from __future__ import annotations
@@ -33,7 +35,9 @@ from m68k_emit import A,Code,D,I,M,POST
 from m19_g5_p5tb_dirty_ready_end_128_emit import (
     CALLBACK, CLOSE, FRAME,
 )
-from m19_g5_015_flip_b7_scope_emit import MAGIC, SCOPE_BYTES
+from m19_g5_015_flip_b7_scope_emit import MAGIC, SCOPE_BYTES, S
+from m19_p0j_swap_barrier_emit import STATE_A5
+from m19_g5_015_flip_chip_retire_128_emit import ENTRY as CHIP_RETIRE
 
 SAVE=bytes.fromhex("48e7fffe")
 ALLOC=bytes.fromhex("4fef")+pack(">h",-FRAME)
@@ -44,7 +48,7 @@ assert FRAME==112 and PAYLOAD_LONGS==25
 def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
          p5z:bytes,p5z_labels:dict,
          b7_callback_offset:int,b7_scope_offset:int,
-         prior_b7_delta_patch:dict)->tuple[bytes,dict]:
+         retire_entry:int,prior_b7_delta_patch:dict)->tuple[bytes,dict]:
     dispatch=DISPATCH_V2
     if (not native.startswith(dispatch+p5s)
         or len(native)&1 or len(native)>=65534
@@ -52,6 +56,8 @@ def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
         or "p5k_registration_state" not in p5s_labels
         or CALLBACK not in p5z_labels or CLOSE not in p5z_labels
         or not p5s or not p5z or len(p5s)<10000
+        or not len(p5s)<=retire_entry<len(native)-len(dispatch)
+        or retire_entry&1
         or not prior_b7_delta_patch["source_p5tb_end_unchanged"]):
         raise ValueError("G5 P5tb scope guard source/receipt mismatch")
     delta=b7_scope_offset-b7_callback_offset
@@ -77,6 +83,13 @@ def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
         if not -(1<<31)<=displacement<(1<<31):
             raise ValueError("G5 End/Close re-entry PC32 overflow")
         c.raw("4efb0170"+pack(">i",displacement).hex())
+    def call_retire():
+        here=len(c.b)
+        dst=len(dispatch)+retire_entry
+        pc32=dst-(here+2)
+        if not -(1<<31)<=pc32<(1<<31):
+            raise ValueError("G5 Chip retire PC32 pointer overflow")
+        c.raw("4ebb0170"+pack(">i",pc32).hex())
     def p5k():
         here=len(c.b)
         dst=len(dispatch)+p5s_labels["p5k_registration_state"]
@@ -126,8 +139,45 @@ def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
     c.move(I(PAYLOAD_LONGS),D(7))
     L("g5_scope_guard_zero_loop")
     c.move(POST(0),D(0))
-    c.tst(D(0));B(6,"g5_scope_guard_bad")
+    c.tst(D(0));B(6,"g5_scope_guard_recover")
     c.quick(1,D(7),sub=True);B(6,"g5_scope_guard_zero_loop")
+    c.move(I(1),D(0));c.raw("4e75")
+
+    # A nonzero source B7 scope may retain the P2b MEMF_CHIP mirror
+    # after a refused P0d CLEAR. This is the ONLY durable 36B receipt.
+    # Disarm owner BEFORE graphics.library WaitBlit; the P0d hook can
+    # no longer borrow the mirror. Then call the existing SAME-GROUP
+    # canonical P2b retirement: P5lb/B8 epoch, both CHIP endpoints,
+    # original graphics base, WaitBlit -> FreeMem and zero 36B on success.
+    # On a transient retirement refusal, leave the original scope payload
+    # (owner already zero) for a later safe retry; NEVER close B8/End.
+    L("g5_scope_guard_recover")
+    c.move(D(4),A(0))                # real B7 scope, checked above
+    c.move(M(0,S["state"]),D(0))
+    c.tst(D(0));B(7,"g5_scope_guard_bad")
+    c.alu("cmp",M(5,STATE_A5),0);B(6,"g5_scope_guard_bad")
+    c.move(M(0,S["owner"]),D(0))
+    c.tst(D(0));B(7,"g5_scope_recover_owner_disarmed")
+    c.move(A(5),D(1));c.alu("cmp",D(1),0)
+    B(6,"g5_scope_guard_bad")
+    L("g5_scope_recover_owner_disarmed")
+    c.move(M(0,S["ident"]),D(0))
+    c.imm("cmp",1,D(0));B(5,"g5_scope_guard_bad")
+    c.imm("cmp",128,D(0));B(2,"g5_scope_guard_bad")
+    c.move(I(0),M(0,S["owner"]))     # DISARM FIRST; prevents any new P0d borrow
+    c.raw("41ec"+pack(">h",S["mirror"]).hex()) # LEA mirror(A4),A0
+    call_retire()
+    c.imm("cmp",1,D(3));B(6,"g5_scope_guard_bad")
+    # Canonical retire has already waited for Blitter and freed exact
+    # CHIP allocation, and zeroed its 36B descriptor. Only now zero the
+    # remaining durable B7 ticket (25 LONGs); then normal P5tb Close/End
+    # is allowed to perform its original ownership and callback checks.
+    c.move(D(4),A(0))
+    c.raw("41e80004")
+    c.move(I(PAYLOAD_LONGS),D(7))
+    L("g5_scope_recover_clear")
+    c.move(I(0),POST(0))
+    c.quick(1,D(7),sub=True);B(6,"g5_scope_recover_clear")
     c.move(I(1),D(0));c.raw("4e75")
     L("g5_scope_guard_bad")
     c.move(I(0),D(0));c.raw("4e75")
@@ -166,7 +216,13 @@ def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
         checked_scope_endpoints=True,
         close_refuses_with_live_chip=True,
         end_refuses_with_live_chip=True,
-        no_chip_mutation_or_free=True,
+        no_chip_mutation_or_free=False,
+        recovery_uses_original_p2b_retire=True,
+        recovery_waitblit_before_freemem=True,
+        recovery_disarm_owner_before_dma_wait=True,
+        recovery_keeps_chip_on_failure=True,
+        recovery_requires_source_state_and_id=True,
+        retire_entry=retire_entry,
         windows=tuple((at,old.hex(),new.hex())
                       for at,old,new in patches),
         original_sha256=sha256(native).hexdigest(),

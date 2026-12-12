@@ -741,26 +741,33 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         actual_8B_sha256=sha256(call_patched).hexdigest(),
         priority_loop=True,one_source_B7_owner=True,
         installable=False)
-    # Private AutoUpdate 0/1 register, as a sibling of Priority 0..3,
-    # on the very SAME source P5d/P5lb/B8 owner. Its source-validated
-    # setter requires IDLE, reader permits READY, refuses DIRTY.
-    # No public AutoUpdate/Aga Swap token or End pair is changed until
-    # P5t-b/P5x closure is proven and Clear-failure Chip is recoverable.
+    # Remove the superseded PRIVATE 250-byte AutoUpdate 0/1 register
+    # from the single RAM candidate: public P5x now owns the actual
+    # mode, guarded Swap and End callbacks. Keep the old source emitter
+    # and its original native build SHA audit, but do NOT carry a second
+    # live Auto mode state in the final unit. Free this AP20 space for
+    # source-checked B7 Chip recovery. No Bob/Chip table is changed.
     auto_parent=native
-    native,auto_mode_labels,auto_mode_meta=emit_auto_mode_128(
+    audited_auto,auto_mode_labels,legacy_auto_meta=emit_auto_mode_128(
         auto_parent,source_prefix=p5s,
         priority_live_entry=priority_mode_labels["priority_mode_live"]-
                             len(DISPATCH_V2),
         context_entry=limit_context_meta["entry"])
-    if (not native.startswith(auto_parent)
+    if (not audited_auto.startswith(auto_parent)
             or auto_mode_labels[AUTO_MODE_SET]!=len(auto_parent)
-            or auto_mode_meta["capacity"]!=LIMIT
-            or auto_mode_meta["set_requires_idle"] is not True
-            or auto_mode_meta["read_allows_ready"] is not True
-            or auto_mode_meta["dirty_refuses"] is not True
-            or auto_mode_meta["no_public_token"] is not True
-            or auto_mode_meta["installable"] is not False):
-        raise ValueError("G5 private AutoUpdate owner/epoch state drift")
+            or legacy_auto_meta["capacity"]!=LIMIT
+            or legacy_auto_meta["set_requires_idle"] is not True
+            or legacy_auto_meta["read_allows_ready"] is not True
+            or legacy_auto_meta["dirty_refuses"] is not True
+            or legacy_auto_meta["no_public_token"] is not True
+            or legacy_auto_meta["installable"] is not False
+            or legacy_auto_meta["added_bytes"]!=250):
+        raise ValueError("G5 retired private AutoUpdate source drift")
+    auto_mode_meta=dict(legacy_auto_meta)
+    auto_mode_meta.update(
+        added_bytes=0,omitted_bytes=250,included_in_candidate=False,
+        audit_native_sha256=legacy_auto_meta["native_sha256"],
+        superseded_by="one public P5x AutoUpdate mode and guarded Swap")
 
     # The P5x AutoUpdate mode and guarded Swap already ARE the public
     # source-P5aa routes, but legacy P5x auto mode1 still called P5lj,
@@ -814,13 +821,16 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         p5z=p5z,p5z_labels=p5z_labels,
         b7_callback_offset=b7_p5i["p5i_b7_callback_entry"],
         b7_scope_offset=flip_b7_scope_meta["scope_offset"],
+        retire_entry=flip_chip_retire_meta["entry"],
         prior_b7_delta_patch=p5x_b7_delta_meta)
     if (len(native)<=len(pre_chip_guard)
             or p5tb_chip_guard_meta["patch_bytes"]!=8
             or not p5tb_chip_guard_meta["public_callback_prologues_unchanged"]
             or not p5tb_chip_guard_meta["end_refuses_with_live_chip"]
             or not p5tb_chip_guard_meta["close_refuses_with_live_chip"]
-            or not p5tb_chip_guard_meta["no_chip_mutation_or_free"]
+            or not p5tb_chip_guard_meta["recovery_uses_original_p2b_retire"]
+            or not p5tb_chip_guard_meta["recovery_waitblit_before_freemem"]
+            or not p5tb_chip_guard_meta["recovery_keeps_chip_on_failure"]
             or p5tb_chip_guard_meta["installable"] is not False):
         raise ValueError("G5 single P5tb End/Close retained-Chip guard failed")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.

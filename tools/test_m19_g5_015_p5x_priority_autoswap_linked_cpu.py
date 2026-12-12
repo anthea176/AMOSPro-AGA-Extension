@@ -31,6 +31,12 @@ from m19_g5_015_flip_b7_scope_emit import (
 from m19_g5_p5tb_dirty_ready_end_128_emit import CALLBACK
 from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
+from m19_g5_015_flip_source_to_chip_128_emit import ENTRY as CHIP_CHAIN
+from test_m19_g5_015_flip_source_to_chip_128_cpu import (
+    stage as make_chip_variant, OUT as CHIP_OUT,
+)
+from test_m19_g5_015_flip_b7_scope_linked_cpu import scope_call
+from m19_p0j_swap_barrier_emit import STATE_A5
 from m19_p0a_multi_bob_abk import set_hotspot
 from m19_b8_page_manager_emit import R as B8
 from m19_g5_015_limit_b7_scope_emit import SCOPE_BYTES
@@ -268,6 +274,65 @@ def check(parts,meta,b7_source):
         source_close_and_done(pending)
         checks+=3
 
+        def borrowed_chip():
+            # One GENUINE P0f/P0j/AGBO->P2b 116-byte private receipt,
+            # B7 scope ARM and deliberately REFUSED P0d CLEAR. NO
+            # fabricated CHIP pointer, FreeMem call or fake owner data.
+            rec,sc,cb=prepared(layout,parts,meta,b7_source)
+            assert bounded_swap(rec,SWAP)==1 and rec.status()==0
+            assert set_flip(rec,FLIP_SET,65,1)==1
+            rec.frame_labels[CHIP_CHAIN]=meta[
+                "flip_source_to_chip_private_source"]["entry"]
+            before_chip=dict(rec.chip_live)
+            yes,payload=make_chip_variant(rec,65)
+            assert yes==1 and len(payload)==116
+            variant=rec.get(CHIP_OUT+80)
+            assert variant not in before_chip and variant in rec.chip_live
+            assert scope_call(rec,meta,"arm_offset",
+                              ident=65,where=CHIP_OUT)==1
+            assert rec.get(sc+FLIP_SCOPE["owner"])==AMOS
+            # A foreign owner makes the real native P0d CLEAR refuse.
+            assert scope_call(rec,meta,"clear_offset",
+                              owner=AMOS+0x2000)==0
+            assert rec.get(sc+FLIP_SCOPE["owner"])==AMOS
+            assert rec.get(sc+FLIP_SCOPE["mirror"])==variant
+            return rec,sc,variant
+
+        # On End/Close, authentically disarm the P0d borrower,
+        # WaitBlit then FreeMem via the ORIGINAL canonical P2b retire,
+        # scrub the 104B scope, and only then complete P5tb teardown.
+        rec,sc,variant=borrowed_chip()
+        rec.pending_dma=True
+        waits,frees=rec.waits,rec.chip_frees
+        assert source_close(rec)
+        done_tb(rec)
+        assert rec.waits>=waits+1 and rec.chip_frees>=frees+1
+        assert variant not in rec.chip_live and not rec.pending_dma
+        assert rec.get(sc+FLIP_SCOPE["magic"])==FLIP_MAGIC
+        assert bytes(rec.uc.mem_read(sc+4,100))==bytes(100)
+        checks+=7
+
+        # Failure AFTER disarming: no FreeMem without valid graphics
+        # library; persist trusted B7 mirror and retry on restored OS.
+        retry,sc2,variant2=borrowed_chip()
+        state=retry.get(AMOS+STATE_A5)
+        gfx=retry.get(state+8)
+        retry.put(state+8,0)
+        frees=retry.chip_frees
+        assert not source_close(retry)
+        assert retry.get(sc2+FLIP_SCOPE["owner"])==0
+        assert retry.get(sc2+FLIP_SCOPE["mirror"])==variant2
+        assert variant2 in retry.chip_live and retry.chip_frees==frees
+        assert retry.get(retry.real_state)!=0 and not retry.snap_frees
+        retry.put(state+8,gfx)
+        retry.pending_dma=True
+        assert source_close(retry)
+        done_tb(retry)
+        assert retry.chip_frees>=frees+1
+        assert variant2 not in retry.chip_live and not retry.pending_dma
+        assert bytes(retry.uc.mem_read(sc2+4,100))==bytes(100)
+        checks+=11
+
         fault,scope2,owner2=prepared(layout,parts,meta,b7_source)
         assert set_priority(fault,PRIORITY_SET,2)==1
         for ident,mode in ((1,1),(65,2),(128,3)):
@@ -310,6 +375,9 @@ def check(parts,meta,b7_source):
           checks,dict(layouts=2,auto0_source_swap=True,auto1_priority=(0,2),
           flip=(0,1,2,3),source_B7=True,physical_pages=2,
           source_P5tb_end_rearmed=True,scope_104_byte_guard_refusal=True,
+          actual_refused_CLEAR_recovers_Chip=True,
+          transient_retire_failure_retried=True,
+          actual_WaitBlit_before_FreeMem=True,
           source_P5y_close_retired=True,
           source_dirty_end_retired=True,dirty_prevents_publication=True,
           public_tokens_unchanged=True,source_patch_bytes=12,
