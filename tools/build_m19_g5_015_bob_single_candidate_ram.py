@@ -89,6 +89,9 @@ from m19_g5_015_flip_b7_serial_paint_emit import emit as emit_flip_b7_serial_pai
 from m19_g5_015_flip_p0j_chip_128_emit import emit as emit_flip_p0j_chip_128
 from m19_g5_015_flip_chip_retire_128_emit import emit as emit_flip_chip_retire_128
 from m19_g5_015_flip_source_origin_128_emit import emit as emit_flip_source_origin_128
+from m19_g5_015_flip_source_readonly_128_emit import (
+    emit as emit_flip_source_readonly_128,
+)
 from m19_g5_015_flip_source_to_chip_128_emit import emit as emit_flip_source_to_chip_128
 from m19_g5_015_bob_flip_hotspot_128_emit import (
     emit as emit_flip_hotspot_128,
@@ -467,6 +470,23 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or not flip_chip_retire_meta["release"].startswith("graphics.library WaitBlit")
             or flip_chip_retire_meta["installable"] is not False):
         raise ValueError("G5-015 P2b Chip retirement WaitBlit provenance drift")
+    # Retain strict IDLE/DIRTY Flip mode read for B7 painting, while the
+    # already source-checked single-Bob Flip-origin service is shared by
+    # read-only Col queries in READY/IDLE/DIRTY. P5lb/B8/Limit context
+    # authenticates owner, epoch and physical screen before ANY mode read.
+    before_source_ro = native
+    native, flip_ro_labels, flip_ro_meta = emit_flip_source_readonly_128(
+        before_source_ro, source_labels, source_prefix=p5s,
+        context_entry=limit_context_meta["entry"],
+        flip_root_entry=flip_128_meta["mode_root"],
+        flip_table_entry=flip_128_meta["mode_table"])
+    if (not native.startswith(before_source_ro)
+            or flip_ro_meta["capacity"]!=LIMIT
+            or flip_ro_meta["ready_read_only"] is not True
+            or flip_ro_meta["dirty_read_only"] is not True
+            or flip_ro_meta["no_extra_cache"] is not True
+            or flip_ro_meta["installable"] is not False):
+        raise ValueError("G5 Col Flip source mode READY/epoch reader drift")
     # SINGLE P5d Bob original P0f/P0j Chip + canonical AGBO mirrored
     # hotspot and P5d logical origin. This output is private and is
     # rechecked before publication; only later can P0d B7 borrow it.
@@ -478,7 +498,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         b7_p5i["p5i_b7_callback_entry"]-b7[resolver_name])
     native,flip_origin_labels,flip_origin_meta=emit_flip_source_origin_128(
         chip_retire_native,source_labels,source_prefix=p5s,
-        flip_read_entry=flip_draw_read_meta["entry"],
+        flip_read_entry=flip_ro_meta["entry"],
         resolver_delta=flip_source_resolver_delta)
     if (not native.startswith(chip_retire_native)
             or flip_origin_meta["capacity"]!=LIMIT
@@ -955,6 +975,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_pixels_128_private_source=flip_pixels_meta,
         flip_p0j_chip_private_source=flip_p0j_chip_meta,
         flip_chip_retire_private_source=flip_chip_retire_meta,
+        flip_source_readonly_private_source=flip_ro_meta,
         flip_source_origin_private_source=flip_origin_meta,
         flip_source_to_chip_private_source=flip_chain_meta,
         col_wide_mask_128_private_source=col_wide_meta,
