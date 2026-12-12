@@ -193,6 +193,12 @@ def pinned_atomic_emitter():
         "        projected_long_hotspots=True,flip_modes_rechecked=True,\n"
         "        one_source_owner=True,",
         "testable private metadata")
+    # Diagnostic-only replacement in the SHA-pinned in-memory variant.
+    # Preserve the source emitter and machine code; expose exact group size.
+    rep(
+        'raise ValueError("G5 P0f/P0j/P2a chain must append to ONE native group")',
+        'raise ValueError("G5 Col Flip atomic AP20 overflow: base=%d emitted=%d limit=65534 over=%d" % (len(base),len(native),len(native)-65534))',
+        "native group exact size diagnostic")
     rep('        public="PENDING: B7 render clipping/Flip and tokens",',
         '        public="PRIVATE CPU ONLY; public Col still refuses Flip 1/2/3",',
         "public safety notice")
