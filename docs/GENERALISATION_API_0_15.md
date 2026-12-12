@@ -127,6 +127,31 @@ Le décalage de 44 lignes correspond à DIWSTRT $2C81 dans cette capture. Chaque
 
 **Décision.** Le cas RGB4 actif est documenté. Ne pas figer $0C40 ou le décalage de 44 lignes. Restent à établir la provenance dynamique de l’état après reconstruction, la coexistence avec les sprites et, si un prototype est autorisé, la continuité des cinq MOVE RGB24 après fusion. Aucun essai RGB24 réalisé.
 
+#### Lecture dynamique et coexistence avec Aga Sprite
+
+**12/12/2026 · Deux problèmes indépendants.** La liste fusionnée permet de retrouver le dernier mot BPLCON3 avant une couleur connue. La fonction publique Aga Sprite refuse déjà une liste utilisateur attachée en RGB4, avant le choix du canal.
+
+**Relecture hors ligne.** Sur la capture ci-dessus, suivre chaque MOVE $0106 depuis le début de COP2LC et mémoriser le mot complet à chaque couple WAIT/COLOR00 reconnu. Arrêter au premier CEND. L’essai ponctuel a retrouvé quatre fois $0C40. Sur deux variantes synthétiques, remplacer le dernier réglage de palette par $6E80 donne quatre fois $6E80, insérer $2C80 après le rouge donne $0C40 puis trois fois $2C80. Cinq variantes refusées séparément (CEND absent, aucun témoin $0106, saut, SKIP, instruction intercalée dans le couple). Ces huit cas ciblent les quatre positions connues de cet exemple. Aucun lecteur générique intégré.
+
+**Limite temporelle.** [On](../tools/build_m7_copper_raster_r18.py#L147) appelle MakeScreen puis RethinkDisplay. La liste active précédente peut différer de la suivante. Lire la nouvelle liste après publication permet un diagnostic trop tardif pour prévenir une mauvaise écriture sur la première trame. Ne pas modifier une liste DMA en cours. Avant de coder, établir comment connaître le mot de référence avant publication ou garantir son invariance lors de la reconstruction. Une lecture instantanée du registre ou une constante issue de la capture ne suffit pas.
+
+Pour un diagnostic futur, reprendre les [contrôles de validité des listes](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s#L272) indépendamment du contrôle de canal 1. Vérifier View et ViewPort, propriété et stabilité des pointeurs, bornes du descripteur et mémoire Chip, LOF et SHF si active. Ignorer le pointeur SHF résiduel en progressif sans descripteur. Refuser toute ambiguïté de position ou de chemin. Si les trames demandent deux restaurations différentes, une séquence commune ne convient pas. Pour une sélection éventuelle, préserver les bits sous $1DFF et restaurer ensuite le mot initial complet.
+
+**Correction du périmètre sprites.** [L’entrée commune](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s#L77) appelle p2i_display_mode avant de distinguer création et mise à jour. [Le test UCopIns](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s#L998) refuse ViewPort+20 non nul. [G4 conserve ce test](../tools/m19_g4_sprite_public_source.py#L84). Le [second contrôle de contexte](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s#L653) vérifie aussi SprIns et UCopIns. Forcer les canaux 2 à 7 ne contourne donc pas le premier refus. La garde du canal 1 reste une contrainte supplémentaire.
+
+Contrôle ponctuel Musashi MC68020 sur alpha.14, deux implantations, six routines Copper extraites et appel isolé de p2i_display_mode (groupe 194, décalage décimal 12112). Écran synthétique 320 × 256, 256 couleurs, Modes $5000. Services OS et contrôle d’étendue de ColorMap simulés. Les douze observations concordent.
+
+| Moment | UCopIns | Contrôle du mode sprite |
+|---|---|---|
+| Avant Clear | nul | accepté |
+| Après Clear, après End et après On | attaché | refus, phase interne −115 |
+| Après Off avec échec simulé de RethinkDisplay | réattaché | refus, phase interne −115 |
+| Après nouvelle tentative Off réussie | nul | accepté |
+
+Ce test concerne la garde commune. Il ne prouve ni l’affichage complet du sprite ni la disparition d’un sprite déjà visible. Dans l’ordre sprite puis Copper, le prochain appel Aga Sprite rencontre la garde tant que la liste reste attachée. En outre, restaurer BPLCON3 ne restaure pas les couleurs changées. Avec BPLCON4 $0011 dans la trace, protéger les [entrées partagées 17 à 31](../src/native/m19_s3/M19_S3A2_CHANNEL_PLAN_MC68020.s#L242) selon les paires actives et le pointeur OS. COLOR00 seul ne teste pas ce conflit.
+
+**Suite proposée.** Étudier séparément la publication RGB24 et la coexistence RGB4 avec sprites. Pour cette dernière, commencer par établir si une liste détenue par l’extension peut être reconnue et si les références de sprites restent valides après reconstruction. Conserver tous les refus actuels pendant l’étude. Aucune modification native autorisée par cette analyse.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

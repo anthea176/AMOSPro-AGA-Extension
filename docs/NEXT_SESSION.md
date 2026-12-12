@@ -22,6 +22,8 @@
 
 **Suite G6 · [Capture WinUAE des quatre bandes RGB4](GENERALISATION_API_0_15.md#capture-winuae-des-quatre-bandes-rgb4).** BPLCON3 $0C40 avant les quatre MOVE COLOR00 aux lignes matérielles 64, 124, 184 et 244 dans cette liste. Ne pas généraliser cette constante. Vérifier la source dynamique de l’état et la coexistence avec les sprites avant toute décision de prototype RGB24.
 
+**G6 · [Lecture dynamique et coexistence avec Aga Sprite](GENERALISATION_API_0_15.md#lecture-dynamique-et-coexistence-avec-aga-sprite).** Relecture hors ligne concluante sur les quatre bandes. Référence avant publication encore à prouver. La garde commune de mode sprite refuse UCopIns dès Clear, avant le choix du canal. Contrôle CPU isolé sur alpha.14, deux implantations. Aucune garde modifiée.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
