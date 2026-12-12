@@ -90,10 +90,11 @@ class Relative(Shared,ActiveBobs):
     def update_bitplane_words(self,page):
         assert self.merge
         stream=self.merge[1]
-        before=self.read(stream,567*4)
+        used=558+self.word(self.coplist+28)
+        before=self.read(stream,used*4)
         after=bytearray(before)
         found=set()
-        for i in range(567):
+        for i in range(used):
             reg=unpack_from(">H",before,4*i)[0]
             if 0xe0<=reg<=0xfe and reg%2==0:
                 plane=(reg-0xe0)//4
@@ -471,6 +472,140 @@ def external_drift(image,info,placement,w,h,bpl):
 
 
 
+class Variable(Relative):
+    """Independent progressive merge oracle. One LOF instruction per entry."""
+    def synthesize_merge(self):
+        count=self.word(self.coplist+28)
+        assert self.get(SCREEN+64)==self.ucl and 2<=count<=1023
+        assert self.word(self.coplist+30)==1024
+        assert self.get(self.coplist+16)==self.data+6*count
+        words=[0x2201fffe]
+        for bank in range(8):
+            for low in (0,512):
+                words.append(0x01060000 | bank<<13 | low | self.base_bplcon3)
+                words.extend(reg<<16 for reg in range(384,448,2))
+        words.extend([0x010c0011,0x008e0081|self.origin<<8,0x01000210,
+                      0x0104000c,0x01060000|self.base_bplcon3])
+        words.extend(reg<<16 for reg in
+                     [144,146,148,258,264,266,*range(224,256,2),484])
+        words.append(0x01fc0003|self.word(GFX+446))
+        assert len(words)==558
+        for i in range(count-1):
+            op,x,y=unpack_from(">3H",self.read(self.data+6*i,6))
+            if op==1:
+                assert x+self.origin<=255 and y%2==0 and y<=222
+                words.append(((x+self.origin)<<24)|(y<<16)|0x1fffe)
+            else:
+                assert op==0 and x in range(384,448,2) and y<=4095
+                words.append(x<<16|y)
+        assert self.read(self.data+6*(count-1),6)==shared.END
+        words.append(0xfffffffe)
+        stream=self.allocate_copper(len(words)*4,"LOF")
+        desc=self.allocate_copper(12,"CprList")
+        self.uc.mem_write(stream,pack(f">{len(words)}I",*words))
+        self.put32(desc+4,stream)
+        self.put16(desc+8,len(words))
+        assert self.merge is None
+        self.merge=(desc,stream)
+        self.put32(VIEW+4,desc)
+        self.put32(GFX+50,stream)
+
+
+def variable_lists(image,info,placement,w,h,bpl):
+    from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ
+    from test_m19_g4_sprite_public_api_cpu import CODE
+    mixed=[("wait",0,0),("move",384,0),("move",446,4095),
+           ("wait",0,222),("wait",211,0)]
+    def publish(items):
+        m=Variable(image,info,placement,w,h,bpl)
+        base=dict(m.allocations)
+        m.copper_call("clear")
+        for item in items:
+            m.copper_call(*item)
+        if len(items)==1022:
+            m.copper_call("move",384,0,want=0)
+        m.copper_call("end")
+        m.copper_call("on")
+        m.receipt()
+        assert m.word(m.coplist+28)==len(items)+1
+        return m,base
+
+    def cleanup(m,base):
+        m.copper_call("off")
+        m.detached()
+        m.empty_wide()
+        assert m.allocations==base
+        m.bob_token("aga screen close")
+        assert not m.get(STATE)
+
+    with patch.object(shared,"PIN",PIN):
+        for n in (1,2,5,8,63,64,1021,1022):
+            items=mixed[:n]+[("move",384+2*(i%32),i&4095) for i in range(5,n)]
+            m,base=publish(items)
+            hits=[0]
+            def tick(uc,a,size,user):
+                hits[0]+=1
+            stop=CODE+info["mixed_site"]
+            m.uc.hook_add(UC_HOOK_CODE,tick,begin=stop-info["g6_delta"],end=stop-1)
+            reads=[]
+            for addr,used in ((m.data,6*(n+1)),(m.merge[1],4*(559+n))):
+                m.uc.hook_add(UC_HOOK_MEM_READ,lambda uc,t,a,s,v,u: reads.append(a),
+                              begin=addr+used,end=addr+used+len(SENTINEL)-1)
+            counts=[]
+            for x in (30,31):
+                hits[0]=0
+                assert m.sprite(n=17,image=1,x=x,y=60)==1,(placement,n,x)
+                m.published(2,1,x,60)
+                assert hits[0]>0 and not reads,(hits,reads[:4])
+                counts.append(hits[0])
+                if x==30:
+                    assert m.bob_token("aga swap")==1
+            print("G6_VARIABLE_PASS",placement,n,"guard instructions show/move",counts,flush=True)
+            assert m.off(17)==1
+            cleanup(m,base)
+            del m
+            gc.collect()
+
+        for kind in ("count_zero","count_one","count_over","cursor","short_lof",
+                     "source_end","lof_end","opcode","reg","rgb","order","odd_h",
+                     "outside","wrap","merged","bplcon3","data_span","lof_span"):
+            m,base=publish(mixed)
+            desc,stream=m.merge
+            suffix=stream+558*4
+            # Invalid values must fail even when both streams agree.
+            changes={
+                "count_zero":[(m.coplist+28,0)],"count_one":[(m.coplist+28,1)],
+                "count_over":[(m.coplist+28,1024)],"cursor":[(m.coplist+18,0xffff)],
+                "short_lof":[(desc+8,563)],"source_end":[(m.data+34,0)],
+                "lof_end":[(suffix+22,0)],"opcode":[(m.data,2)],
+                "reg":[(m.data+8,385),(suffix+4,385)],
+                "rgb":[(m.data+10,4096),(suffix+6,4096)],
+                "order":[(m.data+22,0),(suffix+12,0x2c01)],
+                "odd_h":[(m.data+22,221),(suffix+12,0x2cdd)],
+                "outside":[(m.data+26,h)],"wrap":[(m.data+26,212),(suffix+16,1)],
+                "merged":[(suffix+10,1)],"bplcon3":[(stream+533*4+2,bpl|512)],
+            }
+            saved=[]
+            for addr,value in changes.get(kind,[]):
+                saved.append((addr,m.word(addr)))
+                m.put16(addr,value)
+            if kind.endswith("_span"):
+                m.span_refused.add(m.data+35 if kind=="data_span" else suffix+23)
+            before=len(m.ext_events)
+            for attempt in range(2):
+                assert m.sprite(n=17,image=1,x=30,y=60)!=1,(placement,kind,attempt)
+                assert not m.get(PIN) and not m.ext and len(m.ext_events)==before,kind
+                if attempt==0:
+                    assert m.span_refused.issubset(m.span_refused_hits)
+                    m.span_refused.clear()
+                    for addr,value in saved:
+                        m.put16(addr,value)
+            cleanup(m,base)
+            del m
+            gc.collect()
+        print("G6_VARIABLE_REFUSALS_PASS",placement,18,flush=True)
+
+
 def regressions(image,info):
     # Reuse the unchanged tests, not a new reduced interpretation of them.
     from test_m19_g4_sprite_public_api_cpu import transactions
@@ -500,11 +635,12 @@ def main():
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
             refusals(image,info,placement,w,h,bpl)
+            variable_lists(image,info,placement,w,h,bpl)
             gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
         assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
     print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles, 2 refusal matrices, "
-          "6 external drift cases, 53 historical regression cases; private fixed-pattern "
+          "6 external drift cases, 53 historical regression cases; 16 variable lists, 36 variable refusals, private progressive "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 
 

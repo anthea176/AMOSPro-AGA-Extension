@@ -6,7 +6,7 @@ The exact alpha.20 parent and the mono-VM source link are authenticated
 before changing anything. Append 32 bytes to CORE, never move its original
 State, registry cell, legacy entrypoints or embedded LIFE stubs.
 The old prototype's absolute PIN/COUNT and external Copper code mappings
-are not executed. The guarded pattern is STILL the narrow RGB4 fixture;
+are not executed. Variable RGB4 suffix on the captured progressive prefix only;
 this is not a general Copper decoder or a production safety proof.
 
 Public Sprite has I_STATE in its pinned frame; the three private-context
@@ -250,12 +250,116 @@ def relative_sprite_link(z, folder, asm, vasm, original_link):
           "    moveq #11,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
     after("    cmp.l 8(a1),d0\n    bne.w g6_revoke\n    movea.l d0,a1\n",
           "    moveq #31,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
-    after("    cmp.l 16(a1),d0\n    bne.w g6_revoke\n",
-          "    movea.l a2,a1\n    moveq #53,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    def section(start, stop, replacement):
+        nonlocal revised
+        assert revised.count(start)==revised.count(stop)==1, (start,stop)
+        i=revised.index(start)
+        j=revised.index(stop,i)
+        revised=revised[:i]+replacement+revised[j:]
+
+    # Count includes CEND. D2 survives the span helper and its Exec calls.
+    section("    cmpi.w #9,28(a1)", "    cmpi.w #1024,30(a1)", """
+    moveq #0,d2
+    move.w 28(a1),d2
+    cmpi.w #2,d2
+    bcs.w g6_revoke
+    cmpi.w #1023,d2
+    bhi.w g6_revoke
+""")
+    section("    addi.l #54,d0", "    movea.l 16(a6),a3", """
+    move.l d2,d0
+    mulu.w #6,d0
+    add.l a2,d0
+    bcs.w g6_revoke
+    cmp.l 16(a1),d0
+    bne.w g6_revoke
+    sub.l a2,d0
+    subq.l #1,d0
+    movea.l a2,a1
+    bsr.w g6_span_a1
+    beq.w g6_revoke
+""")
     after("    cmpa.l 4(a4),a1\n    bne.w g6_revoke\n",
           "    moveq #9,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
-    after("    cmpa.l 4(a1),a5\n    bne.w g6_revoke\n",
-          "    exg a1,a5\n    move.l #2267,d0\n    bsr.w g6_span_a1\n    exg a1,a5\n    btst #1,d0\n    beq.w g6_revoke\n")
+    section("    ; The pinned fixture", "    cmpi.w #8192,8(a1)", """
+    ; One merged word per CopIns after 558 OS instructions.
+    move.l d2,d0
+    addi.w #558,d0
+    cmp.w 8(a1),d0
+    bhi.w g6_revoke
+""")
+    after("    cmpa.l 4(a1),a5\n    bne.w g6_revoke\n", """
+    lsl.l #2,d0
+    subq.l #1,d0
+    exg a1,a5
+    bsr.w g6_span_a1
+    exg a1,a5
+    btst #1,d0
+    beq.w g6_revoke
+    movea.l d2,a4
+""")
+    # Keep full palette checks and the existing repeated-call scope.
+    section("g6_colors:", "g6_after_colors:", """
+g6_colors:
+    move.w #$180,d0
+g6_color_loop:
+    cmp.w (a5)+,d0
+    bne.w g6_revoke
+    cmpi.w #$0fff,(a5)+
+    bhi.w g6_revoke
+    addq.w #2,d0
+    cmpi.w #$1c0,d0
+    bne.s g6_color_loop
+""")
+    after("    dbra d1,g6_bank\n","    move.l a4,d2\n")
+    section("    moveq #3,d1\n    moveq #-1,d2", "    cmpi.l #$00012710,(a2)+", """
+    move.l d2,d1
+    subq.w #2,d1
+    moveq #-1,d2
+    tst.w 26(a0)
+    ble.w g6_revoke
+g6_item:
+    move.w (a2)+,d0
+    beq.s g6_rgb
+    cmpi.w #1,d0
+    bne.w g6_revoke
+    moveq #0,d0
+    move.w (a2)+,d0
+    cmp.w 26(a0),d0
+    bcc.w g6_revoke
+    add.l d3,d0
+    cmpi.l #255,d0
+    bhi.w g6_revoke
+    swap d0
+    move.w (a2)+,d0
+    cmpi.w #222,d0
+    bhi.w g6_revoke
+    btst #0,d0
+    bne.w g6_revoke
+    cmp.l d2,d0
+    ble.w g6_revoke
+    move.l d0,d2
+    lsl.w #8,d0
+    lsl.l #8,d0
+    ori.l #$0001fffe,d0
+    bra.s g6_compare
+g6_rgb:
+    move.l (a2)+,d0
+    cmpi.w #4095,d0
+    bhi.w g6_revoke
+    swap d0
+    cmpi.w #$180,d0
+    bcs.w g6_revoke
+    cmpi.w #$1be,d0
+    bhi.w g6_revoke
+    btst #0,d0
+    bne.w g6_revoke
+    swap d0
+g6_compare:
+    cmp.l (a5)+,d0
+    bne.w g6_revoke
+    dbra d1,g6_item
+""")
     after("g6_return:\n    movem.l (sp)+,d0-d5/a0-a6\n    rts\n",
           "g6_span_a1:\n    exg a0,a1\n    bsr.w s2d_c_span\n    exg a0,a1\n    tst.l d0\n    rts\n")
     assert "G6_PIN," not in revised and "G6_PIN\n" not in revised

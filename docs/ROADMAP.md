@@ -1,8 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.20 de TEST** : [ERR262 + 967 régressions Bob/Sprite PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190), base alpha.19 qualifiée en CPU, 1 024 entrées Copper (1 022 utiles), WAIT dynamique, 64 Bobs. B/C et visuel PASS ; D ouvert. Reprise du prototype RGB4/Sprite ; RGB24 non intégré.
-
-**Prototype privé RGB4/Sprite :** protection des dérives externes qualifiée CPU ([CI 49002649727](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49002649727), source `fb8c2336`), 1814/2048 octets natifs, 6 cas de dérive, 4 cycles de vie, 2 matrices de refus, 53 régressions PASS. Généralisation des listes RGB4 et coexistence multi-Sprite non acquises ; fusion/DMA réels et B/C/D du prototype non testés. Aucun changement de Lib active. RGB24 distinct.
+**G6 alpha.20** — B/C et visuel PASS, D ouvert. 64 Bobs, 1 022 entrées Copper utiles. Prototype privé RGB4/Sprite en cours, RGB24 séparé.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
 
