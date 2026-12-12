@@ -119,6 +119,18 @@ from m19_g5_015_bob_flip_b7_guard_128_emit import (
 from m19_g5_015_bob_flip_col_guard_128_emit import (
     emit as emit_flip_col_guard_128,
 )
+from m19_g5_015_bob_col_pair_geometry_128_emit import (
+    source_verified_variant as emit_col_geometry_variant,
+)
+from m19_g5_015_col_source_flip_pair_hotspots_128_emit import (
+    emit as emit_col_flip_projection_128,
+)
+from m19_g5_015_col_flip_bit_kernel_128_emit import (
+    emit as emit_col_flip_mask_128, ENTRY as COL_FLIP_MASK_ENTRY,
+)
+from m19_g5_015_col_flip_atomic_128_emit import (
+    emit as emit_col_flip_atomic_128, ENTRY as COL_ATOMIC_ENTRY,
+)
 from build_m19_g5_p5aa_colocated_open_128_in_memory import stage as stage_p5aa
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
 
@@ -491,113 +503,116 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_chain_meta["output_atomic_on_failure"] is not True
             or flip_chain_meta["installable"] is not False):
         raise ValueError("G5 single source/Chip mirror pipeline provenance drift")
-    # The original source-validated P2a rectangle/masked collision code
-    # is extended to the AGBO format's actual unsigned-WORD dimensions.
-    # Only a trusted descriptor pair is accepted, the P0f->AGBO source
-    # descriptor builder is STILL PENDING; NO public Col route changes.
-    hotspot_native=native
-    native,col_wide_labels,col_wide_meta=emit_col_wide_mask_128(
-        hotspot_native,source_prefix=p5s)
-    if (not native.startswith(hotspot_native)
-            or col_wide_meta["max_id"]!=LIMIT
-            or col_wide_meta["geometry_max_side"]!=65535
-            or col_wide_meta["installable"] is not False):
-        raise ValueError("G5-015 Col wide P2a kernel must share one RAM root")
-    # The superseding source-authenticated Col kernel below already
-    # composes real P0f pair -> TWO P0j Chip descriptors -> geometry ->
-    # original P2a mask kernel. The older pair->kernel stub is 202B of
-    # duplicated adapter code with NO live caller. Source-audit it once
-    # in temporary Python memory, but do not append it to group345.
-    standalone_col,_,legacy_col_meta=emit_col_pair_wide_128(
-        native,source_prefix=p5s,
+    # Retired unflipped Col routines are SOURCE-AUDITED but NOT linked.
+    # Preserve their exact emitters and historical tests as read-only.
+    temporary_wide, _, legacy_wide_meta = emit_col_wide_mask_128(
+        native, source_prefix=p5s)
+    if (not temporary_wide.startswith(native)
+            or legacy_wide_meta["geometry_max_side"] != 65535
+            or legacy_wide_meta["installable"] is not False):
+        raise ValueError("G5 retired Col wide source oracle changed")
+    temporary_col, _, legacy_col_meta = emit_col_pair_wide_128(
+        temporary_wide, source_prefix=p5s,
         pair_entry=col_pair_meta["entry"],
-        kernel_entry=col_wide_meta["entry"])
-    if (not standalone_col.startswith(native)
-            or legacy_col_meta["added_bytes"]!=202
-            or legacy_col_meta["capacity"]!=LIMIT
+        kernel_entry=legacy_wide_meta["entry"])
+    if (not temporary_col.startswith(temporary_wide)
+            or legacy_col_meta["added_bytes"] != 202
             or legacy_col_meta["installable"] is not False):
-        raise ValueError("G5 retired Col pair-wide stand-alone source drift")
-    col_pair_wide_meta=dict(
-        (key,val) for key,val in legacy_col_meta.items()
-        if key not in ("native_sha256","added_bytes","bytes","entries"))
-    col_pair_wide_meta.update(
-        added_bytes=0,omitted_bytes=202,included_in_candidate=False,
-        audit_native_sha256=legacy_col_meta["native_sha256"],
-        superseded_by="P0f/P0j/AGBO checked Col source kernel")
-    # The private G5 Col source pair now resolves BOTH ORIGINAL AGBO
-    # banks/images through the existing B7 P0j-b3 Chip cache service.
-    # B7 callback -> P0j resolver delta is source-labeled, not guessed,
-    # and source P0f identities are RECHECKED before 120B publication.
-    # No public Bob Col token/Flip/Limit descriptor route is modified.
-    col_checked_native=native
-    resolver_name="explicit_image_resolve_entry"
+        raise ValueError("G5 retired Col pair-wide oracle changed")
+    col_wide_meta = dict(legacy_wide_meta)
+    col_wide_meta.update(added_bytes=0, included_in_candidate=False,
+                         omitted_bytes=legacy_wide_meta["added_bytes"],
+                         historical_sha256=legacy_wide_meta["native_sha256"])
+    col_pair_wide_meta = dict(legacy_col_meta)
+    col_pair_wide_meta.update(added_bytes=0, included_in_candidate=False,
+                              omitted_bytes=202,
+                              historical_sha256=legacy_col_meta["native_sha256"])
+
+    # Original P0f/P0j 120-byte pair and B7 image cache. No second Bob
+    # table and no caller pointer used for masks, bank or geometry.
+    chip_parent = native
+    resolver_name = "explicit_image_resolve_entry"
     if resolver_name not in b7:
-        raise ValueError("G5-015 P0j-b3 source resolver label absent")
-    resolver_delta=b7_p5i["p5i_b7_callback_entry"]-b7[resolver_name]
-    native,col_pair_chip_labels,col_pair_chip_meta=emit_col_pair_chip_128(
-        col_checked_native,source_labels,source_prefix=p5s,
-        pair_entry=col_pair_meta["entry"],
-        resolver_delta=resolver_delta)
-    if (not native.startswith(col_checked_native)
-            or col_pair_chip_meta["capacity"]!=LIMIT
-            or col_pair_chip_meta["output_bytes"]!=120
+        raise ValueError("G5 Col original P0j source resolver absent")
+    resolver_delta = b7_p5i["p5i_b7_callback_entry"] - b7[resolver_name]
+    native, col_pair_chip_labels, col_pair_chip_meta = emit_col_pair_chip_128(
+        chip_parent, source_labels, source_prefix=p5s,
+        pair_entry=col_pair_meta["entry"], resolver_delta=resolver_delta)
+    if (not native.startswith(chip_parent)
+            or col_pair_chip_meta["output_bytes"] != 120
             or col_pair_chip_meta["original_p0j"] is not True
             or col_pair_chip_meta["installable"] is not False):
-        raise ValueError("G5-015 P0j dual Chip resolution owner/provenance mismatch")
-    # Source-pinned P2a private formatter: two checked P0f/P0j 60-byte
-    # records -> two 40-byte collision descriptors, with only trusted
-    # original AGBO hotspot WORDs and screen-owned Limit table supplied
-    # by its future caller. This does NOT activate the public Col token.
-    chip_native = native
-    native, col_geometry_labels, col_geometry_meta = emit_col_pair_geometry_128(
-        chip_native, source_prefix=p5s)
-    if (not native.startswith(chip_native)
-            or col_geometry_meta["max_id"] != LIMIT
-            or col_geometry_meta["output_bytes"] != 80
-            or col_geometry_meta["limit_slots"] != 129
-            or col_geometry_meta["installable"] is not False):
-        raise ValueError("G5-015 P2a collision geometry source/128 contract drift")
-    # The PRIVATE same-root collision entry now composes the actual
-    # source P0f/P0j 120B pair, two 40B P2a geometry descriptors,
-    # original P2a bit-mask kernel and a second P0f stamp comparison.
-    # Original AGBO hotspots are read through the exact P0f bank stamp.
-    # Live Limit/screen owner/epoch and physical geometry are now checked.
-    # The ordered B7 painter now consumes the same Limit table; Flip
-    # variants and the public routes remain unbound.
-    # DO NOT route public Col.
-    geometry_native = native
-    native, col_source_labels, col_source_meta = emit_col_source_kernel_128(
-        geometry_native, source_labels, source_prefix=p5s,
+        raise ValueError("G5 Col source pair+Chip provenance mismatch")
+
+    # Project authenticated AGBO signed-WORD hotspots to signed LONG
+    # using the SAME P5d/B8 Flip owner and live screen epoch.
+    projected_parent = native
+    native, col_projection_labels, col_projection_meta = emit_col_flip_projection_128(
+        projected_parent, source_labels, source_prefix=p5s,
+        flip_root_entry=flip_128_meta["mode_root"],
+        flip_table_entry=flip_128_meta["mode_table"])
+    if (not native.startswith(projected_parent)
+            or col_projection_meta["bytes"] != 24
+            or col_projection_meta["installable"] is not False):
+        raise ValueError("G5 Col source Flip hotspot LONG projection drift")
+
+    # Geometry and pixel kernel from pinned P2a source transforms only.
+    geom = emit_col_geometry_variant(long_hotspots=True)
+    geometry_entry = len(native) - len(DISPATCH_V2)
+    if (len(geom) & 1 or len(native)+len(geom)>=65534):
+        raise ValueError("G5 Col LONG geometry AP20 capacity exceeded")
+    native += geom
+    col_geometry_meta = dict(
+        entry=geometry_entry, added_bytes=len(geom), max_id=LIMIT,
+        output_bytes=80, source_pair_bytes=120, limit_slots=129,
+        signed_long_hotspots=True, native_sha256=sha256(geom).hexdigest(),
+        public="PENDING Runtime/Compiler; LONG hotspot CPU staging",
+        installable=False)
+    mask, mask_labels, mask_info = emit_col_flip_mask_128()
+    kernel_entry = len(native)-len(DISPATCH_V2)
+    if (len(mask) & 1 or len(native)+len(mask)>=65534
+            or mask_labels[COL_FLIP_MASK_ENTRY] != 0
+            or mask_info["original_mask_addressing"] is not True
+            or mask_info["installable"] is not False):
+        raise ValueError("G5 Col original AGBO Flip pixel mask source drift")
+    native += mask
+    col_mask_meta = dict(mask_info)
+    col_mask_meta.update(entry=kernel_entry, added_bytes=len(mask),
+                         native_fragment_sha256=sha256(mask).hexdigest())
+
+    # SINGLE atomic MC68020 read: source pair, P0j Chip, epoch and three
+    # Limit rectangles rechecked BEFORE D3 is accepted as 0/1.
+    atomic_parent = native
+    native, col_atomic_labels, col_atomic_meta = emit_col_flip_atomic_128(
+        atomic_parent, source_labels, source_prefix=p5s,
         pair_entry=col_pair_meta["entry"],
         chip_entry=col_pair_chip_meta["entry"],
-        geometry_entry=col_geometry_meta["entry"],
-        kernel_entry=col_wide_meta["entry"],context_entry=limit_context_meta["entry"])
-    if (not native.startswith(geometry_native)
-            or col_source_meta["capacity"] != LIMIT
-            or col_source_meta["source_pair_bytes"] != 120
-            or col_source_meta["collision_descriptor_bytes"] != 80
-            or col_source_meta["source_hotspots"] is not True
-            or col_source_meta["recheck_source_hotspots"] is not True
-            or col_source_meta["source_screen_limit"] is not True
-            or col_source_meta["recheck_screen_limit"] is not True
-            or col_source_meta["installable"] is not False):
-        raise ValueError("G5-015 P0f/P0j/P2a one-source collision drift")
-    # Stage historical GETP A3=B,A calls without activating Col yet.
-    source_col_native=native
-    native,col_amos_abi_labels,col_amos_abi_meta=emit_col_amos_abi_128(
-        source_col_native,source_prefix=p5s,source_entry=col_source_meta["entry"])
+        geometry_entry=geometry_entry, kernel_entry=kernel_entry,
+        context_entry=limit_context_meta["entry"],
+        projection_entry=col_projection_meta["entry"])
+    if (not native.startswith(atomic_parent)
+            or col_atomic_labels[COL_ATOMIC_ENTRY] != len(atomic_parent)
+            or col_atomic_meta["source_chip_rechecked"] is not True
+            or col_atomic_meta["flip_modes_rechecked"] is not True
+            or col_atomic_meta["limit_three_slots_rechecked"] is not True
+            or col_atomic_meta["installable"] is not False):
+        raise ValueError("G5 Col native atomic Flip source chain drift")
+
+    # Historical GETP: Bob B then Bob A, A3 += 8, D2 = 0 on all exits.
+    source_col_native = native
+    native, col_amos_abi_labels, col_amos_abi_meta = emit_col_amos_abi_128(
+        source_col_native, source_prefix=p5s,
+        source_entry=col_atomic_meta["entry"])
     if (not native.startswith(source_col_native)
             or col_amos_abi_meta["capacity"] != LIMIT
             or col_amos_abi_meta["args_bytes"] != 8
-            or col_amos_abi_meta["source_entry"] != col_source_meta["entry"]
+            or col_amos_abi_meta["source_entry"] != col_atomic_meta["entry"]
             or col_amos_abi_meta["installable"] is not False):
-        raise ValueError("G5-015 Col 128 public ABI private bridge drift")
-    # A configured nonzero Flip must NOT silently render the original
-    # unmirrored B7 Chip image while oriented variants are incomplete.
-    # Guard the two already-staged public Draw/Update entries before B7.
-    staged_native=native
-    native,flip_b7_guard_labels,flip_b7_guard_meta=emit_flip_b7_guard_128(
-        staged_native,source_labels,source_prefix=p5s,
+        raise ValueError("G5 Col AMOS public GETP/atomic ABI drift")
+    # Keep the existing B7 Draw/Update source witness for regression.
+    staged_native = native
+    native, flip_b7_guard_labels, flip_b7_guard_meta = emit_flip_b7_guard_128(
+        staged_native, source_labels, source_prefix=p5s,
         flip_root_entry=flip_128_meta["mode_root"],
         flip_table_entry=flip_128_meta["mode_table"],
         draw_entry=priority_dispatch_meta["entries"][PRIORITY_DRAW],
@@ -606,21 +621,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_b7_guard_meta["capacity"] != LIMIT
             or flip_b7_guard_meta["no_extra_cache"] is not True
             or flip_b7_guard_meta["installable"] is not False):
-        raise ValueError("G5-015 Flip B7 public fail-closed owner drift")
-    # Querying Col with a current Flip mode 1/2/3 would otherwise
-    # compare original P0j masks. Refuse rather than returning a false hit.
-    # The source-owned Col kernel stays unchanged; no public token yet.
-    guard_b7_native=native
-    native,flip_col_guard_labels,flip_col_guard_meta=emit_flip_col_guard_128(
-        guard_b7_native,source_labels,source_prefix=p5s,
-        flip_root_entry=flip_128_meta["mode_root"],
-        flip_table_entry=flip_128_meta["mode_table"],
-        col_amos_entry=col_amos_abi_meta["entry"])
-    if (not native.startswith(guard_b7_native)
-            or flip_col_guard_meta["capacity"]!=LIMIT
-            or flip_col_guard_meta["arguments_popped"]!=8
-            or flip_col_guard_meta["installable"] is not False):
-        raise ValueError("G5-015 Col Flip fail-closed native owner drift")
+        raise ValueError("G5 B7 Flip source guard audit drift")
     # The compact private ONE-Bob transaction now owns its full
     # B7-DIRTY lifetime inside one native entry: original P0j-b2
     # cache prime (including first frame), P0f/P2b mirror, P0d
@@ -779,13 +780,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     changed.insert(FLIP_GETP,GETP)
     changed.insert(FLIP_STUB,RBSR + pack(">HH",NATIVE_GROUP,
                          flip_128_meta["entries"][FLIP_SET]) + RTS)
-    # The historical Col function now reaches the SAME source-proven P2a
-    # 128-Bob kernel through the per-screen Flip guard. It is intentionally
-    # fail-closed (-1) if either queried Bob has orientation 1/2/3 until
-    # genuine mirrored mask/hotspot collision data is connected. RAM only.
+    # The public Col GETP now uses the source-verified atomic Flip path
+    # in RAM only; real Runtime/Compiler/DMA remain unqualified.
     changed.insert(COL_GETP,GETP)
     changed.insert(COL_STUB,RBSR + pack(">HH",NATIVE_GROUP,
-                        flip_col_guard_meta["entry"]) + RTS)
+                        col_amos_abi_meta["entry"]) + RTS)
     changed[NATIVE_GROUP] = native
     changed[249]=scoped_b7
     if (len(changed) != PARENT_SECTIONS + 2 + len(GETTER_STUBS)*2 + len(EDIT_STUBS)*2 + 2 + 2*len(AGBO_STUBS) + 2 + 2 + 2 + 2 + 2 + 2 or
@@ -920,7 +919,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_public_getp=PRIORITY_GETP, priority_public_stub=PRIORITY_STUB,
         flip_public_getp=FLIP_GETP, flip_public_stub=FLIP_STUB,
         col_public_getp=COL_GETP, col_public_stub=COL_STUB,
-        col_public_mode123="REFUSED (-1) until mirrored P2b data is connected",
+        col_public_mode123="SOURCE_MIRRORED_CPU_STAGED; GATES_B_C_PENDING",
         priority_private_source=priority_meta,
         priority_private_paint=priority_paint_meta,
         priority_private_update=priority_update_meta,
@@ -950,10 +949,11 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         col_pair_wide_128_private_source=col_pair_wide_meta,
         col_pair_chip_128_private_source=col_pair_chip_meta,
         col_pair_geometry_128_private_source=col_geometry_meta,
-        col_source_kernel_128_private_source=col_source_meta,
+        col_flip_projection_private_source=col_projection_meta,
+        col_flip_kernel_private_source=col_mask_meta,
+        col_flip_atomic_private_source=col_atomic_meta,
         col_amos_abi_128_private_source=col_amos_abi_meta,
         flip_b7_guard_source=flip_b7_guard_meta,
-        flip_col_guard_source=flip_col_guard_meta,
         rebased_owner_refs=sorted(refs),
         signed_pc16_max=max(map(abs, new_pc.values())),
         bob_limit=LIMIT, owner_allocation_bytes=TABLE_BYTES,

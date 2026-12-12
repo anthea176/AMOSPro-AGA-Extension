@@ -242,16 +242,51 @@ def col_expected_unflipped(m,a,b,mode):
     return 0
 
 
-def exercise_col_public_fail_closed(parts,meta,b7_source):
-    """RAM public Col route, source pixels when unflipped, -1 if flipped.
+def col_expected_mirrored(m,a,b,mode,flips):
+    """Independent source AGBO pen/mask oracle, mirrored origin and pixels."""
+    from m19_p0a_multi_bob_abk import parse_payload
+    if mode not in (0,1) or a == b or a not in COL_OBJECTS or b not in COL_OBJECTS:
+        return -1
+    shaped = []
+    for ident in (a,b):
+        bank,x,y = COL_OBJECTS[ident]
+        im = parse_payload(m.bank_payload(bank)).image(1)
+        orient = flips.get(ident,0)
+        if orient not in (0,1,2,3):
+            return -1
+        hx = im.width-1-im.hotspot_x if orient & 1 else im.hotspot_x
+        hy = im.height-1-im.hotspot_y if orient & 2 else im.hotspot_y
+        shaped.append((im,x-hx,y-hy,orient))
+    (ia,xa,ya,fa),(ib,xb,yb,fb) = shaped
+    left = max(0,xa,xb)
+    top = max(0,ya,yb)
+    right = min(SCREEN_W,xa+ia.width,xb+ib.width)
+    bottom = min(SCREEN_H,ya+ia.height,yb+ib.height)
+    if right <= left or bottom <= top:
+        return 0
+    if mode == 0:
+        return 1
+    for y in range(top,bottom):
+        for x in range(left,right):
+            ax = x-xa
+            ay = y-ya
+            bx = x-xb
+            by = y-yb
+            if fa & 1: ax = ia.width-1-ax
+            if fa & 2: ay = ia.height-1-ay
+            if fb & 1: bx = ib.width-1-bx
+            if fb & 2: by = ib.height-1-by
+            if ia.visible(ax,ay) and ib.visible(bx,by):
+                return 1
+    return 0
 
-    This does NOT claim working Col for reflected Chip pixels: it tests
-    the current fail-closed interim implementation, not final 0.15.
-    """
+
+def exercise_col_public_mirrored(parts,meta,b7_source):
+    """CPU-model the staged public Col GETP against original mirrored AGBO."""
     checks=0
     for layout in ("interpreted","compiled"):
         m,_=attach_b7(layout,parts,meta,b7_source)
-        m.frame_labels[COL_GUARD]=meta["flip_col_guard_source"]["entry"]
+        m.frame_labels[COL_GUARD]=meta["col_amos_abi_128_private_source"]["entry"]
         m.frame_labels[FLIP_SET]=meta["flip_128_private_source"]["entries"][FLIP_SET]
         assert invoke_amos_col(m,65,128,0)==-1  # original P0j Chip not primed
         assert m.public_compat("p5k_bob_draw_entry")==1
@@ -278,7 +313,8 @@ def exercise_col_public_fail_closed(parts,meta,b7_source):
         for ident,flip in ((65,1),(128,2),(65,3)):
             assert set_flip(m,FLIP_SET,ident,flip)==1
             for mode in (0,1):
-                assert invoke_amos_col(m,65,128,mode)==-1
+                assert invoke_amos_col(m,65,128,mode)==col_expected_mirrored(
+                    m,65,128,mode,{ident:flip})
                 checks+=1
             assert set_flip(m,FLIP_SET,ident,0)==1
             for mode in (0,1):
@@ -288,11 +324,11 @@ def exercise_col_public_fail_closed(parts,meta,b7_source):
             checks+=2
         assert m.chip_allocs==allocations and m.chip_frees==frees
         checks+=1
-    print("G5_015_RAM_PUBLIC_COL_FAIL_CLOSED_128_MC68020_CPU_PASS",checks,
+    print("G5_015_RAM_PUBLIC_COL_MIRRORED_128_MC68020_CPU_PASS",checks,
           dict(layouts=2,source_p0f_p0j_p2a=True,
                bobs=(1,65,128),collision_modes=(0,1),
                original_hotspots=True,real_mask_oracle=True,
-               flip_123="REFUSED (-1), NOT MIRRORED",
+               flip_123="MIRRORED ORIGINAL AGBO SOURCE",
                reads_in_READY=True,zero_chip_mutation=True,
                amos_getp_a3_pop=8,installable=False,
                gates="MODELED CPU, NOT B/C/D/REAL DMA"),flush=True)
@@ -312,7 +348,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_source_kernel_128_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_col_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_flip_projection_private_source"]["added_bytes"]+meta["col_flip_kernel_private_source"]["added_bytes"]+meta["col_flip_atomic_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -370,42 +406,32 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["flip_hotspot_128_private_source"]["omitted_bytes"] == 512
     assert meta["flip_hotspot_128_private_source"]["added_bytes"] == 0
     assert meta["flip_hotspot_128_private_source"]["public"].startswith("PENDING")
-    assert meta["col_wide_mask_128_private_source"]["geometry_max_side"] == 65535
-    assert meta["col_wide_mask_128_private_source"]["source_p2a_original_sha256"].startswith("2546b269")
-    assert meta["col_wide_mask_128_private_source"]["public"].startswith("PENDING")
-    assert meta["col_pair_wide_128_private_source"]["capacity"] == 128
-    assert meta["col_pair_wide_128_private_source"]["source_p0f"] is True
+    # Retired source kernels are audited as source but NOT linked.
+    assert meta["col_wide_mask_128_private_source"]["included_in_candidate"] is False
+    assert meta["col_wide_mask_128_private_source"]["added_bytes"] == 0
     assert meta["col_pair_wide_128_private_source"]["included_in_candidate"] is False
     assert meta["col_pair_wide_128_private_source"]["omitted_bytes"] == 202
-    assert meta["col_pair_wide_128_private_source"]["added_bytes"] == 0
-    assert sum(meta[key]["omitted_bytes"] for key in
-        ("flip_hotspot_128_private_source","col_pair_wide_128_private_source"))==714
-    assert meta["col_pair_wide_128_private_source"]["public"].startswith("PENDING")
     assert meta["col_pair_chip_128_private_source"]["output_bytes"] == 120
     assert meta["col_pair_chip_128_private_source"]["original_p0j"] is True
-    assert meta["col_pair_chip_128_private_source"]["public"].startswith("PENDING")
-    assert meta["col_pair_geometry_128_private_source"]["max_id"] == 128
+    assert meta["col_pair_geometry_128_private_source"]["signed_long_hotspots"] is True
     assert meta["col_pair_geometry_128_private_source"]["limit_slots"] == 129
-    assert meta["col_pair_geometry_128_private_source"]["source_pair_bytes"] == 120
-    assert meta["col_pair_geometry_128_private_source"]["public"].startswith("PENDING")
-    assert meta["col_source_kernel_128_private_source"]["capacity"] == 128
-    assert meta["col_source_kernel_128_private_source"]["no_caller_descriptors"] is True
-    assert meta["col_source_kernel_128_private_source"]["recheck_original_p0f"] is True
-    assert meta["col_source_kernel_128_private_source"]["source_hotspots"] is True
-    assert meta["col_source_kernel_128_private_source"]["recheck_source_hotspots"] is True
-    assert meta["col_source_kernel_128_private_source"]["no_caller_hotspot_pointer"] is True
-    assert meta["col_source_kernel_128_private_source"]["source_screen_limit"] is True
-    assert meta["col_source_kernel_128_private_source"]["recheck_screen_limit"] is True
+    assert meta["col_flip_projection_private_source"]["bytes"] == 24
+    assert meta["col_flip_kernel_private_source"]["original_mask_addressing"] is True
+    atomic = meta["col_flip_atomic_private_source"]
+    assert atomic["capacity"] == 128 and atomic["atomic_single_native_entry"] is True
+    assert atomic["source_chip_rechecked"] and atomic["flip_modes_rechecked"]
+    assert atomic["limit_three_slots_rechecked"]
+    assert atomic["installable"] is False
     assert meta["limit_context_private_source"]["owner_epoch"] is True
     assert meta["limit_context_private_source"]["actual_screen_geometry"] is True
-    flip_raw,flip_labels,flip_proof=source_verified_variant()
-    flip_receipt=meta["flip_pixels_128_private_source"]
-    flip_at=len(DISPATCH_V2)+flip_receipt["entry"]
-    assert flip_receipt["mask_mirror"] is True
-    assert flip_receipt["max_side"]==32767 and flip_receipt["plane_count_max"]==9
-    assert parts[NATIVE_GROUP][flip_at:flip_at+len(flip_raw)]==flip_raw
-    assert flip_proof["native_sha256"]==flip_receipt["native_sha256"]
-    assert meta["col_source_kernel_128_private_source"]["public"].startswith("PENDING")
+    from m19_g5_015_bob_col_pair_geometry_128_emit import source_verified_variant as col_geom
+    from m19_g5_015_col_flip_bit_kernel_128_emit import emit as col_mask
+    geo = col_geom(long_hotspots=True)
+    mask,_,_ = col_mask()
+    at = len(DISPATCH_V2) + meta["col_pair_geometry_128_private_source"]["entry"]
+    assert parts[NATIVE_GROUP][at:at+len(geo)] == geo
+    at = len(DISPATCH_V2) + meta["col_flip_kernel_private_source"]["entry"]
+    assert parts[NATIVE_GROUP][at:at+len(mask)] == mask
     assert meta["image_edit_source"]["source_p5li_offset"] > 0
     assert parts[NATIVE_GROUP].startswith(DISPATCH_V2)
     hook=meta["flip_priority_link"]
@@ -488,7 +514,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert (COL_GETP,COL_STUB)==(meta["col_public_getp"],meta["col_public_stub"])
     assert parts[COL_GETP]==GETP
     assert unpack_from(">HH",parts[COL_STUB],2)==(
-        NATIVE_GROUP,meta["flip_col_guard_source"]["entry"])
+        NATIVE_GROUP,meta["col_amos_abi_128_private_source"]["entry"])
     at = len(DISPATCH_V2) + old_priv[1]
     assert parts[NATIVE_GROUP][at:at+len(OPEN_PROLOGUE)] == OPEN_PROLOGUE
     assert old_parts[OLD_NATIVE_GROUP][-6:] == bytes.fromhex("fe11f70d00f9")
@@ -566,12 +592,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["col_amos_abi_128_private_source"]["capacity"] == 128
     assert meta["col_amos_abi_128_private_source"]["args_bytes"] == 8
     assert (meta["col_amos_abi_128_private_source"]["source_entry"] ==
-            meta["col_source_kernel_128_private_source"]["entry"])
-    assert meta["col_amos_abi_128_private_source"]["public"].startswith("PENDING")
-    assert meta["flip_col_guard_source"]["capacity"] == 128
-    assert meta["flip_col_guard_source"]["arguments_popped"] == 8
-    assert (meta["flip_col_guard_source"]["original_amos_abi_entry"] ==
-            meta["col_amos_abi_128_private_source"]["entry"])
+            meta["col_flip_atomic_private_source"]["entry"])
     assert meta["flip_source_origin_private_source"]["capacity"] == 128
     assert meta["flip_source_origin_private_source"]["output_bytes"] == 80
     assert meta["flip_source_origin_private_source"]["no_second_bob"] is True
@@ -666,7 +687,7 @@ def check(vasm: Path, reference: Path) -> int:
     flip_mixed_checks=exercise_flip_mixed(parts,meta,b7_source)
     flip_guard_checks=exercise_flip_guard_b7(parts,meta,b7_source)
     flip_public_checks=exercise_flip_public_sorted_b7(parts,meta,b7_source)
-    col_public_checks=exercise_col_public_fail_closed(parts,meta,b7_source)
+    col_public_checks=exercise_col_public_mirrored(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
@@ -687,7 +708,7 @@ def check(vasm: Path, reference: Path) -> int:
                 priority_linked_cpu_checks=priority_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 flip_public_painter_cpu_checks=flip_public_checks,
-                col_public_fail_closed_cpu_checks=col_public_checks,
+                col_public_mirrored_cpu_checks=col_public_checks,
                 public_sorted_draw_update=True,
                source_open_untouched=True, signatures=119,
                installable=False, gates="TARGETED AP20/MC68020, NOT TRUE B/C/D/DMA"),
