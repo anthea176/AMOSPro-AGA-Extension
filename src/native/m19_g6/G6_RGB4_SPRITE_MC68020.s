@@ -45,6 +45,7 @@ g6_absent:
     rts
 g6_attached:
     movem.l d0-d5/a0-a6,-(sp)
+    bsr.w g6_scope
     lea G6_PIN,a6
     cmpa.l (a6),a0
     bne.w g6_no
@@ -118,15 +119,26 @@ g6_half:
     bne.w g6_no
     cmp.w (a5)+,d3
     bne.w g6_no
-    move.w #$0180,d0
-g6_col:
-    cmp.w (a5)+,d0
+    tst.l d5
+    beq.s g6_colors
+    lea 128(a5),a5
+    bra.w g6_after_colors
+g6_colors:
+; A valid LONG is exactly COLORxx in the high word and 12 data bits.
+; Neither the address nor the top nibble of the data can be ignored.
+    moveq #-1,d0
+    lsl.l #8,d0
+    lsl.l #4,d0
+g6_regnum set $180
+    rept 32
+    move.l (a5)+,d5
+    and.l d0,d5
+    cmpi.l #g6_regnum*65536,d5
     bne.w g6_no
-    cmpi.w #$0fff,(a5)+
-    bhi.w g6_no
-    addq.w #2,d0
-    cmpi.w #$01c0,d0
-    bne.s g6_col
+g6_regnum set g6_regnum+2
+    endr
+    moveq #0,d5
+g6_after_colors:
     eori.w #$0200,d3
     dbra d2,g6_half
     addi.w #$2000,d3
@@ -219,3 +231,63 @@ g6_regs:
     dc.w $90,$92,$94,$102,$108,$10a
     dc.w $e0,$e2,$e4,$e6,$e8,$ea,$ec,$ee
     dc.w $f0,$f2,$f4,$f6,$f8,$fa,$fc,$fe,$1e4
+
+; Source-labelled continuations, exclusively in this pinned CPU model.
+; No saved validation flag. An unknown caller always gets a full check.
+; Stack: BSR scope + 13 saved longs + BSR check = 60 bytes.
+; Public context: next PC is the direct continuation. For frame checks
+; inspect the next level only for the two verified internal continuations.
+g6_scope:
+    moveq #0,d5
+    movea.l 56(sp),a1
+    lea g6_public_return(pc),a3
+    cmpa.l a3,a1
+    bne.s g6_frame_scope
+    movea.l 60(sp),a1
+    lea g6_after_entry(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_after_pick(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_before_claim(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_after_prepare(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    rts
+g6_frame_scope:
+    lea g6_context_return(pc),a3
+    cmpa.l a3,a1
+    bne.s g6_full
+    movea.l 60(sp),a1
+    lea g6_hidden_return(pc),a3
+    cmpa.l a3,a1
+    bne.s g6_refs_scope
+    lea g6_pre_hide(pc),a3
+    cmpa.l 64(sp),a3
+    beq.s g6_repeat
+    rts
+g6_refs_scope:
+    lea g6_refs_return(pc),a3
+    cmpa.l a3,a1
+    bne.s g6_full
+    movea.l 64(sp),a1
+    lea g6_before_move(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_before_exchange(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_stage_clear(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+    lea g6_commit(pc),a3
+    cmpa.l a3,a1
+    beq.s g6_repeat
+g6_full:
+    rts
+g6_repeat:
+    moveq #1,d5
+    rts

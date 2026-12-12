@@ -47,7 +47,26 @@ def link(z, folder, asm, vasm):
         return DISPATCH_V2+body[:-8]+old[-8:], raw[-table:]
     original, marks = assemble()
     assert original == old
-    for name,count in [('PUBLIC',2),('EXT_HIDDEN_SHOW',1)]:
+    # Byte-exact source reconstruction above pins the stack layout. Only
+    # label continuations with no intervening display mutation in this model.
+    # None = full validation, particularly after Get, Move, Change or WaitTOF.
+    sites = {
+        'PUBLIC': {
+            'g6_check': ['public_return', None],
+            's2d_pub_context_now': ['after_entry','after_pick','before_claim',None,'after_prepare'],
+        },
+        'EXT_HIDDEN_SHOW': {
+            'g6_check': ['context_return'],
+            's2d_c_hidden_refs': ['pre_hide',None,None,None,None],
+            's2d_c_context': [None,'hidden_return'],
+        },
+        'EXT_FRAME': {
+            's2d_c_context': ['refs_return'],
+            's2d_x_current': ['before_move','before_exchange'],
+            's2d_x_refs': ['stage_clear','commit'],
+        },
+    }
+    for name,count in [('PUBLIC',2),('EXT_HIDDEN_SHOW',1),('EXT_FRAME',0)]:
         path = folder/('M19_S2D_'+name+'_MC68020.s')
         s = path.read_text()
         assert s.count('    tst.l 20(a0)\n') == count
@@ -55,6 +74,12 @@ def link(z, folder, asm, vasm):
         if name=='PUBLIC':
             assert s.count('    bsr.w s2d_pub_pick\n') == 1
             s = s.replace('    bsr.w s2d_pub_pick\n','    bsr.w g6_pick\n')
+        for target,labels in sites[name].items():
+            instruction='    bsr.w '+target+'\n'
+            pieces=s.split(instruction)
+            assert len(pieces)==len(labels)+1, (name,target)
+            s=pieces[0]+''.join(instruction+('g6_'+label+':\n' if label else '')+tail
+                                for label,tail in zip(labels,pieces[1:]))
         path.write_text(s)
     mix = folder/'M19_S2K_MIXED_PUBLIC_MC68020.s'
     marker = 's2k_mixed_bob_call:'
@@ -68,6 +93,7 @@ def link(z, folder, asm, vasm):
     updated = list(groups)
     updated[sg] = unit
     assert pc16_displacements(updated)==pc16_displacements(groups)
+    info['g6_delta'] = delta
     info['mixed_site'] += delta
     info['sprite_unit_bytes'] += delta
     result = repack_ap20(image,tokens,updated,title)
@@ -231,9 +257,49 @@ def refusals(image,info):
     plain.empty_wide()
     print('On failures and ordinary two-sprite path PASS',flush=True)
 
-def profile(image,info):
-    """Count first-word reads, not cycles or measured frame times."""
+def same_address_faults(image, info):
+    """Corrupt the last palette MOVE without changing any list pointer."""
     from unicorn import UC_HOOK_MEM_READ
+
+    class Fault(G4Public):
+        armed = None
+        fired = False
+
+        def on_code(self, uc, address, size, user):
+            super().on_code(uc,address,size,user)
+            if self.armed == address and not self.fired:
+                self.fired = True
+                self.put32(LOF+528*4,0x01be1000)
+
+    Fault.SOURCE_SYMBOLS=info['source_symbols']
+    for vector in (930,426,1026,270):
+        m=Fault(image,info,'runtime',16,40,'runtime')
+        m.screen_geometry(320,256,256)
+        ptr=m.os_pointer()
+        h=copper(image)
+        try:
+            attach(m,h)
+            if vector!=930:
+                assert m.sprite5(n=17,image=1,layer=1)==1
+            sampled=[]
+            addr=LOF+528*4
+            m.uc.hook_add(UC_HOOK_MEM_READ,
+                          lambda uc,t,a,n,v,u: sampled.append(m.fired),
+                          begin=addr,end=addr)
+            m.armed=GFX-vector
+            frame=2 if vector in (270,1026) else 1
+            rc=m.sprite5(n=17,image=frame,layer=1,x=45,y=70)
+            assert m.fired and True in sampled and rc!=1, (vector,rc,sampled)
+            assert m.get(GFX+50)==LOF and m.os_pointer()==ptr
+            print('In-place palette corruption rejected',vector,flush=True)
+        finally:
+            h.machine.cleanup()
+
+
+def profile(image,info):
+    """Count palette/CEND reads and added instructions, not CPU cycles."""
+    from unicorn import UC_HOOK_MEM_READ, UC_HOOK_CODE
+    from test_m19_g4_sprite_public_api_cpu import CODE
     G4Public.SOURCE_SYMBOLS=info['source_symbols']
     for layer in (1,2,3):
         m=G4Public(image,info,'runtime',16,40,'runtime')
@@ -244,15 +310,26 @@ def profile(image,info):
             attach(m,h)
             reads=[]
             m.uc.hook_add(UC_HOOK_MEM_READ,
-                          lambda uc,t,a,n,v,u: reads.append(a),begin=LOF,end=LOF)
+                          lambda uc,t,a,n,v,u: reads.append(a),begin=LOF,end=LOF+2267)
+            # The prototype is inserted immediately before the final
+            # Sprite->Bob relay. Keep its range separate from native OS calls.
+            first=CODE+info['mixed_site']-info['g6_delta']
+            instructions=[]
+            m.uc.hook_add(UC_HOOK_CODE,lambda uc,a,n,u: instructions.append(a),
+                          begin=first,end=CODE+info['mixed_site']-1)
+            totals=[]
             counts=[]
             for ident,x in ((layer*2-1,30),(layer*2-1,35),(layer*2,40)):
                 reads.clear()
+                instructions.clear()
                 assert m.sprite5(n=17,image=ident,layer=layer,x=x,y=60)==1
-                counts.append(len(reads))
+                totals.append(len(instructions))
+                counts.append((reads.count(LOF+8),reads.count(LOF+566*4)))
                 m.published(2*layer,ident,x,60)
-            assert all(counts)
-            print('Channel',2*layer,'LOF scans show/move/change',counts,flush=True)
+            assert all(0<n<limit for n,limit in zip(totals,(36661,16284,52923))),totals
+            print('Guard instructions show/move/change',totals,flush=True)
+            assert counts==[(5,9),(2,4),(7,13)],counts
+            print('Channel',2*layer,'full/end show/move/change',counts,flush=True)
             assert m.off(17)==1 and m.os_pointer()==ptr
             m.empty_wide()
             h.call('off')
@@ -296,6 +373,7 @@ def main():
         refusals(*pair)
         run(*pair,capture=args.capture)
         profile(*pair)
+        same_address_faults(*pair)
 
 
 if __name__ == '__main__':

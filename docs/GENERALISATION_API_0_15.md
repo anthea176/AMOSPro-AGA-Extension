@@ -228,6 +228,24 @@ Les deux octets d’écart entre croissance de l’image et croissance du groupe
 
 **Limites.** Aucune preuve en une seule machine de la durée de vie de la fiche, des accès concurrents, de la fusion Intuition, de Swap réel, de la fermeture complète ou du DMA. Les contrôles privés supposent que le banc garantit la validité et la propriété des plages. Les adresses fixes du banc ne doivent jamais être utilisées dans une Lib distribuée. Aucun test AMOS Runtime, Compiler ou matériel de cette modification. RGB24 hors périmètre.
 
+#### Optimisation du contrôle RGB4 en RAM
+
+**12/12/2026 · Mesures locales par rapport à [c888e0c](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/c888e0c70d17dd666f68af0be0a3a79244bae746).** Le [prototype MC68020](../src/native/m19_g6/G6_RGB4_SPRITE_MC68020.s) vérifie chaque MOVE couleur en un LONG masqué. La boucle des 32 registres est déroulée. Pour certains appels internes successifs, le contrôle intermédiaire saute uniquement les 512 MOVE de palette initiale. Il relit les 16 sélections de banque, le retour de BPLCON3, les registres de contexte, les quatre bandes, CEND et les pointeurs.
+
+| Opération | Parcours complets avant → après | Contrôles atteignant CEND | Instructions du code ajouté avant → après | Réduction |
+|---|---:|---:|---:|---:|
+| Premier affichage | 9 → 5 | 9 | 36 661 → 15 381 | 58,0 % |
+| Déplacement à image constante | 4 → 2 | 4 | 16 284 → 6 374 | 60,9 % |
+| Changement d’image | 13 → 7 | 13 | 52 923 → 21 792 | 58,8 % |
+
+[Mesure Unicorn](../tools/test_m19_g6_rgb4_sprite_cpu.py) sur la zone ajoutée au groupe Sprite avant le dernier relais vers Bob. Référence comparée sur canal 2, résultats optimisés identiques sur les canaux 2, 4 et 6, testés séparément. Écran synthétique 320 × 256 et sprite de largeur 16. Les nombres excluent le reste de la commande et les services OS. Ils ne mesurent ni les cycles du 68020 ni le temps de trame.
+
+**Conditions du contrôle intermédiaire.** Aucune validation conservée d’une commande à la suivante. Seuls des sites de retour explicitement identifiés dans les sources réassemblées autorisent le chemin court. La disposition de pile est propre à cette version. Les autres sites prennent le chemin complet, notamment à l’entrée et après les appels simulés de réservation, de déplacement, de changement et d’attente de trame. Le modèle suppose des opérations sérialisées et aucune écriture externe sur les 512 MOVE entre les points de contrôle complets. Cette hypothèse reste à démontrer sous AmigaOS avant toute intégration.
+
+**Régressions.** Relecture locale des 567 instructions fournies par l’auteur, deux placements CPU, 20 anomalies de liste ou de contexte, échecs de On et cas sans Copper. Quatre essais supplémentaires remplacent la dernière donnée de couleur par $1000 sans changer l’adresse de liste, lors de GetExtSprite, MoveSprite, ChangeExtSprite et WaitTOF simulés. Chaque essai vérifie la relecture du mot altéré, le refus et la préservation du pointeur OS. Un refus après un appel OS ne prouve pas l’absence d’effet transitoire.
+
+**Taille.** 1 306 octets dans le groupe Sprite et 68 octets d’adaptateurs séparés, soit 1 374 sur 2 048. La marge de 674 octets ne garantit pas la place pour une intégration complète. Fiche du banc inchangée à 32 octets, un retour BSR de 4 octets supplémentaires sur la pile du contrôle. Image de test hors adaptateurs de 196 260 octets, SHA-256 `f0722abd407c4e5fccaac4801ca78cc4ef6be9390d16a37b031b8ba7be3d691d`. Toujours deux machines simulées avec adresses privées. La Lib installable reste inchangée.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

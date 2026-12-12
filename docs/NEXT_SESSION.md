@@ -30,6 +30,8 @@
 
 **G6 · [Prototype RGB4 et sprite simple](GENERALISATION_API_0_15.md#prototype-privé-rgb4-et-sprite-simple).** 794 octets de code expérimental, dont 68 hors image. Deux machines CPU avec OS simulé, canaux 2, 4 et 6. Relecture locale des 567 instructions de la capture. Coût à réduire avant intégration, 4 parcours par déplacement et 13 par changement d’image. Aucune Lib installable produite.
 
+**G6 · [Optimisation RGB4 en RAM](GENERALISATION_API_0_15.md#optimisation-du-contrôle-rgb4-en-ram).** 1 374 octets sur 2 048. Parcours complets ramenés à 5 / 2 / 7 pour afficher, déplacer et changer d’image. Quatre corruptions à adresse constante refusées sur banc CPU. Reste à prouver la stabilité de la palette entre contrôles en conditions réelles. Aucune livraison native.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
