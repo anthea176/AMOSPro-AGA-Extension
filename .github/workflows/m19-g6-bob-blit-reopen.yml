@@ -39,6 +39,9 @@ jobs:
           cp tools/m19_g6_bob_blit_end_source.py tools/test_m19_g6_bob_blit_reopen_cpu.py "$RUNNER_TEMP/g6-bob-reopen/tools/"
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g6-bob-reopen"
+          # Distinguish the frozen S2k fixture from the real alpha.14 parent.
+          git show d98c73d785f6c7266b9cc91914d6eb1008fe5059:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha14-reference.bin"
+          echo "e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7  $RUNNER_TEMP/alpha14-reference.bin" | sha256sum -c -
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
@@ -46,7 +49,7 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
-          PYTHONPATH=tools python -B tools/test_m19_g6_bob_blit_reopen_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 dist/AMOSPro_AGA.Lib --candidate "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
+          PYTHONPATH=tools python -B tools/test_m19_g6_bob_blit_reopen_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
       - name: Ensure protected files unchanged
         if: always()
         run: |
