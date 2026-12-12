@@ -40,6 +40,15 @@ from test_m19_g5_p5k_ap20_private_cpu import linked_bank_select
 from test_m19_p0j_swap_barrier_gate_a import DB,DIRTY
 from test_m5_generic import AMOS
 
+def bounded_swap(m, entry, **kwargs):
+    # The source P5x test historically uses 80M instructions. Here the
+    # FIRST candidate integration may loop if its external B7 owner
+    # is mislinked. Bound each native MODE/Swap execution to 5M so the
+    # emulator reports a precise failing PC rather than spinning. The
+    # actual 128 source and all historical CPU tests are unchanged.
+    return source_swap(m,entry,count=5000000,**kwargs)
+
+
 def prepared(layout,parts,meta,b7_source):
     m,_=opened_fixture(layout)
     group=meta["open_new_group"]
@@ -142,7 +151,7 @@ def prepared(layout,parts,meta,b7_source):
         assert m.run_select(bank)==1
         assert m.public_compat("p5k_bob_set_entry",
              ident=ident,image=1,x=x,y=y)==1
-    assert source_swap(m,MODE,mode=1)==1
+    assert bounded_swap(m,MODE,mode=1)==1
     return m,scope,p5tb
 
 def check(parts,meta,b7_source):
@@ -163,7 +172,7 @@ def check(parts,meta,b7_source):
             back=[p[:] for p in m.read_back()]
             expected=flip_oracle(m,back,flips,priority)
             swaps=m.swap_count
-            assert source_swap(m,SWAP)==1,(
+            assert bounded_swap(m,SWAP)==1,(
                 layout,priority,m.calls[-12:],m.guard_visits[-8:])
             assert m.get(DB+8)==1-front
             assert m.bitmap_bytes(1-front)==b"".join(expected)
@@ -174,21 +183,21 @@ def check(parts,meta,b7_source):
             assert m.get(scope+4)==0
             checks+=9
         # Auto 0 uses source original guarded Swap only, no redraw.
-        assert source_swap(m,MODE,mode=0)==1
+        assert bounded_swap(m,MODE,mode=0)==1
         front=m.get(DB+8)
         valid=m.get(m.b8root()+B8["valid"])
-        assert source_swap(m,SWAP)==1
+        assert bounded_swap(m,SWAP)==1
         assert m.get(DB+8)==1-front and m.status()==0
         assert m.get(m.b8root()+B8["valid"])==valid
         assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==owner
         checks+=5
         # Foreign owner/half-patched End pair MUST refuse unchanged.
         front=m.get(DB+8)
-        assert source_swap(m,MODE,mode=1,owner=AMOS+0x1000)==0
-        assert source_swap(m,SWAP,owner=AMOS+0x1000)==0
+        assert bounded_swap(m,MODE,mode=1,owner=AMOS+0x1000)==0
+        assert bounded_swap(m,SWAP,owner=AMOS+0x1000)==0
         old=m.get(AMOS+0x1d0)
         m.put(AMOS+0x1d0,m.old_end)
-        assert source_swap(m,SWAP)==0
+        assert bounded_swap(m,SWAP)==0
         assert m.get(DB+8)==front
         m.put(AMOS+0x1d0,old)
         checks+=4
@@ -209,7 +218,7 @@ def check(parts,meta,b7_source):
         h=fault.uc.hook_add(UC_HOOK_CODE,fail_second,
                            begin=safe_blit,end=safe_blit)
         try:
-            assert source_swap(fault,SWAP)==0
+            assert bounded_swap(fault,SWAP)==0
         finally:
             fault.uc.hook_del(h)
         assert paints[0]==2
@@ -218,7 +227,7 @@ def check(parts,meta,b7_source):
         assert fault.status()==DIRTY
         assert fault.get(AMOS+0x1cc)==fault.get(AMOS+0x1d0)==owner2
         assert fault.get(scope2+4)==0
-        assert source_swap(fault,SWAP)==0
+        assert bounded_swap(fault,SWAP)==0
         checks+=8
     print("G5_015_SOURCE_P5X_AUTOSWAP_PRIORITY_FLIP_END_LINKED_MC68020_CPU_PASS",
           checks,dict(layouts=2,auto0_source_swap=True,auto1_priority=(0,2),
