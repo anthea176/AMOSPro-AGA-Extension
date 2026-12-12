@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**G5 / 0.15 — 12/12/2026 : TENTATIVE DE RACCORDEMENT COL FLIP BLOQUÉE AU BUILD.** [CI G5 48948224688 FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48948224688) : la nouvelle chaîne Col atomique source-stagée atteint **66352 octets**, plafond natif strict **<65534** (818o de trop avant les derniers relais ; environ 1638o à gagner au total). CPU privé 688/192/616/450 PASS ; politique CPU/chemins PASS. **Aucune nouvelle candidate RAM construite ni aucun test public Col miroir validé.** La dernière RAM vérifiée reste la candidate antérieure à SHA `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. Priorité : compaction structurelle vérifiable du groupe349, puis CI AP20, ABI GETP et oracle Col miroir. Lib installable alpha.14, LAST_GOOD et tests protégés inchangés. [Détails](G5_015_BOBS_128_SINGLE_CANDIDATE.md).
+
 **G5 / 0.15 — 12/12/2026 : candidate RAM non installable.**
 
 Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) conserve **128 Bobs maximum** et les **119 signatures AMOS**.
