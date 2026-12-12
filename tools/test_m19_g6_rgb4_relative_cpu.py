@@ -579,17 +579,21 @@ def variable_lists(image,info,placement,w,h,bpl):
             del m
             gc.collect()
 
-        invalid=("count_zero","count_one","count_over","cursor","short_lof",
+        invalid=("last_move","last_wait","last_h","negative_v","count_zero","count_one","count_over","cursor","short_lof",
                      "source_end","lof_end","opcode","reg","rgb","order","odd_h",
                      "outside","wrap","merged","bplcon3","data_span","lof_span",
                      "reg_low","reg_high","reg_alias","palette_first","palette_pair",
                      "palette_last","palette_last_rgb")
         for kind in invalid:
-            m,base=publish(mixed)
+            m,base=publish(mixed[:2] if kind=="last_move" else mixed)
             desc,stream=m.merge
             suffix=stream+558*4
             # Invalid values must fail even when both streams agree.
             changes={
+                "last_move":[(m.data+10,4096),(suffix+6,4096)],
+                "last_wait":[(suffix+18,0xfffc)],
+                "last_h":[(m.data+28,224),(suffix+16,0xffe1)],
+                "negative_v":[(m.data+26,0xffff),(suffix+16,0x2b01)],
                 "count_zero":[(m.coplist+28,0)],"count_one":[(m.coplist+28,1)],
                 "count_over":[(m.coplist+28,1024)],"cursor":[(m.coplist+18,0xffff)],
                 "short_lof":[(desc+8,563)],"source_end":[(m.data+34,0)],
@@ -629,6 +633,59 @@ def variable_lists(image,info,placement,w,h,bpl):
             gc.collect()
         print("G6_VARIABLE_REFUSALS_PASS",placement,len(invalid),flush=True)
         return len(invalid)
+
+
+def intra_call_drift(image,info,placement,w,h,bpl):
+    """Inject on the first LOF fetch of each scan during one public move.
+
+    The word flipped is later in the stream. Record actual target moves
+    separately from any hide/release events during failure cleanup.
+    """
+    from unicorn import UC_HOOK_MEM_READ
+    with patch.object(shared,"PIN",PIN):
+        for phase in range(1,5):
+            m=Relative(image,info,placement,w,h,bpl)
+            base=dict(m.allocations)
+            pointer=m.os_pointer()
+            m.prepare_list()
+            m.copper_call("on")
+            m.receipt()
+            assert m.sprite(n=17,image=1,x=30,y=60)==1
+            m.published(2,1,30,60)
+            stream=m.merge[1]
+            addr=stream+4*(558+3)+2
+            original=m.word(addr)
+            before=len(m.ext_events)
+            scans=[]
+            def inject(uc,access,a,size,value,user):
+                scans.append(len(m.ext_events)-before)
+                if len(scans)==phase:
+                    m.put16(addr,original^1)
+            hook=m.uc.hook_add(UC_HOOK_MEM_READ,inject,begin=stream,end=stream)
+            try:
+                rc=m.sprite(n=17,image=1,x=31,y=61)
+                assert m.word(addr)==original^1
+            finally:
+                m.uc.hook_del(hook)
+                m.put16(addr,original)
+            events=m.ext_events[before:]
+            moves=[e for e in events if e[0]=="move"]
+            print("G6_INTRA_PROBE",placement,phase,"events at scans",scans,
+                  "rc",rc,"PIN",m.get(PIN),"moves",moves,flush=True)
+            assert len(scans)==phase and rc!=1 and not m.get(PIN)
+            assert scans==[0,0,0,1][:phase]
+            assert m.os_pointer()==pointer
+            before=len(m.ext_events)
+            retry=m.sprite(n=17,image=1,x=32,y=62)
+            assert retry!=1 and not m.get(PIN) and len(m.ext_events)==before
+            m.bob_token("aga screen close")
+            assert not m.get(STATE) and not m.copper_blocks and not m.ext
+            assert m.os_copper_closes==1 and m.closed_pin_witness==[0]
+            m.empty_wide()
+            assert m.allocations==base and m.os_pointer()==pointer
+            print("G6_INTRA_PASS",placement,phase,"retry",retry,flush=True)
+            del m
+            gc.collect()
 
 
 def inter_call_drift(m,objects,length,kind,placement):
@@ -761,7 +818,9 @@ def multi_sprites(image,info,placement,w,h,bpl):
             for hook in hooks:
                 m.uc.hook_del(hook)
             print("G6_SCAN_PROFILE",placement,kinds,length,scans,flush=True)
-            assert all(0<palette<=end for palette,end in scans),scans
+            assert all((palette,end)==(2,4) for palette,end in scans),scans
+            # Same sequences and measured code region as job 150769875352.
+            assert max(counts)<{8:5794,1022:42094}[length],counts
             assert min(counts)>0
             print("G6_MULTI_MOVE",placement,kinds,length,counts,sum(counts),flush=True)
             ch,n,ident,depth=objects[0]
@@ -840,6 +899,7 @@ def main():
         refused=multi=0
         for placement,w,h,bpl in (("runtime",320,256,0xc40),
                                   ("direct",352,288,0x840)):
+            intra_call_drift(image,info,placement,w,h,bpl)
             multi+=multi_sprites(image,info,placement,w,h,bpl)
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
@@ -848,7 +908,7 @@ def main():
             gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
         assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
-    print(f"G6_RELATIVE_CPU_PASS {multi} multi-Sprite cycles, 4 lifecycle cycles, 2 refusal matrices, "
+    print(f"G6_RELATIVE_CPU_PASS 8 intra-call probes, {multi} multi-Sprite cycles, 4 lifecycle cycles, 2 refusal matrices, "
           f"6 external drift cases, 53 historical regression cases; 16 variable lists, {refused} variable refusals, private progressive "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 

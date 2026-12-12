@@ -354,34 +354,39 @@ g6_item:
     bne.w g6_revoke
     and.l d4,d0
     cmp.l d5,d0
+    ; DBNE loops only on equality and leaves CCR intact. Mismatch,
+    ; including the last item, falls through to the rejection branch.
+    dbne d1,g6_item
     bne.w g6_revoke
-    dbra d1,g6_item
     bra.w g6_items_done
 g6_wait_item:
     cmpi.w #1,d0
     bne.w g6_revoke
-    moveq #0,d0
-    move.w (a2)+,d0
-    cmp.w 26(a0),d0
-    bcc.w g6_revoke
-    add.l d3,d0
-    cmpi.l #255,d0
-    bhi.w g6_revoke
-    swap d0
-    move.w (a2)+,d0
+    ; One aligned-to-word long fetch for (V,H). D2 holds the previous
+    ; relative pair. Positive signed DHeight bounds V to 0..32766,
+    ; so signed lexicographic comparison with initial -1 is safe.
+    move.l (a2)+,d0
+    cmp.l d2,d0
+    ble.w g6_revoke
+    move.l d0,d2
     cmpi.w #222,d0
     bhi.w g6_revoke
     btst #0,d0
     bne.w g6_revoke
-    cmp.l d2,d0
-    ble.w g6_revoke
-    move.l d0,d2
+    swap d0
+    cmp.w 26(a0),d0
+    bcc.w g6_revoke
+    ; V + 8-bit origin fits a word. Keep H in the upper half.
+    add.w d3,d0
+    cmpi.w #255,d0
+    bhi.w g6_revoke
+    swap d0
     lsl.w #8,d0
     lsl.l #8,d0
     ori.l #$0001fffe,d0
     cmp.l (a5)+,d0
+    dbne d1,g6_item
     bne.w g6_revoke
-    dbra d1,g6_item
 g6_items_done:
 """)
     after("g6_return:\n    movem.l (sp)+,d0-d5/a0-a6\n    rts\n",
