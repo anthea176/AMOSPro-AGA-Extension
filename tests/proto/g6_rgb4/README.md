@@ -1,5 +1,7 @@
 # G6 — Stabilité Copper RGB4 pendant Swap
 
+**12/12/2026 — Reprise G6 après qualification alpha.20.** Nouveau [banc mono-VM](../../../tools/test_m19_g6_rgb4_shared_cpu.py), sans changement de la Lib. L’ancien transfert LIST=$50000, COP=$51000, DATA=$52000..$537FF dans la VM Sprite chevauchait le CORE à $50000 (64042 octets) : ne pas considérer cette implantation comme preuve d’intégration. Le nouveau modèle alloue UCopList, CopList, CopIns et LOF via un seul allocateur, exécute les six corps Copper authentifiés avec les entrées Sprite natives, lit le véritable registre via sa cellule et publie la fiche 32 octets depuis les structures vivantes après On réussi. Aucun compteur miroir. Deux placements, deux géométries, deux BPLCON3 de base, témoin alpha.20 refusant, puis variante privée, échecs On/Off et nettoyage explicite ; budget 2048 octets (512 Copper/1536 Sprite). CI à exécuter. Le PIN et la cellule sont encore des adresses de modèle, fusion OS simulée, aucune preuve de Swap réel, Close/End avec Copper actif, ni DMA. Pas d’intégration publique ni RGB24. Cette étape ne suffit pas pour autoriser une Lib installable.
+
 **12 décembre 2026.** Journal WinUAE reçu pour l’essai sur alpha.14, PRG_STATE 1, graphics.library V40. L’auteur a dû utiliser `Set Buffer 200`. Le source reprend cette valeur. Le journal ne donne pas la taille minimale du tampon.
 
 | Phase | Adresse LOF | Instructions jusqu’à CEND / capacité | Tampon |

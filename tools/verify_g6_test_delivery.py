@@ -121,7 +121,8 @@ def source_closure(raw):
     changed=check_output(["git","diff","--name-only",SOURCE_REF,"HEAD","--","tools/"],cwd=ROOT).decode().splitlines()
     allowed={"tools/prepare_g6_test_campaign.py","tools/verify_g6_test_delivery.py",
         "tools/active_library.py","tools/test_readme_api_coverage.py","tools/build_aga_current.py",
-        "tools/m19_g6_bob_blit_end_source.py","tools/test_m19_g6_bob_blit_reopen_cpu.py"}
+        "tools/m19_g6_bob_blit_end_source.py","tools/test_m19_g6_bob_blit_reopen_cpu.py",
+        "tools/test_m19_g6_rgb4_shared_cpu.py"}
     assert set(changed)<=allowed,changed
     if sha256(raw).hexdigest()==G6_ALPHA20_SHA:
         # Authenticate the complete source relink again without running
