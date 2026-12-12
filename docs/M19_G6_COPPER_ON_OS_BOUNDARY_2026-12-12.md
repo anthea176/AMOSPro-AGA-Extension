@@ -17,7 +17,7 @@
 
 **1. Publication du recu PIN (priorite memoire).** Dans `CORE_TAIL/g6_on`, le corps original Copper On est execute avant la capture du recu PIN de 32 octets. L'ancien prototype lisait directement les pointeurs State, Screen, UCopList, CopList, View, CprList et LOF. Une de ces valeurs devenue invalide juste apres `RethinkDisplay` pouvait etre dereferencee avant le controle natif suivant.
 
-**Action limitee :** [source privee](../tools/m19_g6_alpha21_on_span_source.py) verifiant `TypeOfMem` sur les bornes des structures avant les déréférencements et avant la publication du PIN (dernier store uniquement), avec preservation des registres au retour et refus de publier si la prise d'empreinte echoue. Validation par [11 sondes CPU ciblees](../tools/test_m19_g6_alpha21_on_span_cpu.py) : un cycle positif Copper+Sprites+Bob ; neuf corruptions synthetiques au retour OS ; un decallage du prefixe fusionne, avec rejet persistant et nettoyage. **La CI fait autorite pour les PASS ; ne pas supposer qu'un test non termine est valide.**
+**Action limitee :** [source privee](../tools/m19_g6_alpha21_on_span_source.py) verifiant `TypeOfMem` sur les bornes des structures avant les déréférencements et avant la publication du PIN (dernier store uniquement), avec preservation des registres au retour et refus de publier si la prise d'empreinte echoue. Les adresses impaires sont refusees avant déréférencement. Validation par [13 sondes CPU ciblees](../tools/test_m19_g6_alpha21_on_span_cpu.py) : un cycle positif Copper+Sprites+Bob, 11 injections de pointeurs/liens (dont deux pointeurs pairs rendus impairs) et un decalage du prefixe fusionne. **Preuve : [CI 49037841569 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49037841569), job 150836846050, source `e6753e9fb607b0ce8ecb6afbdcafb9f61e4fd30b`.**
 
 **2. Prefixe fusionne (limite fonctionnelle).** `relative_sprite_link` valide les groupes de palette et les registres de la fixture progressive et suppose que la sequence Copper de l'application commence apres **558 mots LOF**. Ce comptage provient du modele `Variable.synthesize_merge`, non d'un contrat `MrgCop` ou `RethinkDisplay`. En cas de fusion reordonnee, le comportement exige est le **refus sans action Sprite**. Cela ne transforme pas le decodeur en parseur Copper universel.
 
@@ -30,4 +30,14 @@
 - Qualifier une nouvelle candidate exacte en **Gate A**, puis faire **un seul** essai transversal AMOS Runtime **B** et vrai Compiler **C** ; **D** reste l'Amiga physique.
 - Les sondes CPU ne qualifient ni les variantes de fusion arbitraire, ni la vitesse, ni la stabilite de la souris/du DMA sur materiel.
 
-**Statut au depot de cette note :** sources/sondes privees et contrat documentaire uniquement ; verifier le resultat du job GitHub `m19-g6-on-span-boundary.yml` avant tout PASS.
+## Recu exact de la campagne courte
+
+- Image MC68020 **privee en memoire** : **196 840 octets**, SHA256 `a7bbdc1f8f0a63e90ac2bd98ec7824a353d89dbc2c98a28c585dc9af3677cd25` ; budget natif **1 952/2 048** (CORE +480, dont PIN 32 ; Sprite +1 472), marge **96 octets**.
+- AP20 257 unites, tokens inchanges, groupes modifies **36, 38, 40, 145, 202**, PC16 max **6 390** : **PASS**. Bibliotheque alpha.20 et fichiers proteges inchanges.
+- **1/1** cycle natif CPU Copper + deux Sprites + Bob masque + Swap/Close : **PASS**.
+- **11/11** injections CPU : **9** liens/pointeurs errones au retour de `RethinkDisplay` (dont le lien LOF du `CprList` n'est refuse qu'au premier Sprite, avant toute activite OS), et **2** pointeurs non alignes : **PASS**.
+- **1/1** prefixe OS fusionne decale d'un mot : premier appel Sprite refuse, capacite PIN revoquee et restauration des mots sans rehabilitation : **PASS**.
+- Nettoyage OS modele/retour de l'ecran et integrite des fichiers proteges : **PASS**.
+- La [premiere CI 49036686249](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49036686249) a echoue a l'assemblage (BNE.S trop court) ; la [suivante 49036985722](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49036985722) a passe le cycle positif et echoue sur une assertion de banc visant a tort `GfxBase+456` ; la [CI 49037458318](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49037458318) a valide 7 refus, puis revele que le lien `CprList+4` est verifie au **Sprite** et non par `On`. Ces ecarts ont ete corriges dans le seul prototype/banc prive. Le recu qualifiant est la **CI 49037841569**.
+
+**Statut final : lot de refus fail-closed ciblé PASS en Gate A CPU seulement. Aucune preuve de stabilite temporelle des allocations, d'ownership OS/DMA, de fusion arbitraire, ni de Gate B/C/D pour cette image. La Lib installable alpha.20 et LAST_GOOD restent preservees.**
