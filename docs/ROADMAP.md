@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.20 de TEST** : [ERR262 + 967 régressions Bob/Sprite PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190), base alpha.19 qualifiée en CPU, 1 024 entrées Copper (1 022 utiles), WAIT dynamique, 64 Bobs. B/C/D ouverts ; RGB24 et coexistence Copper/Sprite non intégrés.
+**G6 alpha.20 de TEST** : [ERR262 + 967 régressions Bob/Sprite PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190), base alpha.19 qualifiée en CPU, 1 024 entrées Copper (1 022 utiles), WAIT dynamique, 64 Bobs. B/C et visuel PASS ; D ouvert. Reprise du prototype RGB4/Sprite ; RGB24 non intégré.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
 
@@ -10,12 +10,12 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | **[alpha.20 G2–G6](../dist/AMOSPro_AGA.Lib)**, 194888o, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`, 118 commandes/119 signatures/257 AP20. Correctif CPU/ABI PASS ; B/C/D alpha.20 à tester. Exclusif absent. |
+| Lib de test | **[alpha.20 G2–G6](../dist/AMOSPro_AGA.Lib)**, 194888o, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`, 118 commandes/119 signatures/257 AP20. Correctif CPU/ABI ciblé, B/C et visuel PASS ; D non testé. Exclusif absent. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : Runtime puis vrai Compiler, trois géométries. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
-**[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C/D ouverts.
+**[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
 
 ## 2. Clôture du socle 2D
 
