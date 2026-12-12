@@ -1,15 +1,14 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5 / 0.15 — 11/12/2026 : candidate RAM non installable.**
+**G5 / 0.15 — 12/12/2026 : candidate RAM non installable.**
 
 Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) conserve **128 Bobs maximum** et les **119 signatures AMOS**.
 Après [Flip `f6de983b`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/f6de983b25cd5315ccb10a48f0dd008625b2e125), [Draw/Update `8edfa64`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/8edfa64c8c6a807bfe90b0dd4cfeae31ec7b1dd1) et [Col `2de63361`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/2de63361a153587b46be8cb7cb5ee609cf7f3150), **24 routes préparées +1 sélecteur Bank compatible /25**.
 Col utilise les vrais masques AGBO non retournés ; si l'un des deux Bobs est en Flip 1/2/3, le calcul est refusé avec **-1**. Le raccordement n'est pas une validation des collisions miroir.
 
-**Dernier reçu G5 complètement validé avant Col :** [48851596904 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48851596904) — candidate RAM **302236 octets /348 AP20**, SHA256 `a0e1eebe569de726b7a962bec0b3df7d320d7e786f2ee3b42c8c0949090480dd`.
-[CI Col 48881070932 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48881070932) : 84 CPU Col +663 AP20/MC68020, RAM 302252o/350 sections groupe349, SHA256 `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. Le noyau miroir P2a H/V/HV reste **privé, non raccordé** ; [CI G5 48882157422 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48882157422) : **688 CPU** miroir + **663 AP20/MC68020**, SHA candidate inchangé.
+**[Dernière CI G5 48943411012 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48943411012)** : **616 CPU** géométrie LONG + masques H/V/HV (2 dispositions, 192 cas de collision pixel), **688 CPU** masques, **192 CPU** hotspots, **663 AP20/MC68020** fermeture. Candidate RAM **302252 octets /350 sections AP20 / groupe349**, SHA256 `2d9af4d16df2d228f06d598ca53478adfd3b0d08900a311e847dec17b8927acd`. Les fragments P2a sont **privés**, non raccordés en une requête Col publique atomique ; la variante historique WORD reste inchangée.
 
-**À traiter avant une Lib 0.15 :** collisions Flip (hotspots et masques originaux réorientés), P5x AutoUpdate, récupération Chip à End/Close, Gate A intégrale, Runtime B, vrai Compiler C et DMA/physique D.
+**À traiter avant une Lib 0.15 :** raccorder Col Flip avec contrôle atomique P0f/AGBO/B8/Limit et contrainte 65534o AP20, P5x AutoUpdate, récupération Chip à End/Close, Gate A intégrale, Runtime B, vrai Compiler C et DMA/physique D.
 La Lib alpha.14 et LAST_GOOD restent protégées ; ASC/ABK inchangés.
 
 Reçus et historique : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
