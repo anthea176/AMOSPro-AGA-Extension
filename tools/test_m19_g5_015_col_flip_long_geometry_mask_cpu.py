@@ -75,6 +75,8 @@ def native_call(m,addr,regs,*,count=6000000):
             "D0_D1",hex(m.d(0)),hex(m.d(1)),
             "A0_A1",hex(m.a(0)),hex(m.a(1)),
             "CODE",bytes(m.uc.mem_read(pc,12)).hex(),
+            "EXPECTED",m.g5_expected_geometry[pc-addr:pc-addr+16].hex(),
+            "FRAME_BASE",hex(m.frame_base),
             m.calls[-8:])) from exc
     assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
     assert m.a(7)==STACK+4
@@ -90,6 +92,12 @@ def screen_size(m):
 
 
 def geometry(m,limit_ptr,*,hot_ptr=PROJ_OUT):
+    live=bytes(m.uc.mem_read(GEOM_CODE,len(m.g5_expected_geometry)))
+    if live!=m.g5_expected_geometry:
+        bad=next(i for i,(a,b) in enumerate(zip(live,m.g5_expected_geometry)) if a!=b)
+        raise AssertionError(('G5 GEOM CODE MUTATED BEFORE INVOCATION',hex(m.frame_base),bad,
+                              live[max(0,bad-8):bad+16].hex(),
+                              m.g5_expected_geometry[max(0,bad-8):bad+16].hex()))
     w,h=screen_size(m)
     m.uc.mem_write(SCREEN_PAIR,pack(">2I",w,h))
     m.uc.mem_write(GEOM_OUT,SENTINEL)
@@ -181,6 +189,10 @@ def check():
         m.uc.mem_write(m.frame_base,relocate(source,m.frame_base,{},m.uc))
         m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(source))
         m.frame_labels.update(labels)
+        m.g5_expected_geometry=long
+        print('G5_015_GEOM_CODE_FORENSIC',dict(layout=layout,
+              frame_base=hex(m.frame_base),geom=hex(GEOM_CODE),
+              original=long[0x30:0x60].hex()),flush=True)
         for addr,fragment in ((GEOM_CODE,long),(MASK_CODE,mask)):
             m.uc.mem_write(addr,fragment)
             m.uc.ctl_remove_cache(addr,addr+len(fragment))
