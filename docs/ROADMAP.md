@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**12/12/2026 — Préparation G6 alpha.21 en mémoire (non installable).** [Audit et plan de qualification](M19_G6_ALPHA21_STAGING_AUDIT_2026-12-12.md) : 53/53 régressions historiques PASS en CI ciblée après l'interruption de la campagne G6 ; brouillon AMOS unique Copper/Sprites/Bob, et CI courte de staging SHA/AP20/MC68020. Bloqueurs : fusion/reconstruction Copper par AmigaOS, durée de vie DMA et coût CPU réel. Alpha.20 / LAST_GOOD / banc V3 préservés. RGB24 séparé.
+
 **G6 alpha.20** — B/C et visuel PASS, D ouvert. 64 Bobs, 1 022 entrées Copper utiles. Prototype privé RGB4 variable et multi-Sprites 2–7 validé sur CPU pour le profil progressif du banc. Conserver la vérification Copper par appel Sprite ([diagnostic](../tests/proto/g6_rgb4/README.md)). RGB24 séparé.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
