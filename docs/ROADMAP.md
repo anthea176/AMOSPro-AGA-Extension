@@ -1,12 +1,12 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/0.15 (12/12) : [P5x AutoUpdate/Swap + P5tb End, 70 tests CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48958111016).** Source B7 P4b réaligné (+34422, 8 instructions/48o), P5x lié au Priority/Flip BACK+Swap (+12o, sans ajout de code). **663 AP20/CPU, 84 Col, 52 Draw/Update PASS** ; RAM **302156o/350 sections**, groupe349 **65238 <65534**, SHA256 `f473458dd56ecf906043da2b585e8f3a8e28c6d44d7dfb5728b0928e28b1a765`. **Reste :** récupération Chip après P0d CLEAR refusé, vraie Gate A intégrale/B Runtime/C Compiler/D DMA. `installable=False` ; Lib alpha.14 et LAST_GOOD protégées.
+**G5/0.15 (12/12) : [P5x AutoUpdate + P5tb End/Close + récupération P0d Flip Chip, 176 tests CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48961741222).** Réutilise la retraite source WaitBlit→FreeMem après désarmement du scope ; ticket conservé si échec, seconde tentative validée en CPU. **663 AP20/CPU, 84 Col, 52 Draw/Update PASS**, 25 API/119 signatures. RAM **302228o/350 sections**, groupe349 **65312 <65534**, SHA256 `72e619a9f30e85378b66592edf3bc15fe12a4a5f656ee123f21138c78da77630`. **Non installable** : Gate A intégrale, vrai AMOS Runtime B, vrai Compiler C et OS/DMA physique D restent non exécutés ; alpha.14/LAST_GOOD protégées.
 
 **G5/0.15 (12/12) : [Col miroir CPU/AP20 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950160916), RAM non installable.**
 
 Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) prend en charge **128 Bobs maximum**, **119 signatures** et les 25 API (24 routes source + 1 Bank compatible). **Candidate RAM : 301904 octets /350 sections, groupe natif349=64988 octets (<65534), SHA256 `762060289292ef074e93453538cdd1129c4b3bb1bf8c2f1d00668aed53471e2b`.** [Commit `7d23697`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/7d2369741dd202982de77b5d9fb9cb367e2329d1) : 84 contrôles Col public masque/rectangle Flip0..3, 52 Draw/Update et 663 fermeture AP20/MC68020 PASS. Le lecteur Col READY/epoch est distinct du lecteur de rendu B7 strict, les stamps P0f/P0j/AGBO sont recontrôlés, aucun second cache Bob. **[Politique CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950161127).**
 
-**Avant une Lib 0.15 :** compléter P5x AutoUpdate, End/Close et retrait Chip si CLEAR refuse, Gate A intégrale, Runtime B, vrai Compiler C et OS/DMA physique D. **Alpha.14/LAST_GOOD, ASC/ABK inchangés.**
+**Avant distribution de la 0.15 :** les liaisons P5x/End/Chip sont qualifiées en CPU modélisé ; exigence maintenue de Gate A intégrale, vrai Runtime B, vrai Compiler C et OS/DMA physique D. **Alpha.14/LAST_GOOD, ASC/ABK inchangés.**
 
 Reçus : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
 
