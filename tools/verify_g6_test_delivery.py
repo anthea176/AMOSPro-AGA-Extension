@@ -19,7 +19,7 @@ ROOT=Path(__file__).resolve().parents[1]
 G6_ALPHA19_SHA="e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7"
 G6_ALPHA19_BLOB="94d1fb7e5bd8184a09cb7fb37aa829fdd90695b1"
 G6_ALPHA19_SIZE=194888
-ALPHA14_REF="77923dce0fc6f30b1fcc70a4afad53d1a70b5672"
+ALPHA14_REF="1a538c20f85e303776ebdd98a896f054a404ea9c"
 SOURCE_REF="d98c73d785f6c7266b9cc91914d6eb1008fe5059"
 ALPHA14_SHA="e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7"
 LAST_GOOD_SHA="a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc"
@@ -99,6 +99,8 @@ def source_closure(raw):
 def verify_asc(raw,bank):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
+    assert len(raw)==34077 and sha256(raw).hexdigest()=="5a3bf26a3ab90255370d58ce8b375efe7d9d6166b65e3007ac40af117c5f02c9"
+    assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="b79b1991551d80323a121983587ab3083b945180"
     assert raw==campaign(G6_ALPHA19_SHA)
     preflight(raw)
     return True

@@ -1,8 +1,8 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G6 Copper](NEXT_SESSION.md)** : 1 024 entrées, 1 022 utiles, WAIT selon DHeight. [4 150 appels CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48973992307), RAM 194956 o. G5-P4b + Fast Icons conservés. Bobs 64. RGB24 à l’étude.
+**G6 alpha.19 de TEST** : [5 977 contrôles groupés PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48983748718), 21 routes source exactes, 1 024 entrées Copper (1 022 utiles), WAIT dynamique, 64 Bobs. B/C/D ouverts ; RGB24 et coexistence Copper/Sprite non intégrés.
 
-Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
+Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
 
 ## 1. État actuel et objectif
 
@@ -10,9 +10,9 @@ Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non tes
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de travail | **[alpha.14 classique rétablie](../dist/AMOSPro_AGA.Lib)**, 180636o, SHA256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`, 118 commandes/119 signatures/249 AP20. [A/B/C/visuel PASS historiques](M19_S3A2_NATIVE_BC_2026-12-02.md). **Exclusif absent** du binaire et des sources, [décision](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md). |
+| Lib de test | **[alpha.19 G2–G6](../dist/AMOSPro_AGA.Lib)**, 194888o, SHA256 `e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7`, 118 commandes/119 signatures/257 AP20. Source/CPU/ABI PASS ; B/C/D NON TESTÉS. Exclusif absent. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [SPRITE_PUBLIC.asc](../tests/current/SPRITE_PUBLIC.asc) original alpha.14 (23827o) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. Régression historique validée Runtime/Compiler/visuel ; aucune campagne Sprite à relancer. |
+| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : Runtime puis vrai Compiler, trois géométries. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C/D ouverts.
