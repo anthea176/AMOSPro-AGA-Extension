@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.11
+## Maquette V0.12
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker version longue](Hwarf_Signal_Long.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_Long_preview.mp3)
@@ -30,7 +30,7 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Crédits | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 | Illustration finale | Chargement natif de l’ILBM du dépôt, 320 × 256, 8 plans et 256 couleurs distinctes |
 
-Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. La bande est chargée en AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Une fois les décors préparés sur les deux buffers, le programme efface la bande de 320 × 16 pixels et dessine sa partie visible avec un seul `Aga Image Region`.
+Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. La bande est chargée en AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Après préparation des deux buffers, le Blitter décale de 4 pixels la bande de la page arrière, qui date de deux présentations. Seules les 4 nouvelles colonnes sont dessinées avec `Aga Image Region` ou effacées en fin de message.
 
 L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
 
@@ -42,7 +42,9 @@ Sur 68020, la V0.7 a atteint le carton final avec 99 images de scroll et 5 image
 
 Le journal affiche `BOOT VBL` (temps de préparation avant la musique, à 50 VBL/s en PAL) et `PACKED` (banques préconstruites chargées, 5 attendues). Pour comparer sur le même profil, lancer avec puis sans les cinq ABK du dossier `assets/` et relever ces deux valeurs.
 
-Le cycle des pens 128–143 est limité aux reflets à l’intérieur du lit du canal. Le vaisseau est un sprite matériel de 16 × 12 à trois couleurs. `Aga Limit Sprite` découpe sa silhouette entre les piliers et le Copper est retiré pendant ce passage pour respecter le contexte Sprite classique.
+La ligne de l’intro démarre après la préparation des deux pages, attend 0,3 s et s’élargit sur environ 3 s. `LINE WIDTH 152` confirme qu’elle a atteint sa largeur maximale.
+
+Le cycle des pens 128–143 est limité aux reflets à l’intérieur du lit du canal. Le vaisseau est un sprite matériel de 16 × 12 à trois couleurs. Il avance de 2 pixels par déplacement réussi et vise une mise à jour toutes les deux VBL. `SHIP FRAMES` compte ces déplacements et `GAP` indique l’intervalle maximal entre eux. `Aga Limit Sprite` découpe sa silhouette entre les piliers et le Copper est retiré pendant ce passage pour respecter le contexte Sprite classique.
 
 ## Repères musicaux
 
@@ -87,7 +89,7 @@ Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec 
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
-Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. La cible est `MAX VBL GAP 2` et `LATE 0`. `LATE` compte les intervalles dépassant deux VBL. `SAFE SKIPS` indique les refus d'accès au buffer arrière. La V0.3 a atteint le carton final sous WinUAE avec `ERR 0`, `SCROLL 207`, `SAFE SKIPS 0`, `MAX VBL GAP 2` et 104 reprises de Swap récupérées sur la démo. La V0.6 a atteint le carton final avec `ERR 0`, `DONE 1`, 20 images C2P animées, 0 saut de conversion et un seul intervalle de 3 VBL au scroll. La cadence du scroller bitmap V0.7 reste à vérifier.
+Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` après une lecture complète. La cible est `MAX VBL GAP 2` et `LATE 0`. `LATE` compte les intervalles dépassant deux VBL. `SAFE SKIPS` indique les refus d'accès au buffer arrière. La V0.3 a atteint le carton final sous WinUAE avec `ERR 0`, `SCROLL 207`, `SAFE SKIPS 0`, `MAX VBL GAP 2` et 104 reprises de Swap récupérées sur la démo. La V0.6 a atteint le carton final avec `ERR 0`, `DONE 1`, 20 images C2P animées, 0 saut de conversion et un seul intervalle de 3 VBL au scroll. La cadence de la V0.12 reste à vérifier sous WinUAE en cycle exact.
 
 ## Boîte à idées pour la démo complète
 
