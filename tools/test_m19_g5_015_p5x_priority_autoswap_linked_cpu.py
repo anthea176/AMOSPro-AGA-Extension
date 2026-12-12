@@ -31,6 +31,12 @@ from m19_g5_015_limit_b7_scope_emit import SCOPE_BYTES
 from test_m19_g5_p5aa_colocated_open_128_cpu import (
     loaded as opened_fixture,invoke as source_open,
 )
+from test_m19_g5_p5z_open_arm_rollback_128_cpu import (
+    close_and_done as source_close_and_done,
+)
+from test_m19_g5_p5tb_dirty_ready_end_128_cpu import (
+    invoke as invoke_tb, done as done_tb,
+)
 from test_m19_g5_p5x_auto_update_swap_128_cpu import invoke as source_swap
 from test_m19_g5_015_priority_mode_128_cpu import invoke as set_priority
 from test_m19_g5_015_bob_flip_128_cpu import invoke as set_flip
@@ -202,6 +208,21 @@ def check(parts,meta,b7_source):
         m.put(AMOS+0x1d0,old)
         checks+=4
 
+        # Real G5 P5y -> source P5tb/P5t-a -> B7/P0c guarded Close
+        # after BOTH physical pages were swapped with Flip materialized.
+        # This is NOT a callback-pointer-only or static root check:
+        # source Close must actually retire both B8 snapshots, the
+        # original 128 P5d owner and P5r/P5tb/Auto roots exactly once.
+        before_frees=m.chip_frees
+        assert before_frees>=2,("temporary Flip Chip not retired",layout)
+        source_close_and_done(m)
+        assert not m.snap_allocs and len(m.snap_frees)==2
+        assert not m.island_live and m.island_frees==1
+        assert m.chip_frees>=before_frees
+        assert bounded_swap(m,SWAP)==0
+        assert bounded_swap(m,MODE,mode=1)==0
+        checks+=7
+
         fault,scope2,owner2=prepared(layout,parts,meta,b7_source)
         assert set_priority(fault,PRIORITY_SET,2)==1
         for ident,mode in ((1,1),(65,2),(128,3)):
@@ -228,11 +249,23 @@ def check(parts,meta,b7_source):
         assert fault.get(AMOS+0x1cc)==fault.get(AMOS+0x1d0)==owner2
         assert fault.get(scope2+4)==0
         assert bounded_swap(fault,SWAP)==0
-        checks+=8
+        # After real partial paint + P0d refusal, B5 DIRTY protects
+        # visible front and AutoSwap. The original source P5tb End
+        # callback must still be able to quiesce B7/OS, retire the
+        # two original B8 snapshots, and restore the old AGA End pair.
+        # This does NOT simulate a refused P0d CLEAR: that remaining
+        # debt requires a separate durable Chip receipt.
+        fault.safe=True
+        invoke_tb(fault,CALLBACK,callback=True)
+        done_tb(fault)
+        assert not fault.snap_allocs and len(fault.snap_frees)==2
+        assert not fault.island_live and fault.island_frees==1
+        checks+=12
     print("G5_015_SOURCE_P5X_AUTOSWAP_PRIORITY_FLIP_END_LINKED_MC68020_CPU_PASS",
           checks,dict(layouts=2,auto0_source_swap=True,auto1_priority=(0,2),
           flip=(0,1,2,3),source_B7=True,physical_pages=2,
-          source_P5tb_end_rearmed=True,dirty_prevents_publication=True,
+          source_P5tb_end_rearmed=True,source_P5y_close_retired=True,
+          source_dirty_end_retired=True,dirty_prevents_publication=True,
           public_tokens_unchanged=True,source_patch_bytes=12,
           installable=False,gates="MODELED CPU; B/C/D/REAL DMA NOT EXECUTED"),
           flush=True)
