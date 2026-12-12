@@ -301,15 +301,20 @@ def relative_sprite_link(z, folder, asm, vasm, original_link):
     # Keep full palette checks and the existing repeated-call scope.
     section("g6_colors:", "g6_after_colors:", """
 g6_colors:
-    move.w #$180,d0
-g6_color_loop:
-    cmp.w (a5)+,d0
+    ; OR of XORs: no two corrupted destinations can cancel. Only the
+    ; low 12 bits of each color may differ. The full span was checked
+    ; before this fixed 32-long scan. Restore the full-check flag D5.
+    moveq #0,d0
+g6_expected set $180
+    rept 32
+    move.l (a5)+,d5
+    eori.l #g6_expected*65536,d5
+    or.l d5,d0
+g6_expected set g6_expected+2
+    endr
+    andi.l #$fffff000,d0
     bne.w g6_revoke
-    cmpi.w #$0fff,(a5)+
-    bhi.w g6_revoke
-    addq.w #2,d0
-    cmpi.w #$1c0,d0
-    bne.s g6_color_loop
+    moveq #0,d5
 """)
     after("    dbra d1,g6_bank\n","    move.l a4,d2\n")
     section("    moveq #3,d1\n    moveq #-1,d2", "    cmpi.l #$00012710,(a2)+", """
@@ -318,9 +323,22 @@ g6_color_loop:
     moveq #-1,d2
     tst.w 26(a0)
     ble.w g6_revoke
+    ; After the restored BPLCON3 check D4/D5 are free. Only bits
+    ; 1..5 in COLORxx and 0..11 in the RGB4 value can vary.
+    move.l #$ffc1f000,d4
+    move.l #$01800000,d5
 g6_item:
     move.w (a2)+,d0
-    beq.s g6_rgb
+    bne.s g6_wait_item
+    move.l (a2)+,d0
+    cmp.l (a5)+,d0
+    bne.w g6_revoke
+    and.l d4,d0
+    cmp.l d5,d0
+    bne.w g6_revoke
+    dbra d1,g6_item
+    bra.w g6_items_done
+g6_wait_item:
     cmpi.w #1,d0
     bne.w g6_revoke
     moveq #0,d0
@@ -342,23 +360,10 @@ g6_item:
     lsl.w #8,d0
     lsl.l #8,d0
     ori.l #$0001fffe,d0
-    bra.s g6_compare
-g6_rgb:
-    move.l (a2)+,d0
-    cmpi.w #4095,d0
-    bhi.w g6_revoke
-    swap d0
-    cmpi.w #$180,d0
-    bcs.w g6_revoke
-    cmpi.w #$1be,d0
-    bhi.w g6_revoke
-    btst #0,d0
-    bne.w g6_revoke
-    swap d0
-g6_compare:
     cmp.l (a5)+,d0
     bne.w g6_revoke
     dbra d1,g6_item
+g6_items_done:
 """)
     after("g6_return:\n    movem.l (sp)+,d0-d5/a0-a6\n    rts\n",
           "g6_span_a1:\n    exg a0,a1\n    bsr.w s2d_c_span\n    exg a0,a1\n    tst.l d0\n    rts\n")

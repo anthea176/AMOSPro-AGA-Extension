@@ -514,6 +514,10 @@ class Variable(Relative):
 def variable_lists(image,info,placement,w,h,bpl):
     from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ
     from test_m19_g4_sprite_public_api_cpu import CODE
+    # Exact edc9217, job 150737873424, same hook range and items.
+    baseline={1:(22769,9330),2:(22913,9394),5:(23543,9674),8:(23975,9866),
+              63:(31895,13386),64:(32039,13450),1021:(169847,74698),
+              1022:(169991,74762)}
     mixed=[("wait",0,0),("move",384,0),("move",446,4095),
            ("wait",0,222),("wait",211,0)]
     def publish(items):
@@ -561,14 +565,19 @@ def variable_lists(image,info,placement,w,h,bpl):
                 if x==30:
                     assert m.bob_token("aga swap")==1
             print("G6_VARIABLE_PASS",placement,n,"guard instructions show/move",counts,flush=True)
+            assert all(0<now<old for now,old in zip(counts,baseline[n])),(
+                placement,n,counts,baseline[n])
             assert m.off(17)==1
             cleanup(m,base)
             del m
             gc.collect()
 
-        for kind in ("count_zero","count_one","count_over","cursor","short_lof",
+        invalid=("count_zero","count_one","count_over","cursor","short_lof",
                      "source_end","lof_end","opcode","reg","rgb","order","odd_h",
-                     "outside","wrap","merged","bplcon3","data_span","lof_span"):
+                     "outside","wrap","merged","bplcon3","data_span","lof_span",
+                     "reg_low","reg_high","reg_alias","palette_first","palette_pair",
+                     "palette_last","palette_last_rgb")
+        for kind in invalid:
             m,base=publish(mixed)
             desc,stream=m.merge
             suffix=stream+558*4
@@ -578,6 +587,14 @@ def variable_lists(image,info,placement,w,h,bpl):
                 "count_over":[(m.coplist+28,1024)],"cursor":[(m.coplist+18,0xffff)],
                 "short_lof":[(desc+8,563)],"source_end":[(m.data+34,0)],
                 "lof_end":[(suffix+22,0)],"opcode":[(m.data,2)],
+                "reg_low":[(m.data+8,382),(suffix+4,382)],
+                "reg_high":[(m.data+8,448),(suffix+4,448)],
+                "reg_alias":[(m.data+8,0x8180),(suffix+4,0x8180)],
+                "palette_first":[(stream+2*4,386)],
+                # Two equal XOR errors must not cancel in the accumulator.
+                "palette_pair":[(stream+2*4,386),(stream+3*4,384)],
+                "palette_last":[(stream+528*4,444)],
+                "palette_last_rgb":[(stream+528*4+2,0x8000)],
                 "reg":[(m.data+8,385),(suffix+4,385)],
                 "rgb":[(m.data+10,4096),(suffix+6,4096)],
                 "order":[(m.data+22,0),(suffix+12,0x2c01)],
@@ -603,7 +620,8 @@ def variable_lists(image,info,placement,w,h,bpl):
             cleanup(m,base)
             del m
             gc.collect()
-        print("G6_VARIABLE_REFUSALS_PASS",placement,18,flush=True)
+        print("G6_VARIABLE_REFUSALS_PASS",placement,len(invalid),flush=True)
+        return len(invalid)
 
 
 def regressions(image,info):
@@ -630,17 +648,18 @@ def main():
         image,info,_=build(args.vasm.resolve(),args.reference_alpha14.resolve(),
                            active,Path(folder))
         gaps=[]
+        refused=0
         for placement,w,h,bpl in (("runtime",320,256,0xc40),
                                   ("direct",352,288,0x840)):
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
             refusals(image,info,placement,w,h,bpl)
-            variable_lists(image,info,placement,w,h,bpl)
+            refused+=variable_lists(image,info,placement,w,h,bpl)
             gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
         assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
     print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles, 2 refusal matrices, "
-          "6 external drift cases, 53 historical regression cases; 16 variable lists, 36 variable refusals, private progressive "
+          f"6 external drift cases, 53 historical regression cases; 16 variable lists, {refused} variable refusals, private progressive "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 
 
