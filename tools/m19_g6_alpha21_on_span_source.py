@@ -101,6 +101,10 @@ g6_on_return:
 g6_on_span:
     movem.l d1-d2/a0-a1/a6,-(sp)
     move.l d1,d2
+    ; A mapped but odd address is not safe for WORD/LONG structures on 68k.
+    move.l a1,d0
+    btst #0,d0
+    bne.s g6_on_span_bad
     movea.l 4.w,a6
     jsr -534(a6)
     tst.l d0
