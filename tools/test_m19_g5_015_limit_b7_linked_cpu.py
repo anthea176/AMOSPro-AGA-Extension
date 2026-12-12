@@ -12,6 +12,9 @@ from __future__ import annotations
 from hashlib import sha256
 from m19_g5_015_p5x_priority_swap_link import undo as undo_p5x_priority_swap
 from m19_g5_015_p5x_b7_delta_link import undo as undo_p5x_b7_deltas
+from m19_g5_015_p5tb_chip_scope_end_guard_link import (
+    undo as undo_p5tb_scope_guard,
+)
 from unicorn import UC_HOOK_CODE
 from amos_link_test_support import relocate
 from compiler_bridge_v2_probe import DISPATCH_V2
@@ -55,8 +58,10 @@ def attach(layout,parts,meta,b7_source):
     # Recover and hash the EXACT original P5ah source prefix, including
     # its non-executed Rjsr marker, without weakening the provenance gate.
     original=undo_p5x_priority_swap(
-        undo_p5x_b7_deltas(parts[root_group],
-                            meta["p5x_b7_delta_source_patch"]),
+        undo_p5x_b7_deltas(
+            undo_p5tb_scope_guard(parts[root_group],
+                    meta["p5tb_chip_scope_end_guard_source"]),
+            meta["p5x_b7_delta_source_patch"]),
         meta["p5x_priority_swap_source_patch"])
     assert sha256(original[:end+len(DISPATCH_V2)]).hexdigest()==meta["original_native_sha256"]
     relocated=(relocate(native[:at],m.frame_base,{},m.uc)+RJSR+

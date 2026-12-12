@@ -67,6 +67,9 @@ from m19_g5_015_priority_mode_dispatch_128_emit import (
 )
 from m19_g5_015_p5x_priority_swap_link import link as link_source_p5x_swap
 from m19_g5_015_p5x_b7_delta_link import link as link_source_p5x_b7_deltas
+from m19_g5_015_p5tb_chip_scope_end_guard_link import (
+    link as link_source_p5tb_chip_guard,
+)
 from m19_g5_p5x_auto_update_swap_128_emit import (
     emit as emit_source_p5x, MODE as SOURCE_AUTO_MODE, SWAP as SOURCE_SWAP,
 )
@@ -800,6 +803,26 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or not p5x_b7_delta_meta["source_b7_guard_active"]
             or p5x_b7_delta_meta["installable"] is not False):
         raise ValueError("G5 single source P5tb/P5x B7 delta identity drift")
+    # A refused P0d Flip CLEAR retains an active Chip DMA borrower.
+    # Before ANY P5tb End/Close may tear down P5lb/B8, verify that
+    # B7's single G5 Flip scope (all 25 payload LONGs) is fully IDLE.
+    # Preserve the original P5tb End/Close MOVEM signatures and all
+    # pinned B7/P0c/Safe paths. One guarded source, same AP20 group.
+    pre_chip_guard=native
+    native,p5tb_chip_guard_meta=link_source_p5tb_chip_guard(
+        pre_chip_guard,p5s=p5s,p5s_labels=source_labels,
+        p5z=p5z,p5z_labels=p5z_labels,
+        b7_callback_offset=b7_p5i["p5i_b7_callback_entry"],
+        b7_scope_offset=flip_b7_scope_meta["scope_offset"],
+        prior_b7_delta_patch=p5x_b7_delta_meta)
+    if (len(native)<=len(pre_chip_guard)
+            or p5tb_chip_guard_meta["patch_bytes"]!=8
+            or not p5tb_chip_guard_meta["public_callback_prologues_unchanged"]
+            or not p5tb_chip_guard_meta["end_refuses_with_live_chip"]
+            or not p5tb_chip_guard_meta["close_refuses_with_live_chip"]
+            or not p5tb_chip_guard_meta["no_chip_mutation_or_free"]
+            or p5tb_chip_guard_meta["installable"] is not False):
+        raise ValueError("G5 single P5tb End/Close retained-Chip guard failed")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -1060,6 +1083,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         auto_mode_private_source=auto_mode_meta,
         p5x_priority_swap_source_patch=p5x_priority_swap_meta,
         p5x_b7_delta_source_patch=p5x_b7_delta_meta,
+        p5tb_chip_scope_end_guard_source=p5tb_chip_guard_meta,
         public_painter_routes=painter_routes,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,

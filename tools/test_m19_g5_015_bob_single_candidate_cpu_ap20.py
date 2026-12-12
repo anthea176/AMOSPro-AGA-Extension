@@ -11,6 +11,9 @@ from __future__ import annotations
 from hashlib import sha256
 from m19_g5_015_p5x_priority_swap_link import undo as undo_p5x_priority_swap
 from m19_g5_015_p5x_b7_delta_link import undo as undo_p5x_b7_deltas
+from m19_g5_015_p5tb_chip_scope_end_guard_link import (
+    undo as undo_p5tb_scope_guard,
+)
 from test_m19_g5_015_p5x_priority_autoswap_linked_cpu import (
     check as exercise_p5x_priority_autoswap,
 )
@@ -432,8 +435,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     original_native=undo_p5x_priority_swap(
-        undo_p5x_b7_deltas(parts[NATIVE_GROUP],
-                            meta["p5x_b7_delta_source_patch"]),
+        undo_p5x_b7_deltas(
+            undo_p5tb_scope_guard(parts[NATIVE_GROUP],
+                meta["p5tb_chip_scope_end_guard_source"]),
+            meta["p5x_b7_delta_source_patch"]),
         meta["p5x_priority_swap_source_patch"])
     assert original_native.startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
@@ -462,6 +467,13 @@ def check(vasm: Path, reference: Path) -> int:
     assert b7_link["source_p4b_args"]==meta["source_p5s_args"]
     assert b7_link["source_p5tb_end_unchanged"] is True
     assert b7_link["open_end_same_owner"] is True
+    chip_guard=meta["p5tb_chip_scope_end_guard_source"]
+    assert chip_guard["patch_bytes"]==8
+    assert chip_guard["p5tb_guard_zero_payload_longs"]==25
+    assert chip_guard["end_refuses_with_live_chip"] is True
+    assert chip_guard["close_refuses_with_live_chip"] is True
+    assert chip_guard["no_chip_mutation_or_free"] is True
+    assert chip_guard["installable"] is False
     assert swap_link["exact_b7_end_pair_unchanged"] is True
     assert swap_link["fail_closed_carry"] is True
     assert swap_link["priority_swap_target"]==meta["priority_private_dispatch"]["entries"][

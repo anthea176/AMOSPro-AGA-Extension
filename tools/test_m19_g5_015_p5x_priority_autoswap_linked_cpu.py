@@ -22,6 +22,12 @@ from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
 from m19_g5_p5x_auto_update_swap_128_emit import MODE,SWAP
 from m19_g5_015_p5x_priority_swap_link import undo as unpatch_p5x
 from m19_g5_015_p5x_b7_delta_link import undo as unpatch_b7_deltas
+from m19_g5_015_p5tb_chip_scope_end_guard_link import (
+    undo as unpatch_p5tb_scope_guard,
+)
+from m19_g5_015_flip_b7_scope_emit import (
+    MAGIC as FLIP_MAGIC, S as FLIP_SCOPE,
+)
 from m19_g5_p5tb_dirty_ready_end_128_emit import CALLBACK
 from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
 from m19_g5_015_bob_flip_128_emit import SET as FLIP_SET
@@ -36,6 +42,9 @@ from test_m19_g5_p5z_open_arm_rollback_128_cpu import (
 )
 from test_m19_g5_p5tb_dirty_ready_end_128_cpu import (
     invoke as invoke_tb, done as done_tb,
+)
+from test_m19_g5_p5y_public_close_128_cpu import (
+    close as source_close,
 )
 from test_m19_g5_p5x_auto_update_swap_128_cpu import invoke as source_swap
 from test_m19_g5_015_priority_mode_128_cpu import invoke as set_priority
@@ -71,7 +80,10 @@ def prepared(layout,parts,meta,b7_source):
     # historical P5x. The source PREFIX proof must compare the UNPATCHED
     # reversible witness; execution below must use the PATCHED bytes.
     source=unpatch_p5x(
-        unpatch_b7_deltas(parts[group],meta["p5x_b7_delta_source_patch"]),
+        unpatch_b7_deltas(
+            unpatch_p5tb_scope_guard(parts[group],
+                meta["p5tb_chip_scope_end_guard_source"]),
+            meta["p5x_b7_delta_source_patch"]),
         meta["p5x_priority_swap_source_patch"])
     assert source[len(DISPATCH_V2):].startswith(p5s_integrated+p5z)
     assert native!=source[len(DISPATCH_V2):]
@@ -165,6 +177,9 @@ def check(parts,meta,b7_source):
     receipt=meta["p5x_priority_swap_source_patch"]
     assert receipt["patch_bytes"]==12
     assert receipt["exact_b7_end_pair_unchanged"]
+    guard=meta["p5tb_chip_scope_end_guard_source"]
+    assert guard["end_refuses_with_live_chip"]
+    assert guard["close_refuses_with_live_chip"]
     for layout in ("interpreted","compiled"):
         m,scope,owner=prepared(layout,parts,meta,b7_source)
         for priority,flips in (
@@ -223,6 +238,36 @@ def check(parts,meta,b7_source):
         assert bounded_swap(m,MODE,mode=1)==0
         checks+=7
 
+        # Simulate the fail-closed condition of a refused P0d CLEAR:
+        # a live (or nonzero pending) B7 scope MUST prevent even a valid
+        # source P5tb End/Close from discarding B8/Chip ownership. The
+        # next test resets only this fixture's synthetic payload; the
+        # production recovery algorithm is still a separate blocker.
+        pending,scope_pending,owner_pending=prepared(
+            layout,parts,meta,b7_source)
+        assert pending.get(scope_pending+FLIP_SCOPE["magic"])==FLIP_MAGIC
+        assert all(pending.get(scope_pending+off)==0
+                   for off in range(4,104,4))
+        for offset,value in (
+                (FLIP_SCOPE["owner"],AMOS),
+                (FLIP_SCOPE["mirror"],0x00cafe02),
+                (FLIP_SCOPE["magic"],0)):
+            original=pending.get(scope_pending+offset)
+            pending.put(scope_pending+offset,value)
+            assert not source_close(pending),(
+                layout,"End/Close freed borrowed Chip scope",offset)
+            assert pending.get(pending.real_state)!=0
+            assert pending.get(AMOS+0x1cc)==pending.get(AMOS+0x1d0)==owner_pending
+            assert len(pending.snap_allocs)==2 and not pending.snap_frees
+            invoke_tb(pending,CALLBACK,callback=True)
+            assert pending.get(pending.real_state)!=0
+            assert pending.get(AMOS+0x1cc)==pending.get(AMOS+0x1d0)==owner_pending
+            assert len(pending.snap_allocs)==2 and not pending.snap_frees
+            pending.put(scope_pending+offset,original)
+            checks+=7
+        source_close_and_done(pending)
+        checks+=3
+
         fault,scope2,owner2=prepared(layout,parts,meta,b7_source)
         assert set_priority(fault,PRIORITY_SET,2)==1
         for ident,mode in ((1,1),(65,2),(128,3)):
@@ -264,7 +309,8 @@ def check(parts,meta,b7_source):
     print("G5_015_SOURCE_P5X_AUTOSWAP_PRIORITY_FLIP_END_LINKED_MC68020_CPU_PASS",
           checks,dict(layouts=2,auto0_source_swap=True,auto1_priority=(0,2),
           flip=(0,1,2,3),source_B7=True,physical_pages=2,
-          source_P5tb_end_rearmed=True,source_P5y_close_retired=True,
+          source_P5tb_end_rearmed=True,scope_104_byte_guard_refusal=True,
+          source_P5y_close_retired=True,
           source_dirty_end_retired=True,dirty_prevents_publication=True,
           public_tokens_unchanged=True,source_patch_bytes=12,
           installable=False,gates="MODELED CPU; B/C/D/REAL DMA NOT EXECUTED"),
