@@ -64,8 +64,18 @@ def native_call(m,addr,regs,*,count=6000000):
     try:
         m.uc.emu_start(addr,STOP,count=count)
     except Exception as exc:
+        from capstone import Cs, CS_ARCH_M68K, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020
+        pc=m.uc.reg_read(UC_M68K_REG_PC)
+        decoded=tuple((hex(i.address),i.mnemonic,i.op_str,i.bytes.hex())
+                      for i in Cs(CS_ARCH_M68K,CS_MODE_BIG_ENDIAN,
+                                  CS_MODE_M68K_020).disasm(
+                          bytes(m.uc.mem_read(addr,0x100)),addr)
+                      if pc-24<=i.address<=pc+12)
         raise AssertionError(("G5 source Flip LONG geometry+mask",
-            hex(addr),str(exc),hex(m.uc.reg_read(UC_M68K_REG_PC)),
+            hex(addr),str(exc),hex(pc),decoded,
+            "D0_D1",hex(m.d(0)),hex(m.d(1)),
+            "A0_A1",hex(m.a(0)),hex(m.a(1)),
+            "CODE",bytes(m.uc.mem_read(pc,12)).hex(),
             m.calls[-8:])) from exc
     assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
     assert m.a(7)==STACK+4
