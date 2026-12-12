@@ -38,6 +38,8 @@ Ces deux CI **ne sont pas une Gate A monolithique**, et leurs fixtures modélise
 | Bob, Swap et Blitter | Oracle G4 réutilisé sans changement ; pixels/masque/collisions, deux buffers, échecs Safe, double Close CPU PASS. | Synchronisation DMA Blitter/bitplanes/Copper et écran visible, restauration des ressources OS réelles non prouvées. |
 | Performances | Profil Unicorn du banc à six Sprites : jusqu'à **252 564 instructions de contrôle** cumulées sur six déplacements, liste de 1 022 entrées. | Ce n'est **ni un comptage de cycles MC68020 ni une mesure FPS**. Coût réel à caractériser, sans supprimer les vérifications entre appels. |
 
+**Risque additionnel à vérifier :** le wrapper `g6_on` construit le reçu PIN à partir de lectures natives directes de pointeurs View/ViewPort/LOF après le succès d'On (`CORE_TAIL`, lignes source 125–165). Le simulateur possède des allocations stables ; il ne prouve ni la stabilité temporelle de ces pointeurs dans AmigaOS ni la sûreté d'un accès lors d'une reconstruction concurrente. La procédure de publication doit être revue sous le contrat OS exact avant toute Lib installable.
+
 **Stratégie de sûreté :** conserver la revérification à chaque appel Sprite. Le diagnostic antérieur démontre qu'une clé de cache peut rester identique alors qu'une instruction Copper change entre deux appels. Les vérifications des données ne doivent pas être supprimées sur la seule base d'un cache de pointeurs. Toute optimisation ultérieure doit rejouer les injections aux frontières entrée/préparation/mutation OS et être quantifiée.
 
 ## Un seul programme AMOS transversal (brouillon, non lancé)
