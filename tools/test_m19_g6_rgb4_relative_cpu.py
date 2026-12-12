@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Native G6 relative-state and public-stub lifecycle CPU prototype.
+
+Use existing qualified ActiveBobs and Shared OS models in one address
+space. Only AmigaOS services and display merging are modeled. Execute
+actual AP20 Open/DoubleBuffer, Swap, Copper, Sprite, public Close, native
+End, and LIFE. No runtime-installed binary and no actual Amiga DMA.
+"""
+import argparse
+import gc
+from pathlib import Path
+from struct import pack, unpack_from
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from audit_ap20 import walk_tokens
+from compiler_relocation import unpack_ap20, RBSR
+from test_m19_g4_sprite_bob_active_cpu import (
+    ActiveBobs, GROUP, STATE, AMOS, EXEC, INTUI, SCREEN, GFX, STUBS,
+    DB, SAFE, DISP, SB0, SB1, BM0, BM1,
+)
+from test_m19_s3a2_public_pointer_gate_a import VIEW, LOF, SHF, CPR1
+from test_m19_s1p2i_gate_a import IDLE
+from test_m19_g6_rgb4_shared_cpu import Shared, SENTINEL, pairs
+import test_m19_g6_rgb4_shared_cpu as shared
+from m19_g6_rgb4_relative_source import build, CORE, PIN_AT, PIN_BYTES, SHA20
+
+PIN=GROUP+PIN_AT
+
+
+class Relative(Shared,ActiveBobs):
+    def __init__(self,image,info,placement,w,h,bpl):
+        self.shared_ready=False
+        self.in_copper=False
+        self.copper_blocks={}
+        self.copper_events=[]
+        self.copper_fail=None
+        self.ucl=self.coplist=self.data=0
+        self.merge=self.retired=None
+        self.base_bplcon3=bpl
+        self.origin=44
+        self.swap_words=0
+        self.os_copper_closes=0
+        self.closed_pin_witness=[]
+        # ActiveBobs uses actual source-authenticated Open and DB entries.
+        ActiveBobs.__init__(self,image,info,placement,w,h,256)
+        self.configure_display()
+        assert self.read(PIN,PIN_BYTES)==bytes(PIN_BYTES)
+        tokens,parts,_=unpack_ap20(image)
+        self.copper_entries={}
+        for i,key in enumerate(pairs()):
+            row,=[r for r in walk_tokens(tokens)
+                  if r["name"]=="aga copper "+key and r["signature"]]
+            index=row["function"]
+            stub=parts[index]
+            group,offset=unpack_from(">HH",stub,2)
+            assert stub[:2]==RBSR and group==CORE
+            if placement=="runtime":
+                pc=GROUP-sum(map(len,parts[index:group]))
+                raw=pack(">Hh",0x6100,GROUP-pc-2)+stub[4:]
+            else:
+                pc=STUBS+0x1000+i*0x20
+                raw=pack(">HIH",0x4eb9,GROUP,offset)+b"\x4e\x75"
+            self.uc.mem_write(pc,raw)
+            self.copper_entries[key]=pc
+        for library,offsets in ((EXEC,(198,210)),(GFX,(594,378,372,366,546)),
+                                (INTUI,(378,390))):
+            for offset in offsets:
+                self.uc.mem_write(library-offset,b"\x4e\x75")
+        self.uc.ctl_remove_cache(0,0x400000)
+        self.shared_ready=True
+
+    def configure_display(self):
+        # OS fixture only; never initialize or repair the native PIN.
+        self.put32(VIEW+8,0)
+        self.put16(VIEW+16,0)
+        self.put16(GFX+158,0)
+        self.put32(SCREEN+342,0)
+        self.put32(SCREEN+64,0)
+        self.put32(GFX+34,VIEW)
+        self.put32(VIEW+4,CPR1)
+        self.put32(GFX+50,LOF)
+        self.put32(GFX+54,SHF)
+        self.base_view=(CPR1,LOF,SHF)
+        self.base_lof=self.read(LOF,16)
+
+    def update_bitplane_words(self,page):
+        assert self.merge
+        stream=self.merge[1]
+        before=self.read(stream,567*4)
+        after=bytearray(before)
+        found=set()
+        for i in range(567):
+            reg=unpack_from(">H",before,4*i)[0]
+            if 0xe0<=reg<=0xfe and reg%2==0:
+                plane=(reg-0xe0)//4
+                pointer=self.pages[page][plane]
+                word=(pointer>>16) if reg%4==0 else pointer&65535
+                after[4*i+2:4*i+4]=pack(">H",word)
+                found.add(reg)
+        assert found==set(range(0xe0,0x100,2))
+        # OS model derived from the native Safe/Disp Swap call and the
+        # author's observation of 16 bitplane pointer words. No host
+        # writes to PIN, Sprite registry, or any extension code.
+        self.uc.mem_write(stream,bytes(after))
+        self.swap_words+=len(found)
+
+    def on_code(self,uc,address,size,user):
+        if not getattr(self,"shared_ready",False):
+            return ActiveBobs.on_code(self,uc,address,size,user)
+        if address==INTUI-66:
+            if self.ucl:
+                assert self.get(PIN)==0, "native close must invalidate before OS frees"
+                self.closed_pin_witness.append(self.get(PIN))
+            # The inherited OS Close/retirement assertions remain active.
+            ActiveBobs.on_code(self,uc,address,size,user)
+            if self.close_ok and self.ucl:
+                # Intuition owns the attached list at successful Close.
+                # This is deliberately separate from the public Off path.
+                assert self.get(SCREEN+64)==self.ucl
+                assert not self.pending_view
+                for ptr,(_,kind) in list(self.copper_blocks.items()):
+                    self.release_copper(ptr,kind)
+                self.ucl=self.coplist=self.data=0
+                self.merge=self.retired=None
+                self.put32(SCREEN+64,0)
+                self.put32(SCREEN+342,0)
+                self.os_copper_closes+=1
+            return
+        if address==INTUI-780:
+            page=0 if self.a(1)==SB0 else 1
+            ActiveBobs.on_code(self,uc,address,size,user)
+            if self.swap_accept and self.merge:
+                self.update_bitplane_words(page)
+            return
+        if self.in_copper or address==EXEC-534:
+            return Shared.on_code(self,uc,address,size,user)
+        return ActiveBobs.on_code(self,uc,address,size,user)
+
+    def copper_call(self,key,*args,want=1):
+        before=len(self.copper_events)
+        self.in_copper=True
+        try:
+            rc=self.native_call(self.copper_entries[key],
+                                args[-1] if args else 0,args[:-1])
+        finally:
+            self.in_copper=False
+        assert rc==want,(key,args,rc,want,self.copper_events[before:])
+        for p,(n,_) in self.copper_blocks.items():
+            assert self.read(p+n,len(SENTINEL))==SENTINEL
+        return self.copper_events[before:]
+
+    def reopen(self):
+        # Real native Open/DB again, no AMOS Init and no host PIN reset.
+        assert not self.get(STATE) and not self.db_live and not self.bob_allocations
+        assert not self.get(PIN) and not self.copper_blocks
+        assert self.queue=={SAFE:0,DISP:0}
+        self.configure_display()
+        self.buffer_calls=self.port_calls=0
+        self.closed_buffers.clear()
+        self.closed_ports.clear()
+        assert self.bob_token("aga screen open",0x21000,
+                              (256,self.screen_h,self.screen_w))==1
+        assert self.bob_token("aga double buffer")==1
+        assert self.get(STATE)==SCREEN and self.get(STATE+32)==DB
+
+
+def exercise(image,info,placement,w,h,bpl,*,end):
+    with patch.object(shared,"PIN",PIN):
+        m=Relative(image,info,placement,w,h,bpl)
+        pointer=m.os_pointer()
+        base_alloc=dict(m.allocations)
+        assert m.sprite(n=17,image=1,x=30,y=60)==1
+        # On/Off must not disturb a live registry. Deny a linked root
+        # without dereferencing an unborrowed count, even if count zero.
+        assert m.get(m.cell)
+        assert m.copper_call("on",want=0)==[]
+        assert m.copper_call("off",want=0)==[]
+        assert m.off(17)==1
+        m.prepare_list()
+        assert m.copper_call("on")==["make","rethink"]
+        m.receipt()
+        first=m.read(PIN,PIN_BYTES)
+        assert m.sprite(n=17,image=1,x=30,y=60)==1
+        m.published(2,1,30,60)
+        assert m.copper_call("off",want=0)==[]
+        # Real AP20 Swap/DB, OS pointer-word updates, next Sprite call.
+        for i in range(3):
+            assert m.bob_token("aga swap")==1
+            assert m.read(PIN,PIN_BYTES)==first
+            assert m.sprite(n=17,image=1+i%2,x=31+i,y=61+i)==1
+            m.published(2,1+i%2,31+i,61+i)
+            assert m.os_pointer()==pointer
+        assert m.swap_words==48
+        assert m.sprite5(n=42,image=3,layer=2)!=1
+        # Direct Close (not manual Off) with the attached list and
+        # active Sprite. End is also called through its real callback.
+        if end:
+            m.native_call(m.callbacks()[0],preserve_all=True)
+        else:
+            m.bob_token("aga screen close")
+        assert m.get(PIN)==0 and m.get(STATE)==0 and not m.db_live
+        assert m.os_copper_closes==1 and m.closed_pin_witness==[0]
+        assert not m.copper_blocks and not m.bob_allocations
+        assert sorted(m.closed_buffers)==[SB0,SB1]
+        assert sorted(m.closed_ports)==[SAFE,DISP]
+        assert m.life_visits==[0,4]
+        m.empty_wide()
+        assert m.allocations==base_alloc and m.os_pointer()==pointer
+        # Repeated close must not free a second time.
+        m.bob_token("aga screen close")
+        assert m.os_copper_closes==1 and m.get(PIN)==0
+        if not end:
+            m.reopen()
+            m.prepare_list()
+            m.copper_call("on")
+            m.receipt()
+            assert m.read(PIN,PIN_BYTES)!=first
+            assert m.sprite(n=17,image=1,x=30,y=60)==1
+            m.published(2,1,30,60)
+            assert m.off(17)==1
+            m.copper_call("off")
+            m.detached()
+            # No Copper: same native guard must still allow Sprite.
+            assert m.sprite(n=17,image=1,x=30,y=60)==1
+            assert m.off(17)==1
+            m.bob_token("aga screen close")
+            assert m.get(STATE)==0 and not m.get(PIN)
+            assert m.allocations==base_alloc
+        print("G6_RELATIVE_LIFECYCLE_PASS",placement,w,h,
+              "End" if end else "Close/reopen", "swaps 3",
+              "native PIN invalidation and OS-owned list cleanup",flush=True)
+        del m
+        gc.collect()
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vasm",required=True,type=Path)
+    parser.add_argument("--reference-alpha14",required=True,type=Path)
+    parser.add_argument("--candidate-alpha20",required=True,type=Path)
+    args=parser.parse_args()
+    active=args.candidate_alpha20.read_bytes()
+    with TemporaryDirectory(prefix="g6_relative_") as folder:
+        image,info,_=build(args.vasm.resolve(),args.reference_alpha14.resolve(),
+                           active,Path(folder))
+        for placement,w,h,bpl in (("runtime",320,256,0xc40),
+                                  ("direct",352,288,0x840)):
+            for end in (False,True):
+                exercise(image,info,placement,w,h,bpl,end=end)
+    print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles; private fixed-pattern "
+          "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
+
+
+if __name__=="__main__":
+    main()
