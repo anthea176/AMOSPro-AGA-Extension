@@ -552,6 +552,10 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["original_native_sha256"] == sha256(old_parts[OLD_NATIVE_GROUP]).hexdigest()
     b7_source=dict(source["bob_geometry_source"]["symbols"])
     b7_source["p5i_b7_callback_entry"]=meta["limit_b7_scope_source"]["callback_offset"]
+    # Run the new source P5x/P5tb integration FIRST after cheap AP20
+    # provenance: diagnose native Open/End/AutoSwap without waiting for
+    # unrelated lengthy Flip and Col pixel regressions on each retry.
+    autoswap_checks=exercise_p5x_priority_autoswap(parts,meta,b7_source)
     limit_scoped_b7,scope=emit_b7_scope(old_parts[249],b7_source)
     expected_b7,flip_b7=emit_flip_b7_scope(
         limit_scoped_b7,b7_source,limit_scope_meta=scope)
@@ -816,7 +820,6 @@ def check(vasm: Path, reference: Path) -> int:
     col_public_checks=exercise_col_public_mirrored(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
     auto_mode_checks=exercise_auto_mode_private(parts,meta,b7_source)
-    autoswap_checks=exercise_p5x_priority_autoswap(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],

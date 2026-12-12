@@ -57,18 +57,22 @@ def prepared(layout,parts,meta,b7_source):
     end=meta["open_witness_offset"]-len(DISPATCH_V2)
     after=end+len(RJSR)
     assert native[end:after]==RJSR and len(p5s_default)<end
-    # Keep the existing fixture's source P5s bytes with its exact B7
-    # relocation values; code offsets are identical to the P4b build.
-    # Overlay only source P5z and all later G5 routines, including both
-    # 6B P5x source patch windows, WITHOUT executing the P5ah Rjsr marker.
-    tail=(relocate(native[len(p5s_default):end],
-                   m.frame_base+len(p5s_default),{},m.uc)
+    # The original CPU fixture P5s has the same source offsets, but its
+    # B7 callback/registry immediate deltas come from a standalone B7
+    # fixture. Our candidate B7 group249 is source-emitted by P4b and
+    # may have different deltas. Rebase the EXACT integrated P5s source
+    # instead of mixing the two contexts and falsely refusing Open.
+    # All roots are unarmed at this point. Only the P5ah Rjsr DATA
+    # marker remains non-executable and is copied without relocation.
+    head=relocate(p5s_integrated,m.frame_base,{},m.uc)
+    tail=(relocate(native[len(p5s_integrated):end],
+                   m.frame_base+len(p5s_integrated),{},m.uc)
           +RJSR+relocate(native[after:],
                    m.frame_base+after,{},m.uc))
-    assert len(tail)==len(native)-len(p5s_default)
-    m.uc.mem_write(m.frame_base+len(p5s_default),tail)
-    m.uc.ctl_remove_cache(m.frame_base+len(p5s_default),
-                          m.frame_base+len(native))
+    assert len(head)+len(tail)==len(native)
+    m.uc.mem_write(m.frame_base,head+tail)
+    m.uc.ctl_remove_cache(m.frame_base,m.frame_base+len(native))
+    m.frame_labels=dict(integrated_labels)
     m.p5tb_base=m.frame_base+len(p5s_default)
     m.p5tb_labels=dict(zlabels)
     # P5aa fixture P5s and P5z code currently share this SAME memory.
@@ -96,7 +100,19 @@ def prepared(layout,parts,meta,b7_source):
         assert len(new)==len(m.bank_payload(bank))
         m.uc.mem_write(m.find(bank)+24,new)
     # Source P5s opens the P5k/B8 owner, P5z installs real P5tb End.
-    assert source_open(m)==1
+    opened=source_open(m)
+    assert opened==1,("G5 candidate original Open/P5s/P5z ARM",
+                      layout,"returned",opened,
+                      "B7 callback",hex(m.bridge_ptr),
+                      "callback marker",hex(m.get(m.bridge_ptr-4)),
+                      "P5s source delta",meta["source_p5s_args"],
+                      "slot1",hex(m.get(AMOS+0x1cc)),
+                      "slot2",hex(m.get(AMOS+0x1d0)),
+                      "state",hex(m.get(m.real_state)),
+                      "snap allocs/frees",len(m.snap_allocs),len(m.snap_frees),
+                      "island alloc/free",m.island_allocs,m.island_frees,
+                      "source OS calls",m.calls[-12:])
+
     p5tb=m.p5tb_base+zlabels[CALLBACK]
     assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==p5tb
     assert len(m.snap_allocs)==2 and m.island_allocs==1
