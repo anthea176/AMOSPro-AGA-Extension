@@ -247,8 +247,8 @@ def check(parts,meta,b7_source):
         # Simulate the fail-closed condition of a refused P0d CLEAR:
         # a live (or nonzero pending) B7 scope MUST prevent even a valid
         # source P5tb End/Close from discarding B8/Chip ownership. The
-        # next test resets only this fixture's synthetic payload; the
-        # production recovery algorithm is still a separate blocker.
+        # next test resets only this fixture's synthetic payload; real
+        # P0f/P0j/AGBO->P2b retirement is tested below.
         pending,scope_pending,owner_pending=prepared(
             layout,parts,meta,b7_source)
         assert pending.get(scope_pending+FLIP_SCOPE["magic"])==FLIP_MAGIC
@@ -333,6 +333,45 @@ def check(parts,meta,b7_source):
         assert bytes(retry.uc.mem_read(sc2+4,100))==bytes(100)
         checks+=11
 
+        # The SAME authenticated P0d CLEAR-refused Chip receipt must also
+        # retire through the real AMOS End callback, not just explicit Close.
+        end_rec,end_scope,end_variant=borrowed_chip()
+        end_rec.pending_dma=True
+        waits,frees=end_rec.waits,end_rec.chip_frees
+        invoke_tb(end_rec,CALLBACK,callback=True)
+        done_tb(end_rec)
+        assert end_rec.waits>=waits+1 and end_rec.chip_frees>=frees+1
+        assert end_variant not in end_rec.chip_live and not end_rec.pending_dma
+        assert end_rec.get(end_scope+FLIP_SCOPE["magic"])==FLIP_MAGIC
+        assert bytes(end_rec.uc.mem_read(end_scope+4,100))==bytes(100)
+        checks+=7
+
+        # A temporary graphics.library loss after End disarms the P0d
+        # borrower must preserve the descriptor for a SECOND real End.
+        end_retry,end_scope2,end_variant2=borrowed_chip()
+        state=end_retry.get(AMOS+STATE_A5)
+        gfx=end_retry.get(state+8)
+        end_retry.put(state+8,0)
+        frees=end_retry.chip_frees
+        invoke_tb(end_retry,CALLBACK,callback=True)
+        assert end_retry.get(end_scope2+FLIP_SCOPE["owner"])==0
+        assert end_retry.get(end_scope2+FLIP_SCOPE["mirror"])==end_variant2
+        assert end_variant2 in end_retry.chip_live
+        assert end_retry.chip_frees==frees
+        assert end_retry.get(end_retry.real_state)!=0
+        assert not end_retry.snap_frees
+        end_retry.put(state+8,gfx)
+        end_retry.pending_dma=True
+        waits=end_retry.waits
+        invoke_tb(end_retry,CALLBACK,callback=True)
+        done_tb(end_retry)
+        assert end_retry.waits>=waits+1
+        assert end_retry.chip_frees>=frees+1
+        assert end_variant2 not in end_retry.chip_live
+        assert not end_retry.pending_dma
+        assert bytes(end_retry.uc.mem_read(end_scope2+4,100))==bytes(100)
+        checks+=13
+
         fault,scope2,owner2=prepared(layout,parts,meta,b7_source)
         assert set_priority(fault,PRIORITY_SET,2)==1
         for ident,mode in ((1,1),(65,2),(128,3)):
@@ -379,7 +418,8 @@ def check(parts,meta,b7_source):
           transient_retire_failure_retried=True,
           actual_WaitBlit_before_FreeMem=True,
           source_P5y_close_retired=True,
-          source_dirty_end_retired=True,dirty_prevents_publication=True,
+          source_dirty_end_retired=True,source_chip_end_retired=True,
+          source_chip_end_retry=True,dirty_prevents_publication=True,
           public_tokens_unchanged=True,source_patch_bytes=12,
           installable=False,gates="MODELED CPU; B/C/D/REAL DMA NOT EXECUTED"),
           flush=True)
