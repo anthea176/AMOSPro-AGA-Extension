@@ -519,6 +519,10 @@ def verify_active(root: Path):
     assert sha256(good).hexdigest()==LAST_GOOD_SHA,"LAST_GOOD protected hash mismatch"
     cur=(root/"dist/AMOSPro_AGA.Lib").read_bytes()
     current_sha=sha256(cur).hexdigest()
+    if current_sha=="e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7":
+        from verify_g6_test_delivery import verify_library
+        verify_library(cur,good)
+        return cur,good,"G6 0.15.0-alpha.19 TEST candidate; grouped source/CPU/ABI checks PASS; B/C/D pending; LAST_GOOD protected"
     if current_sha == S3A3_P25_ALPHA18_SHA:
         # Explicit author-requested alpha.18 test Lib, source-linked P24/P25.
         # Unlike historical monolithic C1, P24 uses several AP20 V2

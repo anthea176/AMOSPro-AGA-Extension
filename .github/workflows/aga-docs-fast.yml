@@ -18,6 +18,7 @@ on:
       - 'tools/test_examples.py'
       - 'tools/test_amos_log_modes.py'
       - 'tools/prepare_g6_test_campaign.py'
+      - 'tools/verify_g6_test_delivery.py'
       - 'tools/test_m19_p2_all_in_one_source.py'
       - 'tests/current/*.asc'
       - 'tools/audit_ap20.py'
@@ -44,6 +45,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Check both README APIs against active AP20 and validate examples
         run: |
           python3 -B tools/test_readme_api_coverage.py
@@ -57,7 +59,18 @@ jobs:
             fi
           done
       - name: Preflight the single pending G6 campaign in memory
-        run: python3 -B tools/prepare_g6_test_campaign.py
+        run: python3 -B tools/prepare_g6_test_campaign.py --candidate-sha256 e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7
+      - name: Verify the exact pre-activation G6 receipt and source closure
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The unreferenced Git blob is exactly the source-CI receipt, not
+          # a second installable library. Do not write to the checkout.
+          if [ "$(git hash-object dist/AMOSPro_AGA.Lib)" = ceb5dab85ae1c69c1c8aa0ac2fe38fd0d221b3ff ]; then
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/94d1fb7e5bd8184a09cb7fb37aa829fdd90695b1" --jq .content | base64 -d > "$RUNNER_TEMP/g6-receipt.bin"
+            python3 -B tools/verify_g6_test_delivery.py --receipt "$RUNNER_TEMP/g6-receipt.bin"
+          fi
       - name: Keep the active roadmap short and synchronized
         run: |
           python3 -B tools/test_roadmap_focus.py --self-test

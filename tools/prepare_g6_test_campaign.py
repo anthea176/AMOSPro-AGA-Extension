@@ -18,6 +18,8 @@ from struct import pack
 from tempfile import TemporaryDirectory
 from amos_preflight import analyze_source
 from test_current_ram_log import verify
+from test_current_amos_blocks import scan
+from test_amos_log_modes import verify as verify_modes
 
 BANKS = (11, 12, 13, 14, 15, 16, 17, 20, 24, 29)
 MODES = ((320, 200, 16, 4, "$21000"), (640, 256, 2, 1, "$29000"),
@@ -365,7 +367,7 @@ Print #1,"RESULT ";_RESULT;" ERR ";_ERR;" CLEAN_ERR ";_CLEAN_ERR;" VERDICT ";_VE
 Trap Close 1
 _IO=Errtrap
 Print "G6 TEST ";_VERDICT$;" ERR ";_ERR;" CLEAN ";_CLEAN_ERR
-Print "LOG ";_LOG$;" IO ";_IO
+Print "RAM LOG ";_LOG$;" IO ";_IO
 End""")
     source="\n".join(lines)+"\n"
     assert all(len(line)<=220 for line in lines)
@@ -382,6 +384,8 @@ def preflight(source):
         findings=analyze_source(path,strict_target=True)
         assert not findings,findings
         verify(source.decode("ascii"))
+        assert not scan(path),scan(path)
+        verify_modes(path)
 
 
 if __name__=="__main__":
