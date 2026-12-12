@@ -522,7 +522,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     col_wide_meta = dict(legacy_wide_meta)
     col_wide_meta.update(added_bytes=0, included_in_candidate=False,
                          omitted_bytes=legacy_wide_meta["added_bytes"],
-                         historical_sha256=legacy_wide_meta["native_sha256"])
+                         historical_sha256=legacy_wide_meta["sha256"])
     col_pair_wide_meta = dict(legacy_col_meta)
     col_pair_wide_meta.update(added_bytes=0, included_in_candidate=False,
                               omitted_bytes=202,
