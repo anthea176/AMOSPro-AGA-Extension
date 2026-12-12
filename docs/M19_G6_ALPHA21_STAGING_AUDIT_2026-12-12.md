@@ -26,6 +26,8 @@ Ces deux CI **ne sont pas une Gate A monolithique**, et leurs fixtures modélise
 - `tools/test_m19_g6_alpha21_staging.py` vérifie les empreintes exactes, le nombre de groupes AP20 (257), les tokens, les seuls groupes modifiés, les branches PC16, la structure AP20 et le budget ; il **préserve le titre AP20 et les octets exacts** du prototype G6, en mémoire seulement. `alpha.21` nomme ici le jalon de préparation ; il ne s'agit pas d'une version installable. Il ne génère ni ZIP ni fichier sous `dist`.
 - CI de staging : [workflow dédié](../.github/workflows/m19-g6-alpha21-staging.yml). Deux essais CPU représentatifs uniquement, jamais la matrice de 45 minutes.
 
+**Écart de banc corrigé.** La [première CI de staging 49035202904](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49035202904) a reconstruit l'image privée de 196 640 octets avec son SHA exact, puis a échoué sur une assertion **incorrecte du banc** supposant la présence de `alpha.20` dans le champ titre AP20 ; les deux essais CPU n'ont alors pas démarré. [Correctif de contrôle `aab4b60`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/aab4b60b1265be692ab03a959967a0de7d010088) : comparer le titre AP20 sans le modifier et conserver le binaire privé identique. Reprise ciblée : [49035592969](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49035592969), statut à qualifier. Aucun défaut natif ni résultat CPU déduit de cet échec de banc.
+
 ## Audit technique — propriété, mutations et sécurité
 
 | Sujet | Source / constat vérifié | Risque ou qualification encore ouverte |
