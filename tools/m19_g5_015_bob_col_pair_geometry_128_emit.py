@@ -43,7 +43,7 @@ def _once(source: str, old: str, new: str, count: int = 1) -> str:
     return source.replace(old, new, 1)
 
 
-def source_verified_variant() -> bytes:
+def source_verified_variant(*, long_hotspots: bool = False) -> bytes:
     path = ROOT / "tools" / "m19_p2a_pair_geometry020_emit.py"
     original = path.read_bytes()
     if sha256(original).hexdigest() != HISTORICAL_SHA256:
@@ -76,6 +76,22 @@ def source_verified_variant() -> bytes:
                 "        G('limits',D(4));c.tst(D(4));B(7,f'{tag}_limits_done')\n        for zone in ('global','local'):")
     src = _once(src, "        # Canonical empty footprint",
                 "        L(f'{tag}_limits_done')\n        # Canonical empty footprint")
+    # Retain bit-identical historical WORD-hotspot bytes by default.
+    # Flip's source-verified projection emits FOUR signed LONG hotspots;
+    # after mirroring a WORD may exceed +32767. Generate a distinct
+    # source-pinned formatter for that private pipeline, never truncate.
+    if long_hotspots:
+        src = _once(
+            src,
+            "objoff=which*60;imgoff=objoff+24;hot_off=which*4;tmp=TMP[which]",
+            "objoff=which*60;imgoff=objoff+24;hot_off=which*8;tmp=TMP[which]")
+        src = _once(
+            src, "('y',objoff+12,hot_off+2,20)):",
+            "('y',objoff+12,hot_off+4,20)):")
+        src = _once(
+            src,
+            "c.move(M(3,wordoff),D(4),'w')\n            c.word(0x48c4) # EXT.L D4 (source P1b signed WORD)",
+            "c.move(M(3,wordoff),D(4)) # verified mirrored signed LONG")
     env = {"__name__": "_g5_015_128_geometry_source", "__file__": str(path)}
     exec(compile(src, str(path), "exec"), env)
     code, labels = env["emit_p2a_pair_geometry020"]()
