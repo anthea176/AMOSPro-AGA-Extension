@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.12
+## Maquette V0.13
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker version longue](Hwarf_Signal_Long.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_Long_preview.mp3)
@@ -44,7 +44,7 @@ Le journal affiche `BOOT VBL` (temps de préparation avant la musique, à 50 VBL
 
 La ligne de l’intro démarre après la préparation des deux pages, attend 0,3 s et s’élargit sur environ 3 s. `LINE WIDTH 152` confirme qu’elle a atteint sa largeur maximale.
 
-Le cycle des pens 128–143 est limité aux reflets à l’intérieur du lit du canal. Le vaisseau est un sprite matériel de 16 × 12 à trois couleurs. Il avance de 2 pixels par déplacement réussi et vise une mise à jour toutes les deux VBL. `SHIP FRAMES` compte ces déplacements et `GAP` indique l’intervalle maximal entre eux. `Aga Limit Sprite` découpe sa silhouette entre les piliers et le Copper est retiré pendant ce passage pour respecter le contexte Sprite classique.
+Le cycle des pens 128–143 est limité aux reflets à l’intérieur du lit du canal. Le vaisseau est un sprite matériel de 16 × 12 à trois couleurs. Il avance de 2 pixels par déplacement réussi et vise une mise à jour toutes les deux VBL. `SHIP FRAMES` compte ces déplacements et `GAP` indique l’intervalle maximal entre eux. Il apparaît entier entre les piliers, de x=48 à x=256, puis est retiré en un seul appel. La traversée conserve la même image DMA jusque dans les bords. Le Copper est retiré pendant ce passage pour respecter le contexte Sprite classique.
 
 ## Repères musicaux
 
@@ -85,7 +85,7 @@ Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec 
 | 15 | Chargement du portail, zoom, conversion ou nettoyage C2P |
 | 16 | Chargement, capture ou dessin du scroller bitmap |
 | 17 | Buffer arrière indisponible ou chargement de l’ILBM final |
-| 18 | Chargement de la banque du vaisseau, limites, déplacement ou retrait du sprite. `RC` donne le retour Sprite. |
+| 18 | Chargement de la banque du vaisseau, affichage, déplacement ou retrait du sprite. `RC` donne le retour Sprite. |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
