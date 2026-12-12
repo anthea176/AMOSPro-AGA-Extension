@@ -24,6 +24,8 @@
 
 **G6 · [Lecture dynamique et coexistence avec Aga Sprite](GENERALISATION_API_0_15.md#lecture-dynamique-et-coexistence-avec-aga-sprite).** Relecture hors ligne concluante sur les quatre bandes. Référence avant publication encore à prouver. La garde commune de mode sprite refuse UCopIns dès Clear, avant le choix du canal. Contrôle CPU isolé sur alpha.14, deux implantations. Aucune garde modifiée.
 
+**G6 · [Coexistence RGB4 et sprites](GENERALISATION_API_0_15.md#coexistence-rgb4-et-sprites-sur-une-liste-stable).** Les indicateurs de On ne distinguent pas le succès de certains échecs. Le contrôle CPU refuse les déplacements de listes. La réservation du sprite peut elle-même reconstruire l’affichage. Étape suivante proposée, chiffrage sur COLOR00 et un sprite simple avant décision native.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

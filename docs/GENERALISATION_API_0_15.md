@@ -152,6 +152,36 @@ Ce test concerne la garde commune. Il ne prouve ni l’affichage complet du spri
 
 **Suite proposée.** Étudier séparément la publication RGB24 et la coexistence RGB4 avec sprites. Pour cette dernière, commencer par établir si une liste détenue par l’extension peut être reconnue et si les références de sprites restent valides après reconstruction. Conserver tous les refus actuels pendant l’étude. Aucune modification native autorisée par cette analyse.
 
+#### Coexistence RGB4 et sprites sur une liste stable
+
+**Étude du 12/12/2026.** Une exception fondée uniquement sur la correspondance des pointeurs laisserait passer des états d’échec. La désactivation générale du refus UCopIns est écartée. Aucun changement de comportement de la Lib.
+
+**Reconnaissance de la liste.** [Clear](../tools/build_m7_copper_clear_r16.py#L95) renseigne Screen.UserData (+342) et ViewPort.UCopIns (Screen+64). Le [contrôle existant](../tools/build_m7_copper_raster_r18.py#L62) compare le premier, masqué par $FFFFFFFC, au second. La concordance est nécessaire, mais elle ne garantit ni la provenance de l’allocation ni le succès de la fusion.
+
+| Essai sur une liste non vide | Bits bas de UserData | UCopIns |
+|---|---:|---|
+| Clear initial | 0 | attaché |
+| End | 2 | attaché |
+| On réussi | 3 | attaché |
+| On refusé après échec de MakeScreen | 3 | attaché |
+| Off refusé après échec de RethinkDisplay | 3 | réattaché |
+| Off réussi | 0 | nul, UserData nul |
+
+[On](../tools/build_m7_copper_raster_r18.py#L165) marque volontairement la liste active avant les appels OS pour interdire les ajouts en cas d’incertitude. [Off](../tools/build_m7_copper_raster_r18.py#L180) peut réattacher la liste après échec. Il faut donc distinguer un succès confirmé de ces états et invalider toute autorisation en cas d’échec. Sur pointeurs discordants, On et Off ont refusé sans appel OS dans le banc.
+
+**Références des sprites.** [La première publication](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s#L223) peut déjà actualiser LOF et SHF après négociation de largeur, après vérification de View, CopInit et de la table des sprites. Séquence retrouvée dans le groupe 194 d’alpha.14 aux décalages 7192 à 7230. Même en activant le Copper en premier, une réservation de sprite peut donc obliger à recontrôler le raster. Ce précédent ne permet pas de remplacer aveuglément les références d’un sprite actif.
+
+[Le contrôle des listes](../src/native/m19_s2/M19_S2D_EXT_FRAME_MC68020.s#L335) compare les adresses mémorisées aux offsets +88 et +92 de la fiche du sprite avec GfxBase+50 et +54, puis les relit après contrôle mémoire. [Le contexte partagé](../src/native/m19_s2/M19_S2D_EXT_HIDDEN_SHOW_MC68020.s#L357) refuse aussi UCopIns. [Le retrait](../src/native/m19_s2/M19_S2D_EXT_RETIRE_MC68020.s#L558) possède sa propre vérification sur un relevé courant. Un refus de mouvement ne démontre donc pas un échec du retrait.
+
+**Contrôle CPU ponctuel.** Musashi MC68020, alpha.14, deux implantations ($100000 et $160000 pour le banc Copper). Routines Copper extraites et contrôle isolé s2d_x_lists du groupe 194 au décalage 26036. Services OS et validation des plages mémoire simulés. Deux adresses de listes valides dans le modèle. À chaque implantation, adresses stables acceptées, déplacement de LOF seul, de SHF seul ou changement de LOF entre les deux lectures refusés. Ces essais ne mesurent pas la fréquence de déplacement sous AmigaOS. Une adresse stable ne prouve pas un contenu identique.
+
+**Périmètre proposé pour décision.** Commencer par un seul écran progressif, les quatre bandes RGB4 sur COLOR00, un sprite simple de largeur déjà en place, canal 2 à 7. Ordre étudié uniquement pour un futur prototype, impossible aujourd’hui avec la garde en place.
+
+1. Confirmer la propriété de la liste, sa structure bornée, sa fermeture, le succès de On et la séquence fusionnée attendue. Refuser les listes étrangères ou ambiguës.
+2. Contrôler à nouveau le raster après réservation et avant le premier affichage du sprite. Vérifier également le pointeur OS, la palette et les références après Swap. Au moindre doute, refuser la publication et vérifier le retrait.
+3. Garder la liste inchangée pendant l’animation. Retirer le sprite avant Copper Off. Prévoir un refus sans mutation pour l’ordre inverse, tester les échecs et la fermeture. Conserver les protections du canal 1.
+4. Avant toute modification native, chiffrer séparément l’état nécessaire, les contrôles communs, le coût des vérifications par image et la marge de liaison. Aucun prototype ni essai WinUAE de coexistence à ce stade.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
