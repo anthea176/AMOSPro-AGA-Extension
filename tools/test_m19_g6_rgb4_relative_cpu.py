@@ -885,6 +885,51 @@ def regressions(image,info):
     print("G6_RELATIVE_NO_COPPER_REGRESSION_PASS",sum(counts),counts,flush=True)
 
 
+def copper_bob_cycle(image,info,placement,w,h,bpl):
+    """Run the complete G4 two-page Bob/Sprite oracle under live G6 Copper."""
+    import test_m19_g4_sprite_bob_active_cpu as bob
+
+    m=Variable(image,info,placement,w,h,bpl)
+    pointer=m.os_pointer()
+    m.prepare_list()
+    m.copper_call("on")
+    m.receipt()
+    pin=m.read(PIN,PIN_BYTES)
+    program=m.read(m.data,9*6)
+    suffix=m.read(m.merge[1]+558*4,9*4)
+    swaps=[]
+
+    # Reuse G4's unmodified capture, mask, collision, Safe refusal,
+    # pixel restoration and double-close checks. Only supply its VM.
+    def machine(binary,layout,mode,width,height,colors):
+        assert binary is image and layout is info
+        assert (mode,width,height,colors)==(placement,w,h,256)
+        return m
+
+    swap_update=m.update_bitplane_words
+    def watch_swap(page):
+        swap_update(page)
+        m.receipt()
+        assert m.read(PIN,PIN_BYTES)==pin
+        assert m.read(m.data,9*6)==program
+        assert m.read(m.merge[1]+558*4,9*4)==suffix
+        assert m.os_pointer()==pointer
+        swaps.append(page)
+
+    end=placement=="direct"
+    print("G6_COPPER_BOB_BEGIN",placement,w,h,flush=True)
+    with patch.object(bob,"ActiveBobs",machine), \
+         patch.object(m,"update_bitplane_words",watch_swap):
+        assert bob.cycle(image,info,placement,w,h,256,end=end)==1
+    assert swaps==[1,0] and m.swap_words==32,swaps
+    assert not m.get(PIN) and not m.copper_blocks and not m.ucl
+    assert m.os_copper_closes==1 and m.closed_pin_witness==[0]
+    assert m.os_pointer()==pointer and not m.ext and not m.bob_allocations
+    print("G6_COPPER_BOB_PASS",placement,w,h,"End" if end else "Close",
+          "2 Sprites, masked Bob, collisions, Safe refusal, swaps",swaps,
+          "Copper suffix unchanged, one retirement",flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm",required=True,type=Path)
@@ -899,6 +944,9 @@ def main():
         refused=multi=0
         for placement,w,h,bpl in (("runtime",320,256,0xc40),
                                   ("direct",352,288,0x840)):
+            with patch.object(shared,"PIN",PIN):
+                copper_bob_cycle(image,info,placement,w,h,bpl)
+            gc.collect()
             intra_call_drift(image,info,placement,w,h,bpl)
             multi+=multi_sprites(image,info,placement,w,h,bpl)
             for end in (False,True):
@@ -908,7 +956,7 @@ def main():
             gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
         assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
-    print(f"G6_RELATIVE_CPU_PASS 8 intra-call probes, {multi} multi-Sprite cycles, 4 lifecycle cycles, 2 refusal matrices, "
+    print(f"G6_RELATIVE_CPU_PASS 2 Copper+Bob cycles, 8 intra-call probes, {multi} multi-Sprite cycles, 4 lifecycle cycles, 2 refusal matrices, "
           f"6 external drift cases, 53 historical regression cases; 16 variable lists, {refused} variable refusals, private progressive "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 
