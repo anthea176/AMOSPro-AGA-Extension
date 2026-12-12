@@ -266,13 +266,25 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     # appended to the same G5 native owner; actual B7 pixel clipping
     # is NOT claimed until the original Safe painter consumes this result.
     limit_native=native
-    native,limit_intersection_labels,limit_intersection_meta=emit_limit_intersection(
+    # This read-only intersection entry has NO LIVE CALLER in the
+    # single G5 RAM candidate. Audit the original source/bytes on a
+    # temporary copy, but reclaim the complete private 604B fragment.
+    # Limit clipping remains enforced by native B7 and P2a geometry;
+    # all 129 Limit slots stay in the same source-owned live table.
+    limit_probe, _, historical_limit_intersection = emit_limit_intersection(
         limit_native,source_labels,source_prefix=p5s,
         limit_labels=limit_bob_labels)
-    if (not native.startswith(limit_native)
-            or limit_intersection_meta["max_id"]!=LIMIT
-            or limit_intersection_meta["installable"] is not False):
-        raise ValueError("G5-015 limit intersection must remain read-only P5d")
+    if (not limit_probe.startswith(limit_native)
+            or historical_limit_intersection["max_id"]!=LIMIT
+            or historical_limit_intersection["added_bytes"]!=604
+            or historical_limit_intersection["installable"] is not False):
+        raise ValueError("G5 retired Limit intersection source/bytes drift")
+    limit_intersection_meta={
+        k:v for k,v in historical_limit_intersection.items()
+        if k not in ("entry","native_sha256")}
+    limit_intersection_meta.update(
+        added_bytes=0,omitted_bytes=604,included_in_candidate=False,
+        historical_sha256=historical_limit_intersection["native_sha256"])
     # Authenticate the real P5lb/B8 physical screen and current Limit epoch.
     clipped_native=native
     native,limit_context_labels,limit_context_meta=emit_limit_context(
@@ -498,7 +510,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         b7_p5i["p5i_b7_callback_entry"]-b7[resolver_name])
     native,flip_origin_labels,flip_origin_meta=emit_flip_source_origin_128(
         chip_retire_native,source_labels,source_prefix=p5s,
-        flip_read_entry=flip_ro_meta["entry"],
+        flip_read_entry=flip_draw_read_meta["entry"],
         resolver_delta=flip_source_resolver_delta)
     if (not native.startswith(chip_retire_native)
             or flip_origin_meta["capacity"]!=LIMIT
@@ -507,6 +519,22 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or flip_origin_meta["no_caller_geometry"] is not True
             or flip_origin_meta["installable"] is not False):
         raise ValueError("G5-015 single source P0f/P0j Flip AGBO origin drift")
+    # A SECOND read-only *routine*, not a second cache/table, borrows
+    # the exact same verified original P0f/P0j/AGBO source emitter.
+    # The B7 painter MUST continue using the original strict reader.
+    # Col uses the READY/DIRTY-capable reader only in its own entry.
+    col_origin_parent=native
+    native, col_origin_labels, col_origin_meta = emit_flip_source_origin_128(
+        col_origin_parent,source_labels,source_prefix=p5s,
+        flip_read_entry=flip_ro_meta["entry"],
+        resolver_delta=flip_source_resolver_delta)
+    if (not native.startswith(col_origin_parent)
+            or col_origin_meta["capacity"]!=LIMIT
+            or col_origin_meta["output_bytes"]!=80
+            or col_origin_meta["no_second_bob"] is not True
+            or col_origin_meta["added_bytes"]!=flip_origin_meta["added_bytes"]
+            or col_origin_meta["installable"] is not False):
+        raise ValueError("G5 Col dedicated original source-origin mirror drift")
     # Real SINGLE Bob P5d/P0f/P0j/AGBO source origin -> original P2b
     # Chip mirror in the SAME private RAM root. Publish only one 116B
     # receipt after both authentic stages succeed, no B7/Col activation.
@@ -618,7 +646,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
     atomic_parent = native
     native, col_atomic_labels, col_atomic_meta = emit_col_flip_compact_128(
         atomic_parent, source_labels, source_prefix=p5s,
-        origin_entry=flip_origin_meta["entry"],
+        origin_entry=col_origin_meta["entry"],
         geometry_entry=geometry_entry, kernel_entry=kernel_entry,
         context_entry=limit_context_meta["entry"])
     if (not native.startswith(atomic_parent)
@@ -977,6 +1005,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         flip_chip_retire_private_source=flip_chip_retire_meta,
         flip_source_readonly_private_source=flip_ro_meta,
         flip_source_origin_private_source=flip_origin_meta,
+        col_source_origin_private_source=col_origin_meta,
         flip_source_to_chip_private_source=flip_chain_meta,
         col_wide_mask_128_private_source=col_wide_meta,
         col_pair_wide_128_private_source=col_pair_wide_meta,
