@@ -1,5 +1,19 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**12/12/2026 — G6 RGB4 et multi-Sprites, Gate A ciblée PASS sur prototype privé.** [CI MC68020 49011985837](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49011985837), job 150753204829, source `fb9f87c2abf4fcb8df91fab158c2a562637b34c2`, politique CPU et chemins 49011985826 PASS. Image RAM 196644 octets, SHA256 `d555a0907f75beade8ed440f01931720a9d3cc11803a2c817a3128557623d3b6`. CORE +280 dont fiche 32, Sprite +1476, total 1756/2048 (+12 depuis dcc2206). Marge 292 dont 232 CORE et 60 Sprite. PC16 max 6390, LIFE [970,962].
+
+Le prototype laisse le planificateur S3a.2 attribuer les canaux 2 à 7. Les paires attachées commencent sur un canal pair. Largeur matérielle conservée. Le canal 1 reste exclu avec UCopIns actif et le pointeur système est préservé. Les protections Clear/On/Off restent en place tant qu'un Sprite est actif. Aucun changement de la capacité publique.
+
+18/18 cycles multi-Sprites PASS sur deux placements modélisés (Runtime 320×256 et direct 352×288, BPLCON3 $0C40/$0840, 8 plans, Sprites de 16 pixels). Les huit combinaisons de trois paires simples ou attachées sont vérifiées avec 8 entrées utiles. Le neuvième scénario par placement utilise 6 simples et 1022 entrées. Contrôles de publication et pixels planaires, saturation, Swap, déplacement indépendant, libération/réutilisation, Close ou End. Sur la liste longue, la corruption du dernier MOVE révoque la fiche et la simple restauration reste refusée sans toucher aux autres Sprites. 4 cycles de vie, 2 matrices de refus, 6 dérives externes, 16 listes variables, 50 refus persistants et 53 régressions sans Copper PASS.
+
+| Séquence du banc | Instructions de contrôle par déplacement | Total des déplacements |
+|---|---:|---:|
+| 4 WAIT et 4 MOVE, 6 simples | 5794 | 34764 |
+| 4 WAIT et 4 MOVE, 3 attachés | 5794 | 17382 |
+| 1 WAIT et 1021 MOVE, 6 simples | 42094 | 252564 |
+
+Le compteur Unicorn couvre la zone de contrôle G6. Ce coût se répète par Sprite. Temps réel, cycles et FPS inconnus. Examiner ce coût avant intégration. Rester sur le profil progressif modélisé du lot précédent. Les séquences multi-Sprites écrivent COLOR00, les conflits de palette avec les couleurs Sprite, la fusion OS réelle, le DMA et B/C/D du prototype restent ouverts. RGB24 séparé. Alpha.20, LAST_GOOD et banc V3 préservés. Aucun essai manuel demandé.
+
 **12/12/2026 — G6 RGB4, optimisation du contrôle privé MC68020 validée en Gate A ciblée.** [CI 49009828948](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49009828948), job 150746014640, source `dcc2206fc0ade8d4fb8699d84fdec8471b40d07a`, politique CPU et chemins 49009828899 PASS. Image RAM 196632 octets, SHA256 `c06d7156d4edc4e37ec53a180b513e2f425d9e9f2665b7674c790d023cbba36c`. CORE +280 dont fiche 32, Sprite +1464, total 1744/2048 (+304 par rapport à edc9217). Marge 304 dont 232 CORE et 72 Sprite. PC16 max 6390, LIFE [970,962].
 
 Le contrôle de chaque demi-banque cumule par OR les différences XOR des 32 destinations et vérifie les bits hors RGB4. Chaque MOVE doit correspondre au flux fusionné et respecter le masque $FFC1F000 avec résultat $01800000. Aucun cache de validité. Les contrôles de portée et la révocation restent actifs. Sur les deux placements, 16 listes, 50 refus persistants, 6 dérives externes, 4 cycles de vie, 2 matrices de refus et 53 régressions sans Copper PASS.

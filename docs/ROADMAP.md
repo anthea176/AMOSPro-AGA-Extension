@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.20** — B/C et visuel PASS, D ouvert. 64 Bobs, 1 022 entrées Copper utiles. Prototype privé RGB4 variable validé sur CPU pour le profil progressif du banc, multi-Sprites à étudier, RGB24 séparé.
+**G6 alpha.20** — B/C et visuel PASS, D ouvert. 64 Bobs, 1 022 entrées Copper utiles. Prototype privé RGB4 variable et multi-Sprites 2–7 validé sur CPU pour le profil progressif du banc, RGB24 séparé.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md).
 
