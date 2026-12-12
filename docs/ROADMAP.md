@@ -1,14 +1,8 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/0.15 (12/12) : [P5x AutoUpdate + P5tb End/Close + récupération P0d Flip Chip, 176 tests CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48961741222).** Réutilise la retraite source WaitBlit→FreeMem après désarmement du scope ; ticket conservé si échec, seconde tentative validée en CPU. **663 AP20/CPU, 84 Col, 52 Draw/Update PASS**, 25 API/119 signatures. RAM **302228o/350 sections**, groupe349 **65312 <65534**, SHA256 `72e619a9f30e85378b66592edf3bc15fe12a4a5f656ee123f21138c78da77630`. **Non installable** : Gate A intégrale, vrai AMOS Runtime B, vrai Compiler C et OS/DMA physique D restent non exécutés ; alpha.14/LAST_GOOD protégées.
+**[G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md)** : Batch 1..65535 selon MULU.W et banque réelle ; [14 tests CPU CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48018582747). 12/12 : 128 Bobs annulés. Maintien à 64. Suite AGBO et budgets.
 
-**G5/0.15 (12/12) : [Col miroir CPU/AP20 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950160916), RAM non installable.**
-
-Le [builder G5 unique](../tools/build_m19_g5_015_bob_single_candidate_ram.py) prend en charge **128 Bobs maximum**, **119 signatures** et les 25 API (24 routes source + 1 Bank compatible). **Candidate RAM : 301904 octets /350 sections, groupe natif349=64988 octets (<65534), SHA256 `762060289292ef074e93453538cdd1129c4b3bb1bf8c2f1d00668aed53471e2b`.** [Commit `7d23697`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/7d2369741dd202982de77b5d9fb9cb367e2329d1) : 84 contrôles Col public masque/rectangle Flip0..3, 52 Draw/Update et 663 fermeture AP20/MC68020 PASS. Le lecteur Col READY/epoch est distinct du lecteur de rendu B7 strict, les stamps P0f/P0j/AGBO sont recontrôlés, aucun second cache Bob. **[Politique CPU/chemins PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950161127).**
-
-**Avant distribution de la 0.15 :** les liaisons P5x/End/Chip sont qualifiées en CPU modélisé ; exigence maintenue de Gate A intégrale, vrai Runtime B, vrai Compiler C et OS/DMA physique D. **Alpha.14/LAST_GOOD, ASC/ABK inchangés.**
-
-Reçus : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SINGLE_CANDIDATE.md), [ROADMAP_HISTORY_2026-11-17.md](ROADMAP_HISTORY_2026-11-17.md).
+Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 
 ## 1. État actuel et objectif
 
@@ -23,19 +17,20 @@ Reçus : [NEXT_SESSION.md](NEXT_SESSION.md), [G5 détaillé](G5_015_BOBS_128_SIN
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C/D ouverts.
 
-## 2. Socle 2D — clôture historique
+## 2. Clôture du socle 2D
 
-- **L0–L2b** : IFF, Back Fill Safe, Bind B8, Screen Pattern et Safe post-Swap : résultats [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) / [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md). Gate B historique L2, B/C non transférables à d'autres Libs.
-- **L3** : T10A (AGBO/B8), T11A (FICON/FICHIP), T14A (Open/Close), T14C (End/Font) : Runtime PASS aux versions rapportées. [Rapports et limites](NEXT_SESSION.md).
-- **L4/L5** : [P2 ALL IN ONE](../tests/passed/M19_P2_ALL_IN_ONE.asc) Runtime PASS historique, Compiler reporté ; LAST_GOOD L2b promue sur autorisation. [Audit](AUDIT_AGA_BILAN_PLAN_CORRECTION_2026-11-24.md). Aucune promotion automatique.
+- L0 : CI historiques/provenance à requalifier ; [rapport](AGA_L0_PROVENANCE_CI_2026-11-24.md).
+- L1/L2 : corrections IFF / Back Fill Safe et premier Bind B8, Gate A PASS, Runtime B confirmé sur L2 selon preuves ; C limitée aux essais rapportés sur L2. EDGE sans pré-VBL, RPG, P2 intégrés PASS sur L2.
+- L2b : Screen Pattern, échec FRONT L2 puis BACK PASS, Safe post-Swap PASS ; B/C/D ne sont jamais transférés entre binaires.
+- L3 : T14A Open/Close/curseur, T11A FICON/FICHIP, T10A AGBO/B8, AGPC Fast/Chip/C2P/Copper PASS Runtime L2b ; mémoire stable sur chacun. [T14C End/Font](../tests/proto/l3_end/README.md) Runtime PASS ; ABA, BankFont et injections natives encore à disposer. Aucune anomalie nouvelle observée, pas de preuve exhaustive.
+- L4 : [P2 ALL IN ONE](../tests/passed/M19_P2_ALL_IN_ONE.asc) Runtime PASS transmis sur L2b (journal identique à P2d historique, attribution contextuelle), B/C distinctes ; C manuelle reportée par l'auteur, D séparée. L5 : promotion interne L2b autorisée et effectuée ; publication distincte, CI post-promotion à requalifier. Aucune promotion automatique. [Audit et critères](AUDIT_AGA_BILAN_PLAN_CORRECTION_2026-11-24.md).
 
 ## 3. Sprites matériels AGA
 
 S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite, Sprite 16px/3 couleurs, cycle de vie P2m fonctionnel. [Format](M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [Historique et résultats](M19_S1_P2M_RUNTIME_COMPILER_2026-11-26.md) · [Contrat S0–S3](AGA_HARDWARE_SPRITES_S0_S3_ROADMAP.md). Réserve Fast transitoire documentée, pas de promotion.
 
-- **S2a/S2b** : premières chaînes matérielles, trois Sprites indépendants et répartition de la mémoire, [B/C PASS historiques](M19_S2B_RUNTIME_COMPILER_2026-11-27.md).
-- **S2c/S2d** : P1e corrige ViewPort, [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md), puis largeur 32/64 et hotspots ; échecs intermédiaires P1c/P1d conservés dans [NEXT_SESSION](NEXT_SESSION.md).
-
+- **S2a-P1 validée A/B/C :** [résultats](M19_S2A_RUNTIME_COMPILER_2026-11-27.md). UNIT142 inchangée (110 octets libres), UNIT207 12142 octets, marge PC16 20592.
+- **S2b-P1 Gates A/B/C PASS (D non testée) :** [trois Sprites indépendants](M19_S2B_RUNTIME_COMPILER_2026-11-27.md), UNIT142 65524 (10 libres), UNIT207 13756 (18978 libres PC16). [S2r-P1](M19_S2R_REPARTITION_2026-11-27.md) : UNIT142 2184 libres (+2174), UNIT207 18978 libres PC16 ; B/C fonctionnelles PASS. **S2c-P1c :** Gate B FAIL -153. P1d B FAIL check 5 ; [P1e correctif actif](M19_S2C_P1E_VIEWPORT_CHAIN_2026-11-28.md) ; capture 2/4 plans et affichage mixte 15 couleurs, îlot 213 de 20298 octets, réserve AP20 16384 ; [B/C PASS](M19_S2C_P1E_RUNTIME_COMPILER_2026-11-28.md) ; S2d : largeur 32/64 via mode global et motifs contrastés, 0.15.0-alpha.1 ; ensuite coordonnées/hotspots, priorité/clipping, ergonomie et benchmarks.
 **S3a.2 clôturé A/B/C et visuellement. Le mode exclusif S3a.3 est définitivement abandonné.** Conserver sept sprites simples conditionnels ou trois attachés 16 couleurs, S3c annulé par l'auteur le 07/12 ; S3b non engagé. Généralisation de toute l'API avant M21/M20. [Décision](M19_SPRITES_CLASSIC_ONLY_2026-12-06.md).
 
 | Jalon | Objectif approuvé |
@@ -46,7 +41,7 @@ S1 : banque AGSP v1 DATA multi-images, capture RGB24 avec transparence explicite
 | S2k / alpha.9 | [Collisions](M19_S2K_COLLISIONS_0_15_0.md) : P1–P3 Gate A intégrale PASS, candidate historique 175200o ; Runtime, Compiler réel et visuel PASS ; Fast -2304o à surveiller. |
 | S3a.1 / alpha.10 | [Canaux 2–7 indépendants](M19_S3A1_CHANNELS.md) : [P3 Gate A et reçu PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46525044058), six simples ou trois attachés. Candidate historique, [B/C et visuel PASS](M19_S3A1_NATIVE_BC_2026-12-01.md), D distincte. |
 | S3a.2 / alpha.14 | [Canal1, pointeur OS protégé](M19_S3A2_POINTER_CHANNEL.md) : [A/B/C/visuel PASS](M19_S3A2_NATIVE_BC_2026-12-02.md), 7 simples et mixte validés en 16/32/64. D non testée. |
-| S3a.3 / alpha.17 | **Abandonné** après [B FAIL -206](M19_S3A3_ALPHA17_INDEPENDENT_AUDIT_2026-12-06.md). Prototypes privés P14–P17 restent des preuves CPU/AP20, pas un droit de promotion. DMA/C/D non validés. |
+| S3a.3 / alpha.17 historique | B FAIL -206 ([audit](M19_S3A3_ALPHA17_INDEPENDENT_AUDIT_2026-12-06.md)), P3a/b/c PASS, P4–P13 PASS ([reprise](NEXT_SESSION.md)). [P14 AP20 v15 mémoire](M19_S3A3_P14_V15_AP20_MEMORY_2026-12-06.md) : 215780o PASS. [P15 helpers privés LIFE](M19_S3A3_P15_PRIVATE_HELPERS_AP20_2026-12-06.md) : AP20 privé 219268o PASS ; sans appel public. P16/P17 PASS. DMA non prouvé ; C/D non exécutées ; LAST_GOOD protégé. |
 | S3b | Multiplexage vertical, à traiter après stabilisation des Sprites classiques, dans une version ultérieure à 0.15.0. |
 | S3c | [ANNULÉ le 07/12](../tests/proto/sprite_s3c/README.md) ; préflight historique PASS, aucune exécution native. |
 
@@ -55,7 +50,8 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4. Après généralisation : M21 puis M20
 
-**M21 Dual Playfield**, puis **M20 AGTM** : plans, palettes, DB, scrolling et tuiles. Essais historiques du scrolling fin 1/8/16 px [B/C PASS](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md), [deux pages/overlays B/C PASS](AGTM_DB_DIRTY_WINUAE_2026-11-26.md). Prototype [CPU/Blitter/hybride](../tests/proto/agtm_prototype/AGTM_BACKEND_BENCH.asc) seulement modèle hôte, B/C non testés. [Spécification](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Ensuite Aga Print, IFF/Close, API C2P, M22 input et M23/M24 optimisations mesurées.
+M21 Dual Playfield avant M20 AGTM : plans indépendants, palettes, DB, défilement. Prototypes AGTM DATA Save/Load Runtime B PASS ; benchmark de tuiles B/C historique PASS. Scrolling fin horizontal 1/8/16 px **B Runtime et C Compiler PASS** (26/11), 983 040 octets planaires sans écart par mode. [Preuves initiales](AGTM_WINUAE_PROTOTYPES_2026-11-23.md) · [preuves scrolling fin](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md). [Prototype deux pages/scrolling 2D/édits/overlays](../tests/proto/agtm_prototype/AGTM_DB_DIRTY_BENCH.asc) : **Runtime B et Compiler C PASS** (26/11), gain global ×5,17 / ×4,68, [preuves](AGTM_DB_DIRTY_WINUAE_2026-11-26.md). [Comparatif CPU/Blitter/hybride](../tests/proto/agtm_prototype/AGTM_BACKEND_BENCH.asc) : préflight et modèle hôte PASS, Runtime/Compiler non testés. [Spécification](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Après M21 et avant M20 : Aga Print, procédure IFF/fermeture, accès C2P simplifié. Puis input/joystick M22, C2P/Copper M23/M24 et optimisations mesurées.
+
 
 **Prérequis 0.15 :** [généralisation API](GENERALISATION_API_0_15.md), [inventaire limites/OS](FUTURE_LIMITS_OS_COMPATIBILITY.md). Fast Icons 16×16 conservé, 8 plans non imposés.
 
