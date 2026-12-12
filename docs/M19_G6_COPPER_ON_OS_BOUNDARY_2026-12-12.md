@@ -30,6 +30,16 @@
 - Qualifier une nouvelle candidate exacte en **Gate A**, puis faire **un seul** essai transversal AMOS Runtime **B** et vrai Compiler **C** ; **D** reste l'Amiga physique.
 - Les sondes CPU ne qualifient ni les variantes de fusion arbitraire, ni la vitesse, ni la stabilite de la souris/du DMA sur materiel.
 
+## Etape suivante : topologie MrgCop (13/12/2026)
+
+**Contrat OS verifie :** l'Autodoc [MrgCop](https://amigadev.elowar.com/read/ADCD_2.1/Includes_and_Autodocs_2._guide/node05A6.html) decrit la fusion des instructions de display, couleur, Sprite et Copper utilisateur, les listes intermediaires devant etre triees par coordonnees raster croissantes Y-X. L'[Autodoc RethinkDisplay](https://d0.se/autodocs/intuition.library/RethinkDisplay) (V39) precise que la reconstruction porte sur l'ensemble des ViewPorts et peut recreer les listes intermediaires lors d'un changement d'entrelacement, de geometrie ou de balayage. **Ces APIs ne garantissent pas un prefixe LOF de 558 instructions ni un suffixe utilisateur contigu.**
+
+**Essai isole :** [test_m19_g6_alpha21_merge_topology_cpu.py](../tools/test_m19_g6_alpha21_merge_topology_cpu.py), [CI 49040025527](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49040025527), job 150843945353, source commit 97c402e264a2b2839641bc00e1da7aa500ebce12 : **8/8 PASS**. Le modele reconstruit sa liste AVANT la fin de RethinkDisplay et avant la publication du PIN (non apres On). Deux voies CPU Runtime/direct, quatre topologies chacune : canonique **2/2 acceptees** ; BPLCON3 identique ajoute, WAIT repete, MOVE utilisateur deplace parmi les mots OS : **6/6 refus persistants**, aucune action Sprite OS, Copper Off/Close et allocations restituees. Ce sont des permutations synthetiques **et non une implementation reelle de MrgCop**.
+
+**Identite non modifiee :** prototype prive 196 840 octets, SHA256 a7bbdc1f8f0a63e90ac2bd98ec7824a353d89dbc2c98a28c585dc9af3677cd25, budget 1 952/2 048 (marge 96 octets). MC68020, AP20/PC16, politique CPU et fichiers proteges PASS. La campagne historique G4 et les 13 sondes precedentes ne sont pas rejouees dans ce nouveau job.
+
+**Decision technique :** ces preuves qualifient le refus de topologies non reconnues, pas une coexistence Copper/Sprites generale. Une solution generale devra supprimer la dependance a un index fixe dans la liste fusionnee PROPRIETAIRE de l'OS. Option de conception a expertiser, non acceptee comme code : qualifier le flux intermediaire UCopIns de l'extension et les conflits de registres COLOR/Sprite, deleguer la fusion aux fonctions graphics.library/Intuition, puis prouver les contrats d'ownership, de palette, de canaux et de duree de vie OS/DMA. La refonte doit respecter 2048 octets : la marge de 96 octets ne suffit pas a la presumer possible. Aucune intervention sur COP1LC/COP2LC ni structures OS privees.
+
 ## Recu exact de la campagne courte
 
 - Image MC68020 **privee en memoire** : **196 840 octets**, SHA256 `a7bbdc1f8f0a63e90ac2bd98ec7824a353d89dbc2c98a28c585dc9af3677cd25` ; budget natif **1 952/2 048** (CORE +480, dont PIN 32 ; Sprite +1 472), marge **96 octets**.
