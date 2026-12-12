@@ -2,7 +2,7 @@
 title: "AMOSPro AGA Extension — 118-command reference manual — version 0.15"
 subtitle: "AMOS Professional reference • M19 S3a.2 / 0.15.0-alpha.14 • 68020+"
 author: "AMOSPro-AGA-Extension — API reference"
-date: "7 December 2026"
+date: "12 December 2026"
 lang: en-GB
 colorlinks: true
 linkcolor: NavyBlue
@@ -10,10 +10,10 @@ urlcolor: NavyBlue
 toc-title: "Contents"
 ---
 
-> **Document revision :** 2026-12-07 • **Library :** `0.15.0-alpha.14 (M19 S3a.2)` • **API :** `118` commands / `119` signatures / `249` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
+> **Document revision :** 2026-12-12 • **Library :** `0.15.0-alpha.14 (M19 S3a.2)` • **API :** `118` commands / `119` signatures / `249` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
 > **Library SHA256 :**  
 > `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`  
-> **Verified repository revision :** [`e80e3fc8f2da`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704) (`main`).
+> **Verified repository revision :** [`7ea7234c7723`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/7ea7234c7723d9d5afa317659b47c812628c1fa8) (`main`).
 
 This manual documents the **API actually exposed by classic 0.15.0-alpha.14**. It adds no proposed commands. It is not a replacement for the AMOS Professional manual: `Aga` calls manage a private Intuition screen and are not aliases of native AMOS instructions.
 
@@ -26,14 +26,16 @@ P2d was **promoted to LAST_GOOD** after the integrated P2a–P2e Bob test passed
 [P2d promotion report](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/docs/M19_P2D_LAST_GOOD_PROMOTION_2026-11-21.md) · [Integrated Bob test](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/examples/bob_p2_all_in_one/README.md).
 
 **0.15.0 preparation:** the active classic library 0.15.0-alpha.14 (180,636 bytes) was restored on 6 December 2026. Full A 20/20, Runtime B (Prg State 1), real AMOS Compiler C (Prg State -1) and visual confirmation passed in the 2 December campaign. Six seventh-channel tests (simple/mixed, 16/32/64) succeeded with the pointer usable. Physical D, strict interpreter (0), 68020 frame rate and repeated-cycle stress remain unqualified. No new tests, promotion or publication by this edition; the candidate is not the final 0.15.0 release.
-[S3a.2 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) · [Classic only](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [Channel 1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S3A2_POINTER_CHANNEL.md).
+[S3a.2 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) · [Classic only](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [Channel 1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_POINTER_CHANNEL.md).
+
+**Scope as of 12 Dec 2026.** The active library remains exact alpha.14. The 128-Bob project is cancelled: 64 persistent objects remain the 0.15 ceiling. Tables describe the installable binary unless labelled "source work — not installed". Generalization in memory and targeted CPU PASS results are neither an installable library nor new B/C/D gates. Update the manual for the qualified final 0.15 binary. [Generalization contract and retained limits](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md) · [Author decisions](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/EXTENSION_SOURCE_RULES.md).
 
 ## Installation and runtime environment
 1. Use an **AGA A1200/A4000** or WinUAE configured for AGA and a **68020/68EC020 or later**. AMOS Professional must already be installed. Check free Chip RAM.
 2. Install the sole `dist/AMOSPro_AGA.Lib` into `APSystem` as `AMOSPro_AGA.Lib`; back up the prior version, then register it in a free AMOS extension slot (**14** was used by historical tests, only if free). Keep the slot stable across upgrades; save configuration and restart AMOS.
 3. Confirm the installed version, `About Loaded Extensions` and SHA256. Do not install `LAST_GOOD` as a second extension or change the slot casually: already-tokenised AMOS programs depend on it.
 4. **C2P only:** install AmigaOS `c2p.library` separately in `LIBS:`; it is **not** an AMOS extension. Standalone `Aga Iff To Chunky` does not require it. AMCAF-format BankFonts are supported without necessarily installing the entire AMCAF extension.
-[Full installation guide](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/INSTALL.md).
+[Full installation guide](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/INSTALL.md).
 
 ## Execution model and common traps
 | Topic | Rule |
@@ -59,59 +61,99 @@ P2d was **promoted to LAST_GOOD** after the integrated P2a–P2e Bob test passed
 | `AGACBLK` | Temporary planar background capture in Chip RAM, with saved restore coordinates. |
 | `C2P chunky` | DATA/WORK bank of linear 8-bit pixels: at least 320×256 = 81,920 bytes. |
 
-## Index of all 118 commands
-Numbers below are **reference-entry numbers**, not AP20 token IDs.
+## Common conventions — numbers, positions and budgets
 
-### Screen, display modes and IFF files (001–007)
+| Concept | Convention |
+|---|---|
+| Bank number | DATA/WORK 5..65535 for APIs documenting that domain; check installed AMOS capabilities and free banks. Example banks are not reserved. |
+| Address / offset | `Start(B)` = address, `Length(B)` = byte length; check B before Start. ByteOffset = byte position from Start(B), zero-based, not an image ID. |
+| Image ID | AGBO/AGSP 1..4096; FICON/FICHIP 1..Count. AGAPIC and CBlock: one image/block per bank. |
+| Active object | Bob 1..64; logical Sprite 1..64, but 6+1 simple or 3 attached + 1 conditional simple simultaneously. Distinct ID namespaces. |
+| Palette slot | AGAPAL 0..N-1 (N<=256); AGAPIC v2 index 0. |
+| Coordinates | X/Y and W/H: rectangle; Get AGA Bob/Sprite and Box: inclusive corners. Bounds depend on family. |
+| Size / memory | Maxima cannot be combined arbitrarily: area, stride, actual length, cache budgets, mode and physical memory remain constraints. |
+
+Do not modify, load or erase a bank while a routine holds a reference. Fast source if permitted by format/consumer; DMA resources genuinely Chip. The range 5..65535 is not a promise of the total allocatable banks. For AGBO, additionally obey the 256 prepared-bank ceiling.
+
+## Index of all 118 commands
+
+Original reference numbers 001–118 and anchors retained; thematic reading order.
+
+### 1. AGA screens, buffers and synchronization
+[Open chapter](#ch-01) · 7 commands
+
 [001 Aga Detect](#cmd-001) · [002 Aga Screen Open](#cmd-002)
 [003 Aga Screen Close](#cmd-003) · [004 Aga Double Buffer](#cmd-004)
-[005 Aga Swap](#cmd-005) · [006 Aga Pic Info](#cmd-006)
-[007 Aga Iff Load](#cmd-007)
+[005 Aga Swap](#cmd-005) · [021 Aga Wait Vbl](#cmd-021)
+[093 Aga Back Fill](#cmd-093)
 
-### Palettes, fades and palette banks (008–018)
+### 2. IFF/ILBM images and AGAPIC banks
+[Open chapter](#ch-02) · 8 commands
+
+[006 Aga Pic Info](#cmd-006) · [007 Aga Iff Load](#cmd-007)
+[046 Aga Bank Image Draw](#cmd-046) · [047 Aga Image Region](#cmd-047)
+[058 Aga Bank Image Info](#cmd-058) · [059 Aga Bank Image Capture](#cmd-059)
+[098 Aga Image Draw](#cmd-098) · [099 Aga Image Capture](#cmd-099)
+
+### 3. RGB24 palettes, banks and transitions
+[Open chapter](#ch-03) · 15 commands
+
 [008 Aga Palette Load](#cmd-008) · [009 Aga Palette Set](#cmd-009)
 [010 Aga Palette Get](#cmd-010) · [011 Aga Palette Save](#cmd-011)
 [012 Aga Bank Palette Init](#cmd-012) · [013 Aga Bank Palette Capture](#cmd-013)
 [014 Aga Bank Palette Apply](#cmd-014) · [015 Aga Bank Palette Fade](#cmd-015)
 [016 Aga Fade To Black](#cmd-016) · [017 Aga Fade To White](#cmd-017)
-[018 Aga Palette Cycle](#cmd-018)
+[018 Aga Palette Cycle](#cmd-018) · [094 Aga Palette Bank Init](#cmd-094)
+[095 Aga Palette Bank Capture](#cmd-095) · [096 Aga Palette Bank Apply](#cmd-096)
+[097 Aga Fade To Bank](#cmd-097)
 
-### Keyboard and timing (019–021)
-[019 Aga Key](#cmd-019) · [020 Aga Wait Key](#cmd-020)
-[021 Aga Wait Vbl](#cmd-021)
+### 4. 2D drawing and Blitter
+[Open chapter](#ch-04) · 7 commands
 
-### Blitter and rectangles (022–024)
 [022 Aga Blit Copy](#cmd-022) · [023 Aga Blit Fill](#cmd-023)
-[024 Aga Blit Clear](#cmd-024)
+[024 Aga Blit Clear](#cmd-024) · [041 Aga Plot](#cmd-041)
+[042 Aga Draw](#cmd-042) · [043 Aga Box](#cmd-043)
+[044 Aga Circle](#cmd-044)
 
-### Copper raster effects (025–030)
+### 5. Copper and raster effects
+[Open chapter](#ch-05) · 6 commands
+
 [025 Aga Copper Clear](#cmd-025) · [026 Aga Copper Wait](#cmd-026)
 [027 Aga Copper Move](#cmd-027) · [028 Aga Copper End](#cmd-028)
 [029 Aga Copper On](#cmd-029) · [030 Aga Copper Off](#cmd-030)
 
-### Mouse, hit testing and rectangle collisions (031–037)
+### 6. Keyboard, mouse, hotspots and geometric collisions
+[Open chapter](#ch-06) · 10 commands
+
+[019 Aga Key](#cmd-019) · [020 Aga Wait Key](#cmd-020)
 [031 Aga Mouse X](#cmd-031) · [032 Aga Mouse Y](#cmd-032)
 [033 Aga Mouse Buttons](#cmd-033) · [034 Aga Mouse Pressed](#cmd-034)
 [035 Aga Mouse Released](#cmd-035) · [036 Aga Hotspot Hit](#cmd-036)
-[037 Aga Rect Overlap](#cmd-037)
+[037 Aga Rect Overlap](#cmd-037) · [045 Aga Mouse Cursor](#cmd-045)
 
-### Text, fonts and 2D primitives (038–045)
+### 7. Text and fonts
+[Open chapter](#ch-07) · 4 commands
+
 [038 Aga Text](#cmd-038) · [039 Aga Font Select](#cmd-039)
-[040 Aga Bank Font Select](#cmd-040) · [041 Aga Plot](#cmd-041)
-[042 Aga Draw](#cmd-042) · [043 Aga Box](#cmd-043)
-[044 Aga Circle](#cmd-044) · [045 Aga Mouse Cursor](#cmd-045)
+[040 Aga Bank Font Select](#cmd-040) · [100 Aga Font Bank Select](#cmd-100)
 
-### Images, icons, captures and caches (046–061)
-[046 Aga Bank Image Draw](#cmd-046) · [047 Aga Image Region](#cmd-047)
+### 8. Fast Icons, FICON/FICHIP and AGPC caches
+[Open chapter](#ch-08) · 8 commands
+
 [048 Aga F Icon](#cmd-048) · [049 Aga F Blit](#cmd-049)
 [050 Aga F Icon Bank Create](#cmd-050) · [051 Aga F Icon Bank Put](#cmd-051)
 [052 Aga F Chip Bank Create](#cmd-052) · [053 Aga F Chip Stage](#cmd-053)
-[054 Aga F Icon Capture](#cmd-054) · [055 Aga C Block Capture](#cmd-055)
-[056 Aga C Block Draw](#cmd-056) · [057 Aga C Block Restore](#cmd-057)
-[058 Aga Bank Image Info](#cmd-058) · [059 Aga Bank Image Capture](#cmd-059)
-[060 Aga Bob Batch](#cmd-060) · [061 Aga Cache Blit](#cmd-061)
+[054 Aga F Icon Capture](#cmd-054) · [061 Aga Cache Blit](#cmd-061)
 
-### AGA software Bobs (062–083)
+### 9. CBlocks and background restoration
+[Open chapter](#ch-09) · 3 commands
+
+[055 Aga C Block Capture](#cmd-055) · [056 Aga C Block Draw](#cmd-056)
+[057 Aga C Block Restore](#cmd-057)
+
+### 10. AGA software Bobs and Batch drawing
+[Open chapter](#ch-10) · 23 commands
+
 [062 Aga Bob Bank](#cmd-062) · [063 Aga Bob Bank Free](#cmd-063)
 [064 Get AGA Bob](#cmd-064) · [065 Make AGA Bob Mask](#cmd-065)
 [066 No AGA Bob Mask](#cmd-066) · [067 Aga Bob Blit](#cmd-067)
@@ -123,24 +165,11 @@ Numbers below are **reference-entry numbers**, not AP20 token IDs.
 [078 Aga Bob Flip](#cmd-078) · [079 Aga Bob Planes](#cmd-079)
 [080 Aga Bob Auto Update](#cmd-080) · [081 Aga X Bob](#cmd-081)
 [082 Aga Y Bob](#cmd-082) · [083 Aga I Bob](#cmd-083)
+[060 Aga Bob Batch](#cmd-060)
 
-### Chunky-to-planar (C2P) (084–089)
-[084 Aga Iff To Chunky](#cmd-084) · [085 Aga C2P Open](#cmd-085)
-[086 Aga C2P Blit](#cmd-086) · [087 Aga C2P Zoom](#cmd-087)
-[088 Aga C2P Convert](#cmd-088) · [089 Aga C2P Close](#cmd-089)
+### 11. AGA hardware sprites
+[Open chapter](#ch-11) · 18 commands
 
-### Diagnostics and full-buffer filling (090–093)
-[090 Aga Probe](#cmd-090) · [091 Aga Demo](#cmd-091)
-[092 Aga Screen Pattern](#cmd-092) · [093 Aga Back Fill](#cmd-093)
-
-### Low-level pointer forms (094–100)
-[094 Aga Palette Bank Init](#cmd-094) · [095 Aga Palette Bank Capture](#cmd-095)
-[096 Aga Palette Bank Apply](#cmd-096) · [097 Aga Fade To Bank](#cmd-097)
-[098 Aga Image Draw](#cmd-098) · [099 Aga Image Capture](#cmd-099)
-[100 Aga Font Bank Select](#cmd-100)
-
-
-### AGA hardware sprites (101–118)
 [101 Aga Sprite Bank](#cmd-101) · [102 Get AGA Sprite](#cmd-102)
 [103 Aga Sprite](#cmd-103) · [104 Aga Sprite Playfield](#cmd-104)
 [105 Aga X Sprite](#cmd-105) · [106 Aga Y Sprite](#cmd-106)
@@ -151,11 +180,39 @@ Numbers below are **reference-entry numbers**, not AP20 token IDs.
 [115 Aga Sprite Col](#cmd-115) · [116 Aga Sprite Bob Col](#cmd-116)
 [117 Aga Sprite Off](#cmd-117) · [118 Aga Sprite Bank Free](#cmd-118)
 
-# Command dictionary
+### 12. Chunky-to-planar (C2P) and chunky operations
+[Open chapter](#ch-12) · 6 commands
 
-## Screen, display modes and IFF files
+[084 Aga Iff To Chunky](#cmd-084) · [085 Aga C2P Open](#cmd-085)
+[086 Aga C2P Blit](#cmd-086) · [087 Aga C2P Zoom](#cmd-087)
+[088 Aga C2P Convert](#cmd-088) · [089 Aga C2P Close](#cmd-089)
 
-The extension owns a private Intuition AGA screen. Check each opening result and close it before returning to AMOS.
+### 13. Diagnostics and visual checks
+[Open chapter](#ch-13) · 3 commands
+
+[090 Aga Probe](#cmd-090) · [091 Aga Demo](#cmd-091)
+[092 Aga Screen Pattern](#cmd-092)
+
+# Reference by major themes
+
+## 1. AGA screens, buffers and synchronization {#ch-01}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Screens / pages | One private Intuition screen; two pages with double buffering. |
+| Dimensions | Screen Open guard: 1..32767 px per axis; actual ModeID, dimensions and memory validated by the OS. Not a guarantee of a 32767×32767 mode. |
+| Depth | 1..8 indexed planes; argument 2/4/8/16/32/64/128/256 colours. HAM/EHB/dual playfield outside this contract. |
+| Memory | DMA pages in Chip; estimated minimum per page 2×ceil(W/16)×H×Depth bytes, excluding extra OS stride and auxiliary allocations. |
+| Synchronization | Only Swap=1 confirms success; obey Safe/Disp and CLEAN/READY/DIRTY. VBL alone does not establish a Safe page. |
+| Compatibility | AGA, 68020/68EC020 minimum; OS V39 minimum for the AGA contract. Some families impose tighter geometry. |
+
+**Usage guidance —** Open, check, enable DB if needed, prepare the full frame and check returns, then Swap. Do not present a partial frame after a drawing failure.
+
+**Sources for limits :** [M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/src/native/m19_p2d/M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+
+**Command entries (7)**
 
 ### 001. Aga Detect {#cmd-001}
 
@@ -199,7 +256,7 @@ _OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)
 _OK=Aga Screen Open(320,256,256,$00021000)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 003. Aga Screen Close {#cmd-003}
 
@@ -235,7 +292,7 @@ _DB=Aga Double Buffer
 _DB=Aga Double Buffer
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 005. Aga Swap {#cmd-005}
 
@@ -254,7 +311,65 @@ _SW=Aga Swap
 _SW=Aga Swap
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 021. Aga Wait Vbl {#cmd-021}
+
+**AMOS form :** Statement (no assignment)
+
+```amos
+Aga Wait Vbl
+```
+
+**Purpose and behaviour —** Waits for one vertical blank using WaitTOF; does nothing if no AGA screen is open.
+
+**Return / effect —** Statement with no result; do not assign it to a variable.
+
+**Sample call :**
+```amos
+Aga Wait Vbl
+```
+
+### 093. Aga Back Fill {#cmd-093}
+
+**AMOS form :** Statement (no assignment)
+
+```amos
+Aga Back Fill couleur
+```
+
+**Purpose and behaviour —** Fills the entire back buffer with a palette index (for example 255 in eight-plane mode). Statement without a return value.
+
+**Parameters :**
+- `couleur` — colour index written to the entire back buffer.
+
+**Return / effect —** Statement with no result; do not assign it to a variable.
+
+**Sample call :**
+```amos
+Aga Back Fill 0
+```
+
+## 2. IFF/ILBM images and AGAPIC banks {#ch-02}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| IFF | Compatible indexed FORM ILBM; BMHD/CMAP/BODY, RAW or ByteRun1 per decoder. Pic Info: fields 0..7. |
+| AGAPIC v1/v2 | One image per DATA bank 5..65535. Alpha.14: axes 1..4096 px, area ≤4,194,304 pixels, payload ≤16 MiB; cumulative limits. |
+| Planes / palette | 1..8 planes, drawing-compatible depth; v1 no palette, v2 full RGB24 and ModeID. Draw/Region do not apply the palette. |
+| Positions | Draw/Region signed destination -32768..32767 with clipping. Region source fully contained; capture nonnegative X/Y and positive W/H entirely in Safe page, without clipping. |
+| Mask | Mode 0 opaque, 1 independent mask; capture TransparentIndex=-1 opaque, or 0..2^Depth-1. |
+| Info / versions | Bank Image Info: 1..5; 4/5 return 0 for v1; -1 error. Bank Image Capture version 1/2; Image Capture = v1. |
+
+**Usage guidance —** Prefer Bank forms. Capture creates a free bank; pointer forms require a live bank and its length. Check mode, depth and dimensions before load/draw.
+
+**Source work — not installed :** G5-P2: loaded AGAPIC axes up to 65535, capture/screen up to 32767 CPU-tested; area/payload budgets retained. Not installed.
+
+**Sources for limits :** [M16_AGAPIC_FORMAT_DESIGN.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M16_AGAPIC_FORMAT_DESIGN.md) · [AGAPIC_R84_V1_V2_CONTRACT_2026-11-14.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/AGAPIC_R84_V1_V2_CONTRACT_2026-11-14.md) · [G5_AGAPIC_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_AGAPIC_GEOMETRY_2026-12-07.md)
+
+**Command entries (8)**
 
 ### 006. Aga Pic Info {#cmd-006}
 
@@ -298,11 +413,185 @@ _OK=Aga Iff Load(fichier$)
 _OK=Aga Iff Load(_FILE$)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-## Palettes, fades and palette banks
+### 046. Aga Bank Image Draw {#cmd-046}
 
-Palette entries are logical indices. 24-bit colours and Copper RGB4 values are not interchangeable.
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Bank Image Draw(Bank,X,Y,Mode)
+```
+
+**Purpose and behaviour —** Draws an AGAPIC v1/v2 RLE image from an existing DATA bank, resolved by bank number. Destination is the back buffer; returns 1/0.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+- `X` — pixel coordinate (source/destination per its name).
+- `Y` — pixel coordinate (source/destination per its name).
+- `Mode` — command-specific integer mode.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Bank Image Draw(10,32,32,0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 047. Aga Image Region {#cmd-047}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Image Region(Bank,SrcX,SrcY,Width,Height,X,Y,Mode)
+```
+
+**Purpose and behaviour —** Draws a source region of dimensions Width/Height from an AGAPIC image in a DATA bank. Source SrcX/SrcY and destination X/Y are separate; returns 1/0.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+- `SrcX` — pixel coordinate (source/destination per its name).
+- `SrcY` — pixel coordinate (source/destination per its name).
+- `Width` — positive pixel width.
+- `Height` — positive pixel height.
+- `X` — pixel coordinate (source/destination per its name).
+- `Y` — pixel coordinate (source/destination per its name).
+- `Mode` — command-specific integer mode.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Image Region(10,0,0,16,16,64,32,0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 058. Aga Bank Image Info {#cmd-058}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_VALEUR=Aga Bank Image Info(Bank,Champ)
+```
+
+**Purpose and behaviour —** Reads metadata from an AGAPIC DATA bank without changing bank or pixels. Documented fields include 1 width, 2 height, 3 depth, 4 colour count; additional fields depend on format.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+- `Champ` — metadata field selector.
+
+**Return / effect —** requested metadata field; see the AGAPIC field contract.
+
+**Sample call :**
+```amos
+_W=Aga Bank Image Info(10,1)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 059. Aga Bank Image Capture {#cmd-059}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Bank Image Capture(Bank,X,Y,Width,Height,TransparentIndex,Version)
+```
+
+**Purpose and behaviour —** Captures a back-buffer rectangle into a new, free AGAPIC bank. Version 1 or 2; v2 embeds an RGB24 palette and the ModeID. Returns 1/0.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+- `X` — pixel coordinate (source/destination per its name).
+- `Y` — pixel coordinate (source/destination per its name).
+- `Width` — positive pixel width.
+- `Height` — positive pixel height.
+- `TransparentIndex` — integer or address according to the description below.
+- `Version` — integer or address according to the description below.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Bank Image Capture(10,0,0,32,32,0,2)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 098. Aga Image Draw {#cmd-098}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Image Draw(Start(_B),Length(_B),_X,_Y,_MODE)
+```
+
+**Purpose and behaviour —** Low-level pointer-and-length form for an AGAPIC v1/v2 RLE image in a live DATA bank. Draws into the back buffer; returns 1/0.
+
+**Parameters :**
+- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
+- `Length(_B)` — byte length of the existing bank.
+- `_X` — pixel coordinate (source/destination per its name).
+- `_Y` — pixel coordinate (source/destination per its name).
+- `_MODE` — command-specific mode.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Image Draw(Start(10),Length(10),32,32,0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 099. Aga Image Capture {#cmd-099}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Image Capture(Bank,X,Y,Width,Height,TransparentIndex)
+```
+
+**Purpose and behaviour —** Creates a free AGAPIC v1 bank by capturing a wholly contained back-buffer rectangle with a transparency index. Returns 1/0.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+- `X` — pixel coordinate (source/destination per its name).
+- `Y` — pixel coordinate (source/destination per its name).
+- `Width` — positive pixel width.
+- `Height` — positive pixel height.
+- `TransparentIndex` — integer or address according to the description below.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Important note —** Capture produces AGAPIC v1; use the bank-number versioned variant to request v2.
+
+**Sample call :**
+```amos
+_OK=Aga Image Capture(10,0,0,32,32,0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+## 3. RGB24 palettes, banks and transitions {#ch-03}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Pens / RGB | 0..2^Depth-1 (max 255), limited by ColorMap; R/G/B 0..255. Get: $00RRGGBB, -1 error. |
+| AGAPAL v1 | DATA 5..65535, 1..256 slots, index 0..N-1. Exact length 16+776×N bytes (max 198,672 bytes). |
+| AGAPIC v2 | Embedded palette at index 0 only; matching ModeID, sufficient colour capacity. Palette capture to AGAPAL only. |
+| Transitions | Fade 1..255 VBL, blocking, exact final step. Cycle: First<Last, inclusive bounds, direction +1/-1; one step per call. |
+| Files | IFF FORM ILBM CMAP, palette-only accepted; Palette Save path 1..255 bytes, overwrites file. |
+| Restrictions | No HAM/EHB/dual playfield. Do not modify hardware pens used by active sprites. |
+
+**Usage guidance —** Distinguish bank number, slot index and pen. Pointer forms are grouped here with Bank forms; size AGAPAL before Init.
+
+**Sources for limits :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+
+**Command entries (15)**
 
 ### 008. Aga Palette Load {#cmd-008}
 
@@ -460,7 +749,7 @@ _OK=Aga Bank Palette Apply(_B,_INDEX)
 _OK=Aga Bank Palette Apply(10,0)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 015. Aga Bank Palette Fade {#cmd-015}
 
@@ -552,64 +841,113 @@ _OK=Aga Palette Cycle(1,15,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
 
-## Keyboard and timing
-
-Keyboard events use RAWKEY codes, which are not necessarily ASCII. `Aga Wait Vbl` waits for vertical retrace.
-
-### 019. Aga Key {#cmd-019}
+### 094. Aga Palette Bank Init {#cmd-094}
 
 **AMOS form :** Numeric function (assign result)
 
 ```amos
-_K=Aga Key
+_OK=Aga Palette Bank Init(Start(_B),_N)
 ```
 
-**Purpose and behaviour —** Non-blocking keyboard read from a 16-entry RAWKEY FIFO shared with the mouse-event dispatcher. The code is not ASCII.
+**Purpose and behaviour —** Low-level AGAPAL form: Start address of an already reserved DATA bank of exact size 16+776×N (N=1–256). Returns 1/0; check bank existence before Start.
 
-**Return / effect —** available RAWKEY code / status sentinel.
+**Parameters :**
+- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
+- `_N` — object ID or count as defined by the command.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
 **Sample call :**
 ```amos
-_K=Aga Key
+_OK=Aga Palette Bank Init(Start(10),2)
 ```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-### 020. Aga Wait Key {#cmd-020}
+### 095. Aga Palette Bank Capture {#cmd-095}
 
 **AMOS form :** Numeric function (assign result)
 
 ```amos
-_K=Aga Wait Key
+_OK=Aga Palette Bank Capture(Start(_B),_INDEX)
 ```
 
-**Purpose and behaviour —** Waits for a keyboard event from the AGA Intuition window and returns its RAWKEY code, not an ASCII character.
+**Purpose and behaviour —** Low-level pointer form: captures ColorMap into a zero-based AGAPAL slot of an allocated bank. Returns 1/0.
 
-**Return / effect —** RAWKEY code; ASCII not guaranteed.
+**Parameters :**
+- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
+- `_INDEX` — zero-based slot index.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
 **Sample call :**
 ```amos
-_K=Aga Wait Key
+_OK=Aga Palette Bank Capture(Start(10),0)
 ```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
 
-### 021. Aga Wait Vbl {#cmd-021}
+### 096. Aga Palette Bank Apply {#cmd-096}
 
-**AMOS form :** Statement (no assignment)
+**AMOS form :** Numeric function (assign result)
 
 ```amos
-Aga Wait Vbl
+_OK=Aga Palette Bank Apply(Start(_B),_INDEX)
 ```
 
-**Purpose and behaviour —** Waits for one vertical blank using WaitTOF; does nothing if no AGA screen is open.
+**Purpose and behaviour —** Low-level pointer form: applies a populated AGAPAL slot to the private palette. Does not write pixels; returns 1/0.
 
-**Return / effect —** Statement with no result; do not assign it to a variable.
+**Parameters :**
+- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
+- `_INDEX` — zero-based slot index.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
 **Sample call :**
 ```amos
-Aga Wait Vbl
+_OK=Aga Palette Bank Apply(Start(10),0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 097. Aga Fade To Bank {#cmd-097}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Fade To Bank(Start(_B),_INDEX,_VBL)
 ```
 
-## Blitter and rectangles
+**Purpose and behaviour —** Blocking fade to an AGAPAL slot referenced by Start(_B), lasting 1–255 VBL with exact final colours. Returns 1/0.
 
-The final arguments specify width and height, not the opposite corner. Drawing depends on the back buffer Safe state.
+**Parameters :**
+- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
+- `_INDEX` — zero-based slot index.
+- `_VBL` — blocking duration of 1–255 VBL.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Fade To Bank(Start(10),0,32)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+## 4. 2D drawing and Blitter {#ch-04}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Blit Copy/Fill/Clear | X/Y and W/H in pixels, positive W/H; source/destination rectangles within page. Do not assume implicit clipping. |
+| Plot | X=0..W-1, Y=0..H-1; no off-screen clipping. |
+| Draw/Box | Signed 16-bit coordinates -32768..32767, inclusive corners; original outlines clipped. |
+| Circle | Signed 16-bit CX/CY, radius 0..32767; 0 plots one pixel; clipped outline only. |
+| Colours / page | Pen 0..2^Depth-1; Clear writes index 0, not necessarily black. Safe page required; no implicit Swap. |
+
+**Usage guidance —** W/H for Blit, two inclusive corners for Box. Check return before presentation; 0 can mean refusal or no pixels painted depending on function.
+
+**Sources for limits :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+
+**Command entries (7)**
 
 ### 022. Aga Blit Copy {#cmd-022}
 
@@ -638,7 +976,7 @@ _OK=Aga Blit Copy(sourceX,sourceY,destX,destY,largeur,hauteur)
 _OK=Aga Blit Copy(16,24,152,24,104,68)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 023. Aga Blit Fill {#cmd-023}
 
@@ -666,7 +1004,7 @@ _OK=Aga Blit Fill(x,y,largeur,hauteur,indexCouleur)
 _OK=Aga Blit Fill(16,24,104,68,63)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 024. Aga Blit Clear {#cmd-024}
 
@@ -693,11 +1031,126 @@ _OK=Aga Blit Clear(x,y,largeur,hauteur)
 _OK=Aga Blit Clear(32,40,72,36)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-## Copper raster effects
+### 041. Aga Plot {#cmd-041}
 
-All six Copper calls are functions and need a result assignment. Only the colour registers exposed by this API are permitted.
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Plot(X,Y,Pen)
+```
+
+**Purpose and behaviour —** Plots one pixel in the back buffer at X/Y using a palette index supported by the active depth. Returns 1/0.
+
+**Parameters :**
+- `X` — pixel X coordinate.
+- `Y` — pixel Y coordinate.
+- `Pen` — current indexed palette entry.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Plot(24,40,1)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 042. Aga Draw {#cmd-042}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Draw(X1,Y1,X2,Y2,Pen)
+```
+
+**Purpose and behaviour —** Draws a one-pixel-wide line between two endpoints (both included), with clipping for partially off-screen lines. Returns 1/0.
+
+**Parameters :**
+- `X1` — pixel coordinate (source/destination per its name).
+- `Y1` — pixel coordinate (source/destination per its name).
+- `X2` — pixel coordinate (source/destination per its name).
+- `Y2` — pixel coordinate (source/destination per its name).
+- `Pen` — current indexed palette entry.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Draw(10,20,80,100,2)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 043. Aga Box {#cmd-043}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Box(X1,Y1,X2,Y2,Pen)
+```
+
+**Purpose and behaviour —** Draws a rectangle outline from two inclusive corners. The four coordinates are not width/height parameters; returns 1/0.
+
+**Parameters :**
+- `X1` — pixel coordinate (source/destination per its name).
+- `Y1` — pixel coordinate (source/destination per its name).
+- `X2` — pixel coordinate (source/destination per its name).
+- `Y2` — pixel coordinate (source/destination per its name).
+- `Pen` — current indexed palette entry.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Important note —** Both corners are inclusive; do not confuse with Blitter dimensions.
+
+**Sample call :**
+```amos
+_OK=Aga Box(10,20,90,90,3)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 044. Aga Circle {#cmd-044}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Circle(CX,CY,Radius,Pen)
+```
+
+**Purpose and behaviour —** Draws an outline circle centred at CX/CY with integer radius 0–32767 and a palette index. Radius zero means one pixel; returns 1/0.
+
+**Parameters :**
+- `CX` — circle centre X.
+- `CY` — circle centre Y.
+- `Radius` — nonnegative integer radius (0..32767).
+- `Pen` — current indexed palette entry.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Circle(80,80,24,4)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+## 5. Copper and raster effects {#ch-05}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| List | One private list; up to 62 useful WAIT/MOVE instructions + CEND (historical capacity 64 with reserve). No automatic reallocation. |
+| WAIT | V=0..255, H=0..222; strictly increasing positions. No vertical sequence beyond 255 in alpha.14. |
+| MOVE | Even offsets $180..$1BE, COLOR00..31; RGB4 $000..$FFF, 12 bits, not a pen or RGB24. |
+| Lifecycle | Clear → Wait/Move → End → On → Off. End: nonempty list; no append after End. Repeated Off accepted. |
+| Restrictions | No arbitrary DMA/FMODE writes, no AGA 256-entry RGB24 palette banking through MOVE; user Copper and Sprite coexistence not covered. |
+
+**Usage guidance —** Build and finalize the list before activation. Check each return. Raster position need not be a pixel coordinate.
+
+**Source work — not installed :** G6 is to address list, line and AGA colour restrictions; no new installable Copper capability announced.
+
+**Sources for limits :** [M7_COPPER_R18.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M7_COPPER_R18.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
+
+**Command entries (6)**
 
 ### 025. Aga Copper Clear {#cmd-025}
 
@@ -716,7 +1169,7 @@ _OK=Aga Copper Clear
 _OK=Aga Copper Clear
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 026. Aga Copper Wait {#cmd-026}
 
@@ -817,11 +1270,59 @@ _OK=Aga Copper Off
 _OK=Aga Copper Off
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-## Mouse, hit testing and rectangle collisions
+## 6. Keyboard, mouse, hotspots and geometric collisions {#ch-06}
 
-Button reads return bitmasks; rectangle helpers use pixel dimensions.
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Keyboard | 16-entry RAWKEY FIFO shared with IDCMP; RAWKEY is not ASCII, retention is not unlimited. |
+| Mouse | X/Y in 0..W-1 / 0..H-1, -1 outside/unavailable. Mask 0..7: 1 left, 2 right, 4 middle. |
+| Events | Pressed/Released store independent bits until read; repeated edges merged, not counted. |
+| Cursor | 0 hidden, 1 normal, private window only; does not release reserved Sprite channels. |
+| Geometric tests | Origin and dimensions, right/bottom excluded; positive area for Overlap. Signed origins, 32-bit overflow rejected by Rect Overlap. No persistent zone table. |
+
+**Usage guidance —** Distinguish held state (Buttons) and consumed events (Pressed/Released). Hotspots are program-run tests, not reserved objects.
+
+**Sources for limits :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+
+**Command entries (10)**
+
+### 019. Aga Key {#cmd-019}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_K=Aga Key
+```
+
+**Purpose and behaviour —** Non-blocking keyboard read from a 16-entry RAWKEY FIFO shared with the mouse-event dispatcher. The code is not ASCII.
+
+**Return / effect —** available RAWKEY code / status sentinel.
+
+**Sample call :**
+```amos
+_K=Aga Key
+```
+
+### 020. Aga Wait Key {#cmd-020}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_K=Aga Wait Key
+```
+
+**Purpose and behaviour —** Waits for a keyboard event from the AGA Intuition window and returns its RAWKEY code, not an ASCII character.
+
+**Return / effect —** RAWKEY code; ASCII not guaranteed.
+
+**Sample call :**
+```amos
+_K=Aga Wait Key
+```
 
 ### 031. Aga Mouse X {#cmd-031}
 
@@ -960,9 +1461,43 @@ _C=Aga Rect Overlap(_AX,_AY,_AW,_AH,_BX,_BY,_BW,_BH)
 _C=Aga Rect Overlap(0,0,32,32,16,16,32,32)
 ```
 
-## Text, fonts and 2D primitives
+### 045. Aga Mouse Cursor {#cmd-045}
 
-Drawing targets the back buffer. AmigaOS disk fonts and AMCAF BankFonts are different mechanisms.
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Mouse Cursor(Visible)
+```
+
+**Purpose and behaviour —** Shows (1) or hides (0) only the Intuition cursor of the private AGA window. Does not reserve a hardware Sprite channel; returns 1/0.
+
+**Parameters :**
+- `Visible` — 0 = hide; 1 = show.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Mouse Cursor(0)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+## 7. Text and fonts {#ch-07}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Text | 1..128 characters per call; one JAM1 line, transparent background, Y = baseline. |
+| Disk font | .font name 1..127 characters, requested height 1..255; empty name and 0 = default. Not all sizes guaranteed. |
+| BankFont | Live DATA 5..65535 in AMCAF BankFont format; address+length form available, private Chip copy, capacity depends on format/memory. |
+| Drawing | One selected font at a time; pen 0..2^Depth-1, Safe page. No font editor or automatic multiline layout. |
+
+**Usage guidance —** Check selection and split long strings. The BankFont format can be read without installing the entire AMCAF extension.
+
+**Sources for limits :** [M11_TEXT_R26.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M11_TEXT_R26.md) · [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md)
+
+**Command entries (4)**
 
 ### 038. Aga Text {#cmd-038}
 
@@ -1032,185 +1567,53 @@ _OK=Aga Bank Font Select(Bank)
 _OK=Aga Bank Font Select(10)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-### 041. Aga Plot {#cmd-041}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Plot(X,Y,Pen)
-```
-
-**Purpose and behaviour —** Plots one pixel in the back buffer at X/Y using a palette index supported by the active depth. Returns 1/0.
-
-**Parameters :**
-- `X` — pixel X coordinate.
-- `Y` — pixel Y coordinate.
-- `Pen` — current indexed palette entry.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Plot(24,40,1)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 042. Aga Draw {#cmd-042}
+### 100. Aga Font Bank Select {#cmd-100}
 
 **AMOS form :** Numeric function (assign result)
 
 ```amos
-_OK=Aga Draw(X1,Y1,X2,Y2,Pen)
+_OK=Aga Font Bank Select(_START,_LENGTH)
 ```
 
-**Purpose and behaviour —** Draws a one-pixel-wide line between two endpoints (both included), with clipping for partially off-screen lines. Returns 1/0.
+**Purpose and behaviour —** Low-level AMCAF BankFont selection by address and length of an existing bank (Start/Length). Returns 1/0; does not automatically require the AMCAF extension itself.
 
 **Parameters :**
-- `X1` — pixel coordinate (source/destination per its name).
-- `Y1` — pixel coordinate (source/destination per its name).
-- `X2` — pixel coordinate (source/destination per its name).
-- `Y2` — pixel coordinate (source/destination per its name).
-- `Pen` — current indexed palette entry.
+- `_START` — pointer to a live AMOS bank.
+- `_LENGTH` — bank length in bytes.
 
 **Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
-**Sample call :**
-```amos
-_OK=Aga Draw(10,20,80,100,2)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 043. Aga Box {#cmd-043}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Box(X1,Y1,X2,Y2,Pen)
-```
-
-**Purpose and behaviour —** Draws a rectangle outline from two inclusive corners. The four coordinates are not width/height parameters; returns 1/0.
-
-**Parameters :**
-- `X1` — pixel coordinate (source/destination per its name).
-- `Y1` — pixel coordinate (source/destination per its name).
-- `X2` — pixel coordinate (source/destination per its name).
-- `Y2` — pixel coordinate (source/destination per its name).
-- `Pen` — current indexed palette entry.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Both corners are inclusive; do not confuse with Blitter dimensions.
+**Important note —** Check `Length(_B)` on the target bank before `Start(_B)` to avoid Bank not reserved.
 
 **Sample call :**
 ```amos
-_OK=Aga Box(10,20,90,90,3)
+_OK=Aga Font Bank Select(Start(10),Length(10))
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-### 044. Aga Circle {#cmd-044}
+## 8. Fast Icons, FICON/FICHIP and AGPC caches {#ch-08}
 
-**AMOS form :** Numeric function (assign result)
+### Capabilities and limits
 
-```amos
-_OK=Aga Circle(CX,CY,Radius,Pen)
-```
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Format | 16×16 px, 8 FICON8/FICHIP8 storage planes. Alpha.14: eight-plane context of legacy draw/capture paths; specialized 16×16×8 AGPC. |
+| Banks / slots | DATA 5..65535, 4..4096 slots per bank in alpha.14; IconID 1..Count, never 0. Cache: corresponding slot. |
+| Size | FICON8 = 12+288×N; FICHIP8 = 12+289×N bytes, including ready flag per slot. ABK: +20 bytes, excluding AMOS overhead. |
+| Bank offset | Bank Put: 256 chunky bytes at ByteOffset >=0 from Start(PixelBank), in a separate source bank; ByteOffset+256 <= Length(source). |
+| Position / mask | Pixel-accurate draw, clipping; 16×16 capture entirely in Safe page. Mode 0 opaque, 1 transparent (pen 0 FICON/FICHIP, independent AGPC mask). |
+| Memory | FICON source Fast/Chip; DMA FICHIP/AGPC genuinely Chip. Explicit re-stage after Put/Capture. |
 
-**Purpose and behaviour —** Draws an outline circle centred at CX/CY with integer radius 0–32767 and a palette index. Radius zero means one pixel; returns 1/0.
+**Usage guidance —** Create/fill FICON; for Blitter, create cache, Stage each required slot then F Blit. Count is not persistent object count.
 
-**Parameters :**
-- `CX` — circle centre X.
-- `CY` — circle centre Y.
-- `Radius` — nonnegative integer radius (0..32767).
-- `Pen` — current indexed palette entry.
+**Source work — not installed :** G2 CPU-tested 1..8 destination planes (legacy 8-plane storage); minimum 1 FICON/FICHIP slot validated in RAM on 12 Dec, maximum 4096 retained. Full generalization, including AGPC, remains to be qualified. Installable alpha.14 retains minimum 4.
 
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+**Sources for limits :** [M18_FAST_ICON_CACHE.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M18_FAST_ICON_CACHE.md) · [m18_ficon_bank_create_emit.py](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tools/m18_ficon_bank_create_emit.py) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
 
-**Sample call :**
-```amos
-_OK=Aga Circle(80,80,24,4)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 045. Aga Mouse Cursor {#cmd-045}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Mouse Cursor(Visible)
-```
-
-**Purpose and behaviour —** Shows (1) or hides (0) only the Intuition cursor of the private AGA window. Does not reserve a hardware Sprite channel; returns 1/0.
-
-**Parameters :**
-- `Visible` — 0 = hide; 1 = show.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Mouse Cursor(0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-## Images, icons, captures and caches
-
-AGAPIC, FICON8, FICHIP8 and AGACBLK are different formats. Respect Chip/Fast requirements and live bank identity.
-
-### 046. Aga Bank Image Draw {#cmd-046}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Bank Image Draw(Bank,X,Y,Mode)
-```
-
-**Purpose and behaviour —** Draws an AGAPIC v1/RLE image from an existing DATA bank, resolved by bank number. Destination is the back buffer; returns 1/0.
-
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-- `X` — pixel coordinate (source/destination per its name).
-- `Y` — pixel coordinate (source/destination per its name).
-- `Mode` — command-specific integer mode.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Bank Image Draw(10,32,32,0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 047. Aga Image Region {#cmd-047}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Image Region(Bank,SrcX,SrcY,Width,Height,X,Y,Mode)
-```
-
-**Purpose and behaviour —** Draws a source region of dimensions Width/Height from an AGAPIC image in a DATA bank. Source SrcX/SrcY and destination X/Y are separate; returns 1/0.
-
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-- `SrcX` — pixel coordinate (source/destination per its name).
-- `SrcY` — pixel coordinate (source/destination per its name).
-- `Width` — positive pixel width.
-- `Height` — positive pixel height.
-- `X` — pixel coordinate (source/destination per its name).
-- `Y` — pixel coordinate (source/destination per its name).
-- `Mode` — command-specific integer mode.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Image Region(10,0,0,16,16,64,32,0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+**Command entries (8)**
 
 ### 048. Aga F Icon {#cmd-048}
 
@@ -1236,7 +1639,7 @@ _OK=Aga F Icon(Bank,IconID,X,Y,Mode)
 _OK=Aga F Icon(11,1,32,32,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 049. Aga F Blit {#cmd-049}
 
@@ -1262,7 +1665,7 @@ _OK=Aga F Blit(CacheBank,IconID,X,Y,Mode)
 _OK=Aga F Blit(12,1,32,32,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 050. Aga F Icon Bank Create {#cmd-050}
 
@@ -1285,7 +1688,7 @@ _OK=Aga F Icon Bank Create(Bank,Count)
 _OK=Aga F Icon Bank Create(11,16)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 051. Aga F Icon Bank Put {#cmd-051}
 
@@ -1301,7 +1704,7 @@ _OK=Aga F Icon Bank Put(DestBank,IconID,PixelBank,ByteOffset)
 - `DestBank` — AMOS bank number of the required format.
 - `IconID` — icon ID starting at 1.
 - `PixelBank` — AMOS bank number of the required format.
-- `ByteOffset` — integer or address according to the description below.
+- `ByteOffset` — byte offset from Start(PixelBank), >=0; 256 bytes must fit the source bank.
 
 **Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
@@ -1310,7 +1713,7 @@ _OK=Aga F Icon Bank Put(DestBank,IconID,PixelBank,ByteOffset)
 _OK=Aga F Icon Bank Put(11,1,13,0)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 052. Aga F Chip Bank Create {#cmd-052}
 
@@ -1333,7 +1736,7 @@ _OK=Aga F Chip Bank Create(CacheBank,Count)
 _OK=Aga F Chip Bank Create(12,16)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 053. Aga F Chip Stage {#cmd-053}
 
@@ -1357,7 +1760,7 @@ _OK=Aga F Chip Stage(SourceBank,CacheBank,IconID)
 _OK=Aga F Chip Stage(11,12,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 054. Aga F Icon Capture {#cmd-054}
 
@@ -1382,7 +1785,52 @@ _OK=Aga F Icon Capture(Bank,IconID,X,Y)
 _OK=Aga F Icon Capture(11,1,32,32)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 061. Aga Cache Blit {#cmd-061}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Cache Blit(CacheBank,X,Y,Mode)
+```
+
+**Purpose and behaviour —** Blitter-renders a planar AGPC 16×16×8 cache in real Chip RAM. Its visibility mask is independent of colour zero; returns 1/0.
+
+**Parameters :**
+- `CacheBank` — AMOS bank number of the required format.
+- `X` — pixel coordinate (source/destination per its name).
+- `Y` — pixel coordinate (source/destination per its name).
+- `Mode` — command-specific integer mode.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga Cache Blit(16,32,32,1)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+## 9. CBlocks and background restoration {#ch-09}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Bank | Free DATA 5..65535, one AGACBLK v1 block per bank, genuinely Chip. Same-size/depth recapture possible; foreign bank rejected. |
+| Geometry | Alpha.14: 4096 ceiling on checked geometry; rectangle entirely on screen, no clipping. |
+| Alignment | Methods 0 CPU8 / 2 Blitter: X and W multiples of 8 on capture; 1 CPU16: multiples of 16. Draw: X aligned per method and compatible width. |
+| Size | 40+Depth×2×ceil(W/16)×H bytes, 1 MiB bank budget. DMA padding outside logical rectangle. |
+| Restore | Opaque including pen 0; captured position retained. No block history, Erase releases bank. |
+
+**Usage guidance —** Capture/restore on the correct Safe physical page, obey method and alignment. No implicit Swap.
+
+**Source work — not installed :** G5-P3 CPU-tested axes up to 32767; 1 MiB budget, alignment and off-screen refusal retained. Not installed.
+
+**Sources for limits :** [M18_CBLOCK_DESIGN.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M18_CBLOCK_DESIGN.md) · [G5_CBLOCK_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_CBLOCK_GEOMETRY_2026-12-07.md)
+
+**Command entries (3)**
 
 ### 055. Aga C Block Capture {#cmd-055}
 
@@ -1411,7 +1859,7 @@ _OK=Aga C Block Capture(Bank,X,Y,Width,Height,Method)
 _OK=Aga C Block Capture(14,32,32,16,16,2)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 056. Aga C Block Draw {#cmd-056}
 
@@ -1436,7 +1884,7 @@ _OK=Aga C Block Draw(Bank,X,Y,Method)
 _OK=Aga C Block Draw(14,64,64,2)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 057. Aga C Block Restore {#cmd-057}
 
@@ -1459,110 +1907,31 @@ _OK=Aga C Block Restore(Bank,Method)
 _OK=Aga C Block Restore(14,2)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-### 058. Aga Bank Image Info {#cmd-058}
+## 10. AGA software Bobs and Batch drawing {#ch-10}
 
-**AMOS form :** Numeric function (assign result)
+### Capabilities and limits
 
-```amos
-_VALEUR=Aga Bank Image Info(Bank,Champ)
-```
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Persistent Bobs | 64 simultaneous objects maximum, IDs 1..64; N=0 reserved for global limit. 64 retained for 0.15; 128-Bob project cancelled 12 Dec 2026. |
+| Prepared banks | 256 AGBO banks maximum in Chip registry, limit retained 12 Dec. Do not exceed 256; rejection of the 257th remains to be secured (static audit, no demonstrated leak). |
+| AGBO v1 | DATA 5..65535, 0..4096 images per bank, stable IDs 1..4096. No renumbering after Del or overwrite by Ins. |
+| Geometry | Alpha.14: axes 1..4096 px; max area 4,194,304 pixels per image, 1..8 planes; depth matches destination for AGBO drawing. Inclusive capture corners in Safe page. |
+| Positions / limits | Signed Bob X/Y -32768..32767; X/Y/I=-32769 missing. Limit Bob N=0 global or 1..64, signed X/Y, positive W/H; four zeros clear. Intersects screen, far edges excluded. |
+| Memory budgets | AGBO payload 32 bytes..16 MiB (32+40×N+pixels+masks); 16 MiB stage; B8 background 2 MiB per page. Free Chip may limit well before these caps. |
+| Pixels / mask | Per-plane stride 2×ceil(W/16), max 512 bytes/row in alpha.14. Pen 0 opaque without mask; Bob Planes 0..255, default 255; 0 preserves all planes without changing collision. |
+| Modes | Priority 0..3; Flip 0..3; collision 0 rectangle/1 pixels, distinct Bob–Bob IDs; Auto Update 0/1, configure on CLEAN. |
+| Independent Batch | Alpha.14: 1..256 BOB1 descriptors per call, DATA 5..65535, exact payload 16+20×Count (max 5136 bytes). AGAPIC/FICON; no persistent slot or automatic background save. |
 
-**Purpose and behaviour —** Reads metadata from an AGAPIC DATA bank without changing bank or pixels. Documented fields include 1 width, 2 height, 3 depth, 4 colour count; additional fields depend on format.
+**Usage guidance —** Select AGBO, capture/edit outside engaged frame, create Bobs, choose manual or Auto Update. Bob Bank Free releases owned cache and disables affected Bobs without erasing AGBO. Do not present a DIRTY frame. Batch and Bob Blit replace neither Update nor per-page backgrounds; Batch failure does not prove full rollback.
 
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-- `Champ` — metadata field selector.
+**Source work — not installed :** G5-P1: axes 32767 CPU-tested without changing budgets/64 Bobs. G5-P4b: Batch Count extended to 65535 subject to MULU.W and real length (513/1024 CPU-rendered, not 65535 successful draws). Not installed. The author retained 64 Bobs, 256 prepared banks, 4096 images, 16 MiB/bank, 4,194,304 pixels/image and 2 MiB/page.
 
-**Return / effect —** requested metadata field; see the AGAPIC field contract.
+**Sources for limits :** [M19_P0A_ABK_FORMAT_2026-11-15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P0A_ABK_FORMAT_2026-11-15.md) · [M19_P2C_BOB_PLANES_MODEL.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P2C_BOB_PLANES_MODEL.md) · [G5_BOB_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BOB_GEOMETRY_2026-12-07.md) · [G5_BATCH_WORD_CAPACITY_2026-12-08.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BATCH_WORD_CAPACITY_2026-12-08.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
 
-**Sample call :**
-```amos
-_W=Aga Bank Image Info(10,1)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 059. Aga Bank Image Capture {#cmd-059}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Bank Image Capture(Bank,X,Y,Width,Height,TransparentIndex,Version)
-```
-
-**Purpose and behaviour —** Captures a back-buffer rectangle into a new, free AGAPIC bank. Version 1 or 2; v2 embeds an RGB24 palette and the ModeID. Returns 1/0.
-
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-- `X` — pixel coordinate (source/destination per its name).
-- `Y` — pixel coordinate (source/destination per its name).
-- `Width` — positive pixel width.
-- `Height` — positive pixel height.
-- `TransparentIndex` — integer or address according to the description below.
-- `Version` — integer or address according to the description below.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Bank Image Capture(10,0,0,32,32,0,2)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 060. Aga Bob Batch {#cmd-060}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Bob Batch(DescriptorBank,Count)
-```
-
-**Purpose and behaviour —** Draws 1–256 BOB1 descriptors from a DATA bank in sequence into the inactive, Safe back buffer. Not the persistent-Bob manager; returns 1/0.
-
-**Parameters :**
-- `DescriptorBank` — DATA bank containing BOB1 descriptors.
-- `Count` — batch size, up to 256 Bobs.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Bob Batch(15,4)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 061. Aga Cache Blit {#cmd-061}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Cache Blit(CacheBank,X,Y,Mode)
-```
-
-**Purpose and behaviour —** Blitter-renders a planar AGPC 16×16×8 cache in real Chip RAM. Its visibility mask is independent of colour zero; returns 1/0.
-
-**Parameters :**
-- `CacheBank` — AMOS bank number of the required format.
-- `X` — pixel coordinate (source/destination per its name).
-- `Y` — pixel coordinate (source/destination per its name).
-- `Mode` — command-specific integer mode.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Cache Blit(16,32,32,1)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-## AGA software Bobs
-
-AGBO banks, persistent objects, their images and physical pages have separate lifecycles. Never present an unprepared page.
+**Command entries (23)**
 
 ### 062. Aga Bob Bank {#cmd-062}
 
@@ -1583,7 +1952,7 @@ Aga Bob Bank _BANK
 ```amos
 Aga Bob Bank 24
 ```
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 063. Aga Bob Bank Free {#cmd-063}
 
@@ -1630,7 +1999,7 @@ Get AGA Bob _I,_X1,_Y1,_X2,_Y2
 ```amos
 Get AGA Bob 1,0,0,31,31
 ```
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 065. Make AGA Bob Mask {#cmd-065}
 
@@ -1697,7 +2066,7 @@ _OK=Aga Bob Blit(_I,_X,_Y)
 _OK=Aga Bob Blit(1,32,32)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 068. Aga Bob {#cmd-068}
 
@@ -1721,7 +2090,7 @@ Aga Bob _N,_X,_Y,_I
 ```amos
 Aga Bob 1,32,32,1
 ```
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 069. Aga Bob Off {#cmd-069}
 
@@ -1760,7 +2129,7 @@ _OK=Aga Bob Draw
 _OK=Aga Bob Draw
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 071. Aga Bob Clear {#cmd-071}
 
@@ -1779,7 +2148,7 @@ _OK=Aga Bob Clear
 _OK=Aga Bob Clear
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 072. Aga Bob Update {#cmd-072}
 
@@ -1798,7 +2167,7 @@ _OK=Aga Bob Update
 _OK=Aga Bob Update
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 073. Aga Bob Priority {#cmd-073}
 
@@ -1822,7 +2191,7 @@ _OK=Aga Bob Priority(Mode)
 _OK=Aga Bob Priority(1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 074. Aga Limit Bob {#cmd-074}
 
@@ -1850,7 +2219,7 @@ _OK=Aga Limit Bob(N,X,Y,W,H)
 _OK=Aga Limit Bob(0,0,0,320,256)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 075. Aga Del Bob {#cmd-075}
 
@@ -1874,7 +2243,7 @@ _OK=Aga Del Bob(Bank,First,Last)
 _OK=Aga Del Bob(24,2,4)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 076. Aga Ins Bob {#cmd-076}
 
@@ -1900,7 +2269,7 @@ _OK=Aga Ins Bob(Bank,Image,W,H,Depth)
 _OK=Aga Ins Bob(24,2,16,16,8)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 077. Aga Bob Col {#cmd-077}
 
@@ -1926,7 +2295,7 @@ _C=Aga Bob Col(_A,_B,_MODE)
 _C=Aga Bob Col(1,2,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 078. Aga Bob Flip {#cmd-078}
 
@@ -1951,7 +2320,7 @@ _OK=Aga Bob Flip(_N,_MODE)
 _OK=Aga Bob Flip(1,1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 079. Aga Bob Planes {#cmd-079}
 
@@ -1976,7 +2345,7 @@ _OK=Aga Bob Planes(_N,_MASK)
 _OK=Aga Bob Planes(1,255)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 080. Aga Bob Auto Update {#cmd-080}
 
@@ -2000,7 +2369,7 @@ _OK=Aga Bob Auto Update(_MODE)
 _OK=Aga Bob Auto Update(1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
 ### 081. Aga X Bob {#cmd-081}
 
@@ -2065,410 +2434,34 @@ _I=Aga I Bob(1)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
 
-## Chunky-to-planar (C2P)
-
-The C2P group needs `LIBS:c2p.library` in addition to this extension, except for standalone IFF-to-chunky decoding.
-
-### 084. Aga Iff To Chunky {#cmd-084}
+### 060. Aga Bob Batch {#cmd-060}
 
 **AMOS form :** Numeric function (assign result)
 
 ```amos
-_OK=Aga Iff To Chunky(File$,Bank)
+_OK=Aga Bob Batch(DescriptorBank,Count)
 ```
 
-**Purpose and behaviour —** Decodes an indexed 320×256 4–8-plane RAW or ByteRun1 IFF/ILBM into an existing DATA/WORK bank of at least 81,920 bytes. Rejects HAM/EHB, dual playfield and masks; returns 1/0.
+**Purpose and behaviour —** Draws 1–256 BOB1 descriptors from a DATA bank in sequence into the inactive, Safe back buffer. Not the persistent-Bob manager; returns 1/0.
 
 **Parameters :**
-- `File$` — AmigaDOS path to the ILBM image.
-- `Bank` — live AMOS bank number unless pointer form is specified.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Indexed ILBM decoder: 320×256, 4–8 bitplanes, RAW/ByteRun1; standalone call needs no `c2p.library`.
-
-**Sample call :**
-```amos
-_OK=Aga Iff To Chunky(_FILE$,10)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 085. Aga C2P Open {#cmd-085}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga C2P Open(Bank)
-```
-
-**Purpose and behaviour —** Binds a chunky DATA/WORK bank ≥81,920 bytes and allocates the C2P context/Chip bitmap. Requires c2p.library in LIBS:, a private 320×256 screen and double buffer. A second Open fails; returns 1/0.
-
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Requires `LIBS:c2p.library`, a chunky DATA/WORK bank of at least 81,920 bytes, compatible screen and double buffering.
-
-**Sample call :**
-```amos
-_OK=Aga C2P Open(10)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 086. Aga C2P Blit {#cmd-086}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga C2P Blit(SrcBank,SrcPitch,SrcX,SrcY,W,H,DstX,DstY)
-```
-
-**Purpose and behaviour —** Copies an opaque 8-bit chunky rectangle from a source bank into the active C2P chunky bank. SrcPitch is a stride in bytes. Returns 1/0, without presentation.
-
-**Parameters :**
-- `SrcBank` — source bank number.
-- `SrcPitch` — actual byte pitch between source rows.
-- `SrcX` — pixel coordinate (source/destination per its name).
-- `SrcY` — pixel coordinate (source/destination per its name).
-- `W` — pixel size according to parameter role.
-- `H` — pixel size according to parameter role.
-- `DstX` — pixel coordinate (source/destination per its name).
-- `DstY` — pixel coordinate (source/destination per its name).
+- `DescriptorBank` — DATA bank containing BOB1 descriptors.
+- `Count` — batch size, up to 256 Bobs.
 
 **Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
 
 **Sample call :**
 ```amos
-_OK=Aga C2P Blit(11,320,0,0,32,32,64,64)
+_OK=Aga Bob Batch(15,4)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
 
-### 087. Aga C2P Zoom {#cmd-087}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga C2P Zoom(SrcBank,SrcPitch,SrcX,SrcY,SrcW,SrcH,DstX,DstY,DstW,DstH)
-```
-
-**Purpose and behaviour —** Scales an 8-bit chunky rectangle into the C2P context using nearest-neighbour sampling, with explicit source and destination dimensions. Returns 1/0.
-
-**Parameters :**
-- `SrcBank` — source bank number.
-- `SrcPitch` — actual byte pitch between source rows.
-- `SrcX` — pixel coordinate (source/destination per its name).
-- `SrcY` — pixel coordinate (source/destination per its name).
-- `SrcW` — pixel size according to parameter role.
-- `SrcH` — pixel size according to parameter role.
-- `DstX` — pixel coordinate (source/destination per its name).
-- `DstY` — pixel coordinate (source/destination per its name).
-- `DstW` — pixel size according to parameter role.
-- `DstH` — pixel size according to parameter role.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga C2P Zoom(11,320,0,0,32,32,64,64,64,64)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 088. Aga C2P Convert {#cmd-088}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga C2P Convert
-```
-
-**Purpose and behaviour —** Converts the bound chunky bank to planar via c2p.library and copies into the Safe back buffer. Does not change palette or display; explicit Aga Swap is needed; returns 1/0.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Conversion does not call `Aga Swap`; palette management is separate.
-
-**Sample call :**
-```amos
-_OK=Aga C2P Convert
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 089. Aga C2P Close {#cmd-089}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga C2P Close
-```
-
-**Purpose and behaviour —** Releases the C2P context and its Chip bitmap after Blitter synchronization. Returns 1 if a context was closed, 0 if none existed (including a second Close).
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga C2P Close
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-## Diagnostics and full-buffer filling
-
-Some commands are diagnostics; their presence among the 100 tokens does not make them a stable game-programming API.
-
-### 090. Aga Probe {#cmd-090}
-
-**AMOS form :** Statement (no assignment)
-
-```amos
-Aga Probe
-```
-
-**Purpose and behaviour —** Internal diagnostic statement without arguments, not designed as a game API. Do not build application logic on it.
-
-**Return / effect —** Statement with no result; do not assign it to a variable.
-
-**Sample call :**
-```amos
-Aga Probe
-```
-
-### 091. Aga Demo {#cmd-091}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_D=Aga Demo
-```
-
-**Purpose and behaviour —** Internal diagnostic function whose return contract is not stable for games. Use only for designated tests.
-
-**Return / effect —** diagnostic: no stable result value guaranteed.
-
-**Sample call :**
-```amos
-_D=Aga Demo
-```
-
-### 092. Aga Screen Pattern {#cmd-092}
-
-**AMOS form :** Statement (no assignment)
-
-```amos
-Aga Screen Pattern
-```
-
-**Purpose and behaviour —** Draws a diagnostic pattern on the open AGA screen. Statement without a return value, useful for visual display checks.
-
-**Return / effect —** Statement with no result; do not assign it to a variable.
-
-**Sample call :**
-```amos
-Aga Screen Pattern
-```
-
-### 093. Aga Back Fill {#cmd-093}
-
-**AMOS form :** Statement (no assignment)
-
-```amos
-Aga Back Fill couleur
-```
-
-**Purpose and behaviour —** Fills the entire back buffer with a palette index (for example 255 in eight-plane mode). Statement without a return value.
-
-**Parameters :**
-- `couleur` — colour index written to the entire back buffer.
-
-**Return / effect —** Statement with no result; do not assign it to a variable.
-
-**Sample call :**
-```amos
-Aga Back Fill 0
-```
-
-## Low-level pointer forms
-
-These calls expect a valid bank pointer from `Start(bank)`; check bank existence with `Length(bank)` before calling `Start`.
-
-### 094. Aga Palette Bank Init {#cmd-094}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Palette Bank Init(Start(_B),_N)
-```
-
-**Purpose and behaviour —** Low-level AGAPAL form: Start address of an already reserved DATA bank of exact size 16+776×N (N=1–256). Returns 1/0; check bank existence before Start.
-
-**Parameters :**
-- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
-- `_N` — object ID or count as defined by the command.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Palette Bank Init(Start(10),2)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 095. Aga Palette Bank Capture {#cmd-095}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Palette Bank Capture(Start(_B),_INDEX)
-```
-
-**Purpose and behaviour —** Low-level pointer form: captures ColorMap into a zero-based AGAPAL slot of an allocated bank. Returns 1/0.
-
-**Parameters :**
-- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
-- `_INDEX` — zero-based slot index.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Palette Bank Capture(Start(10),0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 096. Aga Palette Bank Apply {#cmd-096}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Palette Bank Apply(Start(_B),_INDEX)
-```
-
-**Purpose and behaviour —** Low-level pointer form: applies a populated AGAPAL slot to the private palette. Does not write pixels; returns 1/0.
-
-**Parameters :**
-- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
-- `_INDEX` — zero-based slot index.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Palette Bank Apply(Start(10),0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 097. Aga Fade To Bank {#cmd-097}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Fade To Bank(Start(_B),_INDEX,_VBL)
-```
-
-**Purpose and behaviour —** Blocking fade to an AGAPAL slot referenced by Start(_B), lasting 1–255 VBL with exact final colours. Returns 1/0.
-
-**Parameters :**
-- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
-- `_INDEX` — zero-based slot index.
-- `_VBL` — blocking duration of 1–255 VBL.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Fade To Bank(Start(10),0,32)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 098. Aga Image Draw {#cmd-098}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Image Draw(Start(_B),Length(_B),_X,_Y,_MODE)
-```
-
-**Purpose and behaviour —** Low-level pointer-and-length form for an AGAPIC v1/RLE image in a live DATA bank. Draws into the back buffer; returns 1/0.
-
-**Parameters :**
-- `Start(_B)` — existing DATA bank address (`Start`), never requested from a missing bank.
-- `Length(_B)` — byte length of the existing bank.
-- `_X` — pixel coordinate (source/destination per its name).
-- `_Y` — pixel coordinate (source/destination per its name).
-- `_MODE` — command-specific mode.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Sample call :**
-```amos
-_OK=Aga Image Draw(Start(10),Length(10),32,32,0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-### 099. Aga Image Capture {#cmd-099}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Image Capture(Bank,X,Y,Width,Height,TransparentIndex)
-```
-
-**Purpose and behaviour —** Creates a free AGAPIC v1 bank by capturing a wholly contained back-buffer rectangle with a transparency index. Returns 1/0.
-
-**Parameters :**
-- `Bank` — live AMOS bank number unless pointer form is specified.
-- `X` — pixel coordinate (source/destination per its name).
-- `Y` — pixel coordinate (source/destination per its name).
-- `Width` — positive pixel width.
-- `Height` — positive pixel height.
-- `TransparentIndex` — integer or address according to the description below.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Capture produces AGAPIC v1; use the bank-number versioned variant to request v2.
-
-**Sample call :**
-```amos
-_OK=Aga Image Capture(10,0,0,32,32,0)
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-
-### 100. Aga Font Bank Select {#cmd-100}
-
-**AMOS form :** Numeric function (assign result)
-
-```amos
-_OK=Aga Font Bank Select(_START,_LENGTH)
-```
-
-**Purpose and behaviour —** Low-level AMCAF BankFont selection by address and length of an existing bank (Start/Length). Returns 1/0; does not automatically require the AMCAF extension itself.
-
-**Parameters :**
-- `_START` — pointer to a live AMOS bank.
-- `_LENGTH` — bank length in bytes.
-
-**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
-
-**Important note —** Check `Length(_B)` on the target bank before `Start(_B)` to avoid Bank not reserved.
-
-**Sample call :**
-```amos
-_OK=Aga Font Bank Select(Start(10),Length(10))
-```
-*Isolated fragment: create the required screen/bank and check status before continuing.*
-[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md).
-
-## AGA hardware sprites — usage and limitations (0.15)
+## 11. AGA hardware sprites {#ch-11}
 
 Sprites are hardware DMA objects independent of the playfield and its double-buffer pages. They are neither AGBO software Bobs nor native AMOS OCS sprites. The supported mode is **classic, Intuition-cooperative**.
 
-### Configuration and restrictions
+### Capabilities and limits — configuration
 
 - AGA Amiga, MC68020/68EC020 minimum; private indexed progressive PAL LowRes 320×256×256 screen opened with `Aga Screen Open(320,256,256,$21000)`. Do not generalise to other resolutions/modes, HAM, EHB, interlace, RTG or dual playfield.
 - graphics.library V39 minimum; V39/V40/V47 modelled in Gate A, WinUAE V40.24 context for native qualification. No arbitrary upper version ceiling; availability depends on context guards.
@@ -2502,6 +2495,8 @@ These maxima assume compatible palettes, available channels and unfragmented pai
 
 Attached objects use pens **17..31** regardless of pair; two simple objects in one pair share three colours. Local RGB24 colours must match the screen pens used exactly and in order. The extension does not rewrite them on Show: prepare `Aga Palette Set` or load a compatible palette. Object palettes may overlap: they are not independent. Channel 1 requires already compatible pointer colours; never change them to force its acquisition.
 
+**Banks and positions:** AGSP v1 DATA 5..65535, 0..4096 images per bank, image IDs 1..4096, payload 32 bytes..16 MiB. Object IDs 1..64 independent of channel; N=0 reserved for global limit. Signed LONG anchor X/Y; signed hotspot -32768..32767; overflow rejected.
+
 ### Prepare a sheet and AGSP bank
 
 1. Prepare an indexed IFF/ILBM with RGB24 CMAP and a chosen transparent index. Load on the AGA screen; capture only when the inactive back buffer is Safe.
@@ -2517,9 +2512,13 @@ The hotspot defines the logical anchor. Flip retains that anchor; global and per
 
 Clean up with `Aga Sprite Off` or `Aga Sprite Bank Free` (check returns), then `Aga Screen Close` and `Amos To Front`. Bank Free does not erase the DATA bank. On uncertain state (-211) or cleanup refusal, stop the scene and use extension-managed closure; never directly free a DMA allocation. Do not mix sprites and raster Copper.
 
-**Complete B/C-qualified example:** [SPRITE_PUBLIC.asc](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/tests/current/SPRITE_PUBLIC.asc) and [AGSP_HOTSPOT_TEST.ABK](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/tests/current/AGSP_HOTSPOT_TEST.ABK) in the same folder; [protocol](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/tests/current/README.md), Merge ASCII import and real Compiler. Banks 24 and 29 plus a scratch bank 100..255 must be free. The campaign covers conditional seventh simple, mixtures, three attached, three widths, animation, clipping, collisions and cleanup. It does not prove physical hardware or a measured frame rate.
+**Historical B/C-qualified reference (campaign closed, do not rerun):** [SPRITE_PUBLIC.asc](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/SPRITE_PUBLIC.asc) and [AGSP_HOTSPOT_TEST.ABK](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/AGSP_HOTSPOT_TEST.ABK) in the same folder; [protocol](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/README.md), Merge ASCII import and real Compiler. Banks 24 and 29 plus a scratch bank 100..255 must be free. The campaign covers conditional seventh simple, mixtures, three attached, three widths, animation, clipping, collisions and cleanup. It does not prove physical hardware or a measured frame rate.
 
-### Sprite command reference
+**Source work — not installed :** G4 qualified dynamic geometry and mixed-collision changes through targeted CPU tests. Not installed. Hardware constraints 16/32/64, height 1..256, 6+1 channels and OS protection retained. No S3c campaign to rerun.
+
+**Sources for limits :** [M19_SPRITES_CLASSIC_ONLY_2026-12-06.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [M19_S3A2_POINTER_CHANNEL.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_POINTER_CHANNEL.md) · [M19_S1_AGSP_V1_FORMAT_2026-11-22.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md)
+
+**Command entries (18)**
 
 ### 101. Aga Sprite Bank {#cmd-101}
 
@@ -2792,6 +2791,241 @@ _OK=Aga Sprite Bank Free(_N)
 _OK=Aga Sprite Bank Free(29)
 ```
 
+## 12. Chunky-to-planar (C2P) and chunky operations {#ch-12}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Context | One C2P context, private 320×256 screen, 4..8 planes (16..256 colours), double buffering on alpha.14. |
+| Bound bank | DATA/WORK 5..65535, ≥81,920 bytes; destination pitch 320 bytes. Depth-compatible indices; intermediate SDK Chip bitmap. |
+| Blit/Zoom source | Separate DATA/WORK 5..65535 without alias, SrcPitch>0, SrcX/Y>=0; width 1..320, height 1..256; SrcX+W<=SrcPitch. Last byte read within real length. |
+| Destination | Clipping to 320×256, empty intersection = 0; Zoom DstW 1..320, DstH 1..256, DstX -319..319, DstY -255..255. Opaque including index 0; nearest-neighbour. |
+| IFF To Chunky | No context/c2p.library: 320×256 ILBM, 4..8 planes, RAW/ByteRun1; DATA/WORK ≥81,920 bytes. Historical decoder file ≤1 MiB; HAM/EHB/dual playfield and masking unsupported. |
+| Dependency | LIBS:c2p.library (OpenLibrary version 1), not an AMOS slot. Close/Screen Close/End manage lifetime; no second Open. |
+
+**Usage guidance —** Draw chunky, Convert to Safe page, explicit Swap. For Blit/Zoom: (SrcY+H-1)×SrcPitch+SrcX+W <= Length(source), without overflow. Do not reallocate a bound bank during use.
+
+**Source work — not installed :** G3-P4/P5: dynamic dimensions and 1..8 planes CPU-tested, W×H chunky length and real BMHD; actual c2p.library, Runtime/Compiler and hardware not requalified. Not installed.
+
+**Sources for limits :** [C2P_R74_OPEN_2026-11-14.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/C2P_R74_OPEN_2026-11-14.md) · [C2P_R78_BLIT_CONTRACT_2026-11-14.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/C2P_R78_BLIT_CONTRACT_2026-11-14.md) · [C2P_R79_ZOOM_CONTRACT_2026-11-14.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/C2P_R79_ZOOM_CONTRACT_2026-11-14.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
+
+**Command entries (6)**
+
+### 084. Aga Iff To Chunky {#cmd-084}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Iff To Chunky(File$,Bank)
+```
+
+**Purpose and behaviour —** Decodes an indexed 320×256 4–8-plane RAW or ByteRun1 IFF/ILBM into an existing DATA/WORK bank of at least 81,920 bytes. Rejects HAM/EHB, dual playfield and masks; returns 1/0.
+
+**Parameters :**
+- `File$` — AmigaDOS path to the ILBM image.
+- `Bank` — live AMOS bank number unless pointer form is specified.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Important note —** Indexed ILBM decoder: 320×256, 4–8 bitplanes, RAW/ByteRun1; standalone call needs no `c2p.library`.
+
+**Sample call :**
+```amos
+_OK=Aga Iff To Chunky(_FILE$,10)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 085. Aga C2P Open {#cmd-085}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga C2P Open(Bank)
+```
+
+**Purpose and behaviour —** Binds a chunky DATA/WORK bank ≥81,920 bytes and allocates the C2P context/Chip bitmap. Requires c2p.library in LIBS:, a private 320×256 screen and double buffer. A second Open fails; returns 1/0.
+
+**Parameters :**
+- `Bank` — live AMOS bank number unless pointer form is specified.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Important note —** Requires `LIBS:c2p.library`, a chunky DATA/WORK bank of at least 81,920 bytes, compatible screen and double buffering.
+
+**Sample call :**
+```amos
+_OK=Aga C2P Open(10)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 086. Aga C2P Blit {#cmd-086}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga C2P Blit(SrcBank,SrcPitch,SrcX,SrcY,W,H,DstX,DstY)
+```
+
+**Purpose and behaviour —** Copies an opaque 8-bit chunky rectangle from a source bank into the active C2P chunky bank. SrcPitch is a stride in bytes. Returns 1/0, without presentation.
+
+**Parameters :**
+- `SrcBank` — source bank number.
+- `SrcPitch` — actual byte pitch between source rows.
+- `SrcX` — pixel coordinate (source/destination per its name).
+- `SrcY` — pixel coordinate (source/destination per its name).
+- `W` — pixel size according to parameter role.
+- `H` — pixel size according to parameter role.
+- `DstX` — pixel coordinate (source/destination per its name).
+- `DstY` — pixel coordinate (source/destination per its name).
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga C2P Blit(11,320,0,0,32,32,64,64)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 087. Aga C2P Zoom {#cmd-087}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga C2P Zoom(SrcBank,SrcPitch,SrcX,SrcY,SrcW,SrcH,DstX,DstY,DstW,DstH)
+```
+
+**Purpose and behaviour —** Scales an 8-bit chunky rectangle into the C2P context using nearest-neighbour sampling, with explicit source and destination dimensions. Returns 1/0.
+
+**Parameters :**
+- `SrcBank` — source bank number.
+- `SrcPitch` — actual byte pitch between source rows.
+- `SrcX` — pixel coordinate (source/destination per its name).
+- `SrcY` — pixel coordinate (source/destination per its name).
+- `SrcW` — pixel size according to parameter role.
+- `SrcH` — pixel size according to parameter role.
+- `DstX` — pixel coordinate (source/destination per its name).
+- `DstY` — pixel coordinate (source/destination per its name).
+- `DstW` — pixel size according to parameter role.
+- `DstH` — pixel size according to parameter role.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga C2P Zoom(11,320,0,0,32,32,64,64,64,64)
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+
+### 088. Aga C2P Convert {#cmd-088}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga C2P Convert
+```
+
+**Purpose and behaviour —** Converts the bound chunky bank to planar via c2p.library and copies into the Safe back buffer. Does not change palette or display; explicit Aga Swap is needed; returns 1/0.
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Important note —** Conversion does not call `Aga Swap`; palette management is separate.
+
+**Sample call :**
+```amos
+_OK=Aga C2P Convert
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+### 089. Aga C2P Close {#cmd-089}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga C2P Close
+```
+
+**Purpose and behaviour —** Releases the C2P context and its Chip bitmap after Blitter synchronization. Returns 1 if a context was closed, 0 if none existed (including a second Close).
+
+**Return / effect —** Numeric function. For status commands, `1` indicates success and `0` a failed/rejected call; use the description for data getters and special cases.
+
+**Sample call :**
+```amos
+_OK=Aga C2P Close
+```
+*Isolated fragment: create the required screen/bank and check status before continuing.*
+[Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md).
+
+## 13. Diagnostics and visual checks {#ch-13}
+
+### Capabilities and limits
+
+| Area | Capability / limit of installable alpha.14 |
+|---|---|
+| Probe / Demo | No stable application contract; reserved for designated tests. |
+| Screen Pattern | Private screen and writable page required; diagnostic, not a gameplay primitive or guaranteed benchmark. |
+| Qualification | A static/CPU, B Runtime, C actual AMOS Compiler, D physical are distinct. No new execution evidence from this revision. |
+
+**Usage guidance —** Applications use documented rendering, input and object functions; historical campaigns are references, not tests to rerun.
+
+**Sources for limits :** [NEXT_SESSION.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/NEXT_SESSION.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
+
+**Command entries (3)**
+
+### 090. Aga Probe {#cmd-090}
+
+**AMOS form :** Statement (no assignment)
+
+```amos
+Aga Probe
+```
+
+**Purpose and behaviour —** Internal diagnostic statement without arguments, not designed as a game API. Do not build application logic on it.
+
+**Return / effect —** Statement with no result; do not assign it to a variable.
+
+**Sample call :**
+```amos
+Aga Probe
+```
+
+### 091. Aga Demo {#cmd-091}
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_D=Aga Demo
+```
+
+**Purpose and behaviour —** Internal diagnostic function whose return contract is not stable for games. Use only for designated tests.
+
+**Return / effect —** diagnostic: no stable result value guaranteed.
+
+**Sample call :**
+```amos
+_D=Aga Demo
+```
+
+### 092. Aga Screen Pattern {#cmd-092}
+
+**AMOS form :** Statement (no assignment)
+
+```amos
+Aga Screen Pattern
+```
+
+**Purpose and behaviour —** Draws a diagnostic pattern on the open AGA screen. Statement without a return value, useful for visual display checks.
+
+**Return / effect —** Statement with no result; do not assign it to a variable.
+
+**Sample call :**
+```amos
+Aga Screen Pattern
+```
+
 # Examples and usage patterns
 
 ## Example A — safe screen open and close
@@ -2955,13 +3189,13 @@ Detect AGA -> Open -> Double Buffer
 - Check `Aga Screen Close`, return to `Amos To Front`, Ctrl+C, repeat runs for leaks, and document remaining untested cases.
 
 ## Sources and references
-- [S3a.2 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) · [Classic only](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [Channel 1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S3A2_POINTER_CHANNEL.md).
-- [AGSP v1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [Geometry](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S2J_GEOMETRY_0_15_0.md) · [Collisions](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/docs/M19_S2K_COLLISIONS_0_15_0.md)
-- [README API FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.fr.md)
-- [README API EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/README.md)
-- [EXTENSION_SOURCE_RULES](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/EXTENSION_SOURCE_RULES.md)
-- [INSTALL FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/INSTALL.fr.md)
-- [INSTALL EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e80e3fc8f2da339d0d1e2f29b2d7c91ff4336704/INSTALL.md)
+- [S3a.2 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) · [Classic only](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [Channel 1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_POINTER_CHANNEL.md).
+- [AGSP v1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [Geometry](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S2J_GEOMETRY_0_15_0.md) · [Collisions](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S2K_COLLISIONS_0_15_0.md)
+- [README API FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.fr.md)
+- [README API EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/README.md)
+- [EXTENSION_SOURCE_RULES](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/EXTENSION_SOURCE_RULES.md)
+- [INSTALL FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/INSTALL.fr.md)
+- [INSTALL EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/INSTALL.md)
 - [Bob P2d promotion](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/docs/M19_P2D_LAST_GOOD_PROMOTION_2026-11-21.md)
 - [Bob P2 integrated tests](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/docs/M19_P2_ALL_IN_ONE_2026-11-21.md)
 - [AMOS examples](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/examples)
