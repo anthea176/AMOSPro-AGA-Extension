@@ -499,6 +499,7 @@ def verified_current_compiler_seeds(parsed):
     independently rebuilt, or future unknown binary receives these seeds.
     """
     from active_library import verify_active, R82_SHA, R83_SHA, R84_SHA, R85_SHA, R86_SHA, R87_SHA, R88_SHA, P0C_SHA, P0D_SHA, AP20_ISLANDS_SHA, B7_SHA, B7M1_SHA, B7M2_SHA, B8_SHA, B8S1_SHA, P0_FREE_SHA, P1E_SHA, P2D_SHA, S1P1E_SHA, P2DL2_SHA, P2DL2B_SHA, S1P1F_SHA, S1P1G_SHA, S1P1H_SHA, S1P1I_SHA, SPRITE_L2B_HISTORICAL_SHAS
+    from active_library import S3A1_SHA, S3A2_SHA, S3A2_CORRECTED_SHA, S3A2_CHAIN_SHA
     from compiler_relocation import native_from_promoted, repack_ap20
     from compiler_bridge_v2_probe import is_v2_wrapped, unwrap_native_parts_v2
     current, last_good, _ = verify_active(ROOT)
@@ -582,6 +583,11 @@ def verified_current_compiler_seeds(parsed):
         elif sha(current) in (S1P1E_SHA, P2DL2_SHA):
             need(sha(last_good) == P2D_SHA and current != last_good,
                  'Strict source: S1/P2d distinct pinned identities lost')
+        elif sha(current) in (S3A1_SHA, S3A2_SHA, S3A2_CORRECTED_SHA, S3A2_CHAIN_SHA):
+            # verify_active already authenticated exact source and protected P2d.
+            # Alpha.10/11/13/14 intentionally differ from promoted LAST_GOOD.
+            need(sha(last_good) == P2DL2B_SHA and current != last_good,
+                 'Strict source: S3a.1/S3a.2 active versus LAST_GOOD identity lost')
         else:
             need(sha(last_good) in (P0_FREE_SHA,P1E_SHA,P2D_SHA,P2DL2B_SHA) and current == last_good,
                  'Strict source: author-promoted P0/P1e/P2d LAST_GOOD identity lost')
