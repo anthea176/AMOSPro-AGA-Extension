@@ -202,6 +202,32 @@ Ce test concerne la garde commune. Il ne prouve ni l’affichage complet du spri
 
 **Décision à prendre.** Accord distinct avant prototype natif en RAM. Ne pas publier de Lib, relâcher les gardes générales, ajouter RGB24 ou étendre aux autres canaux dans ce lot. En cas de dépassement du budget proposé ou de doute sur la validité des listes, revenir à l’auteur.
 
+#### Prototype privé RGB4 et sprite simple
+
+**12/12/2026 · Accord auteur limité au prototype en RAM.** [Contrôle MC68020](../src/native/m19_g6/G6_RGB4_SPRITE_MC68020.s) · [Adaptateurs privés On et Off](../src/native/m19_g6/G6_COPPER_ADAPTER_MC68020.s) · [Banc CPU](../tools/test_m19_g6_rgb4_sprite_cpu.py). Aucun binaire à installer. Les protections de la Lib alpha.14 et le constructeur G6 de référence sont inchangés.
+
+**Construction.** Le banc reconstruit G6 1 024, SHA-256 `0b8a317b148ac190b17474dcc9f2be72d60802ae7abcdfaf04eee19830de30dc`, puis reproduit exactement le groupe Sprite 202 à partir des sources. Dans la copie temporaire uniquement, trois contrôles UCopIns appellent une vérification conditionnelle. La sélection exige un registre de sprites vide pour la première réservation, un sprite simple de largeur courante et un canal 2 à 7. Le garde du canal 1 reste intact. Les adresses de test sont propres aux émulateurs CPU.
+
+| Mesure locale | Octets |
+|---|---:|
+| Ajout au groupe Sprite 202 | 726 |
+| Adaptateurs Copper On et Off hors image | 44 + 24 |
+| Code natif expérimental total | **794 sur 2 048** |
+| Fiche privée par écran dans le modèle | 32 |
+| Image temporaire incluant la partie sprite seule | 195 680 |
+
+Les deux octets d’écart entre croissance de l’image et croissance du groupe viennent de l’alignement. SHA-256 de l’image temporaire `20771c044bf6f2e688df39681dfb5599dd6d00d5f40661afe0aa7ca748ccee31`. Aucun chiffrage définitif d’une Lib intégrée. Le banc copie le compteur du registre existant dans un emplacement de simulation séparé et réserve les plages mémoire à l’avance.
+
+**Ce qui a été exécuté.** Musashi exécute les six routines Copper avec services OS simulés. Unicorn exécute le groupe Sprite réassemblé. Le pilote transfère entre les deux machines les données de l’écran, les instructions intermédiaires et le résultat de On. La liste fusionnée progressive modélise le format observé de 567 instructions, dont quatre changements de COLOR00. Le contrôle compare les destinations, la sélection BANK/LOCT et sa restauration, les WAIT, les couleurs des bandes et CEND. Les valeurs initiales de palette et les adresses de bitplanes restent sous la responsabilité du modèle OS. Ce format strict est une limite du banc.
+
+- Affichage, déplacement, changement d’image, retrait et pointeur système contrôlés. Deux placements CPU, largeur 16 sur écran 320 × 256 et largeur 32 sur 352 × 288. Relecture supplémentaire des 567 instructions réelles fournies par l’auteur sur le premier placement avec `--capture`. Le journal privé n’est pas publié.
+- Refus de 20 altérations de contexte ou de liste, de deux échecs de On, d’un deuxième sprite, du mode attaché, d’une largeur différente et d’un déplacement de LOF. Refus de On et Off avec compteur actif dans les adaptateurs. Après retrait, Off libère la liste. Cas témoin sans Copper avec deux sprites conservé.
+- Canaux 2, 4 et 6 vérifiés séparément. Les canaux impairs restent à tester. [Exécution reproductible](../.github/workflows/m19-g6-rgb4-sprite.yml) sur données synthétiques sans journal utilisateur.
+
+**Coût observé.** Le compteur de lectures du premier mot de LOF donne 9 parcours au premier affichage, 4 au déplacement à image constante, 13 au changement d’image, pour chaque canal testé. Ce sont des parcours de contrôle, pas des mesures de temps de trame. Ne pas intégrer ce chemin tel quel. Étudier une validation commune à chaque opération et identifier les appels OS qui exigent un nouveau contrôle. Ne jamais réutiliser un résultat sur la seule égalité des adresses.
+
+**Limites.** Aucune preuve en une seule machine de la durée de vie de la fiche, des accès concurrents, de la fusion Intuition, de Swap réel, de la fermeture complète ou du DMA. Les contrôles privés supposent que le banc garantit la validité et la propriété des plages. Les adresses fixes du banc ne doivent jamais être utilisées dans une Lib distribuée. Aucun test AMOS Runtime, Compiler ou matériel de cette modification. RGB24 hors périmètre.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

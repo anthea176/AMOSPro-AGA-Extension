@@ -26,7 +26,9 @@
 
 **G6 · [Coexistence RGB4 et sprites](GENERALISATION_API_0_15.md#coexistence-rgb4-et-sprites-sur-une-liste-stable).** Les indicateurs de On ne distinguent pas le succès de certains échecs. Le contrôle CPU refuse les déplacements de listes. La réservation du sprite peut elle-même reconstruire l’affichage. Étape suivante proposée, chiffrage sur COLOR00 et un sprite simple avant décision native.
 
-**G6 · [Budget RGB4 et sprite simple](GENERALISATION_API_0_15.md#budget-de-coexistence-rgb4-et-sprite-simple).** G6 reconstruite à l’identique, 4 150 appels Copper sur banc CPU. Budget proposé de 2 048 octets de Lib et 32 octets utiles par écran. Simulation des longueurs uniquement. Accord auteur requis avant tout prototype natif.
+**G6 · [Budget RGB4 et sprite simple](GENERALISATION_API_0_15.md#budget-de-coexistence-rgb4-et-sprite-simple).** G6 reconstruite à l’identique, 4 150 appels Copper sur banc CPU. Budget proposé de 2 048 octets de Lib et 32 octets utiles par écran. Simulation des longueurs uniquement. Accord ensuite reçu pour le prototype privé en RAM.
+
+**G6 · [Prototype RGB4 et sprite simple](GENERALISATION_API_0_15.md#prototype-privé-rgb4-et-sprite-simple).** 794 octets de code expérimental, dont 68 hors image. Deux machines CPU avec OS simulé, canaux 2, 4 et 6. Relecture locale des 567 instructions de la capture. Coût à réduire avant intégration, 4 parcours par déplacement et 13 par changement d’image. Aucune Lib installable produite.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
