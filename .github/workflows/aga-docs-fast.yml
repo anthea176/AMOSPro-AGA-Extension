@@ -58,8 +58,8 @@ jobs:
               python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$asc"
             fi
           done
-      - name: Preflight the single pending G6 campaign in memory
-        run: python3 -B tools/prepare_g6_test_campaign.py --candidate-sha256 e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7
+      - name: Preflight the single G6 alpha.20 campaign in memory
+        run: python3 -B tools/prepare_g6_test_campaign.py --candidate-sha256 24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d
       - name: Verify the exact pre-activation G6 receipt and source closure
         if: github.event_name == 'push'
         env:

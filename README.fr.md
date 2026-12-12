@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.19 — candidate de TEST G2–G6 (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 194 888 octets, SHA256 `e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7`, 118 commandes / 119 signatures / 257 entrées AP20. [Contrôles source/CPU/ABI groupés PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48983748718) · [Reçu exact et préflight](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48986588820) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée. Sprites classiques uniquement ; coexistence publique Copper/Sprite et Copper RGB24 non intégrés. Ni release ni promotion LAST_GOOD.
+**0.15.0-alpha.20 — candidate de TEST G2–G6 (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 194 888 octets, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`, 118 commandes / 119 signatures / 257 entrées AP20. [Correctif ERR262 et 967 régressions Bob/Sprite PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190) · [Contrôles groupés historiques alpha.19](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48983748718) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée. Sprites classiques uniquement ; coexistence publique Copper/Sprite et Copper RGB24 non intégrés. Ni release ni promotion LAST_GOOD.
 
-**Test actif :** [G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier ; c2p.library v1.9 requise. [Protocole](tests/current/README.md). Préflight statique PASS. Runtime B, vrai Compiler C et matériel D non testés. Les preuves historiques alpha.14 ne sont pas transférées.
+**Test actif :** [G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier ; c2p.library v1.9 requise. [Protocole](tests/current/README.md). Runtime B, vrai Compiler C et matériel D alpha.20 non testés. L'alpha.19 a échoué en Runtime à ERR262 ; cause reproduite et corrigée dans le modèle CPU. Les preuves historiques alpha.14 ne sont pas transférées.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.19** — **118 commandes / 119 signatures / 257 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.20** — **118 commandes / 119 signatures / 257 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -134,7 +134,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ### C2P — graphismes chunky et import IFF (6 commandes)
 
-**Prérequis C2P :** AGA, MC68020/68EC020+, écran indexé compatible, dimensions effectives, 1–8 plans et `Aga Double Buffer` réussi. Banque DATA/WORK vivante 5..65535 (numéro, pas pointeur), au moins largeur×hauteur octets ; plafond SDK 2 097 152 pixels. Bitmap intermédiaire en Chip RAM. Le SDK réel et les modes vidéo restent à qualifier sur alpha.19.
+**Prérequis C2P :** AGA, MC68020/68EC020+, écran indexé compatible, dimensions effectives, 1–8 plans et `Aga Double Buffer` réussi. Banque DATA/WORK vivante 5..65535 (numéro, pas pointeur), au moins largeur×hauteur octets ; plafond SDK 2 097 152 pixels. Bitmap intermédiaire en Chip RAM. Le SDK réel et les modes vidéo restent à qualifier sur alpha.20.
 
 **Bibliothèque externe obligatoire :** télécharger [**c2p.library v1.9 sur Aminet**](https://aminet.net/package/dev/misc/c2plib) et copier le fichier `c2p.library` depuis le répertoire `libs/` de l'archive dans **`LIBS:`** sur l'Amiga (généralement `SYS:Libs/`). Les cinq fonctions `Aga C2P` l'utilisent ; **`Aga Iff To Chunky` fonctionne indépendamment**, sans cette bibliothèque ni écran AGA ouvert.
 
@@ -376,7 +376,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. La liste RGB4 alpha.19 dispose de **1 022 instructions utiles + CEND + une entrée de réserve**. Ni RGB24 ni coexistence publique Copper/Sprite ; pas de reprogrammation libre des registres AGA.
+**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. La liste RGB4 alpha.20 dispose de **1 022 instructions utiles + CEND + une entrée de réserve**. Ni RGB24 ni coexistence publique Copper/Sprite ; pas de reprogrammation libre des registres AGA.
 
 **Validation :** les tests R16, R17 et R18 ont passé AMOS interprété/WinUAE pour leurs scénarios ; le [test R18](tests/passed/M7_R18_COPPER_RASTER_01.asc) montre le raster, les rejets, `Off`, la réouverture et la fermeture. Cela **ne valide pas** le Compiler AMOS, le matériel réel, une exécution prolongée ni la palette AGA 24 bits complète. Détails : [M7 Copper R18](docs/M7_COPPER_R18.md) et [statut M7](docs/M7_STATUS.md).
 

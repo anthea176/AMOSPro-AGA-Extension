@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""Exact read-only alpha.19 test candidate verification.
+"""Exact read-only G6 alpha.19 and alpha.20 test candidate verification.
 
 The source-built binary and 5,977 grouped native CPU checks are recorded by
 run 48983748718, job 150662359624, source d98c73d785f6c7266b9cc91914d6eb1008fe5059.
@@ -19,6 +19,13 @@ ROOT=Path(__file__).resolve().parents[1]
 G6_ALPHA19_SHA="e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7"
 G6_ALPHA19_BLOB="94d1fb7e5bd8184a09cb7fb37aa829fdd90695b1"
 G6_ALPHA19_SIZE=194888
+G6_ALPHA20_SHA="24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d"
+G6_ALPHA20_BLOB="b86926c5ef2954ebdc304c02b1370e1cf10f88bf"
+ALPHA19_REF="c5b27537743af5de5bf6fc968746659760e8277d"
+ERR262_SOURCE_REF="263e4f4d5a8e77d013c410c22830625469dd10d5"
+G6_ALPHA20_ASC_SHA="123aef89f45480ca5519efd51e7a195ed8675cb4055addaed1e196e7b6b7e429"
+G6_ALPHA20_ASC_BLOB="fde9cd379d353050298035099633a1ed82fc231c"
+G6_ALPHA20_ASC_SIZE=39035
 ALPHA14_REF="1a538c20f85e303776ebdd98a896f054a404ea9c"
 SOURCE_REF="d98c73d785f6c7266b9cc91914d6eb1008fe5059"
 ALPHA14_SHA="e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7"
@@ -31,6 +38,28 @@ def historical(path, ref=ALPHA14_REF):
 
 
 def verify_library(raw,good,parent=None):
+    if sha256(raw).hexdigest()==G6_ALPHA20_SHA:
+        # Exact two-byte native change plus four title bytes. Never
+        # accept an arbitrary same-size or same-title candidate.
+        old=historical("dist/AMOSPro_AGA.Lib",ALPHA19_REF)
+        verify_library(old,good,parent)
+        tok,parts,title=unpack_ap20(raw)
+        oldtok,oldparts,oldtitle=unpack_ap20(old)
+        assert tok==oldtok and len(parts)==len(oldparts)==257
+        assert list(map(len,parts))==list(map(len,oldparts))
+        assert oldparts[248][23038:23042]==bytes.fromhex("6100ee28")
+        expected=list(oldparts)
+        expected[248]=oldparts[248][:23040]+bytes.fromhex("1964")+oldparts[248][23042:]
+        assert parts==expected
+        assert title==oldtitle.replace(b"0.15.0-alpha.19",b"0.15.0-alpha.20")
+        assert len(raw)==G6_ALPHA19_SIZE
+        assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==G6_ALPHA20_BLOB
+        assert raw==repack_ap20(old,tok,parts,title)
+        audit=inspect(parse(raw))
+        assert not audit["issues"] and not token_role_issues(audit["tokens"])
+        assert pc16_displacements(parts)==pc16_displacements(oldparts)
+        print("G6 ALPHA20 EXACT ERR262 DELTA PASS",G6_ALPHA20_SHA,flush=True)
+        return True
     assert len(raw)==G6_ALPHA19_SIZE and sha256(raw).hexdigest()==G6_ALPHA19_SHA
     assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==G6_ALPHA19_BLOB
     assert len(good)==136708 and sha256(good).hexdigest()==LAST_GOOD_SHA
@@ -91,17 +120,38 @@ def source_closure(raw):
     assert not native_changed,native_changed
     changed=check_output(["git","diff","--name-only",SOURCE_REF,"HEAD","--","tools/"],cwd=ROOT).decode().splitlines()
     allowed={"tools/prepare_g6_test_campaign.py","tools/verify_g6_test_delivery.py",
-        "tools/active_library.py","tools/test_readme_api_coverage.py","tools/build_aga_current.py"}
+        "tools/active_library.py","tools/test_readme_api_coverage.py","tools/build_aga_current.py",
+        "tools/m19_g6_bob_blit_end_source.py","tools/test_m19_g6_bob_blit_reopen_cpu.py"}
     assert set(changed)<=allowed,changed
+    if sha256(raw).hexdigest()==G6_ALPHA20_SHA:
+        # Authenticate the complete source relink again without running
+        # the historical VASM chain or claiming a new CPU execution.
+        from m19_g6_bob_blit_end_source import link,PREFIX,CONTEXT_DELTA
+        from m19_p2d_bob_auto_update_emit import emit_bob_auto_update
+        old=historical("dist/AMOSPro_AGA.Lib",ALPHA19_REF)
+        _,oldparts,_=unpack_ap20(old)
+        _,labels,_=emit_bob_auto_update(CONTEXT_DELTA)
+        geometry=dict(bob_sha256=sha256(oldparts[248]).hexdigest(),
+                      symbols={key:PREFIX+offset for key,offset in labels.items()})
+        assert link(old,geometry)==raw
+        for path in ("tools/m19_g6_bob_blit_end_source.py",
+                     "tools/test_m19_g6_bob_blit_reopen_cpu.py"):
+            assert (ROOT/path).read_bytes()==historical(path,ERR262_SOURCE_REF)
+        print("G6 ALPHA20 SOURCE CLOSURE PASS",flush=True)
     return True
 
 
-def verify_asc(raw,bank):
+def verify_asc(raw,bank,library_sha=G6_ALPHA19_SHA):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
-    assert len(raw)==39042 and sha256(raw).hexdigest()=="68012c54eb21412d3d5f5a6484c34c8398617955a6afb38e00c2052b77a06f02"
-    assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()=="740f128e81ec2cd0af82725db7f9ae5161b0d085"
-    assert raw==campaign(G6_ALPHA19_SHA)
+    if library_sha==G6_ALPHA20_SHA:
+        size,digest,blob=G6_ALPHA20_ASC_SIZE,G6_ALPHA20_ASC_SHA,G6_ALPHA20_ASC_BLOB
+    else:
+        assert library_sha==G6_ALPHA19_SHA
+        size,digest,blob=39042,"68012c54eb21412d3d5f5a6484c34c8398617955a6afb38e00c2052b77a06f02","740f128e81ec2cd0af82725db7f9ae5161b0d085"
+    assert len(raw)==size and sha256(raw).hexdigest()==digest
+    assert sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()==blob
+    assert raw==campaign(library_sha)
     preflight(raw)
     return True
 
@@ -112,7 +162,6 @@ if __name__=="__main__":
     parser.add_argument("--receipt",type=Path,required=True)
     args=parser.parse_args()
     raw=args.receipt.read_bytes()
-    verify_library(raw,(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes(),
-                   (ROOT/"dist/AMOSPro_AGA.Lib").read_bytes())
+    verify_library(raw,(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
     source_closure(raw)
-    print("G6 ALPHA19 EXACT BINARY AP20 SOURCE PREFLIGHT PASS",G6_ALPHA19_SHA,flush=True)
+    print("G6 EXACT BINARY AP20 SOURCE PREFLIGHT PASS",sha256(raw).hexdigest(),flush=True)

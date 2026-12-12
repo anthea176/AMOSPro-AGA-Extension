@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""One pending alpha.19 B/C campaign, generated and preflighted in RAM.
+"""One G6 B/C campaign, generated and preflighted in RAM.
 
 No activation, no new current ASC or resource. Copper and Sprite are
 tested separately; this is not the canceled S3c campaign. The public
@@ -460,7 +460,18 @@ Print "G6 TEST ";_VERDICT$;" ERR ";_ERR;" CLEAN ";_CLEAN_ERR
 Print "RAM LOG ";_LOG$;" IO ";_IO
 End""")
     source="\n".join(lines)+"\n"
-    assert all(len(line)<=220 for line in lines)
+    # Preserve the exact alpha.19 V2 generator; alpha.20 only changes
+    # identification and the private temporary IFF filename.
+    if candidate_sha=="24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d":
+        assert source.count("' G6 ALPHA.19: V2 Bob diagnostic, same transversal B/C test.")==1
+        source=source.replace("' G6 ALPHA.19: V2 Bob diagnostic, same transversal B/C test.","' G6 ALPHA.20: V3 Bob fix, same transversal B/C test.")
+        assert source.count("G6_ALPHA19_TRANSVERSAL_V2")==1
+        source=source.replace("G6_ALPHA19_TRANSVERSAL_V2","G6_ALPHA20_TRANSVERSAL_V3")
+        assert source.count("EXPECTED LIBRARY 0.15.0-alpha.19")==1
+        source=source.replace("EXPECTED LIBRARY 0.15.0-alpha.19","EXPECTED LIBRARY 0.15.0-alpha.20")
+        assert source.count("RAM:G6_ALPHA19_FIXTURE.IFF")==1
+        source=source.replace("RAM:G6_ALPHA19_FIXTURE.IFF","RAM:G6_ALPHA20_FIXTURE.IFF")
+    assert all(len(line)<=220 for line in source.splitlines())
     assert source.count("Aga Screen Open(")==3
     assert source.count("Aga Sprite(17,")==2
     assert source.count("Aga Copper On")==1
@@ -480,7 +491,7 @@ def preflight(source):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--candidate-sha256",help="exact qualified alpha.19 SHA")
+    p.add_argument("--candidate-sha256",help="exact qualified G6 candidate SHA")
     args=p.parse_args()
     source=campaign(args.candidate_sha256)
     preflight(source)

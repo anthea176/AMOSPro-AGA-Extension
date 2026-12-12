@@ -177,15 +177,17 @@ def main() -> None:
     b7m2 = re.search(r"\$VER:\s*AGA\s+(M19\s+B7-m2)\b", title, re.IGNORECASE)
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
-    if b"$VER: AMOSPro_AGA 0.15.0-alpha.19" in library.title:
-        from verify_g6_test_delivery import G6_ALPHA19_SHA
+    if any(b"$VER: AMOSPro_AGA "+v in library.title
+           for v in (b"0.15.0-alpha.19",b"0.15.0-alpha.20")):
+        from verify_g6_test_delivery import G6_ALPHA19_SHA,G6_ALPHA20_SHA
         from audit_ap20 import token_role_issues
-        assert sha256(LIB.read_bytes()).hexdigest()==G6_ALPHA19_SHA
+        versions={"0.15.0-alpha.19":G6_ALPHA19_SHA,"0.15.0-alpha.20":G6_ALPHA20_SHA}
+        release=next(v for v in versions if b"$VER: AMOSPro_AGA "+v.encode("ascii") in library.title)
+        assert sha256(LIB.read_bytes()).hexdigest()==versions[release]
         assert not token_role_issues(audit["tokens"])
         assert len(exported)==118
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite"]==["00,0,0,0","00,0,0,0,0"]
         assert "aga sprite exclusive" not in exported
-        release="0.15.0-alpha.19"
     elif any(b"$VER: AGSP "+v+b"  L2b non-distributed" in library.title
            for v in (b"0.15.0-alpha.11",b"0.15.0-alpha.13",b"0.15.0-alpha.14",b"0.15.0-alpha.15",b"0.15.0-alpha.16",b"0.15.0-alpha.17",b"0.15.0-alpha.18")):
         from active_library import S3A2_SHA,S3A2_CORRECTED_SHA,S3A2_CHAIN_SHA,S3A3_SHA,S3A3_ALPHA16_SHA,S3A3_ALPHA17_SHA,S3A3_P25_ALPHA18_SHA
