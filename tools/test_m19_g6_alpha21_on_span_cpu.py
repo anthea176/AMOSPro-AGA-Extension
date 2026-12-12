@@ -44,11 +44,13 @@ class OnFault(Relative):
                 "stream": self.merge[0] + 4,
                 "lof": GFX + 50,
             }
-            where = addresses[self.kind]
+            fault = self.kind
+            where = addresses[fault.removesuffix("_odd")]
             assert where not in self.saved
             self.saved[where] = self.get(where)
-            self.put32(where, BAD)
-            print("G6_ON_SPAN_INJECT",self.kind,"at",hex(where),
+            value = (self.saved[where] | 1) if fault.endswith("_odd") else BAD
+            self.put32(where, value)
+            print("G6_ON_SPAN_INJECT",fault,"at",hex(where),
                   "old",hex(self.saved[where]),"new",hex(self.get(where)),flush=True)
             self.kind = None
             return result
@@ -67,9 +69,20 @@ def on_fault(image, info, kind):
         assert len(m.saved) == 1
         print("G6_ON_SPAN_OBSERVE",kind,"PIN",hex(m.get(PIN)),
               "altered",[(hex(p),hex(m.get(p))) for p in m.saved],flush=True)
-        # The previous source used unchecked pointer dereferences here.
-        # An inaccessible field must never publish PIN or crash the VM.
-        assert not m.get(PIN) and m.read(PIN, 4) == bytes(4)
+        # CprList+4 points to the merged stream, but On does not
+        # dereference that field. Its authenticity is checked by the
+        # source-linked Sprite guard BEFORE any OS Sprite mutation.
+        deferred = kind == "stream"
+        if deferred:
+            assert m.get(PIN) != 0, "On should publish the descriptors it actually reads"
+            before = len(m.ext_events)
+            rc = m.sprite(n=17, image=1, x=30, y=60)
+            assert rc != 1 and not m.get(PIN) and len(m.ext_events) == before
+            print("G6_ON_LINK_DEFERRED_REFUSAL_PASS",kind,"no OS Sprite activity",flush=True)
+        else:
+            # Every field directly dereferenced in On must be rejected
+            # BEFORE publishing PIN, including mapped-but-odd pointers.
+            assert not m.get(PIN) and m.read(PIN, 4) == bytes(4)
         for where, old in m.saved.items():
             m.put32(where, old)
         m.saved.clear()
@@ -148,10 +161,10 @@ def main():
         with patch.object(shared, "PIN", PIN):
             copper_bob_cycle(image, info, "runtime", 320, 256, 0x0C40)
         for kind in ("state", "screen", "view", "user", "ucl",
-                     "copins", "cpr", "stream", "lof"):
+                     "copins", "cpr", "stream", "lof", "state_odd", "screen_odd"):
             on_fault(image, info, kind)
         prefix_drift(image, info)
-    print("G6_ON_SPAN_CPU_PASS 1 Copper+Bob baseline, 9 On pointer failures,"
+    print("G6_ON_SPAN_CPU_PASS 1 Copper+Bob baseline, 11 pointer/link fault probes,"
           " 1 shifted-prefix refusal; OS/DMA races and Gates B/C/D NOT RUN;"
           " no installable artifact", flush=True)
 
