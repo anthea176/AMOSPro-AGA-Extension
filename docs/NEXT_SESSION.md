@@ -20,7 +20,7 @@
 
 **12/12/2026 — [G6 Copper RGB24, étude préliminaire](GENERALISATION_API_0_15.md#copper-rgb24).** Budget théorique sur la nouvelle capacité RAM de 170 changements isolés RGB24 contre 511 en RGB4. Vérifier la restauration de BPLCON3 et la garde UCopIns du canal 1 avant de décider. Aucun prototype RGB24 autorisé. Démo et Lib installable inchangées.
 
-**Suite G6 · [Relecture des quatre captures P9D](GENERALISATION_API_0_15.md#bplcon3-dans-les-captures-existantes).** Retour à $0C40 observé après palette uniquement. Valeur au WAIT utilisateur non établie. Prochaine vérification en lecture seule sur le raster RGB4 existant, de Clear à Off. Aucun changement natif.
+**Suite G6 · [Capture WinUAE des quatre bandes RGB4](GENERALISATION_API_0_15.md#capture-winuae-des-quatre-bandes-rgb4).** BPLCON3 $0C40 avant les quatre MOVE COLOR00 aux lignes matérielles 64, 124, 184 et 244 dans cette liste. Ne pas généraliser cette constante. Vérifier la source dynamique de l’état et la coexistence avec les sprites avant toute décision de prototype RGB24.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 

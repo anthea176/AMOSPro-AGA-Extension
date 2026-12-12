@@ -108,7 +108,24 @@ Les quatre passages confirment l’attachement dès Clear. Après On, 9 entrées
 
 **Première capture utile.** Exécuter l’exemple inchangé avec alpha.14 en cycle exact. Laisser les bandes affichées à `Aga Wait Key`, après Swap. Dans le [débogueur WinUAE](https://wickedgame.info/winuae-debugger/), relever les registres avec `e` puis désassembler les listes avec `o 1` et `o 2` en précisant au besoin le nombre de lignes. Conserver les adresses et suivre les sauts jusqu’à la fin effective de la liste. Ne pas assimiler COP1LC et COP2LC aux deux trames.
 
-Repérer les écritures COLOR00 $F00, $0F0, $00F puis $000 après le chargement initial de palette. Les lignes demandées 20, 80, 140 et 200 sont relatives à l’écran. Relever les WAIT réellement fusionnés et le dernier MOVE BPLCON3 en amont de chaque couleur. Une valeur instantanée du registre seule ne suffit pas. L’exemple attend uniquement après Swap. Les autres étapes du cycle nécessitent des points d’arrêt séparés. Aucune capture WinUAE de ce scénario disponible à ce stade.
+Repérer les écritures COLOR00 $F00, $0F0, $00F puis $000 après le chargement initial de palette. Les lignes demandées 20, 80, 140 et 200 sont relatives à l’écran. Relever les WAIT réellement fusionnés et le dernier MOVE BPLCON3 en amont de chaque couleur. Une valeur instantanée du registre seule ne suffit pas. L’exemple attend uniquement après Swap. Les autres étapes du cycle nécessitent des points d’arrêt séparés. Résultat de la première capture ci-dessous.
+
+#### Capture WinUAE des quatre bandes RGB4
+
+**12/12/2026 · État de BPLCON3 établi pour cette liste.** Relevé utilisateur, SHA-256 `f7ca685bf858ede653ccf07a4bd712df4a7fbbb305c2108f2c4833a8ee9c6c26`. Le relevé correspond à la séquence de [copper.asc](../examples/copper.asc). Il ne permet pas à lui seul d’identifier la version de la Lib ou le réglage cycle exact.
+
+Lecture de COP2LC $00069428 au premier CEND $00069D00 inclus, soit 567 instructions contiguës. Les 16 sélections BANK/LOCT précèdent chacune 32 écritures COLOR00 à COLOR31. Après ces 512 écritures, le MOVE $0106,$0C40 à $00069C7C (indice 533) rétablit la banque 0 et LOCT à zéro. Aucun autre MOVE BPLCON3, saut ni SKIP entre ce point et CEND. Le relevé direct à VPOS 105, entre les WAIT rouge et vert, confirme $0C40.
+
+| Ligne écran | Ligne WAIT matérielle | Adresse du MOVE COLOR00 | Valeur | Dernier BPLCON3 dans la liste |
+|---:|---:|---|---|---|
+| 20 | 64 | $00069CE4 | $F00 | $0C40 |
+| 80 | 124 | $00069CEC | $0F0 | $0C40 |
+| 140 | 184 | $00069CF4 | $00F | $0C40 |
+| 200 | 244 | $00069CFC | $000 | $0C40 |
+
+Le décalage de 44 lignes correspond à DIWSTRT $2C81 dans cette capture. Chaque WAIT est immédiatement suivi du MOVE attendu. Il s’agit des positions programmées, sans mesure du moment exact de l’affichage. Les données après CEND sont exclues.
+
+**Décision.** Le cas RGB4 actif est documenté. Ne pas figer $0C40 ou le décalage de 44 lignes. Restent à établir la provenance dynamique de l’état après reconstruction, la coexistence avec les sprites et, si un prototype est autorisé, la continuité des cinq MOVE RGB24 après fusion. Aucun essai RGB24 réalisé.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
