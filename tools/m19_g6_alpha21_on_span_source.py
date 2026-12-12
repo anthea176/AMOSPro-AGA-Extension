@@ -129,6 +129,11 @@ def hardened_tail():
     assert original.count(start) == original.count(end) == 1
     i, j = original.index(start), original.index(end)
     changed = original[:i] + ON_GUARDED.lstrip("\n") + original[j:]
+    # The longer guarded success path exceeds signed 8-bit branch reach.
+    # Preserve the same condition and return target using a WORD branch.
+    short = "    bne.s g6_on_return\n"
+    assert changed.count(short) == 1
+    changed = changed.replace(short, "    bne.w g6_on_return\n")
     assert changed.count("g6_on_span:") == 1
     assert changed.count("g6_pin:") == 1
     assert changed.count("g6_no_pin:") == 1
