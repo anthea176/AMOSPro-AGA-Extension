@@ -165,7 +165,7 @@ def link(native:bytes, *,p5s:bytes,p5s_labels:dict,
     c.imm("cmp",1,D(0));B(5,"g5_scope_guard_bad")
     c.imm("cmp",128,D(0));B(2,"g5_scope_guard_bad")
     c.move(I(0),M(0,S["owner"]))     # DISARM FIRST; prevents any new P0d borrow
-    c.raw("41ec"+pack(">h",S["mirror"]).hex()) # LEA mirror(A4),A0
+    c.raw("41e8"+pack(">h",S["mirror"]).hex()) # LEA mirror(A0),A0
     call_retire()
     c.imm("cmp",1,D(3));B(6,"g5_scope_guard_bad")
     # Canonical retire has already waited for Blitter and freed exact
