@@ -43,6 +43,8 @@ class Relative(Shared,ActiveBobs):
         self.swap_words=0
         self.os_copper_closes=0
         self.closed_pin_witness=[]
+        self.span_refused=set()
+        self.span_refused_hits=[]
         # ActiveBobs uses actual source-authenticated Open and DB entries.
         ActiveBobs.__init__(self,image,info,placement,w,h,256)
         self.configure_display()
@@ -109,6 +111,10 @@ class Relative(Shared,ActiveBobs):
     def on_code(self,uc,address,size,user):
         if not getattr(self,"shared_ready",False):
             return ActiveBobs.on_code(self,uc,address,size,user)
+        if address==EXEC-534 and self.a(1) in self.span_refused:
+            self.span_refused_hits.append(self.a(1))
+            self.volatile(uc,0)
+            return
         if address==INTUI-66:
             if self.ucl:
                 assert self.get(PIN)==0, "native close must invalidate before OS frees"
@@ -172,9 +178,13 @@ def exercise(image,info,placement,w,h,bpl,*,end):
         pointer=m.os_pointer()
         base_alloc=dict(m.allocations)
         assert m.sprite(n=17,image=1,x=30,y=60)==1
-        # On/Off must not disturb a live registry. Deny a linked root
+        # Clear/On/Off must not disturb a live registry. Deny a linked root
         # without dereferencing an unborrowed count, even if count zero.
         assert m.get(m.cell)
+        before=(dict(m.allocations),m.read(PIN,PIN_BYTES),m.os_pointer())
+        assert m.copper_call("clear",want=0)==[]
+        assert (dict(m.allocations),m.read(PIN,PIN_BYTES),m.os_pointer())==before
+        assert not m.ucl and not m.get(SCREEN+64)
         assert m.copper_call("on",want=0)==[]
         assert m.copper_call("off",want=0)==[]
         assert m.off(17)==1
@@ -184,7 +194,10 @@ def exercise(image,info,placement,w,h,bpl,*,end):
         first=m.read(PIN,PIN_BYTES)
         assert m.sprite(n=17,image=1,x=30,y=60)==1
         m.published(2,1,30,60)
+        assert m.copper_call("clear",want=0)==[]
+        assert m.copper_call("on",want=0)==[]
         assert m.copper_call("off",want=0)==[]
+        assert m.read(PIN,PIN_BYTES)==first
         # Real AP20 Swap/DB, OS pointer-word updates, next Sprite call.
         for i in range(3):
             assert m.bob_token("aga swap")==1
@@ -235,6 +248,103 @@ def exercise(image,info,placement,w,h,bpl,*,end):
         gc.collect()
 
 
+def refusals(image,info,placement,w,h,bpl):
+    with patch.object(shared,"PIN",PIN):
+        m=Relative(image,info,placement,w,h,bpl)
+        base_alloc=dict(m.allocations)
+        pointer=m.os_pointer()
+        def rejected_sprite():
+            assert m.sprite(n=17,image=1,x=30,y=60)!=1
+            assert not m.ext and not m.get(m.cell)
+            assert m.os_pointer()==pointer
+        def publish():
+            m.prepare_list()
+            m.copper_call("on")
+            m.receipt()
+        def off():
+            m.copper_call("off")
+            m.detached()
+            m.empty_wide()
+            assert m.allocations==base_alloc
+        for failure in ("make","rethink"):
+            m.prepare_list()
+            m.copper_fail=failure
+            m.copper_call("on",want=0)
+            assert not m.get(PIN)
+            rejected_sprite()
+            m.copper_fail=None
+            off()
+        publish()
+        m.copper_fail="rethink"
+        m.copper_call("off",want=0)
+        assert not m.get(PIN) and m.ucl
+        rejected_sprite()
+        m.copper_fail=None
+        off()
+        # A detected external change is not cured by restoring the word.
+        # Corrupt only the final COLOR31 write in the first palette bank.
+        publish()
+        stream=m.merge[1]
+        address=stream+33*4
+        original=m.get(address)
+        assert original>>16==0x1be
+        m.put32(address,original|0x1000)
+        rejected_sprite()
+        assert not m.get(PIN)
+        m.put32(address,original)
+        rejected_sprite()
+        off()
+        # Exercise the actual TypeOfMem failure at the last USED byte,
+        # not a MaxCount-only claim. Revoke before walking the stream.
+        publish()
+        last=m.merge[1]+2267
+        m.span_refused.add(last)
+        rejected_sprite()
+        assert last in m.span_refused_hits and not m.get(PIN)
+        m.span_refused.clear()
+        rejected_sprite()
+        off()
+        # Successful publication remains possible after explicit recovery.
+        publish()
+        assert m.sprite(n=17,image=1,x=30,y=60)==1
+        m.published(2,1,30,60)
+        assert m.off(17)==1
+        off()
+        # Real native Close, OS returns FALSE; Copper must not be freed.
+        publish()
+        blocks=dict(m.copper_blocks)
+        m.close_ok=False
+        m.bob_token("aga screen close")
+        assert m.get(STATE)==SCREEN and not m.get(PIN)
+        assert m.copper_blocks==blocks and m.os_copper_closes==0
+        assert m.get(SCREEN+64)==m.ucl
+        rejected_sprite()
+        m.close_ok=True
+        m.bob_token("aga screen close")
+        assert not m.get(STATE) and not m.copper_blocks
+        assert m.os_copper_closes==1 and not m.get(PIN)
+        m.empty_wide()
+        assert m.allocations==base_alloc
+        print("G6_RELATIVE_REFUSALS_PASS",placement,
+              "On make/rethink, Off rethink, palette drift, unreadable end, Close FALSE",
+              "sticky revocation, explicit recovery",flush=True)
+        del m
+        gc.collect()
+
+
+def regressions(image,info):
+    # Reuse the unchanged tests, not a new reduced interpretation of them.
+    from test_m19_g4_sprite_public_api_cpu import transactions
+    from test_m19_g4_sprite_commands_cpu import run as commands
+    from test_m19_g4_sprite_lifecycle_cpu import run as lifecycle
+    from test_m19_g4_sprite_bob_active_cpu import run as active_bobs
+    from test_m19_g4_sprite_bob_cpu import run as mixed
+    counts=(transactions(image,info),commands(image,info),lifecycle(image,info),
+            active_bobs(image,info),mixed(image,info))
+    assert counts==(25,6,18,2,2),counts
+    print("G6_RELATIVE_NO_COPPER_REGRESSION_PASS",sum(counts),counts,flush=True)
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm",required=True,type=Path)
@@ -249,7 +359,10 @@ def main():
                                   ("direct",352,288,0x840)):
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
-    print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles; private fixed-pattern "
+            refusals(image,info,placement,w,h,bpl)
+        regressions(image,info)
+    print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles, 2 refusal matrices, "
+          "53 historical regression cases; private fixed-pattern "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 
 

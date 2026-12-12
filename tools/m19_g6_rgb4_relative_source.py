@@ -163,6 +163,15 @@ g6_no_pin:
     movem.l (sp)+,d0-d1/a0-a2/a6
 g6_on_return:
     rts
+g6_clear:
+    movem.l d0-d1/a0-a2/a6,-(sp)
+    lea g6_pin(pc),a2
+    tst.l G6_ROOT_FROM_PIN(a2)
+    bne.s g6_busy
+    clr.l (a2)
+    movem.l (sp)+,d0-d1/a0-a2/a6
+    dc.w $60ff
+    dc.l G6_ORIGINAL_CLEAR-(*-g6_tail)
 g6_off:
     movem.l d0-d1/a0-a2/a6,-(sp)
     lea g6_pin(pc),a2
@@ -206,7 +215,7 @@ g6_init:
     move.w #$0200,d1
     rts
 g6_tail_end:
-    dc.l g6_on-g6_tail,g6_off-g6_tail
+    dc.l g6_clear-g6_tail,g6_on-g6_tail,g6_off-g6_tail
     dc.l g6_close-g6_tail,g6_end-g6_tail,g6_init-g6_tail
 """
 
@@ -219,6 +228,32 @@ def relative_sprite_link(z, folder, asm, vasm, original_link):
     assert "lea G6_PIN,a6" in text[start:end]
     revised = ("G6_PIN_DELTA equ %d\n" % PIN_DELTA + text[:start] +
                RELATIVE_GUARD.lstrip("\n") + text[end:])
+    # After the receipt span has been corroborated, detected drift is
+    # sticky: revoke the capability rather than accept restored words.
+    # No write is allowed on the earlier, uncorroborated owner paths.
+    attached = revised.index("g6_attached:\n")
+    reject = revised.index("g6_no:\n", attached)
+    revised = (revised[:attached] +
+               revised[attached:reject].replace("g6_no", "g6_revoke") +
+               "g6_revoke:\n    clr.l (a6)\n" + revised[reject:])
+    def after(anchor, extra):
+        nonlocal revised
+        assert revised.count(anchor)==1, anchor
+        revised=revised.replace(anchor,anchor+extra)
+    # Each endpoint is corroborated by the existing Exec TypeOfMem
+    # helper. This is not a proof of allocation identity or DMA pinning.
+    after("    cmp.l 298(a0),d0\n    bne.w g6_revoke\n",
+          "    moveq #11,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    after("    cmp.l 8(a1),d0\n    bne.w g6_revoke\n    movea.l d0,a1\n",
+          "    moveq #31,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    after("    cmp.l 16(a1),d0\n    bne.w g6_revoke\n",
+          "    movea.l a2,a1\n    moveq #53,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    after("    cmpa.l 4(a4),a1\n    bne.w g6_revoke\n",
+          "    moveq #9,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    after("    cmpa.l 4(a1),a5\n    bne.w g6_revoke\n",
+          "    exg a1,a5\n    move.l #2267,d0\n    bsr.w g6_span_a1\n    exg a1,a5\n    btst #1,d0\n    beq.w g6_revoke\n")
+    after("g6_return:\n    movem.l (sp)+,d0-d5/a0-a6\n    rts\n",
+          "g6_span_a1:\n    exg a0,a1\n    bsr.w s2d_c_span\n    exg a0,a1\n    tst.l d0\n    rts\n")
     assert "G6_PIN," not in revised and "G6_PIN\n" not in revised
     target = folder/"g6_relative_guard.s"
     target.write_text(revised,encoding="ascii")
@@ -248,6 +283,7 @@ def append_core(image, info, work, vasm):
         original[key]=pos
     asm=work/"g6_relative_core.s"
     definitions={"G6_ROOT_FROM_PIN":ROOT_AT-PIN_AT,
+                 "G6_ORIGINAL_CLEAR":original["clear"]-PIN_AT,
                  "G6_ORIGINAL_ON":original["on"]-PIN_AT,
                  "G6_ORIGINAL_OFF":original["off"]-PIN_AT,
                  "G6_ORIGINAL_CLOSE":close-PIN_AT,
@@ -255,9 +291,9 @@ def append_core(image, info, work, vasm):
     asm.write_text("".join("%s equ %d\n"%pair for pair in definitions.items())+
                    CORE_TAIL,encoding="ascii")
     raw=g.assemble_bin(vasm,work,asm,"g6_relative_core.bin")
-    offsets=dict(zip(("on","off","close","end","init"),
-                     (PIN_AT+x for x in unpack_from(">5I",raw,len(raw)-20))))
-    tail=raw[:-20]
+    offsets=dict(zip(("clear","on","off","close","end","init"),
+                     (PIN_AT+x for x in unpack_from(">6I",raw,len(raw)-24))))
+    tail=raw[:-24]
     assert tail[:PIN_BYTES]==bytes(PIN_BYTES)
     assert all(PIN_AT+PIN_BYTES<=x<PIN_AT+len(tail) and x%2==0
                for x in offsets.values())
@@ -276,7 +312,7 @@ def append_core(image, info, work, vasm):
     parts=list(groups)
     parts[CORE]=bytes(revised)+tail
     rows=list(walk_tokens(tokens))
-    for key in ("on","off"):
+    for key in ("clear","on","off"):
         row,=[r for r in rows if r["name"]=="aga copper "+key and r["signature"]]
         index=row["function"]
         assert parts[index][:2]==RBSR
