@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/0.15 (12/12) : [AutoUpdate privé 0/1 source CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48954064999), non routé sur Swap/End.** Candidate RAM **302156 octets**, groupe natif349 **65238 <65534**, SHA256 `d1326e3c889b284f8e00f343dafcbc29ea4e1f230b955033d11f9a10048be004`. **70 contrôles MC68020** nouveau mode, 663 AP20, 84 Col, 52 Draw/Update PASS ; [commit `3ef5cda`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/3ef5cda66735d1fdd0f79e111f71f60b68547938). Reste à raccorder le véritable AutoSwap P5x/End/Close, retrait Chip lorsque CLEAR refuse et Gates A intégrale/B/C/D/OS/DMA. `installable=False`, alpha.14 et LAST_GOOD protégées.
+**G5/0.15 (12/12) : [P5x AutoUpdate/Swap + P5tb End, 70 tests CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48958111016).** Source B7 P4b réaligné (+34422, 8 instructions/48o), P5x lié au Priority/Flip BACK+Swap (+12o, sans ajout de code). **663 AP20/CPU, 84 Col, 52 Draw/Update PASS** ; RAM **302156o/350 sections**, groupe349 **65238 <65534**, SHA256 `f473458dd56ecf906043da2b585e8f3a8e28c6d44d7dfb5728b0928e28b1a765`. **Reste :** récupération Chip après P0d CLEAR refusé, vraie Gate A intégrale/B Runtime/C Compiler/D DMA. `installable=False` ; Lib alpha.14 et LAST_GOOD protégées.
 
 **G5/0.15 (12/12) : [Col miroir CPU/AP20 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48950160916), RAM non installable.**
 
