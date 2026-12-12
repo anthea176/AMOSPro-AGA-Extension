@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[G6 Wait](NEXT_SESSION.md)** 0..DHeight−1, [344 CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162), RAM 194956 o. [G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md) + Fast Icons. 64 Bobs, 128 annulé. [Capacité et RGB24](GENERALISATION_API_0_15.md#capacité-copper) à décider.
+**[G6 Copper](NEXT_SESSION.md)** : 1 024 entrées, 1 022 utiles, WAIT selon DHeight. [4 150 appels CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48973992307), RAM 194956 o. G5-P4b + Fast Icons conservés. Bobs 64. RGB24 à l’étude.
 
 Historique et preuves : [NEXT_SESSION.md](NEXT_SESSION.md). Alpha.14 : D non testée.
 

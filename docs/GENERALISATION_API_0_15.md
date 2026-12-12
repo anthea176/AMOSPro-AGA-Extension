@@ -8,7 +8,17 @@
 
 ### Capacité Copper
 
-**G6 · Étude du 12/12/2026 sur [96bc79f3](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/96bc79f3861eb3adbe3456ce0e25ba299afe66df).** Aucun changement de capacité approuvé. La limite reste de 62 instructions utiles. Le choix de taille et le RGB24 sont deux décisions distinctes.
+**12/12/2026 — Décision auteur appliquée en RAM.** Capacité fixe de 1 024 entrées pour chaque nouvelle liste. 1 022 instructions utiles, une entrée CEND et une entrée de réserve. Au plus 511 couples WAIT/MOVE RGB4 (12 bits) si la liste ne contient rien d’autre. La plage verticale dynamique de G6 Wait est conservée. Le RGB24 reste à l’étude et n’est pas implémenté.
+
+[Source ce9a5cf4](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/ce9a5cf4753c81ece76f756e1459fa4b5820947d) · [Builder RAM](../tools/m19_g6_copper_capacity_source.py) · [Tests](../tools/test_m19_g6_copper_capacity_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48973992307/job/150631052900) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48973992182).
+
+- Parent G6 Wait `78179fc46c6dd2efecdedeab7e4adf1bcb512c1edc27304227627d5ce6f056da`. Résultat `0b8a317b148ac190b17474dcc9f2be72d60802ae7abcdfaf04eee19830de30dc`, 194 956 octets (+0), 257 sections AP20. Quatorze octets modifiés dans sept opérandes de Clear, Wait, Move et End. On, Off, tokens, signatures et déplacements PC16 inchangés.
+- CI ciblée PASS. 4 150 appels sur deux implantations en émulation MC68020, avec services Exec, Intuition et graphics simulés. Refus de la 1 023ᵉ instruction utile sans mutation, parcours arrière après 1 020 MOVE, CEND, liste étrangère, échecs de réservation et d’initialisation, retour arrière après échec de RethinkDisplay lors de Off, libération et réouverture. Dix tests du modèle Python, dont 62 utiles pour R18 et 1 022 pour G6. En complément local, 2 056 appels pour saturer la liste uniquement avec MOVE puis uniquement avec WAIT.
+- Tableau intermédiaire de 6 144 octets au lieu de 384 (+5 760 par liste créée). Mesurer séparément la consommation Chip et Fast, le temps de préparation sur 68020 et le rendu des listes fusionnées. Gate A intégrale, B Runtime, C Compiler réel et D matériel non exécutées pour ce SHA. Aucun nouveau lancement manuel demandé. L’alpha.14 installable reste à 62 instructions utiles. LAST_GOOD et tests/current inchangés.
+
+#### Historique de l’étude avant décision
+
+**G6 · Étude du 12/12/2026 sur [96bc79f3](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/96bc79f3861eb3adbe3456ce0e25ba299afe66df).** À cette date de l’étude, la limite était de 62 instructions utiles. Le choix de taille et le RGB24 sont deux décisions distinctes.
 
 **Dimensionnement.** Pour une capacité brute N, le [contrat R18](M7_COPPER_R18.md) conserve une entrée CEND et une entrée libre. Un changement isolé consomme un WAIT et un MOVE en RGB4. L’[hypothèse RGB24](#copper-rgb24) prévoit un WAIT et cinq MOVE. Les nombres ci-dessous supposent une seule couleur modifiée à chaque position, sans autre effet.
 
@@ -23,7 +33,7 @@
 
 Un dégradé sur les 256 lignes d’un écran avec une couleur initiale déjà posée nécessite 255 transitions. Le minimum est de 512 entrées en RGB4 ou 1 532 en RGB24 selon ce modèle. Pour 32 transitions RGB24, 194 entrées suffisent en théorie. La capacité ne garantit ni le temps disponible par ligne ni le rendu entrelacé. Les six octets par CopIns concernent le tampon intermédiaire. Les structures OS, l’alignement, les listes finales LOF/SHF et leur reconstruction demandent des mesures séparées, en Chip et en Fast.
 
-**Choix proposé.** Si l’objectif est un dégradé RGB4 sur 256 lignes, privilégier 512 entrées à la création. Garder 64 par défaut pour les appels historiques dans une variante configurable. Ne pas redimensionner une liste attachée, scellée ou active. Une demande différente sur une liste existante doit être refusée sans mutation. Pour changer la capacité, détacher par Off et recréer après succès. Aucun basculement silencieux en cas d’allocation impossible.
+**Hypothèses initiales, remplacées par le choix de 1 024 entrées fixes.** Si l’objectif est un dégradé RGB4 sur 256 lignes, privilégier 512 entrées à la création. Garder 64 par défaut pour les appels historiques dans une variante configurable. Ne pas redimensionner une liste attachée, scellée ou active. Une demande différente sur une liste existante doit être refusée sans mutation. Pour changer la capacité, détacher par Off et recréer après succès. Aucun basculement silencieux en cas d’allocation impossible.
 
 | Possibilité | Coût et portée |
 |---|---|
@@ -49,7 +59,7 @@ Référence [67312d7b](https://github.com/anthea176/AMOSPro-AGA-Extension/commit
 
 **Interface à discuter.** Conserver la commande existante et son refus des valeurs hors plage. Une éventuelle fonction distincte recevrait un index de palette AGA 0 à 255 et une couleur $RRGGBB après WAIT. Ne pas surcharger implicitement le format selon la valeur : $000FFF est aussi une valeur RGB24 valide. Aucun nom de commande ni token réservé.
 
-**Budget.** Les [62 places utiles](M7_COPPER_R18.md) excluent CEND et la place de réserve. Un WAIT par position, aucune autre instruction dans la liste. Chiffres théoriques avant fusion par AmigaOS.
+**Budget de l’alpha.14.** Pour G6 à 1 024 entrées, voir la [capacité retenue](#capacité-copper). Les [62 places utiles](M7_COPPER_R18.md) excluent CEND et la place de réserve. Un WAIT par position, aucune autre instruction dans la liste. Chiffres théoriques avant fusion par AmigaOS.
 
 | Scénario par position | WAIT | MOVE | Total | Positions complètes |
 |---|---:|---:|---:|---:|
@@ -149,7 +159,7 @@ Référence source [main ff4077bd](https://github.com/anthea176/AMOSPro-AGA-Exte
 | G3 | Iff To Chunky, C2P Open/Blit/Zoom/Convert/Close, IFF Load | BMHD et banque W×H réels ; pitch, clipping, allocation et contexte dynamiques ; contrôle overflow, profondeur, ABI et capacités réelles c2p.library. Décodage IFF indépendant de l'écran. [Open](../tools/c2p_r74_open_emit.py), [Blit](../tools/c2p_r78_blit_emit.py), [Zoom](../tools/c2p_r79_zoom_emit.py), [IFF chunky](../tools/c2p_r80_iff_chunky_emit.py). Étudier 1–3 plans et tailles non alignées sans promettre un support non fourni par le SDK. |
 | G4 | Sprites, capture AGSP, palette, playfield, Move/Flip/Limit/Col, Bob Col | Éliminer la dépendance 320×256×256 ; géométrie effective, palette Sprite indépendante du nombre de plans écran, masquage hors champ calculé, conversion de coordonnées et preuve DMA. [Public](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s), [Show](../src/native/m19_s2/M19_S2D_EXT_HIDDEN_SHOW_MC68020.s), [Frame](../src/native/m19_s2/M19_S2D_EXT_FRAME_MC68020.s), [Playfield](../src/native/m19_s2/M19_S2G_PLAYFIELD_MC68020.s), [Geometry](../src/native/m19_s2/M19_S2J_GEOMETRY_MC68020.s), [Pointer](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s). Préserver six canaux + septième conditionnel, paires attachées, largeur DMA et pointeur OS. |
 | G5 | AGBO/Bobs, AGAPIC, AGACBLK, Batch, banques/palettes | Vérifier géométrie et profondeurs variables, traiter les différences de profondeur de façon explicite, maintenir 64 objets, vérifier Batch, 4096 images et capacité mémoire ; protéger l'identité de banque et les fonds par page. [Plan Bobs](M19_P2C_BOB_PLANES_MODEL.md), [AGAPIC](AGAPIC_R84_V1_V2_CONTRACT_2026-11-14.md). |
-| G6 | Copper Clear/Wait/Move/End/On/Off | Lever le plafond logiciel de liste, gérer les lignes après 255 via le contrat OS/Copper exact, [étude banques AGA/RGB24](#copper-rgb24), coexistence sûre avec les sprites classiques ; ne pas autoriser des écritures arbitraires de DMA/FMODE ou reprendre S3a.3. [M7](M7_COPPER_R18.md). |
+| G6 | Copper Clear/Wait/Move/End/On/Off | RAM : 1 022 instructions utiles, WAIT selon DHeight, [étude banques AGA/RGB24](#copper-rgb24), coexistence sûre avec les sprites classiques ; ne pas autoriser des écritures arbitraires de DMA/FMODE ou reprendre S3a.3. [M7](M7_COPPER_R18.md). |
 | G7 | Qualification globale et publication | Matrice complète, mesures 68020, documentation FR/EN MD/PDF correspondant exactement à la candidate qualifiée. Pas de publication ni promotion implicite. |
 
 L'ordre peut être fractionné selon les dépendances ; traiter les Fast Icons au plus tôt après G0/G1. Les limites anciennement reportées dans [FUTURE_LIMITS_OS_COMPATIBILITY.md](FUTURE_LIMITS_OS_COMPATIBILITY.md) sont désormais incluses ; les étapes précédentes S3a.3 y sont historiques.

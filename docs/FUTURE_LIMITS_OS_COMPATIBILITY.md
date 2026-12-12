@@ -15,7 +15,7 @@ Sources actuelles : [garde canal 1](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_
 | Domaine | Limite actuelle relevée |
 | --- | --- |
 | Bobs | 64 persistants ; 256 par Batch |
-| Copper | 62 instructions utiles documentées ; WAIT V 0..255/H 0..222 ; MOVE 32 registres couleur, RGB12. [Étude G6 du RGB24 au raster](GENERALISATION_API_0_15.md#copper-rgb24). |
+| Copper | Alpha.14 : 62 instructions utiles, WAIT V 0..255. [G6 RAM](GENERALISATION_API_0_15.md#capacité-copper) : 1 022 utiles, WAIT V 0..DHeight−1. H 0..222 et MOVE 32 registres couleur RGB12 inchangés. [Étude G6 du RGB24 au raster](GENERALISATION_API_0_15.md#copper-rgb24). |
 | Texte / police | 128 caractères ; nom 127 caractères, hauteur demandée 255 |
 | Banques images | AGBO/AGSP IDs 1..4096 ; FICON/FICHIP 4..4096 ; icônes/cache spécialisés 16x16x8 |
 | Palettes | 256 emplacements AGAPAL |
