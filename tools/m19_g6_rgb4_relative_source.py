@@ -6,7 +6,7 @@ The exact alpha.20 parent and the mono-VM source link are authenticated
 before changing anything. Append 32 bytes to CORE, never move its original
 State, registry cell, legacy entrypoints or embedded LIFE stubs.
 The old prototype's absolute PIN/COUNT and external Copper code mappings
-are not executed. The guarded pattern is STILL the narrow RGB4 fixture;
+are not executed. Variable RGB4 suffix on the captured progressive prefix only;
 this is not a general Copper decoder or a production safety proof.
 
 Public Sprite has I_STATE in its pinned frame; the three private-context
@@ -227,6 +227,25 @@ g6_tail_end:
 def relative_sprite_link(z, folder, asm, vasm, original_link):
     text = asm.read_text(encoding="ascii")
     assert text.count("g6_check:\n") == 1
+    # Keep the source-authenticated S3a.2 allocation plan (palette,
+    # ownership, neighbours, width, slot and pair alignment). Replace
+    # only G6's extra one-object restriction in this private relink.
+    single="""    movea.l I_ROOT(a2),a0
+    tst.l (a0)
+    bne.s g6_pick_bad
+    cmpi.l #2,I_TYPE(a2)
+    bne.s g6_pick_bad
+"""
+    assert text.count(single)==1
+    text=text.replace(single,"""    cmpi.l #2,I_TYPE(a2)
+    beq.s g6_pick_classic
+    cmpi.l #4,I_TYPE(a2)
+    bne.s g6_pick_bad
+    move.l W_CH(a2),d1
+    btst #0,d1
+    bne.s g6_pick_bad
+g6_pick_classic:
+""")
     start = text.index("g6_check:\n")
     end = text.index("    cmpa.l (a6),a0\n    bne.w g6_no",start)
     assert "lea G6_PIN,a6" in text[start:end]
@@ -250,12 +269,126 @@ def relative_sprite_link(z, folder, asm, vasm, original_link):
           "    moveq #11,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
     after("    cmp.l 8(a1),d0\n    bne.w g6_revoke\n    movea.l d0,a1\n",
           "    moveq #31,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
-    after("    cmp.l 16(a1),d0\n    bne.w g6_revoke\n",
-          "    movea.l a2,a1\n    moveq #53,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
+    def section(start, stop, replacement):
+        nonlocal revised
+        assert revised.count(start)==revised.count(stop)==1, (start,stop)
+        i=revised.index(start)
+        j=revised.index(stop,i)
+        revised=revised[:i]+replacement+revised[j:]
+
+    # Count includes CEND. D2 survives the span helper and its Exec calls.
+    section("    cmpi.w #9,28(a1)", "    cmpi.w #1024,30(a1)", """
+    moveq #0,d2
+    move.w 28(a1),d2
+    cmpi.w #2,d2
+    bcs.w g6_revoke
+    cmpi.w #1023,d2
+    bhi.w g6_revoke
+""")
+    section("    addi.l #54,d0", "    movea.l 16(a6),a3", """
+    move.l d2,d0
+    mulu.w #6,d0
+    add.l a2,d0
+    bcs.w g6_revoke
+    cmp.l 16(a1),d0
+    bne.w g6_revoke
+    sub.l a2,d0
+    subq.l #1,d0
+    movea.l a2,a1
+    bsr.w g6_span_a1
+    beq.w g6_revoke
+""")
     after("    cmpa.l 4(a4),a1\n    bne.w g6_revoke\n",
           "    moveq #9,d0\n    bsr.w g6_span_a1\n    beq.w g6_revoke\n")
-    after("    cmpa.l 4(a1),a5\n    bne.w g6_revoke\n",
-          "    exg a1,a5\n    move.l #2267,d0\n    bsr.w g6_span_a1\n    exg a1,a5\n    btst #1,d0\n    beq.w g6_revoke\n")
+    section("    ; The pinned fixture", "    cmpi.w #8192,8(a1)", """
+    ; One merged word per CopIns after 558 OS instructions.
+    move.l d2,d0
+    addi.w #558,d0
+    cmp.w 8(a1),d0
+    bhi.w g6_revoke
+""")
+    after("    cmpa.l 4(a1),a5\n    bne.w g6_revoke\n", """
+    lsl.l #2,d0
+    subq.l #1,d0
+    exg a1,a5
+    bsr.w g6_span_a1
+    exg a1,a5
+    btst #1,d0
+    beq.w g6_revoke
+    movea.l d2,a4
+""")
+    # Keep full palette checks and the existing repeated-call scope.
+    section("g6_colors:", "g6_after_colors:", """
+g6_colors:
+    ; OR of XORs: no two corrupted destinations can cancel. Only the
+    ; low 12 bits of each color may differ. The full span was checked
+    ; before this fixed 32-long scan. Restore the full-check flag D5.
+    moveq #0,d0
+g6_expected set $180
+    rept 32
+    move.l (a5)+,d5
+    eori.l #g6_expected*65536,d5
+    or.l d5,d0
+g6_expected set g6_expected+2
+    endr
+    andi.l #$fffff000,d0
+    bne.w g6_revoke
+    moveq #0,d5
+""")
+    after("    dbra d1,g6_bank\n","    move.l a4,d2\n")
+    section("    moveq #3,d1\n    moveq #-1,d2", "    cmpi.l #$00012710,(a2)+", """
+    move.l d2,d1
+    subq.w #2,d1
+    moveq #-1,d2
+    tst.w 26(a0)
+    ble.w g6_revoke
+    ; After the restored BPLCON3 check D4/D5 are free. Only bits
+    ; 1..5 in COLORxx and 0..11 in the RGB4 value can vary.
+    move.l #$ffc1f000,d4
+    move.l #$01800000,d5
+g6_item:
+    move.w (a2)+,d0
+    bne.s g6_wait_item
+    move.l (a2)+,d0
+    cmp.l (a5)+,d0
+    bne.w g6_revoke
+    and.l d4,d0
+    cmp.l d5,d0
+    ; DBNE loops only on equality and leaves CCR intact. Mismatch,
+    ; including the last item, falls through to the rejection branch.
+    dbne d1,g6_item
+    bne.w g6_revoke
+    bra.w g6_items_done
+g6_wait_item:
+    cmpi.w #1,d0
+    bne.w g6_revoke
+    ; One aligned-to-word long fetch for (V,H). D2 holds the previous
+    ; relative pair. Positive signed DHeight bounds V to 0..32766,
+    ; so signed lexicographic comparison with initial -1 is safe.
+    move.l (a2)+,d0
+    cmp.l d2,d0
+    ble.w g6_revoke
+    move.l d0,d2
+    cmpi.w #222,d0
+    bhi.w g6_revoke
+    btst #0,d0
+    bne.w g6_revoke
+    swap d0
+    cmp.w 26(a0),d0
+    bcc.w g6_revoke
+    ; V + 8-bit origin fits a word. Keep H in the upper half.
+    add.w d3,d0
+    cmpi.w #255,d0
+    bhi.w g6_revoke
+    swap d0
+    lsl.w #8,d0
+    lsl.l #8,d0
+    ori.l #$0001fffe,d0
+    cmp.l (a5)+,d0
+    dbne d1,g6_item
+    bne.w g6_revoke
+g6_items_done:
+""")
     after("g6_return:\n    movem.l (sp)+,d0-d5/a0-a6\n    rts\n",
           "g6_span_a1:\n    exg a0,a1\n    bsr.w s2d_c_span\n    exg a0,a1\n    tst.l d0\n    rts\n")
     assert "G6_PIN," not in revised and "G6_PIN\n" not in revised
