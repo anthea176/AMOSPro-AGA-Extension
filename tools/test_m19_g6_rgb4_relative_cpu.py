@@ -631,15 +631,73 @@ def variable_lists(image,info,placement,w,h,bpl):
         return len(invalid)
 
 
+def inter_call_drift(m,objects,length,kind,placement):
+    """Test a shared-validation proposal without enabling a native cache.
+
+    Two different public Sprite moves, with no Swap, Copper call or
+    WaitTOF between them. The modeled OS can change a word in place.
+    Keep the real guard active as the independent refusal oracle.
+    """
+    desc,stream=m.merge
+    def key():
+        return (m.read(PIN,PIN_BYTES),m.read(SCREEN+64,4),m.get(SCREEN+342),
+                m.read(m.ucl,12),m.read(m.coplist,32),m.read(desc,10),
+                m.get(GFX+50),m.get(VIEW+4),m.swap_words,m.tofs,
+                m.read(m.data+6*length,6),m.get(stream+4*(558+length)))
+    # The first object was just re-published with image ident+1.
+    ch,n,ident,_=objects[0]
+    target,other,other_image,_=objects[-1]
+    assert ch!=target and n!=other
+    assert m.sprite(n=n,image=ident+1,x=73,y=93)==1
+    m.published(ch,ident+1,73,93)
+    m.receipt()
+    witness=key()
+    before=len(m.ext_events)
+    peers={c:m.peer(c) for c in range(2,8)}
+    pointer=m.os_pointer()
+    # Modify only an interior word. Both ends of the streams, ownership,
+    # capacities and all descriptor bytes in the proposed key stay equal.
+    if kind=="palette":
+        addr=stream+4*33+2
+        mask=0x1000
+    elif kind=="restore":
+        addr=stream+4*533+2
+        mask=0x0200
+    elif kind=="source":
+        addr=m.data+6*3+4
+        mask=1
+    else:
+        assert kind=="merged" and length==8
+        addr=stream+4*(558+3)+2
+        mask=1
+    original=m.word(addr)
+    m.put16(addr,original^mask)
+    try:
+        assert m.word(addr)!=original and witness==key()
+        first=m.sprite(n=other,image=other_image,x=74,y=96)
+        assert first!=1 and not m.get(PIN)
+    finally:
+        m.put16(addr,original)
+    restored=m.sprite(n=other,image=other_image,x=74,y=96)
+    assert restored!=1 and not m.get(PIN)
+    assert len(m.ext_events)==before and pointer==m.os_pointer()
+    assert all(m.peer(c)==v for c,v in peers.items())
+    print("G6_INTERCALL_PASS",placement,kind,length,ch,target,
+          "same key, refused then restored",first,restored,flush=True)
+
+
 def multi_sprites(image,info,placement,w,h,bpl):
     """Saturate channels 2..7 via public Sprite, never claim pointer channels."""
     from itertools import product
-    from unicorn import UC_HOOK_CODE
+    from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_READ
     from test_m19_g4_sprite_public_api_cpu import CODE
 
     layouts=[(k,8) for k in product((2,4),repeat=3)]+[((2,2,2),1022)]
+    drift={(2,2,2):"palette",(2,4,2):"restore",(4,4,4):"source",(4,2,4):"merged"}
     with patch.object(shared,"PIN",PIN):
-        for kinds,length in layouts:
+        # Run the original 9 lifecycles intact before separate injections.
+        cases=[(k,n,None) for k,n in layouts]+[(k,8,v) for k,v in drift.items()]
+        for kinds,length,injection in cases:
             m=Variable(image,info,placement,w,h,bpl)
             base=dict(m.allocations)
             pointer=m.os_pointer()
@@ -678,16 +736,32 @@ def multi_sprites(image,info,placement,w,h,bpl):
                 assert m.copper_call(op,want=0)==[]
             assert m.read(PIN,PIN_BYTES)==pin and m.os_pointer()==pointer
             assert m.bob_token("aga swap")==1 and m.swap_words==16
+            # Observe live reads, without adding any native instruction.
+            # Use two individual addresses so tracing stays independent
+            # of the total length and does not count unrelated data.
+            probes=[0,0]
+            def sample(uc,access,addr,size,value,index):
+                probes[index]+=1
+            hooks=[m.uc.hook_add(UC_HOOK_MEM_READ,sample,user_data=i,
+                                  begin=addr,end=addr)
+                   for i,addr in enumerate((m.merge[1]+8,m.merge[1]+4*(558+length)))]
             counts=[]
+            scans=[]
             for ch,n,ident,depth in objects:
                 others={c:m.peer(c) for c in range(2,8)
                         if c!=ch and not (depth==4 and c==ch+1)}
                 hits[0]=0
+                probes[:]=[0,0]
                 assert m.sprite(n=n,image=ident,x=64+ch,y=84+ch)==1
+                scans.append(tuple(probes))
                 counts.append(hits[0])
                 m.published(ch,ident,64+ch,84+ch)
                 assert all(m.peer(c)==v for c,v in others.items())
                 assert m.os_pointer()==pointer and m.read(PIN,PIN_BYTES)==pin
+            for hook in hooks:
+                m.uc.hook_del(hook)
+            print("G6_SCAN_PROFILE",placement,kinds,length,scans,flush=True)
+            assert all(0<palette<=end for palette,end in scans),scans
             assert min(counts)>0
             print("G6_MULTI_MOVE",placement,kinds,length,counts,sum(counts),flush=True)
             ch,n,ident,depth=objects[0]
@@ -711,6 +785,8 @@ def multi_sprites(image,info,placement,w,h,bpl):
                     assert not m.get(PIN) and len(m.ext_events)==before
                     assert all(m.peer(c)==v for c,v in peers.items())
                 assert m.copper_call("off",want=0)==[]
+            elif injection:
+                inter_call_drift(m,objects,length,injection,placement)
             m.life_visits.clear()
             if placement=="direct":
                 m.native_call(m.callbacks()[0],preserve_all=True)
@@ -725,7 +801,7 @@ def multi_sprites(image,info,placement,w,h,bpl):
             print("G6_MULTI_PASS",placement,kinds,length,len(objects),flush=True)
             del m
             gc.collect()
-    return len(layouts)
+    return len(cases)
 
 
 def prepare_long_list(m,length):
