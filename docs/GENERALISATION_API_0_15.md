@@ -8,18 +8,38 @@
 
 ### Copper RGB24
 
-**G6 · 12/12/2026 · À étudier.** Permettre un changement de couleur à une ligne choisie du raster avec 8 bits par composante, pour lisser les dégradés. Demande limitée à l’inscription au chantier. Aucun prototype, changement d’API ou développement natif autorisé à ce stade.
+**G6 · 12/12/2026 · Étude préliminaire réalisée.** Permettre un changement de couleur à une ligne choisie du raster avec 8 bits par composante, pour lisser les dégradés. Aucun prototype, changement d’API ou développement natif autorisé à ce stade.
 
 **État vérifié.** Sur [alpha.14](../README.fr.md), `Aga Copper Move` accepte les registres pairs COLOR00 à COLOR31 et une couleur RGB4 ($000 à $FFF). [Le contrôle natif](../tools/build_m7_copper_raster_r18.py) exclut BPLCON3. `Aga Palette Set` règle une entrée RGB24 de la palette de l’écran sans programmation par ligne. Le correctif G6 Wait en mémoire change uniquement la borne verticale.
 
-**Étude préalable à présenter à l’auteur**
+#### Étude de faisabilité du 12 décembre 2026
 
-- Définir comment cibler une couleur et programmer le changement après WAIT, en conservant la syntaxe et les résultats des appels RGB4 existants.
-- Vérifier la gestion interne de BPLCON3 (banque et LOCT), la préservation des autres bits et la restauration de l’état attendu par la liste suivante, les sprites et le système. Exclure les écritures libres dans les registres matériels.
-- Chiffrer le coût par changement RGB24 en instructions Copper, temps disponible sur une ligne, mémoire Chip et taille de la Lib. Calculer le nombre de changements possibles avec 62 instructions utiles, WAIT compris. Prévoir un refus sans écriture partielle si la place manque et conserver CEND. Toute hausse de capacité reste une décision distincte.
-- Prévoir une mire avec deux couleurs de mêmes quartets hauts et de quartets bas différents, un mélange RGB4/RGB24, une liste pleine, des sprites actifs et un contrôle après Off/Close. Vérifier le rendu sous WinUAE, notamment les deux trames entrelacées, puis distinguer les essais sur Amiga physique.
+Référence [67312d7b](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/67312d7b2f1a921587c2c247b7666d738de87fc6). **Décision proposée : conserver RGB4 pour les dégradés denses.** Étudier le RGB24 pour quelques transitions précises uniquement si le besoin justifie le coût. Dix changements donnent au plus onze plages avec la couleur initiale. Un objectif de 32 transitions sur des lignes distinctes dépasserait déjà la capacité actuelle en RGB4.
 
-Présenter le périmètre, les inconnues, l’effort, les risques et les tests avant tout GO d’implémentation.
+**Interface à discuter.** Conserver la commande existante et son refus des valeurs hors plage. Une éventuelle fonction distincte recevrait un index de palette AGA 0 à 255 et une couleur $RRGGBB après WAIT. Ne pas surcharger implicitement le format selon la valeur : $000FFF est aussi une valeur RGB24 valide. Aucun nom de commande ni token réservé.
+
+**Budget.** Les [62 places utiles](M7_COPPER_R18.md) excluent CEND et la place de réserve. Un WAIT par position, aucune autre instruction dans la liste. Chiffres théoriques avant fusion par AmigaOS.
+
+| Scénario par position | WAIT | MOVE | Total | Positions complètes |
+|---|---:|---:|---:|---:|
+| Un registre RGB4 actuel | 1 | 1 | 2 | 31 |
+| Une couleur RGB24 avec sélection et restauration explicites | 1 | 5 | 6 | 10 |
+| Même banque déjà sélectionnée et LOCT à zéro, état démontré | 1 | 4 | 5 | 12 |
+| Deux couleurs RGB24 d’une même banque, écritures groupées | 1 | 7 | 8 | 7 |
+
+Avec la séquence prudente, prévoir cinq MOVE après WAIT. Sélectionner la banque avec LOCT à zéro, écrire les quartets hauts, passer LOCT à un, écrire les quartets bas et rétablir BPLCON3. [Description AGA](https://jvaltane.kapsi.fi/amiga/howtocode/aga.html). Registre COLOR = $180 + 2 × (index modulo 32). Les bits 15 à 13 sélectionnent la banque et le bit 9 commande LOCT. Ne jamais imposer une constante pour les autres bits, dont la résolution des sprites. La restauration du registre de contrôle laisse la nouvelle couleur active. Si le raster doit revenir à la couleur initiale plus bas, compter une transition supplémentaire. Pour N couleurs groupées dans une banque, le coût théorique est 4 + 2N avec le WAIT. L’écriture groupée peut rendre visible un état intermédiaire.
+
+**Temps et mémoire.** Le [manuel matériel, chapitre 2](https://www.ikod.se/wp-content/uploads/2020/08/Amiga_Hardware_Reference_Manual_1986.pdf#page=23) décrit quatre temps de cycle mémoire par MOVE et six par WAIT. Le modèle donne 26 contre 10 par position, hors attente du faisceau et contention. Il ne garantit aucune position horizontale effective. Dans une liste matérielle directe, six instructions de deux mots occupent 24 octets contre 8, soit 160 octets de différence pour dix transitions par liste. Ce chiffre ne prédit pas l’allocation Chip réelle après [fusion par le système](https://amigadev.elowar.com/read/ADCD_2.1/Libraries_Manual_guide/node036A.html). Dans la liste intermédiaire déjà dimensionnée, six entrées de six octets occupent 36 octets contre 12, sans agrandir CINIT. Mesurer séparément LOF/SHF, mémoire avant ouverture et après fermeture.
+
+**Contraintes techniques bloquantes**
+
+1. Identifier une valeur de référence fiable de BPLCON3 à la position concernée, y compris après reconstruction de la liste système. Vérifier la préservation des bits hors banque et LOCT et la continuité des cinq écritures dans les listes fusionnées. Sans preuve, ne pas activer ce chemin. Aucun accès libre aux registres, aucun mode exclusif.
+2. La [garde S3a.2](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s#L249-L252) refuse UCopIns non nul lors du contrôle du canal 1. [G4](../tools/m19_g4_sprite_public_source.py) conserve ce contrôle. Il existe donc une contrainte dès l’attachement de la liste. Ne pas affaiblir la garde. Vérifier séparément les canaux 2 à 7, les deux ordres d’activation et le pointeur OS. Un refus du canal 1 ne démontre pas un échec de tous les sprites.
+3. Avant de retirer CEND, valider la place pour la séquence complète. Un refus doit conserver les octets, le compteur, le pointeur et CEND. Le [MOVE historique](../tools/build_m7_copper_raster_r18.py) mesure 328 octets dans alpha.14. Son groupe 142 mesure 64042 sur 65534 octets, soit 1492 octets de marge arithmétique avant contraintes de liaison. Cette marge historique ne garantit pas la place dans G6. Coût Lib à mesurer par reconstruction, ordre de grandeur provisoire de plusieurs centaines d’octets pour le chemin d’ajout seul, hors preuve de restauration et liaison AP20. Effort à découper en preuve d’état, puis seulement si concluante, émetteur et qualification.
+
+**Critères de décision.** Première étape proposée : diagnostic isolé en lecture seule des listes et de BPLCON3 avec des configurations RGB4 existantes, sans nouvelle commande. Si une sonde native devient nécessaire, demander un accord distinct. Pour une future implémentation, comparer $123456 et $1F3E5D (mêmes quartets hauts $135, bas $246 et $FED), index 0/31/32/255, RGB4 après RGB24, cinq places restantes puis quatre pour les MOVE, Off/Close et réouverture. Sur WinUAE cycle exact, observer début et fin de ligne, 255/256 et dernière ligne valide, les deux trames entrelacées et les effets sur les sprites. Distinguer Runtime, vrai Compiler et matériel physique.
+
+Aucun code, prototype, test raster ou changement de capacité réalisé au titre de cette étude.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
@@ -98,7 +118,7 @@ Référence source [main ff4077bd](https://github.com/anthea176/AMOSPro-AGA-Exte
 | G3 | Iff To Chunky, C2P Open/Blit/Zoom/Convert/Close, IFF Load | BMHD et banque W×H réels ; pitch, clipping, allocation et contexte dynamiques ; contrôle overflow, profondeur, ABI et capacités réelles c2p.library. Décodage IFF indépendant de l'écran. [Open](../tools/c2p_r74_open_emit.py), [Blit](../tools/c2p_r78_blit_emit.py), [Zoom](../tools/c2p_r79_zoom_emit.py), [IFF chunky](../tools/c2p_r80_iff_chunky_emit.py). Étudier 1–3 plans et tailles non alignées sans promettre un support non fourni par le SDK. |
 | G4 | Sprites, capture AGSP, palette, playfield, Move/Flip/Limit/Col, Bob Col | Éliminer la dépendance 320×256×256 ; géométrie effective, palette Sprite indépendante du nombre de plans écran, masquage hors champ calculé, conversion de coordonnées et preuve DMA. [Public](../src/native/m19_s2/M19_S2D_PUBLIC_MC68020.s), [Show](../src/native/m19_s2/M19_S2D_EXT_HIDDEN_SHOW_MC68020.s), [Frame](../src/native/m19_s2/M19_S2D_EXT_FRAME_MC68020.s), [Playfield](../src/native/m19_s2/M19_S2G_PLAYFIELD_MC68020.s), [Geometry](../src/native/m19_s2/M19_S2J_GEOMETRY_MC68020.s), [Pointer](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s). Préserver six canaux + septième conditionnel, paires attachées, largeur DMA et pointeur OS. |
 | G5 | AGBO/Bobs, AGAPIC, AGACBLK, Batch, banques/palettes | Vérifier géométrie et profondeurs variables, traiter les différences de profondeur de façon explicite, maintenir 64 objets, vérifier Batch, 4096 images et capacité mémoire ; protéger l'identité de banque et les fonds par page. [Plan Bobs](M19_P2C_BOB_PLANES_MODEL.md), [AGAPIC](AGAPIC_R84_V1_V2_CONTRACT_2026-11-14.md). |
-| G6 | Copper Clear/Wait/Move/End/On/Off | Lever le plafond logiciel de liste, gérer les lignes après 255 via le contrat OS/Copper exact, [banques AGA/RGB24 à étudier](#copper-rgb24), coexistence sûre avec les sprites classiques ; ne pas autoriser des écritures arbitraires de DMA/FMODE ou reprendre S3a.3. [M7](M7_COPPER_R18.md). |
+| G6 | Copper Clear/Wait/Move/End/On/Off | Lever le plafond logiciel de liste, gérer les lignes après 255 via le contrat OS/Copper exact, [étude banques AGA/RGB24](#copper-rgb24), coexistence sûre avec les sprites classiques ; ne pas autoriser des écritures arbitraires de DMA/FMODE ou reprendre S3a.3. [M7](M7_COPPER_R18.md). |
 | G7 | Qualification globale et publication | Matrice complète, mesures 68020, documentation FR/EN MD/PDF correspondant exactement à la candidate qualifiée. Pas de publication ni promotion implicite. |
 
 L'ordre peut être fractionné selon les dépendances ; traiter les Fast Icons au plus tôt après G0/G1. Les limites anciennement reportées dans [FUTURE_LIMITS_OS_COMPATIBILITY.md](FUTURE_LIMITS_OS_COMPATIBILITY.md) sont désormais incluses ; les étapes précédentes S3a.3 y sont historiques.

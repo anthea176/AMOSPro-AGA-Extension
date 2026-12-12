@@ -8,7 +8,7 @@
 
 **Point ouvert — 257ᵉ banque.** Dans [registry_find](../tools/m19_p0c_bank_registry_emit.py#L205-L232), après 256 échecs de comparaison, le pointeur nul termine le parcours avant le contrôle du compteur. Une absence peut donc être renvoyée sans erreur avec zéro place restante. Les chemins [P0c](../tools/m19_p0c_bank_registry_emit.py#L103-L141) et [P0j](../tools/m19_p0j_explicit_bank_stage_emit.py#L88-L108) peuvent alors tenter une insertion. La fermeture parcourt au plus 256 nœuds par appel. Correspondance exacte et unique dans alpha.14 des blocs réémis de recherche, fermeture, préparation P0c, publication et préparation explicite P0j aux offsets fichier décimaux 129616, 129428, 128828, 129030 et 137752. Analyse statique uniquement. Aucune fuite constatée en exécution. Avant correction, tester 255/256/257, réutilisation et renouvellement de la dernière entrée à capacité pleine, refus sans allocation ni changement de sélection, libération puis réinsertion, fermeture et End. Maintenir la protection contre les cycles.
 
-**12/12/2026 — [G6 Copper RGB24](GENERALISATION_API_0_15.md#copper-rgb24) inscrit pour étude.** Changement RGB24 à une ligne du raster. Conserver le fonctionnement RGB4 et le plafond de 62 instructions utiles. Accord distinct requis avant tout prototype ou code natif. Aucun changement de la démo.
+**12/12/2026 — [G6 Copper RGB24, étude préliminaire](GENERALISATION_API_0_15.md#copper-rgb24).** Budget prudent de 10 changements isolés contre 31 en RGB4. Vérifier la restauration de BPLCON3 et la garde UCopIns du canal 1 avant de décider. Aucun prototype ni changement de capacité autorisé. Démo et Lib inchangées.
 
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
