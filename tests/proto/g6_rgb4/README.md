@@ -1,3 +1,22 @@
+**12/12/2026 — G6 RGB4, optimisation du contrôle privé MC68020 validée en Gate A ciblée.** [CI 49009828948](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49009828948), job 150746014640, source `dcc2206fc0ade8d4fb8699d84fdec8471b40d07a`, politique CPU et chemins 49009828899 PASS. Image RAM 196632 octets, SHA256 `c06d7156d4edc4e37ec53a180b513e2f425d9e9f2665b7674c790d023cbba36c`. CORE +280 dont fiche 32, Sprite +1464, total 1744/2048 (+304 par rapport à edc9217). Marge 304 dont 232 CORE et 72 Sprite. PC16 max 6390, LIFE [970,962].
+
+Le contrôle de chaque demi-banque cumule par OR les différences XOR des 32 destinations et vérifie les bits hors RGB4. Chaque MOVE doit correspondre au flux fusionné et respecter le masque $FFC1F000 avec résultat $01800000. Aucun cache de validité. Les contrôles de portée et la révocation restent actifs. Sur les deux placements, 16 listes, 50 refus persistants, 6 dérives externes, 4 cycles de vie, 2 matrices de refus et 53 régressions sans Copper PASS.
+
+Le tableau compare les instructions de la zone de contrôle Sprite sous Unicorn, à séquences identiques à [edc9217](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49007329760). Les deux placements donnent les mêmes comptages. Les sous-routines hors zone sont exclues.
+
+| Entrées utiles | Affichage avant | Après | Déplacement avant | Après |
+|---:|---:|---:|---:|---:|
+| 1 | 22769 | 12778 | 9330 | 5334 |
+| 2 | 22913 | 12868 | 9394 | 5374 |
+| 5 | 23543 | 13408 | 9674 | 5614 |
+| 8 | 23975 | 13660 | 9866 | 5726 |
+| 63 | 31895 | 18115 | 13386 | 7706 |
+| 64 | 32039 | 18196 | 13450 | 7742 |
+| 1021 | 169847 | 95713 | 74698 | 42194 |
+| 1022 | 169991 | 95794 | 74762 | 42230 |
+
+Le coût reste linéaire et dépend du mélange WAIT/MOVE. Temps réel, cycles et FPS inconnus. Profil progressif et limites du lot précédent inchangés. Avant le multi-Sprites, tenir compte des 72 octets disponibles dans Sprite et de la répétition du contrôle par appel. RGB24 séparé. Fusion OS et DMA réels, B/C/D du prototype non qualifiés. Alpha.20, LAST_GOOD et banc V3 préservés. Aucun essai manuel demandé.
+
 **12/12/2026 — G6 RGB4 variable, Gate A ciblée PASS sur prototype privé.** [CI MC68020 49007329760](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49007329760), job 150737873424, source `edc92173bc120304c4610cc444ed90bea9320aa9`. CI documentaire 49007329755 et politique CPU/chemins 49007329828 PASS. Alpha.20 reconstruite et comparée, image privée RAM de 196328 octets, SHA256 `3547137f8a011cca8d37c066cca7046e30699625a07375ce17df84569ba888ca`. CORE +280 dont fiche 32, Sprite +1160, total 1440/2048, marge 608 (232 CORE et 376 Sprite). PC16 max 6390, LIFE [970,962].
 
 Le contrôle compare les CopIns à la liste fusionnée après le préfixe progressif modélisé de 558 instructions. Une instruction fusionnée par entrée, CEND contrôlé, WAIT strictement croissants, H pair 0–222, V dans le ViewPort et V + origine ≤ 255. MOVE COLOR00–31 pairs RGB4. BPLCON3 dynamique $0C40/$0840. Refus conservateur des autres formes. Les deux placements Runtime/direct modélisés couvrent 1, 2, 5, 8, 63, 64, 1021 et 1022 entrées utiles, affichage, Swap et déplacement. 16/16 PASS, 36/36 refus persistants PASS, 6 dérives externes, 4 cycles de vie, 2 matrices de refus et 53 régressions sans Copper PASS.
