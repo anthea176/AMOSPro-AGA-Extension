@@ -82,6 +82,24 @@ Avec la séquence prudente, prévoir cinq MOVE après WAIT. Sélectionner la ban
 
 Aucun code, prototype, test raster ou changement de capacité réalisé au titre de cette étude.
 
+#### BPLCON3 dans les captures existantes
+
+**12/12/2026 · Décision G6.** La [trace P9D](evidence/M19_S3A3_P9D_COPPER.BIN) montre un retour à $0C40 après le chargement de la palette. Cette valeur dépend de la configuration observée. Ne pas la coder en dur dans un raster RGB24. La preuve reste incomplète pour la liste fusionnée de l’extension.
+
+Relecture hors ligne du fichier de 16 640 octets, SHA-256 `25a67d33924296c3a01522d3b0a9357d28be22e3841e946ea70fff375830bf38`. Quatre blocs de 4 160 octets. Indices à partir de zéro en LONG big-endian depuis le décalage 64 de chaque bloc, arrêt au premier $FFFFFFFE.
+
+| Phase | WAIT $2201FFFE | Sélections et couleurs | MOVE $0106,$0C40 après palette | CEND |
+|---|---:|---:|---:|---:|
+| 1 | 0 | 1–528 | 533 | 567 |
+| 2 et 3 | 5 | 6–533 | 538 | 563 |
+| 4 | 9 | 10–537 | 542 | 567 |
+
+Dans chaque bloc, les 16 sélections de BPLCON3 vont par paires de $0C40/$0E40 à $EC40/$EE40. Chacune précède exactement 32 écritures de COLOR00 à COLOR31, soit 512 écritures couleur. Quatre autres MOVE séparent la dernière couleur du retour à $0C40. Les phases 2 et 3 sont identiques jusqu’à CEND inclus. Les bits hors BANK et LOCT restent ici à $0C40 sous le masque $1DFF. Pour une restauration, conserver le mot **entier** en vigueur au point d’insertion, y compris BANK et LOCT.
+
+**Limite de la preuve.** Ces listes historiques chargent une palette avant affichage. Elles ne montrent aucune transition RGB24 utilisateur en cours de ligne. Les préfixes [alpha.16](evidence/M19_S3A3_ALPHA16_DIAG_RUNTIME_2026-12-05.TXT) et [diagnostic V2](evidence/M19_S3A3_DIAG_V2_RUNTIME_2026-12-05.TXT) montrent la première sélection aux indices 1 et 6 respectivement. Ces extraits ne permettent pas de suivre le registre jusqu’au WAIT utilisateur. Le [contrôle des listes](../src/native/m19_s3/M19_S3A2_POINTER_GUARD_MC68020.s#L425) vérifie BPLCON2, BPLCON4 et FMODE sans suivre BPLCON3.
+
+**Prochaine vérification sans nouvelle Lib.** Dans le débogueur WinUAE, relever les listes actives avant Clear, après Clear, après On puis après Off sur un raster RGB4 existant. [Clear](../tools/build_m7_copper_clear_r16.py) attache UCopIns dès la préparation, ce qui compte pour la garde du canal 1. [On et Off](../tools/build_m7_copper_raster_r18.py) reconstruisent l’affichage. Pour chaque trame active, retrouver le WAIT ciblé et la dernière écriture $0106 qui précède le MOVE couleur, puis vérifier les écritures suivantes jusqu’à CEND. Comparer les deux ordres d’activation des sprites et du Copper. Si la valeur initiale ou le chemin exécuté reste inconnu, maintenir le blocage. Même une capture RGB4 concluante ne prouverait pas la continuité des cinq MOVE futurs.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

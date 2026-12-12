@@ -20,6 +20,8 @@
 
 **12/12/2026 — [G6 Copper RGB24, étude préliminaire](GENERALISATION_API_0_15.md#copper-rgb24).** Budget théorique sur la nouvelle capacité RAM de 170 changements isolés RGB24 contre 511 en RGB4. Vérifier la restauration de BPLCON3 et la garde UCopIns du canal 1 avant de décider. Aucun prototype RGB24 autorisé. Démo et Lib installable inchangées.
 
+**Suite G6 · [Relecture des quatre captures P9D](GENERALISATION_API_0_15.md#bplcon3-dans-les-captures-existantes).** Retour à $0C40 observé après palette uniquement. Valeur au WAIT utilisateur non établie. Prochaine vérification en lecture seule sur le raster RGB4 existant, de Clear à Off. Aucun changement natif.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
