@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
 from ap20_v2_island_dispatch import pc16_displacements
-from compiler_relocation import repack_ap20, unpack_ap20
+from compiler_relocation import unpack_ap20
 from m19_g6_rgb4_relative_source import build, CORE, SPRITE, PIN_AT, SHA20
 import test_m19_g6_rgb4_relative_cpu as relative
 import test_m19_g6_rgb4_shared_cpu as shared
@@ -31,8 +31,10 @@ def stage(vasm: Path, parent: Path, installed: Path, work: Path):
     old_tokens, old_units, old_title = unpack_ap20(alpha20)
     tokens, units, title = unpack_ap20(private)
     assert tokens == old_tokens and len(units) == len(old_units) == 257
-    assert old_title.count(b"alpha.20") == 1
-    assert title.count(b"G6-REL-P") == 1
+    # AP20's title field does not carry the alpha.20 version string.
+    # Preserve the exact authenticated private image; never invent a
+    # version tag or promote this preparation into an installable Lib.
+    assert title == old_title
     changed = {i for i, (a, b) in enumerate(zip(old_units, units)) if a != b}
     public = set()
     for key in ("clear", "on", "off"):
@@ -42,11 +44,10 @@ def stage(vasm: Path, parent: Path, installed: Path, work: Path):
         public.add(matched[0]["function"])
     assert changed == {CORE, SPRITE} | public, (changed, public)
     assert len(offsets) == 6
-    label = title.replace(b"G6-REL-P", b"alpha.21")
-    staged = repack_ap20(private, tokens, units, label)
+    staged = private  # alpha.21 preparation identity, no relabelling or binary export
     assert len(staged) == len(private)
     check_tokens, check_units, check_title = unpack_ap20(staged)
-    assert check_tokens == old_tokens and check_units == units and check_title == label
+    assert check_tokens == old_tokens and check_units == units and check_title == old_title
     disps = pc16_displacements(check_units)
     assert disps == pc16_displacements(units)
     assert all(abs(n) < 32768 for n in disps.values())
@@ -58,7 +59,7 @@ def stage(vasm: Path, parent: Path, installed: Path, work: Path):
     print("G6_ALPHA21_STAGING_PASS", "bytes", len(staged),
           "SHA256", sha256(staged).hexdigest(),
           "changed AP20 units", sorted(changed),
-          "unchanged tokens, source/PIN, ABI and PC16; in-memory only", flush=True)
+          "original private identity, unchanged tokens, source/PIN, ABI and PC16; in-memory only", flush=True)
     return staged, info
 
 
