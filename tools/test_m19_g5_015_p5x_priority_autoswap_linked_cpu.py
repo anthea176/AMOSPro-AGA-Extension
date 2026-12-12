@@ -15,6 +15,9 @@ from unicorn import UC_HOOK_CODE
 from amos_link_test_support import relocate
 from compiler_bridge_v2_probe import DISPATCH_V2
 from m19_g5_p5aa_colocated_open_128_emit import source_parts
+from m19_g5_p5t_private_close_split_128_emit import _source as standalone_p5s
+from m19_g5_p5tb_dirty_ready_end_128_emit import ROOT as P5TB_ROOT, R as P5TB_R
+
 from m19_g5_p5ah_rjsr_witness_b7_getter_emit import RJSR
 from m19_g5_p5x_auto_update_swap_128_emit import MODE,SWAP
 from m19_g5_015_p5x_priority_swap_link import undo as unpatch_p5x
@@ -101,17 +104,33 @@ def prepared(layout,parts,meta,b7_source):
         m.uc.mem_write(m.find(bank)+24,new)
     # Source P5s opens the P5k/B8 owner, P5z installs real P5tb End.
     opened=source_open(m)
-    assert opened==1,("G5 candidate original Open/P5s/P5z ARM",
-                      layout,"returned",opened,
-                      "B7 callback",hex(m.bridge_ptr),
-                      "callback marker",hex(m.get(m.bridge_ptr-4)),
-                      "P5s source delta",meta["source_p5s_args"],
-                      "slot1",hex(m.get(AMOS+0x1cc)),
-                      "slot2",hex(m.get(AMOS+0x1d0)),
-                      "state",hex(m.get(m.real_state)),
-                      "snap allocs/frees",len(m.snap_allocs),len(m.snap_frees),
-                      "island alloc/free",m.island_allocs,m.island_frees,
-                      "source OS calls",m.calls[-12:])
+    if opened!=1:
+        baseline,_=opened_fixture(layout)
+        # Control: original standalone P5s/P5z and B7 must Open.
+        original_pass=source_open(baseline)
+        assert original_pass==1,("G5 fixture baseline broke",layout)
+        tbbase=m.p5tb_base+zlabels[P5TB_ROOT]
+        root=tuple(hex(m.get(tbbase+P5TB_R[key]))
+                   for key in ("owner","p5r","epoch"))
+        standalone_args=tuple(standalone_p5s()[3])
+        raise AssertionError((
+           "G5 candidate source P5s/P5z/B7 Open/ARM refused",
+           layout,"candidate_open",opened,"baseline_open",original_pass,
+           "p5s_source_args_candidate",meta["source_p5s_args"],
+           "p5s_source_args_standalone",standalone_args,
+           "p5s_native_prefix_identical",p5s_integrated==p5s_default,
+           "p5tb_root",root,
+           "B7 callback",hex(m.bridge_ptr),
+           "callback marker",hex(m.get(m.bridge_ptr-4)),
+           "B5 status",m.status(),
+           "P5r end pair",hex(m.get(AMOS+0x1cc)),hex(m.get(AMOS+0x1d0)),
+           "original AGA end",hex(m.old_end),
+           "P5r owner",hex(m.get(m.frame_base+
+                                    integrated_labels["p5r_end_root"])),
+           "state",hex(m.get(m.real_state)),
+           "snap allocs/frees",len(m.snap_allocs),len(m.snap_frees),
+           "island alloc/free",m.island_allocs,m.island_frees,
+           "source OS calls",m.calls[-12:]))
 
     p5tb=m.p5tb_base+zlabels[CALLBACK]
     assert m.get(AMOS+0x1cc)==m.get(AMOS+0x1d0)==p5tb
