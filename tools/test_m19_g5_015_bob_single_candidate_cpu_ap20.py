@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from hashlib import sha256
 from m19_g5_015_p5x_priority_swap_link import undo as undo_p5x_priority_swap
+from m19_g5_015_p5x_b7_delta_link import undo as undo_p5x_b7_deltas
 from test_m19_g5_015_p5x_priority_autoswap_linked_cpu import (
     check as exercise_p5x_priority_autoswap,
 )
@@ -431,7 +432,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert len(old_parts) == PARENT_SECTIONS and len(parts) == PARENT_SECTIONS + 2 + (len(GETTER_STUBS)+len(EDIT_STUBS)+1+len(AGBO_STUBS)+1+1+1+1+1+1)*2
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     original_native=undo_p5x_priority_swap(
-        parts[NATIVE_GROUP],meta["p5x_priority_swap_source_patch"])
+        undo_p5x_b7_deltas(parts[NATIVE_GROUP],
+                            meta["p5x_b7_delta_source_patch"]),
+        meta["p5x_priority_swap_source_patch"])
     assert original_native.startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
     assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["auto_mode_private_source"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_readonly_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["col_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_flip_projection_private_source"]["added_bytes"]+meta["col_flip_kernel_private_source"]["added_bytes"]+meta["col_flip_atomic_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
@@ -453,6 +456,12 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["auto_mode_private_source"]["no_end_hook"] is True
     swap_link=meta["p5x_priority_swap_source_patch"]
     assert swap_link["patch_bytes"]==12
+    b7_link=meta["p5x_b7_delta_source_patch"]
+    assert b7_link["patch_bytes"]==48 and b7_link["patch_count"]==8
+    assert b7_link["b7_uniform_delta"]==34422
+    assert b7_link["source_p4b_args"]==meta["source_p5s_args"]
+    assert b7_link["source_p5tb_end_unchanged"] is True
+    assert b7_link["open_end_same_owner"] is True
     assert swap_link["exact_b7_end_pair_unchanged"] is True
     assert swap_link["fail_closed_carry"] is True
     assert swap_link["priority_swap_target"]==meta["priority_private_dispatch"]["entries"][

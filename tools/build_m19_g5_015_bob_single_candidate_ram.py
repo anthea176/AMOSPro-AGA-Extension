@@ -66,6 +66,7 @@ from m19_g5_015_priority_mode_dispatch_128_emit import (
     UPDATE as PRIORITY_UPDATE, EXPLICIT_SWAP as PRIORITY_EXPLICIT_SWAP,
 )
 from m19_g5_015_p5x_priority_swap_link import link as link_source_p5x_swap
+from m19_g5_015_p5x_b7_delta_link import link as link_source_p5x_b7_deltas
 from m19_g5_p5x_auto_update_swap_128_emit import (
     emit as emit_source_p5x, MODE as SOURCE_AUTO_MODE, SWAP as SOURCE_SWAP,
 )
@@ -781,6 +782,24 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
             or not p5x_priority_swap_meta["exact_b7_end_pair_unchanged"]
             or p5x_priority_swap_meta["installable"] is not False):
         raise ValueError("G5 single source AutoSwap route identity drift")
+    # The co-located historical P5z embeds source P5t-a/P5tb/P5x
+    # immediates for standalone B7 (shorter by one common callback delta).
+    # P5s uses the actual P4b B7; make P5t-b End/Close and P5x plain Swap
+    # authenticate that SAME owner. Source-verify and reverse all eight
+    # existing 6-byte CMPI/SUBI operands, without changing code size.
+    prior_b7=native
+    native,p5x_b7_delta_meta=link_source_p5x_b7_deltas(
+        prior_b7,p5s=p5s,p5z=p5z,p5z_labels=p5z_labels,
+        p5s_args=tuple(provenance["source_p5s_args"]),
+        b7_labels=b7_p5i,p5x_source_meta=p5x_source_meta,
+        prior_priority_patch=p5x_priority_swap_meta)
+    if (len(native)!=len(prior_b7)
+            or p5x_b7_delta_meta["patch_bytes"]!=48
+            or p5x_b7_delta_meta["patch_count"]!=8
+            or not p5x_b7_delta_meta["source_p5tb_end_unchanged"]
+            or not p5x_b7_delta_meta["source_b7_guard_active"]
+            or p5x_b7_delta_meta["installable"] is not False):
+        raise ValueError("G5 single source P5tb/P5x B7 delta identity drift")
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -1040,6 +1059,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_dispatch=priority_dispatch_meta,
         auto_mode_private_source=auto_mode_meta,
         p5x_priority_swap_source_patch=p5x_priority_swap_meta,
+        p5x_b7_delta_source_patch=p5x_b7_delta_meta,
         public_painter_routes=painter_routes,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
