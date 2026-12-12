@@ -389,9 +389,15 @@ def external_drift(image,info,placement,w,h,bpl):
                 return rc,pin,tuple(m.ext_events[before:])
 
             first_accepted=[False]
+            repeated=None
             try:
                 first=probe(35,65)
                 first_accepted[0]=first[0]==1
+                if kind=="detached_user_list":
+                    # PIN must now be zero, but Screen.UserData still
+                    # identifies an unresolved owned Copper list.
+                    repeated=probe(35,66)
+                    first_accepted[0]|=repeated[0]==1
             finally:
                 # Restore only OS-owned fields, even when a native call
                 # raises. Do not repair PIN or Sprite state from Python.
@@ -416,12 +422,40 @@ def external_drift(image,info,placement,w,h,bpl):
                 gaps.append("accepted_restored_identity")
             if second[1]:
                 gaps.append("receipt_restored_without_on")
+            if repeated is not None:
+                if repeated[0]==1:
+                    gaps.append("accepted_still_detached")
+                if repeated[1]:
+                    gaps.append("receipt_live_while_detached")
+            for stage,call in (("first",first),("repeated",repeated),
+                               ("restored",second)):
+                if call is not None and call[0]!=1 and call[2]:
+                    gaps.append("sprite_os_activity_on_refusal_"+stage)
             off_rc=None
             if m.ext:
                 off_rc=m.off(17)
             print("G6_EXTERNAL_DRIFT",placement,kind,
-                  "first",first,"restored",second,"off",off_rc,
-                  "gaps",gaps,flush=True)
+                  "first",first,"repeated",repeated,"restored",second,
+                  "off",off_rc,"gaps",gaps,flush=True)
+            if kind=="detached_user_list" and not gaps:
+                # The OS fields have been restored, but the native PIN
+                # is still zero. Explicit Off must release the old
+                # list; ordinary no-Copper Sprite works again. Then
+                # publish a new list through Clear/Wait/Move/End/On.
+                m.copper_call("off")
+                m.detached()
+                assert m.allocations==base_alloc
+                assert m.sprite(n=17,image=1,x=30,y=60)==1
+                m.published(2,1,30,60)
+                assert m.off(17)==1
+                m.prepare_list()
+                m.copper_call("on")
+                m.receipt()
+                assert m.sprite(n=17,image=1,x=30,y=60)==1
+                m.published(2,1,30,60)
+                print("G6_DETACH_RECOVERY_PASS",placement,
+                      "explicit Off, no-Copper Sprite, new On and Sprite",
+                      flush=True)
             # Even a failed update must leave an explicit close route.
             # Do not fake retirement or zero the registry from Python.
             m.bob_token("aga screen close")

@@ -91,22 +91,26 @@ g6_owner:
     bsr.w s2d_c_span
     tst.l d0
     beq.w g6_no
-    movea.l a4,a0
-    tst.l 20(a0)
-    bne.s g6_attached
-    cmpa.l (a6),a0
-    beq.w g6_no
-    moveq #0,d0
-    bra.w g6_return
-g6_attached:
     ; The original context checked only the first 40 VP bytes.
-    ; UserData is Screen+342: corroborate that extent before reading it.
-    lea -44(a0),a0
+    ; UserData is Screen+342: corroborate that extent on BOTH paths.
+    ; Off clears UserData after detachment and retirement; a nonzero
+    ; value with no UCopIns is not a Copper-free screen. Revoke the
+    ; corroborated receipt, and reject again even after it is zero.
+    lea -44(a4),a0
     move.l #345,d0
     bsr.w s2d_c_span
     tst.l d0
-    beq.w g6_no
+    beq.w g6_revoke
     movea.l a4,a0
+    tst.l 20(a0)
+    bne.s g6_attached
+    tst.l 298(a0)
+    bne.w g6_revoke
+    cmpa.l (a6),a0
+    beq.w g6_revoke
+    moveq #0,d0
+    bra.w g6_return
+g6_attached:
     bsr.w g6_scope
 """
 
