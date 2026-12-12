@@ -36,6 +36,12 @@ from m19_g5_015_bob_blit_128_emit import NAME as BLIT_NAME, SIGNATURE as BLIT_SI
 from m19_g5_015_bob_planes_128_emit import SET as PLANES_SET
 from m19_g5_015_limit_bob_128_emit import ENTRY as LIMIT_SET
 from m19_g5_015_priority_mode_128_emit import SET as PRIORITY_SET
+from m19_g5_015_auto_mode_128_emit import (
+    SET as AUTO_MODE_SET, READ as AUTO_MODE_READ,
+    ROOT as AUTO_MODE_ROOT, R as AUTO_R,
+)
+from m19_b8_page_manager_emit import R as B8
+from test_m5_generic import AMOS
 from m19_g5_015_priority_mode_dispatch_128_emit import (
     DRAW as PRIORITY_DRAW, UPDATE as PRIORITY_UPDATE,
 )
@@ -101,6 +107,79 @@ def exercise_priority_source_b7(parts, meta, b7_source):
                       public_draw_update="STAGED; AUTOUPDATE STILL LEGACY",
                       gates="MODELED CPU; NOT B/C/D/REAL DMA"),flush=True)
     return checks
+
+def exercise_auto_mode_private(parts,meta,b7_source):
+    """Test the SAME RAM AP20 private AutoUpdate owner/epoch, not public Swap."""
+    checks=0
+    receipt=meta["auto_mode_private_source"]
+    assert receipt["capacity"]==128 and receipt["modes"]==(0,1)
+    assert receipt["set_requires_idle"] and receipt["read_allows_ready"]
+    assert receipt["dirty_refuses"] and receipt["no_public_token"]
+    assert receipt["no_end_hook"] and receipt["installable"] is False
+    for layout in ("interpreted","compiled"):
+        m,_=attach_b7(layout,parts,meta,b7_source)
+        m.frame_labels[AUTO_MODE_SET]=receipt["entry_set"]
+        m.frame_labels[AUTO_MODE_READ]=receipt["entry_read"]
+        m.frame_labels[AUTO_MODE_ROOT]=receipt["mode_root"]
+        root=m.frame_base+m.frame_labels[AUTO_MODE_ROOT]
+        epoch=m.get(m.b8root()+B8["epoch"])
+        assert epoch!=0 and invoke_priority_set(m,AUTO_MODE_READ)==0
+        assert bytes(m.uc.mem_read(root,12))==bytes(12)
+        checks+=3
+        for bad in (-1,2,0x7fffffff):
+            assert invoke_priority_set(m,AUTO_MODE_SET,bad)==0
+            assert bytes(m.uc.mem_read(root,12))==bytes(12)
+            checks+=2
+        chip=(m.chip_allocs,m.chip_frees)
+        assert invoke_priority_set(m,AUTO_MODE_SET,1)==1
+        assert invoke_priority_set(m,AUTO_MODE_READ)==1
+        assert m.get(root+AUTO_R["owner"])==AMOS
+        assert m.get(root+AUTO_R["epoch"])==epoch
+        assert m.get(root+AUTO_R["enabled"])==1
+        assert (m.chip_allocs,m.chip_frees)==chip
+        snapshot=bytes(m.uc.mem_read(root,12))
+        checks+=6
+        assert invoke_priority_set(m,AUTO_MODE_SET,0,owner=AMOS+0x2000)==0
+        assert invoke_priority_set(m,AUTO_MODE_READ,owner=AMOS+0x2000)==0xffffffff
+        assert bytes(m.uc.mem_read(root,12))==snapshot
+        checks+=3
+        front=m.get(DB+8)
+        assert m.public_compat("p5k_bob_draw_entry")==1
+        assert m.status()==READY and m.get(DB+8)==front
+        assert invoke_priority_set(m,AUTO_MODE_READ)==1
+        assert invoke_priority_set(m,AUTO_MODE_SET,0)==0
+        assert bytes(m.uc.mem_read(root,12))==snapshot
+        assert m.invoke_guard("swap")==1 and m.status()==0
+        checks+=6
+        m.put(root+AUTO_R["epoch"],epoch+1)
+        assert invoke_priority_set(m,AUTO_MODE_READ)==0
+        assert invoke_priority_set(m,AUTO_MODE_SET,0)==1
+        assert invoke_priority_set(m,AUTO_MODE_READ)==0
+        checks+=3
+        m.put(root+AUTO_R["enabled"],2)
+        assert invoke_priority_set(m,AUTO_MODE_READ)==0xffffffff
+        assert invoke_priority_set(m,AUTO_MODE_SET,1)==1
+        checks+=2
+        m.put(m.entry+m.labels["frame_guard_state"],DIRTY)
+        assert invoke_priority_set(m,AUTO_MODE_READ)==0xffffffff
+        assert invoke_priority_set(m,AUTO_MODE_SET,0)==0
+        assert m.get(DB+8)==1-front
+        checks+=3
+        m.put(m.entry+m.labels["frame_guard_state"],0)
+        m.put(m.b8root()+B8["epoch"],epoch+1)
+        unchanged=bytes(m.uc.mem_read(root,12))
+        assert invoke_priority_set(m,AUTO_MODE_READ)==0xffffffff
+        assert invoke_priority_set(m,AUTO_MODE_SET,1)==0
+        assert bytes(m.uc.mem_read(root,12))==unchanged
+        checks+=3
+    print("G5_015_PRIVATE_AUTO_MODE_OWNER_EPOCH_MC68020_CPU_PASS",checks,
+          dict(layouts=2,auto_modes=(0,1),READY_read_only=True,
+               DIRTY_refusal=True,stale_epoch_disabled=True,
+               no_Chip_mutation=True,public_AutoUpdate_Swap="NOT ROUTED",
+               End_Close="NOT LINKED",installable=False,
+               gates="MODELED CPU; B/C/D/REAL DMA NOT EXECUTED"),flush=True)
+    return checks
+
 
 def exercise_flip_guard_b7(parts,meta,b7_source):
     """Preserved private historical fail-closed guard, now off public routes."""
@@ -349,7 +428,7 @@ def check(vasm: Path, reference: Path) -> int:
     assert parts[OPEN_GETP] == GETP and parts[OPEN_STUB][:2] == RBSR
     assert parts[NATIVE_GROUP].startswith(old_parts[OLD_NATIVE_GROUP])
     assert meta["getters_source"]["limit"] == 128
-    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_readonly_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["col_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_flip_projection_private_source"]["added_bytes"]+meta["col_flip_kernel_private_source"]["added_bytes"]+meta["col_flip_atomic_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
+    assert len(parts[NATIVE_GROUP]) - len(old_parts[OLD_NATIVE_GROUP]) == (meta["getters_source"]["added_bytes"]+meta["image_edit_source"]["added_bytes"]+meta["bank_free_source"]["added_bytes"]+meta["agbo_guard_source"]["added_bytes"]+meta["blit_source"]["added_bytes"]+meta["priority_private_source"]["added_bytes"]+meta["priority_private_paint"]["added_bytes"]+meta["priority_private_update"]["added_bytes"]+meta["priority_private_swap"]["added_bytes"]+meta["priority_private_mode"]["added_bytes"]+meta["priority_private_dispatch"]["added_bytes"]+meta["auto_mode_private_source"]["added_bytes"]+meta["limit_bob_private_source"]["added_bytes"]+meta["limit_intersection_private_source"]["added_bytes"]+meta["limit_context_private_source"]["added_bytes"]+meta["planes_128_private_source"]["added_bytes"]+meta["col_pair_128_private_source"]["added_bytes"]+meta["flip_128_private_source"]["added_bytes"]+meta["flip_draw_read_private_source"]["added_bytes"]+meta["flip_hotspot_128_private_source"]["added_bytes"]+meta["flip_pixels_128_private_source"]["added_bytes"]+meta["flip_p0j_chip_private_source"]["added_bytes"]+meta["flip_chip_retire_private_source"]["added_bytes"]+meta["flip_source_readonly_private_source"]["added_bytes"]+meta["flip_source_origin_private_source"]["added_bytes"]+meta["col_source_origin_private_source"]["added_bytes"]+meta["flip_source_to_chip_private_source"]["added_bytes"]+meta["col_wide_mask_128_private_source"]["added_bytes"]+meta["col_pair_wide_128_private_source"]["added_bytes"]+meta["col_pair_chip_128_private_source"]["added_bytes"]+meta["col_pair_geometry_128_private_source"]["added_bytes"]+meta["col_flip_projection_private_source"]["added_bytes"]+meta["col_flip_kernel_private_source"]["added_bytes"]+meta["col_flip_atomic_private_source"]["added_bytes"]+meta["col_amos_abi_128_private_source"]["added_bytes"]+meta["flip_b7_guard_source"]["added_bytes"]+meta["flip_b7_serial_private_source"]["added_bytes"])
     assert meta["priority_private_source"]["buffer_bytes"] == PRIORITY_BUFFER_BYTES
     assert meta["priority_private_source"]["capacity"] == 128
     assert meta["priority_private_source"]["public"].startswith("PENDING")
@@ -363,6 +442,9 @@ def check(vasm: Path, reference: Path) -> int:
     assert meta["priority_private_update"]["public"].startswith("PENDING")
     assert meta["priority_private_swap"]["capacity"] == 128
     assert meta["priority_private_swap"]["original_B7"] is True
+    assert meta["auto_mode_private_source"]["capacity"] == 128
+    assert meta["auto_mode_private_source"]["no_public_token"] is True
+    assert meta["auto_mode_private_source"]["no_end_hook"] is True
     assert meta["priority_private_swap"]["public"].startswith("PENDING")
     assert meta["priority_private_mode"]["capacity"] == 128
     assert meta["priority_private_mode"]["mode_count"] == 4
@@ -706,6 +788,7 @@ def check(vasm: Path, reference: Path) -> int:
     flip_public_checks=exercise_flip_public_sorted_b7(parts,meta,b7_source)
     col_public_checks=exercise_col_public_mirrored(parts,meta,b7_source)
     priority_checks=exercise_priority_source_b7(parts,meta,b7_source)
+    auto_mode_checks=exercise_auto_mode_private(parts,meta,b7_source)
     checks = len(old_parts) + len(old_pc) + len(BOB_COMMANDS) + 99 + dispatches
     print("G5_015_SINGLE_128_BOB_PUBLIC_CLOSURE_MC68020_AP20_PASS", checks,
           dict(sha256=meta["sha256"], bytes=meta["bytes"],
@@ -723,6 +806,7 @@ def check(vasm: Path, reference: Path) -> int:
                flip_priority_auto_cpu_checks=flip_auto_checks,
                flip_priority_mixed_cpu_checks=flip_mixed_checks,
                 priority_linked_cpu_checks=priority_checks,
+                private_auto_mode_cpu_checks=auto_mode_checks,
                 flip_b7_guard_linked_cpu_checks=flip_guard_checks,
                 flip_public_painter_cpu_checks=flip_public_checks,
                 col_public_mirrored_cpu_checks=col_public_checks,

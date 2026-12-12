@@ -65,6 +65,10 @@ from m19_g5_015_priority_mode_dispatch_128_emit import (
     emit as emit_priority_dispatch, DRAW as PRIORITY_DRAW,
     UPDATE as PRIORITY_UPDATE,
 )
+from m19_g5_015_auto_mode_128_emit import (
+    emit as emit_auto_mode_128,
+    SET as AUTO_MODE_SET, READ as AUTO_MODE_READ,
+)
 from m19_g5_015_limit_bob_128_emit import (
     emit as emit_limit_bob, TABLE_BYTES as LIMIT_RECT_TABLE_BYTES,
     ENTRY as LIMIT_SET,
@@ -729,6 +733,27 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         actual_8B_sha256=sha256(call_patched).hexdigest(),
         priority_loop=True,one_source_B7_owner=True,
         installable=False)
+    # Private AutoUpdate 0/1 register, as a sibling of Priority 0..3,
+    # on the very SAME source P5d/P5lb/B8 owner. Its source-validated
+    # setter requires IDLE, reader permits READY, refuses DIRTY.
+    # No public AutoUpdate/Aga Swap token or End pair is changed until
+    # P5t-b/P5x closure is proven and Clear-failure Chip is recoverable.
+    auto_parent=native
+    native,auto_mode_labels,auto_mode_meta=emit_auto_mode_128(
+        auto_parent,source_prefix=p5s,
+        priority_live_entry=priority_mode_labels["priority_mode_live"]-
+                            len(DISPATCH_V2),
+        context_entry=limit_context_meta["entry"])
+    if (not native.startswith(auto_parent)
+            or auto_mode_labels[AUTO_MODE_SET]!=len(auto_parent)
+            or auto_mode_meta["capacity"]!=LIMIT
+            or auto_mode_meta["set_requires_idle"] is not True
+            or auto_mode_meta["read_allows_ready"] is not True
+            or auto_mode_meta["dirty_refuses"] is not True
+            or auto_mode_meta["no_public_token"] is not True
+            or auto_mode_meta["installable"] is not False):
+        raise ValueError("G5 private AutoUpdate owner/epoch state drift")
+
     # Group314 has been SOURCE-bound since P5ah, rebased through P5ai/P5aj.
     # This proves native provenance without re-emitting a second P5ah owner.
     old_hook = parts[P5AH_PRIVATE_STUB]
@@ -986,6 +1011,7 @@ def stage(parent: bytes, report: dict) -> tuple[bytes, dict]:
         priority_private_swap=priority_swap_meta,
         priority_private_mode=priority_mode_meta,
         priority_private_dispatch=priority_dispatch_meta,
+        auto_mode_private_source=auto_mode_meta,
         public_painter_routes=painter_routes,
         limit_bob_private_source=limit_bob_meta,
         limit_intersection_private_source=limit_intersection_meta,
