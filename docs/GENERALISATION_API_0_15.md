@@ -6,6 +6,37 @@
 
 **Point ouvert — 257ᵉ banque.** Dans [registry_find](../tools/m19_p0c_bank_registry_emit.py#L205-L232), après 256 échecs de comparaison, le pointeur nul termine le parcours avant le contrôle du compteur. Une absence peut donc être renvoyée sans erreur avec zéro place restante. Les chemins [P0c](../tools/m19_p0c_bank_registry_emit.py#L103-L141) et [P0j](../tools/m19_p0j_explicit_bank_stage_emit.py#L88-L108) peuvent alors tenter une insertion. La fermeture parcourt au plus 256 nœuds par appel. Correspondance exacte et unique dans alpha.14 des blocs réémis de recherche, fermeture, préparation P0c, publication et préparation explicite P0j aux offsets fichier décimaux 129616, 129428, 128828, 129030 et 137752. Analyse statique uniquement. Aucune fuite constatée en exécution. Avant correction, tester 255/256/257, réutilisation et renouvellement de la dernière entrée à capacité pleine, refus sans allocation ni changement de sélection, libération puis réinsertion, fermeture et End. Maintenir la protection contre les cycles.
 
+### Capacité Copper
+
+**G6 · Étude du 12/12/2026 sur [96bc79f3](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/96bc79f3861eb3adbe3456ce0e25ba299afe66df).** Aucun changement de capacité approuvé. La limite reste de 62 instructions utiles. Le choix de taille et le RGB24 sont deux décisions distinctes.
+
+**Dimensionnement.** Pour une capacité brute N, le [contrat R18](M7_COPPER_R18.md) conserve une entrée CEND et une entrée libre. Un changement isolé consomme un WAIT et un MOVE en RGB4. L’[hypothèse RGB24](#copper-rgb24) prévoit un WAIT et cinq MOVE. Les nombres ci-dessous supposent une seule couleur modifiée à chaque position, sans autre effet.
+
+| Entrées N | Utiles | Changements RGB4 | Changements RGB24 théoriques | Tableau CopIns | Surcoût vs 64 |
+|---:|---:|---:|---:|---:|---:|
+| 64 | 62 | 31 | 10 | 384 o | 0 o |
+| 128 | 126 | 63 | 21 | 768 o | 384 o |
+| 256 | 254 | 127 | 42 | 1 536 o | 1 152 o |
+| 512 | 510 | 255 | 85 | 3 072 o | 2 688 o |
+| 1 024 | 1 022 | 511 | 170 | 6 144 o | 5 760 o |
+| 1 538 | 1 536 | 768 | 256 | 9 228 o | 8 844 o |
+
+Un dégradé sur les 256 lignes d’un écran avec une couleur initiale déjà posée nécessite 255 transitions. Le minimum est de 512 entrées en RGB4 ou 1 532 en RGB24 selon ce modèle. Pour 32 transitions RGB24, 194 entrées suffisent en théorie. La capacité ne garantit ni le temps disponible par ligne ni le rendu entrelacé. Les six octets par CopIns concernent le tampon intermédiaire. Les structures OS, l’alignement, les listes finales LOF/SHF et leur reconstruction demandent des mesures séparées, en Chip et en Fast.
+
+**Choix proposé.** Si l’objectif est un dégradé RGB4 sur 256 lignes, privilégier 512 entrées à la création. Garder 64 par défaut pour les appels historiques dans une variante configurable. Ne pas redimensionner une liste attachée, scellée ou active. Une demande différente sur une liste existante doit être refusée sans mutation. Pour changer la capacité, détacher par Off et recréer après succès. Aucun basculement silencieux en cas d’allocation impossible.
+
+| Possibilité | Coût et portée |
+|---|---|
+| 512 fixes | Changement limité des comparaisons et de CINIT. Taille native estimée +0 octet à encodage constant, à confirmer par reconstruction. Chaque liste créée paie le surcoût, même pour un seul effet. |
+| 64 par défaut, 512 sur demande | Préserve le coût des programmes existants. Nécessite une interface à valider, une vérification de la capacité réservée et des variantes de tests ABI/AP20. Estimation de plusieurs centaines d’octets de code à confirmer. Aucun nom ni token réservé. |
+| Croissance automatique | Non recommandée. Implique une stratégie de copie, de publication, de retour arrière et de libération, avec coexistence possible de deux listes. |
+
+**Contrôles de source.** Les six corps R18 réémis correspondent aux octets de l’alpha.14, groupe 142. [Clear](../tools/build_m7_copper_clear_r16.py) à 9642 après substitution CINIT de R18, [On, Off, Wait, Move et End](../tools/build_m7_copper_raster_r18.py) à 9872, 10044, 10284, 10650 et 10978. Une valeur de réservation dans Clear et six contrôles dans Wait, Move et End sont concernés. La [variante G6 Wait](../tools/m19_g6_copper_wait_source.py) conserve les deux contrôles de capacité. La future base serait G6 Wait et ses prédécesseurs. Aucun changement de l’alpha.14.
+
+[CINIT](https://amigadev.elowar.com/read/ADCD_2.1/Includes_and_Autodocs_3._guide/node02BE.html) prend un UWORD. Les champs Count et MaxCount de [CopList](https://amigadev.elowar.com/read/ADCD_2.1/Includes_and_Autodocs_2._guide/node00AD.html) sont des WORD. Ne pas assimiler la plage de l’argument à une capacité sûre. Vérifier la concordance entre allocation, pointeurs, Count, MaxCount et CEND. Corriger la divergence du modèle Python sur les deux emplacements réservés dans le lot retenu. Conserver les protections de propriété, la garde du canal Sprite 1, l’ordre strict des WAIT et la plage horizontale.
+
+**Essais à prévoir après validation du choix.** Vérifier les 62 puis 510 instructions utiles selon la configuration, le refus de la suivante sans mutation, End/On/Off/Close, les appels répétés, une liste étrangère, une allocation partielle et un échec de reconstruction. Mesurer la mémoire avant Clear, après Clear, après On puis après Off et Close sur plusieurs cycles. Tester le temps de préparation sur 68020 sans JIT, les listes fusionnées avec et sans sprites et le vrai Compiler. L’étude repose sur une comparaison statique et des calculs. Aucun essai de capacité étendue exécuté.
+
 ### Copper RGB24
 
 **G6 · 12/12/2026 · Étude préliminaire réalisée.** Permettre un changement de couleur à une ligne choisie du raster avec 8 bits par composante, pour lisser les dégradés. Aucun prototype, changement d’API ou développement natif autorisé à ce stade.
