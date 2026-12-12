@@ -4,7 +4,7 @@ import unittest
 
 from m7_copper_contract import (
     COLOR_FIRST, COLOR_LAST, MAX_USER_INSTRUCTIONS,
-    CopperInputError, CopperProgram, Move, Wait,
+    CopperInputError, CopperProgram, G6CopperProgram, Move, Wait,
 )
 
 
@@ -89,9 +89,22 @@ class CopperContractTests(unittest.TestCase):
         p.off()
         self.assertEqual(p.clear(), 1)
 
+    def test_g6_fixed_budget(self):
+        p = G6CopperProgram()
+        for i in range(511):
+            p.wait(i // 2, 2 * (i % 2))
+            p.move(COLOR_FIRST, i)
+        self.assertEqual(len(p.instructions), 1022)
+        with self.assertRaises(CopperInputError):
+            p.wait(255, 2)
+        with self.assertRaises(CopperInputError):
+            p.move(COLOR_LAST, 0)
+        self.assertEqual(len(p.instructions), 1022)
+        self.assertEqual(p.end(), 1)
+
     def test_instruction_budget_and_reset(self):
         p = CopperProgram()
-        for v in range(MAX_USER_INSTRUCTIONS - 1):
+        for v in range(MAX_USER_INSTRUCTIONS - 2):
             p.wait(v, 0)
         with self.assertRaises(CopperInputError):
             p.move(0x180, 0xF00)

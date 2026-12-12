@@ -34,6 +34,8 @@ class Move:
 class CopperProgram:
     """Conservative, staged user-Copper API contract; no OS side effects."""
 
+    capacity = MAX_USER_INSTRUCTIONS  # installed R18-compatible budget
+
     def __init__(self):
         self._armed = False
         self.clear()
@@ -53,8 +55,8 @@ class CopperProgram:
     def _can_append(self):
         if self._ended or self._armed:
             raise CopperInputError("program is sealed or armed")
-        # Reserve one instruction for CEND at installation.
-        if len(self._steps) >= MAX_USER_INSTRUCTIONS - 1:
+        # Keep the trailing CEND and one spare slot, as in the native list.
+        if len(self._steps) >= self.capacity - 2:
             raise CopperInputError("copper instruction budget exceeded")
 
     @staticmethod
@@ -95,7 +97,7 @@ class CopperProgram:
             raise CopperInputError("CEND already applied")
         if not self._steps:
             raise CopperInputError("refuse to install an empty Copper list")
-        if len(self._steps) >= MAX_USER_INSTRUCTIONS:
+        if len(self._steps) > self.capacity - 2:
             raise CopperInputError("CEND exceeds the instruction budget")
         self._ended = True
         return 1
@@ -112,3 +114,8 @@ class CopperProgram:
         # Contract only: actual detach/free order requires native design.
         self._armed = False
         return 1
+
+
+class G6CopperProgram(CopperProgram):
+    """Fixed G6 RAM budget. This grammar fixture models a 256-line viewport."""
+    capacity = 1024
