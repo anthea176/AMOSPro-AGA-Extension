@@ -100,6 +100,16 @@ Dans chaque bloc, les 16 sélections de BPLCON3 vont par paires de $0C40/$0E40 �
 
 **Prochaine vérification sans nouvelle Lib.** Dans le débogueur WinUAE, relever les listes actives avant Clear, après Clear, après On puis après Off sur un raster RGB4 existant. [Clear](../tools/build_m7_copper_clear_r16.py) attache UCopIns dès la préparation, ce qui compte pour la garde du canal 1. [On et Off](../tools/build_m7_copper_raster_r18.py) reconstruisent l’affichage. Pour chaque trame active, retrouver le WAIT ciblé et la dernière écriture $0106 qui précède le MOVE couleur, puis vérifier les écritures suivantes jusqu’à CEND. Comparer les deux ordres d’activation des sprites et du Copper. Si la valeur initiale ou le chemin exécuté reste inconnu, maintenir le blocage. Même une capture RGB4 concluante ne prouverait pas la continuité des cinq MOVE futurs.
 
+#### Contrôle RGB4 avant capture WinUAE
+
+Le 12/12/2026, reprise des seuls appels Copper de [copper.asc](../examples/copper.asc) sur le [banc 68020](../tools/test_m19_g6_copper_capacity_cpu.py), hauteur 256. Deux adresses de chargement ($100000 et $160000) pour les six routines extraites de la Lib alpha.14 et pour les six routines G6 isolées issues de `pairs()`. Pour alpha.14, le simulateur de CINIT attend 64 entrées au lieu de 1 024. Aucun binaire modifié. La reconstruction complète G6 n’a pas été rejouée ici, une dépendance locale du constructeur G5 manquait.
+
+Les quatre passages confirment l’attachement dès Clear. Après On, 9 entrées de 6 octets, soit quatre couples WAIT/MOVE et CEND. Les appels simulés sont MakeScreen puis RethinkDisplay. Après Off, reconstruction, WaitTOF, libération et pointeurs nuls. Ce contrôle exclut Swap, la fusion réelle par AmigaOS, les sprites et l’exécution DMA. Il ne valide aucune valeur de BPLCON3.
+
+**Première capture utile.** Exécuter l’exemple inchangé avec alpha.14 en cycle exact. Laisser les bandes affichées à `Aga Wait Key`, après Swap. Dans le [débogueur WinUAE](https://wickedgame.info/winuae-debugger/), relever les registres avec `e` puis désassembler les listes avec `o 1` et `o 2` en précisant au besoin le nombre de lignes. Conserver les adresses et suivre les sauts jusqu’à la fin effective de la liste. Ne pas assimiler COP1LC et COP2LC aux deux trames.
+
+Repérer les écritures COLOR00 $F00, $0F0, $00F puis $000 après le chargement initial de palette. Les lignes demandées 20, 80, 140 et 200 sont relatives à l’écran. Relever les WAIT réellement fusionnés et le dernier MOVE BPLCON3 en amont de chaque couleur. Une valeur instantanée du registre seule ne suffit pas. L’exemple attend uniquement après Swap. Les autres étapes du cycle nécessitent des points d’arrêt séparés. Aucune capture WinUAE de ce scénario disponible à ce stade.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
