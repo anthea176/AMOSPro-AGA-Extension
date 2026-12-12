@@ -39,10 +39,13 @@ from m19_p0a_multi_bob_abk import parse_payload,set_hotspot
 from test_m5_generic import AMOS,DR,AR,STACK,STOP
 
 DESC=Struct(">6i4I")
-GEOM_CODE=0xD00000
-MASK_CODE=0xD08000
-SCREEN_PAIR=0xC00000
-GEOM_OUT=0xC10000
+# The Machine() source allocator starts at 0x200000; 0xC/D00000
+# are DYNAMIC RAM and can be overwritten by original P0j allocations.
+# This isolated fixture reserves four nonoverlapping addresses below it.
+GEOM_CODE=0x190000
+MASK_CODE=0x198000
+SCREEN_PAIR=0x1C0000
+GEOM_OUT=0x1D0000
 MASK32=0xffffffff
 SENTINEL=b"\xa5"*80
 assert DESC.size==40
