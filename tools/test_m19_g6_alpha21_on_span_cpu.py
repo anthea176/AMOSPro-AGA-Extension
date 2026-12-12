@@ -15,7 +15,7 @@ from unittest.mock import patch
 from audit_ap20 import inspect, parse, token_role_issues
 from compiler_relocation import unpack_ap20
 from ap20_v2_island_dispatch import pc16_displacements
-from test_m19_g4_sprite_bob_active_cpu import STATE, SCREEN, GFX, INTUI
+from test_m19_g4_sprite_bob_active_cpu import STATE, SCREEN, GFX, INTUI, AMOS
 from test_m19_s3a2_public_pointer_gate_a import VIEW
 from test_m19_g6_rgb4_relative_cpu import Relative, PIN, PIN_BYTES, copper_bob_cycle
 import test_m19_g6_rgb4_shared_cpu as shared
@@ -34,8 +34,8 @@ class OnFault(Relative):
             result = super().on_code(uc, address, size, user)
             assert self.merge is not None
             addresses = {
-                "state": GFX + 456,
-                "screen": self.get(GFX + 456),
+                "state": AMOS + 456,
+                "screen": self.get(AMOS + 456),
                 "view": GFX + 34,
                 "user": SCREEN + 64,
                 "ucl": self.ucl + 4,
@@ -48,6 +48,8 @@ class OnFault(Relative):
             assert where not in self.saved
             self.saved[where] = self.get(where)
             self.put32(where, BAD)
+            print("G6_ON_SPAN_INJECT",self.kind,"at",hex(where),
+                  "old",hex(self.saved[where]),"new",hex(self.get(where)),flush=True)
             self.kind = None
             return result
         return super().on_code(uc, address, size, user)
@@ -63,6 +65,8 @@ def on_fault(image, info, kind):
         m.kind = kind
         m.copper_call("on")
         assert len(m.saved) == 1
+        print("G6_ON_SPAN_OBSERVE",kind,"PIN",hex(m.get(PIN)),
+              "altered",[(hex(p),hex(m.get(p))) for p in m.saved],flush=True)
         # The previous source used unchecked pointer dereferences here.
         # An inaccessible field must never publish PIN or crash the VM.
         assert not m.get(PIN) and m.read(PIN, 4) == bytes(4)
