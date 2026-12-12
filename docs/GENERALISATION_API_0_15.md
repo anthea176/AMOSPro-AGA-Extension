@@ -182,6 +182,26 @@ Ce test concerne la garde commune. Il ne prouve ni l’affichage complet du spri
 3. Garder la liste inchangée pendant l’animation. Retirer le sprite avant Copper Off. Prévoir un refus sans mutation pour l’ordre inverse, tester les échecs et la fermeture. Conserver les protections du canal 1.
 4. Avant toute modification native, chiffrer séparément l’état nécessaire, les contrôles communs, le coût des vérifications par image et la marge de liaison. Aucun prototype ni essai WinUAE de coexistence à ce stade.
 
+#### Budget de coexistence RGB4 et sprite simple
+
+**12/12/2026 · Chiffrage avant prototype.** Périmètre proposé ci-dessus, quatre bandes COLOR00 et un sprite simple. [Reconstruction G6](../tools/m19_g6_copper_capacity_source.py) en mémoire dans une copie de travail isolée avec les dépendances historiques S2k et la référence alpha.14. Image obtenue de 194 956 octets, SHA-256 `0b8a317b148ac190b17474dcc9f2be72d60802ae7abcdfaf04eee19830de30dc`. [Banc de capacité Copper](../tools/test_m19_g6_copper_capacity_cpu.py) réussi sur 4 150 appels avec services OS simulés. Ce résultat valide la référence de calcul uniquement. La Lib installable reste à 180 636 octets.
+
+| Groupe AP20 G6 | Mesuré | Libre sur 65 534 | Budget proposé | Marge restante si consommé |
+|---|---:|---:|---:|---:|
+| 145 · Copper, dont Clear, On et Off | 64 042 | 1 492 | 512 | 980 |
+| 202 · Sprite et Sprite Off | 32 948 | 32 586 | 1 536 | 31 050 |
+| 248 · Bob, dont Swap | 63 342 | 2 192 | 0 | 2 192 |
+
+**Objectif de taille.** Limiter le surcoût total à 2 048 octets, soit environ 1,05 % de G6 et une image de 197 004 octets au maximum si ce plafond est retenu. Les 14 320 octets entre alpha.14 et G6 préexistent à cette étude. Les montants proposés couvriraient la gestion du succès ou de l’échec de publication côté Copper et les contrôles de contexte, de palette, de listes et de retrait côté sprites. Aucun émetteur de coexistence assemblé. Le coût réel reste à mesurer.
+
+**Portée des appels.** Simulation sur les longueurs des groupes en mémoire, avec 512 et 1 536 octets ajoutés en fin des groupes 145 et 202. Le [calcul PC16](../tools/ap20_v2_island_dispatch.py) donne les mêmes déplacements pour tous les relais AP20 existants, maximum absolu 6 390. Cette simulation ne couvre ni les branches internes modifiées, ni les nouveaux appels, ni la validation du Compiler. Ne pas supposer qu’un appel direct entre les deux groupes est possible. Le scénario suppose Swap inchangé. Si un contrôle dans Swap devient nécessaire, revoir le chiffrage avant extension du périmètre.
+
+**État par écran envisagé.** Huit mots de 32 bits, soit 32 octets utiles pour écran, ViewPort, UCopList, View, départs LOF et SHF, état de publication et génération. Le champ SHF peut être nul en progressif. Stockage et durée de vie à prouver, hors alignement, gestion d’allocation et pile. Aucun nouveau tampon DMA prévu. Une génération interne seule ne détecte pas une reconstruction externe à adresse identique.
+
+**Coût pendant l’animation.** Pour la capture de 567 instructions, un parcours complet lit 2 268 octets de liste. Répété une fois par image à 50 Hz, cela représente 28 350 instructions Copper examinées et 113 400 octets lus par seconde, hors code et autres accès. Ce calcul ne donne ni cycles CPU ni images par seconde. Viser un contrôle complet à la publication, après réservation et à chaque reconstruction, avec vérification bornée des références en animation uniquement si la stabilité du contenu peut être démontrée. Sinon, maintenir le refus. Mesurer sur WinUAE cycle exact le surcoût de Swap et du mouvement, puis vérifier le retrait, les échecs et la fermeture.
+
+**Décision à prendre.** Accord distinct avant prototype natif en RAM. Ne pas publier de Lib, relâcher les gardes générales, ajouter RGB24 ou étendre aux autres canaux dans ce lot. En cas de dépassement du budget proposé ou de doute sur la validité des listes, revenir à l’auteur.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).

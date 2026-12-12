@@ -26,6 +26,8 @@
 
 **G6 · [Coexistence RGB4 et sprites](GENERALISATION_API_0_15.md#coexistence-rgb4-et-sprites-sur-une-liste-stable).** Les indicateurs de On ne distinguent pas le succès de certains échecs. Le contrôle CPU refuse les déplacements de listes. La réservation du sprite peut elle-même reconstruire l’affichage. Étape suivante proposée, chiffrage sur COLOR00 et un sprite simple avant décision native.
 
+**G6 · [Budget RGB4 et sprite simple](GENERALISATION_API_0_15.md#budget-de-coexistence-rgb4-et-sprite-simple).** G6 reconstruite à l’identique, 4 150 appels Copper sur banc CPU. Budget proposé de 2 048 octets de Lib et 32 octets utiles par écran. Simulation des longueurs uniquement. Accord auteur requis avant tout prototype natif.
+
 ### 12/12/2026 — G6, hauteur verticale de `Aga Copper Wait` (RAM uniquement)
 
 [Source 46e838aa](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/46e838aac898ed1cf9ee45a9289afcb4dd5124e7) · [Builder](../tools/m19_g6_copper_wait_source.py) · [Banc](../tools/test_m19_g6_copper_wait_cpu.py) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598162) · [Politique CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48972598158).
