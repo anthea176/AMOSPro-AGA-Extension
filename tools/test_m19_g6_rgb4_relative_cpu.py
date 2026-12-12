@@ -332,6 +332,111 @@ def refusals(image,info,placement,w,h,bpl):
         gc.collect()
 
 
+
+def external_drift(image,info,placement,w,h,bpl):
+    """Observe genuine native Sprite calls after synthetic OS-side drift.
+
+    Keep both old and replacement allocations live during the pointer
+    test. The model never writes the native PIN and never calls On to
+    repair it. Restoring the OS fields is NOT a fresh publication.
+    The detached case represents an inconsistent intermediate snapshot,
+    not proof that Intuition actually exposes that snapshot on hardware.
+    """
+    failures=[]
+    with patch.object(shared,"PIN",PIN):
+        for kind in ("relocated_merge","detached_user_list","active_palette"):
+            m=Relative(image,info,placement,w,h,bpl)
+            base_alloc=dict(m.allocations)
+            pointer=m.os_pointer()
+            m.prepare_list()
+            m.copper_call("on")
+            m.receipt()
+            assert m.get(PIN)
+            active=kind=="active_palette"
+            if active:
+                assert m.sprite(n=17,image=1,x=30,y=60)==1
+                m.published(2,1,30,60)
+            old_desc,old_stream=m.merge
+            replacement=None
+            if kind=="relocated_merge":
+                # Preserve the old allocation and its contents. A new
+                # descriptor/stream with identical words still has a
+                # different publication identity.
+                desc=m.allocate_copper(12,"CprList")
+                stream=m.allocate_copper(580*4,"LOF")
+                m.uc.mem_write(desc,m.read(old_desc,12))
+                m.uc.mem_write(stream,m.read(old_stream,580*4))
+                m.put32(desc+4,stream)
+                m.put32(VIEW+4,desc)
+                m.put32(GFX+50,stream)
+                replacement=(desc,stream)
+            elif kind=="detached_user_list":
+                assert m.get(SCREEN+64)==m.ucl
+                m.put32(SCREEN+64,0)
+            else:
+                address=old_stream+33*4
+                original=m.get(address)
+                assert original>>16==0x1be
+                m.put32(address,original|0x1000)
+
+            def probe(x,y):
+                before=len(m.ext_events)
+                rc=m.sprite(n=17,image=1,x=x,y=y)
+                pin=m.get(PIN)
+                assert m.os_pointer()==pointer
+                if rc!=1 and not active and not first_accepted[0]:
+                    assert not m.ext and not m.get(m.cell)
+                return rc,pin,tuple(m.ext_events[before:])
+
+            first_accepted=[False]
+            try:
+                first=probe(35,65)
+                first_accepted[0]=first[0]==1
+            finally:
+                # Restore only OS-owned fields, even when a native call
+                # raises. Do not repair PIN or Sprite state from Python.
+                if replacement:
+                    m.put32(VIEW+4,old_desc)
+                    m.put32(GFX+50,old_stream)
+                    m.release_copper(replacement[1],"LOF")
+                    m.release_copper(replacement[0],"CprList")
+                elif kind=="detached_user_list":
+                    m.put32(SCREEN+64,m.ucl)
+                else:
+                    m.put32(address,original)
+            second=probe(36,66)
+            # Record defects without aborting the remaining diagnostic
+            # matrix. The caller makes them fatal to this qualification.
+            gaps=[]
+            if first[0]==1:
+                gaps.append("accepted_drift")
+            if first[1]:
+                gaps.append("receipt_not_revoked")
+            if second[0]==1:
+                gaps.append("accepted_restored_identity")
+            if second[1]:
+                gaps.append("receipt_restored_without_on")
+            off_rc=None
+            if m.ext:
+                off_rc=m.off(17)
+            print("G6_EXTERNAL_DRIFT",placement,kind,
+                  "first",first,"restored",second,"off",off_rc,
+                  "gaps",gaps,flush=True)
+            # Even a failed update must leave an explicit close route.
+            # Do not fake retirement or zero the registry from Python.
+            m.bob_token("aga screen close")
+            assert not m.get(STATE) and not m.get(PIN)
+            assert m.os_copper_closes==1 and not m.copper_blocks
+            assert not m.bob_allocations and not m.ext
+            m.empty_wide()
+            assert m.allocations==base_alloc and m.os_pointer()==pointer
+            failures.extend((placement,kind,gap) for gap in gaps)
+            del m
+            gc.collect()
+    return failures
+
+
+
 def regressions(image,info):
     # Reuse the unchanged tests, not a new reduced interpretation of them.
     from test_m19_g4_sprite_public_api_cpu import transactions
@@ -355,14 +460,17 @@ def main():
     with TemporaryDirectory(prefix="g6_relative_") as folder:
         image,info,_=build(args.vasm.resolve(),args.reference_alpha14.resolve(),
                            active,Path(folder))
+        gaps=[]
         for placement,w,h,bpl in (("runtime",320,256,0xc40),
                                   ("direct",352,288,0x840)):
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
             refusals(image,info,placement,w,h,bpl)
+            gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
+        assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
     print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles, 2 refusal matrices, "
-          "53 historical regression cases; private fixed-pattern "
+          "6 external drift cases, 53 historical regression cases; private fixed-pattern "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 
 
