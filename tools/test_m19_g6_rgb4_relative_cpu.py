@@ -207,7 +207,14 @@ def exercise(image,info,placement,w,h,bpl,*,end):
             m.published(2,1+i%2,31+i,61+i)
             assert m.os_pointer()==pointer
         assert m.swap_words==48
-        assert m.sprite5(n=42,image=3,layer=2)!=1
+        # A second object is now allowed. A pair overlapping channel 2
+        # must still fail, and releasing channel 4 must preserve its peer.
+        peer=m.peer(2)
+        assert m.sprite5(n=42,image=7,layer=1)!=1
+        assert m.sprite5(n=42,image=3,layer=2)==1
+        m.published(4,3,30,40)
+        assert m.off(42)==1 and m.peer(2)==peer
+        m.life_visits.clear()
         # Direct Close (not manual Off) with the attached list and
         # active Sprite. End is also called through its real callback.
         if end:
@@ -624,6 +631,112 @@ def variable_lists(image,info,placement,w,h,bpl):
         return len(invalid)
 
 
+def multi_sprites(image,info,placement,w,h,bpl):
+    """Saturate channels 2..7 via public Sprite, never claim pointer channels."""
+    from itertools import product
+    from unicorn import UC_HOOK_CODE
+    from test_m19_g4_sprite_public_api_cpu import CODE
+
+    layouts=[(k,8) for k in product((2,4),repeat=3)]+[((2,2,2),1022)]
+    with patch.object(shared,"PIN",PIN):
+        for kinds,length in layouts:
+            m=Variable(image,info,placement,w,h,bpl)
+            base=dict(m.allocations)
+            pointer=m.os_pointer()
+            if length==8:
+                m.prepare_list()
+            else:
+                prepare_long_list(m,length)
+            m.copper_call("on")
+            m.receipt()
+            pin=m.read(PIN,PIN_BYTES)
+            hits=[0]
+            def tick(uc,a,size,user):
+                hits[0]+=1
+            stop=CODE+info["mixed_site"]
+            m.uc.hook_add(UC_HOOK_CODE,tick,begin=stop-info["g6_delta"],end=stop-1)
+            objects=[]
+            for pair,depth in enumerate(kinds,1):
+                for part in range(2 if depth==2 else 1):
+                    ch=2*pair+part
+                    ident=2*pair-1 if depth==2 else 7
+                    objects.append((ch,15+ch,ident,depth))
+            print("G6_MULTI_BEGIN",placement,kinds,length,flush=True)
+            for ch,n,ident,depth in objects:
+                rc=m.sprite(n=n,image=ident,x=60+ch,y=80+ch)
+                assert rc==1,(placement,kinds,ch,rc)
+                assert m.channel(n)==ch
+                m.published(ch,ident,60+ch,80+ch)
+                assert m.os_pointer()==pointer and m.read(PIN,PIN_BYTES)==pin
+            assert m.get(m.root())==len(objects) and m.read(GFX+166,1)==b'\xfd'
+            # The seventh simple sprite is conditional outside G6. Even a
+            # matching palette must not grant channel 1 with UCopIns live.
+            before=len(m.ext_events)
+            assert m.sprite(n=64,image=11,x=50,y=64)!=1
+            assert len(m.ext_events)==before and m.get(m.root())==len(objects)
+            for op in ("clear","on","off"):
+                assert m.copper_call(op,want=0)==[]
+            assert m.read(PIN,PIN_BYTES)==pin and m.os_pointer()==pointer
+            assert m.bob_token("aga swap")==1 and m.swap_words==16
+            counts=[]
+            for ch,n,ident,depth in objects:
+                others={c:m.peer(c) for c in range(2,8)
+                        if c!=ch and not (depth==4 and c==ch+1)}
+                hits[0]=0
+                assert m.sprite(n=n,image=ident,x=64+ch,y=84+ch)==1
+                counts.append(hits[0])
+                m.published(ch,ident,64+ch,84+ch)
+                assert all(m.peer(c)==v for c,v in others.items())
+                assert m.os_pointer()==pointer and m.read(PIN,PIN_BYTES)==pin
+            assert min(counts)>0
+            print("G6_MULTI_MOVE",placement,kinds,length,counts,sum(counts),flush=True)
+            ch,n,ident,depth=objects[0]
+            peers={c:m.peer(c) for c in range(4,8)}
+            assert m.off(n)==1
+            assert m.copper_call("off",want=0)==[]
+            assert m.sprite(n=n,image=ident+1,x=72,y=92)==1
+            m.published(ch,ident+1,72,92)
+            assert all(m.peer(c)==v for c,v in peers.items())
+            assert m.get(m.root())==len(objects) and m.read(PIN,PIN_BYTES)==pin
+            if length==1022:
+                # The last MOVE must be checked with all six slots live.
+                addr=m.merge[1]+4*(558+length-1)
+                word=m.get(addr)
+                assert word>>16==0x180
+                before=len(m.ext_events)
+                peers={c:m.peer(c) for c in range(2,8)}
+                for value in (word^1,word):
+                    m.put32(addr,value)
+                    assert m.sprite(n=objects[-1][1],image=5,x=74,y=96)!=1
+                    assert not m.get(PIN) and len(m.ext_events)==before
+                    assert all(m.peer(c)==v for c,v in peers.items())
+                assert m.copper_call("off",want=0)==[]
+            m.life_visits.clear()
+            if placement=="direct":
+                m.native_call(m.callbacks()[0],preserve_all=True)
+            else:
+                m.bob_token("aga screen close")
+            assert m.life_visits==[0,4]*len(objects)
+            assert not m.get(STATE) and not m.get(PIN) and not m.db_live
+            assert m.os_copper_closes==1 and m.closed_pin_witness==[0]
+            assert not m.copper_blocks and not m.bob_allocations and not m.ext
+            m.empty_wide()
+            assert m.allocations==base and m.os_pointer()==pointer
+            print("G6_MULTI_PASS",placement,kinds,length,len(objects),flush=True)
+            del m
+            gc.collect()
+    return len(layouts)
+
+
+def prepare_long_list(m,length):
+    m.copper_call("clear")
+    m.copper_call("wait",20,0)
+    for i in range(length-1):
+        m.copper_call("move",384,i&4095)
+    m.copper_call("end")
+    assert m.word(m.coplist+28)==length+1
+
+
 def regressions(image,info):
     # Reuse the unchanged tests, not a new reduced interpretation of them.
     from test_m19_g4_sprite_public_api_cpu import transactions
@@ -648,9 +761,10 @@ def main():
         image,info,_=build(args.vasm.resolve(),args.reference_alpha14.resolve(),
                            active,Path(folder))
         gaps=[]
-        refused=0
+        refused=multi=0
         for placement,w,h,bpl in (("runtime",320,256,0xc40),
                                   ("direct",352,288,0x840)):
+            multi+=multi_sprites(image,info,placement,w,h,bpl)
             for end in (False,True):
                 exercise(image,info,placement,w,h,bpl,end=end)
             refusals(image,info,placement,w,h,bpl)
@@ -658,7 +772,7 @@ def main():
             gaps.extend(external_drift(image,info,placement,w,h,bpl))
         regressions(image,info)
         assert not gaps, ("G6_EXTERNAL_DRIFT_UNRESOLVED",gaps)
-    print("G6_RELATIVE_CPU_PASS 4 lifecycle cycles, 2 refusal matrices, "
+    print(f"G6_RELATIVE_CPU_PASS {multi} multi-Sprite cycles, 4 lifecycle cycles, 2 refusal matrices, "
           f"6 external drift cases, 53 historical regression cases; 16 variable lists, {refused} variable refusals, private progressive "
           "guard, OS merge modeled, B/C/D NOT RUN, no installable output",flush=True)
 

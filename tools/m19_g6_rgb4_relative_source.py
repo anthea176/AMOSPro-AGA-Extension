@@ -227,6 +227,25 @@ g6_tail_end:
 def relative_sprite_link(z, folder, asm, vasm, original_link):
     text = asm.read_text(encoding="ascii")
     assert text.count("g6_check:\n") == 1
+    # Keep the source-authenticated S3a.2 allocation plan (palette,
+    # ownership, neighbours, width, slot and pair alignment). Replace
+    # only G6's extra one-object restriction in this private relink.
+    single="""    movea.l I_ROOT(a2),a0
+    tst.l (a0)
+    bne.s g6_pick_bad
+    cmpi.l #2,I_TYPE(a2)
+    bne.s g6_pick_bad
+"""
+    assert text.count(single)==1
+    text=text.replace(single,"""    cmpi.l #2,I_TYPE(a2)
+    beq.s g6_pick_classic
+    cmpi.l #4,I_TYPE(a2)
+    bne.s g6_pick_bad
+    move.l W_CH(a2),d1
+    btst #0,d1
+    bne.s g6_pick_bad
+g6_pick_classic:
+""")
     start = text.index("g6_check:\n")
     end = text.index("    cmpa.l (a6),a0\n    bne.w g6_no",start)
     assert "lea G6_PIN,a6" in text[start:end]
