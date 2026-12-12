@@ -17,6 +17,7 @@ on:
       - 'tools/test_readme_api_coverage.py'
       - 'tools/test_examples.py'
       - 'tools/test_amos_log_modes.py'
+      - 'tools/prepare_g6_test_campaign.py'
       - 'tools/test_m19_p2_all_in_one_source.py'
       - 'tests/current/*.asc'
       - 'tools/audit_ap20.py'
@@ -55,6 +56,8 @@ jobs:
               python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$asc"
             fi
           done
+      - name: Preflight the single pending G6 campaign in memory
+        run: python3 -B tools/prepare_g6_test_campaign.py
       - name: Keep the active roadmap short and synchronized
         run: |
           python3 -B tools/test_roadmap_focus.py --self-test
