@@ -67,8 +67,7 @@ def native_call(m,addr,regs,*,count=6000000):
         from capstone import Cs, CS_ARCH_M68K, CS_MODE_BIG_ENDIAN, CS_MODE_M68K_020
         pc=m.uc.reg_read(UC_M68K_REG_PC)
         decoded=tuple((hex(i.address),i.mnemonic,i.op_str,i.bytes.hex())
-                      for i in Cs(CS_ARCH_M68K,CS_MODE_BIG_ENDIAN,
-                                  CS_MODE_M68K_020).disasm(
+                      for i in Cs(CS_ARCH_M68K,CS_MODE_BIG_ENDIAN | CS_MODE_M68K_020).disasm(
                           bytes(m.uc.mem_read(addr,0x100)),addr)
                       if pc-24<=i.address<=pc+12)
         raise AssertionError(("G5 source Flip LONG geometry+mask",
