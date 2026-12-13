@@ -307,6 +307,60 @@ def test_priority_64_bobs(native, labels, layout):
         'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
     return mode_frames + 4
 
+
+def test_planes_64_bobs(native, labels, layout):
+    """P2c planes public native entry, all 64 Bobs, same exact P2e image.
+
+    This invokes the native entry with the verified AMOS GetP register ABI;
+    it does not pretend to run the genuine AMOS tokenizer/Compiler.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p2b_bob_flip_gate_a import FlipMachine
+
+    m = machine(native, labels, layout)
+    context = m.real_state + P2D_CONTEXT_DELTA
+    assert m.get(context) == 0
+    m.put(context, AMOS)
+    m.put(context+4, 0)
+    selection = m.selected_triple()
+
+    def set_planes(ident, mask, *, owner=AMOS):
+        return FlipMachine.token(m, 'p2c_public_planes', mask, (ident,),
+                                 owner=owner)
+
+    pattern = (0xff, 0x81, 0x24, 0x42, 0x00)
+    selected = {}
+    for ident in range(1, TOTAL+1):
+        mask = pattern[(ident-1) % len(pattern)]
+        assert set_planes(ident, mask) == 1, (layout, ident, mask)
+        selected[ident] = mask
+    for ident, mask in ((0, 1), (65, 1), (1, -1), (1, 256)):
+        assert set_planes(ident, mask) == 0, (layout, ident, mask)
+    assert set_planes(1, 0, owner=AMOS+0x1000) == 0
+
+    begin = m.read_back()
+    front = tuple(bytes(m.uc.mem_read(ptr, SIZE)) for ptr in m.screen_planes)
+    bank_images = images(m)
+    expected = begin
+    for ident in range(1, TOTAL+1):
+        image = bank_images[10 if ident <= HALF else 11]
+        updated = oracle(expected, image, (ident*7)%65, (ident*11)%45)
+        mask = selected[ident]
+        expected = [new if mask & (1 << plane) else old
+                    for plane, (old, new) in enumerate(zip(expected, updated))]
+    assert m.frame() == 1, (layout, 'P2c frame refused', m.status())
+    assert m.read_back() == expected, (layout, 'P2c per-plane oracle differs')
+    assert tuple(bytes(m.uc.mem_read(ptr, SIZE)) for ptr in m.screen_planes) == front
+    assert m.selected_triple() == selection and m.status() == READY
+    assert m.invoke_guard('close') == 1
+    assert m.event() == 0 and not m.chip_live and not m.metadata
+    print('G5_P2F_P2C_NATIVE_PLANES_64_BOBS_PASS', layout, {
+        'bob_plane_masks': len(selected),
+        'negative_setters': 5,
+        'source_native_sha256': sha256(native).hexdigest(),
+        'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
+    return len(selected) + 5 + 3
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -320,9 +374,14 @@ def run(out:Path):
     if priority_checks!=16:
         raise AssertionError(('P2f P1c 64 Bob priority coverage drift',
                               priority_checks))
+    plane_checks=sum(test_planes_64_bobs(native,labels,layout)
+                     for layout in ('interpreted','compiled'))
+    if plane_checks!=144:
+        raise AssertionError(('P2f P2c 64 Bob planes coverage drift',
+                              plane_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'p1c_priority_checks':priority_checks,
-        'layouts':2,'bob_slots':64,
+        'p2c_planes_checks':plane_checks,'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
