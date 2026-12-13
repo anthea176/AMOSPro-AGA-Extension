@@ -15,6 +15,7 @@ on:
       - 'tools/test_m19_g5_aba_p2c_frame_gate_cpu.py'
       - 'tools/m19_g5_aba_p2d_draw_join_emit.py'
       - 'tools/test_m19_g5_aba_p2d_single_pass_cpu.py'
+      - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
       - '.github/workflows/m19-g5-agbo-aba-lifecycle.yml'
   workflow_dispatch:
 
@@ -73,6 +74,10 @@ jobs:
           cd "$RUNNER_TEMP/g5-aba-sandbox"
           python -B tools/m19_g5_aba_p2c_frame_gate_emit.py
           python -B tools/test_m19_g5_aba_p2c_frame_gate_cpu.py
+      - name: G5 P2d full source graph and alpha25 AP20 layout (NO LIB)
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2d_full_layout_probe.py
+          python -B tools/m19_g5_aba_p2d_full_layout_probe.py
       - name: G5 P2d single-pass source Draw epoch and lifecycle MC68020 (PRIVATE)
         run: |
           python -B -m py_compile tools/m19_g5_aba_p2d_draw_join_emit.py tools/test_m19_g5_aba_p2d_single_pass_cpu.py
