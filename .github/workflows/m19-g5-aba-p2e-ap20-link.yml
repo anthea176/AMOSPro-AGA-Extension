@@ -37,6 +37,20 @@ jobs:
           grep 'G5_P2E_STUB_SOURCE' "$RUNNER_TEMP/p2e_inventory.log"
           grep 'G5_P2E_L2_SOURCE_REFERENCE' "$RUNNER_TEMP/p2e_inventory.log"
           grep 'G5_P2E_SOURCE_TAIL_RELINK_REQUIRED' "$RUNNER_TEMP/p2e_inventory.log"
+      - name: Build pre-existing project-pinned vasm MC68020 in runner temp
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = "8b85ef6eb7d257bf29a56ddc63cf2be20a317256"
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          test -x "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Source-relink BOBS + L2/G4/S2k + 19 AP20 and embedded Sprite RBSR (PRIVATE)
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py
+          python -B tools/m19_g5_aba_p2e_source_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
       - name: Check protected library and AMOS test paths unchanged
         if: always()
         run: |
