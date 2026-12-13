@@ -252,6 +252,61 @@ def test_preflight_guards(native,labels,layout):
     return checks
 
 
+
+def test_priority_64_bobs(native, labels, layout):
+    """P1c entry on the exact P2e native image: mode, owner and pixels.
+
+    This is native-entry CPU coverage, not an AMOS token-to-entry call.
+    The AP20 token/dispatch route is checked separately by the P2f gate.
+    Simulate the priority-open owner field without claiming real Screen Open.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p1c_bob_priority_gate_a import invoke
+
+    m = machine(native, labels, layout)
+    context = m.real_state + P2D_CONTEXT_DELTA
+    entry = m.entry + labels['p1c_priority_entry']
+    assert m.get(context) == 0
+    m.put(context, AMOS)
+    m.put(context+4, 0)
+    original = images(m)
+    selection = m.selected_triple()
+    mode_frames = 0
+    for mode in (0, 1, 2, 3):
+        assert invoke(m, entry, mode) == 1, (layout, mode, 'P1c rejected')
+        assert m.get(context+4) == mode
+        before = m.read_back()
+        order = sorted(range(1, TOTAL+1),
+                       key=(lambda ident: ((ident*11)%45, ident))
+                       if mode & 1 else (lambda ident: ident),
+                       reverse=bool(mode & 2))
+        expect = before
+        for ident in order:
+            image = original[10 if ident <= HALF else 11]
+            expect = oracle(expect, image, (ident*7)%65, (ident*11)%45)
+        blits = len(paint_events(m))
+        assert m.frame() == 1, (layout, mode, 'P1c frame', m.status())
+        assert m.read_back() == expect, (layout, mode, 'P1c pixel order')
+        assert len(paint_events(m)) - blits == TOTAL
+        assert m.status() == READY and m.selected_triple() == selection
+        mode_frames += 1
+        if mode != 3:
+            assert m.invoke_guard('swap') == 1
+            m.put(DB+20, 0)
+    assert invoke(m, entry, 4) == 0
+    assert invoke(m, entry, -1) == 0
+    assert invoke(m, entry, 0, owner=AMOS+0x1000) == 0
+    assert m.get(context+4) == 3
+    assert m.invoke_guard('close') == 1
+    assert m.event() == 0 and not m.chip_live and not m.metadata
+    print('G5_P2F_P1C_NATIVE_PRIORITY_64_BOBS_PASS', layout, {
+        'four_modes_pixel_exact': mode_frames,
+        'invalid_or_foreign_setter_refused': 3,
+        'native_entry_in_P2e_exact_image': True,
+        'AMOS_screen_open_and_OS': 'MOCKED',
+        'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
+    return mode_frames + 4
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -260,8 +315,14 @@ def run(out:Path):
         checks+=test_preflight_guards(native,labels,layout)
     if checks!=98:
         raise AssertionError(('P2f exact public frame Gate A coverage drift',checks))
+    priority_checks=sum(test_priority_64_bobs(native,labels,layout)
+                        for layout in ('interpreted','compiled'))
+    if priority_checks!=16:
+        raise AssertionError(('P2f P1c 64 Bob priority coverage drift',
+                              priority_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
-        'checks':checks,'layouts':2,'bob_slots':64,
+        'checks':checks,'p1c_priority_checks':priority_checks,
+        'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
