@@ -933,7 +933,17 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert on_rc==1,(layout,'On refused',on_rc,m.g6_os_calls,
                       hex(m.get(core_base+64042)),
                       hex(m.get(m.screen+342)))
-    assert m.g6_merge_active and m.get(core_base+64042)==m.screen+44
+    assert m.g6_merge_active and m.get(core_base+64042)==m.screen+44,(
+        layout,'G6 On returned 1 without usable PIN',
+        {'merge':m.g6_merge_active,'pin':hex(m.get(core_base+64042)),
+         'vp':hex(m.screen+44),'g6_calls':m.g6_os_calls,
+         'vp_ucop':hex(m.get(m.screen+64)),
+         'userdata':hex(m.get(m.screen+342)),
+         'view':hex(m.get(m.g6_view)),
+         'view_cpr':hex(m.get(m.g6_view+4)),
+         'core_pin_bytes':bytes(m.uc.mem_read(core_base+64042,56)).hex(),
+         'state_ptr':hex(m.get(AMOS+456)),
+         'gfx_base':hex(m.get(m.real_state+8))})
     assert copper('off')==1,(layout,'Off refused',m.g6_os_calls)
     assert not m.g6_merge_active and not m.get(core_base+64042)
     assert m.get(m.screen+64)==m.get(m.screen+342)==0
