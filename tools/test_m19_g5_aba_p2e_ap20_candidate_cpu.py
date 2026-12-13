@@ -70,7 +70,8 @@ def run(out:Path):
     manifest=json.loads((out/RECEIPT_FILE).read_text(encoding='ascii'))
     native=(out/NATIVE_FILE).read_bytes()
     if (manifest['candidate_sha256']!=EXPECTED_IMAGE_SHA
-        or manifest['native_len']!=len(native)!=EXPECTED_NATIVE_LEN
+        or manifest['native_len']!=EXPECTED_NATIVE_LEN
+        or len(native)!=EXPECTED_NATIVE_LEN
         or sha256(native).hexdigest()!=manifest['native_sha256']
         or not manifest['runner_artifacts_not_lib']):
         raise AssertionError('Exact P2e native fixture provenance differs')
