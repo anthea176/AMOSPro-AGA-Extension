@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25 active** — [B/C V1 PASS](M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md), Copper RGB24 validé. V2 Runtime (13/12) : 2 modes PASS, 6 Swaps, mémoire Chip/Fast Δ0 après clôture du journal. V2 Compiler et endurance non demandés ; D non testé. **G5 : [registre 256 PASS](G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md) et [AGBO/budgets PASS](G5_AGBO_PAYLOAD_MEMORY_BOUNDS_2026-12-13.md)** (CPU ciblé) ; Lib inchangée.
+**G6 alpha.25** : RGB24 B/C V1 PASS ; Runtime V2 mémoire Chip/Fast Δ0, C V2/endurance non demandés, D non testé. **G5** : [registre 256](G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md), [AGBO/B8](G5_AGBO_PAYLOAD_MEMORY_BOUNDS_2026-12-13.md), [axes alpha.25 45/45](G5_AGBO_ALPHA25_AXIS_ROUTING_2026-12-13.md) : CI ciblées PASS. **Modèle HOST 4096 encore à traiter ; Lib alpha.25 inchangée.**
 
 ## 1. État actuel et objectif
 
