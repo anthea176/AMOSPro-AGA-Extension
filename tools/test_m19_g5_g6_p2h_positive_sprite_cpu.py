@@ -103,12 +103,18 @@ def positive_entry_receipt(image: bytes, info: dict, receipt: dict) -> None:
 
 
 def positive(p2e: bytes, info: dict, placement: str,
-             receipt: dict) -> int:
+             receipt: dict, geometry: tuple[int, int]) -> int:
     with patch.object(shared, 'PIN', PIN), patch.object(
             active_bobs, 'entry_receipt',
             lambda image,metadata: positive_entry_receipt(
                 image,metadata,receipt)):
-        m = RGB(p2e, info, placement, geometry=(320, 256))
+        m = RGB(p2e, info, placement, geometry=geometry)
+        assert (m.screen_w, m.screen_h) == geometry
+        # Exercise the physical-line-255 crossing, including line 256
+        # in the taller supported screen, while 64 Bobs share G6 Copper.
+        m.bands = list(m.bands) + [(230, 0, 0x9835d2)]
+        if geometry[1] > 256:
+            m.bands.append((256, 0, 0x16cade))
         assert m.bynum(29) and m.bank(29)
         assert m.bynum(30) == 0
         sprite_bank = m.bank(29)
@@ -127,6 +133,8 @@ def positive(p2e: bytes, info: dict, placement: str,
                 'G5 P2e Bob registration', placement, n)
             views.append(BobView(image, x, y))
         assert m.callbacks()[0] and m.bob_base <= m.callbacks()[0] < m.bob_end
+        # A 65th persistent Bob must be refused without corrupting the 64.
+        assert m.set_bob(COUNT + 1, 150, 128, image=1) == 0
         bob_bank = m.bank(30)
         assert bob_bank
         assert (m.page(0),m.page(1)) == before
@@ -140,12 +148,24 @@ def positive(p2e: bytes, info: dict, placement: str,
             'G6 Sprite positive publish',placement,m.ext_events[-10:])
         m.published(2, 1, 96, 80)
         assert m.read(PIN, 44) == g6_pin
+        # Copper must remain owned while the Sprite is published.
+        m.copper_call('off', want=0)
+        m.mirror_verified()
+        assert m.read(PIN, 44) == g6_pin
         assert m.bob_token('aga bob update') == 1
         assert m.page(1) == painted(before[1], views, m.stride, m.screen)
         assert m.page(0) == before[0]
         assert m.read(PIN, 44) == g6_pin
         assert m.bob_token('aga swap') == 1
         m.mirror_verified()
+        # Paint and present the second physical page as well: exact
+        # backgrounds, mirrored Copper and persistent Sprite publication.
+        assert m.bob_token('aga bob update') == 1
+        assert m.page(0) == painted(before[0], views, m.stride, m.screen)
+        assert m.page(1) == painted(before[1], views, m.stride, m.screen)
+        assert m.bob_token('aga swap') == 1
+        m.mirror_verified()
+        m.check_merge()
         assert m.sprite(n=17, image=1, x=104, y=84) == 1
         m.published(2, 1, 104, 84)
         assert m.read(PIN, 44) == g6_pin
@@ -160,6 +180,9 @@ def positive(p2e: bytes, info: dict, placement: str,
         m.empty_wide()
     print('G5_P2H_G6_RGB24_SPRITE_POSITIVE_64_BOBS_MC68020_CPU_PASS',
           placement, {'bob_slots':COUNT,'native_sprite_positive':2,
+                      'geometry':geometry,'physical_pages_painted':2,
+                      'rgb24_crosses_line_255':True,
+                      'copper_off_with_sprite_refused':True,
                       'sprite_id':17,'image_id':1,
                       'rgb24':True,'native_bob_update':True,
                       'native_swap':True,'native_close':True,
@@ -204,11 +227,14 @@ def main():
     print('G5_P2H_P2E_SOURCE_EXACT_AP20_IN_RAM_PASS',
           {'sha256':sha256(p2e).hexdigest(),'units':260,
            'no_installable_lib':True},flush=True)
-    passed = sum(positive(p2e,info,placement,receipt)
-                 for placement in ('runtime','direct'))
-    assert passed == 2
+    layouts = ('runtime', 'direct')
+    geometries = ((320, 256), (352, 288))
+    passed = sum(positive(p2e, info, placement, receipt, geometry)
+                 for geometry in geometries for placement in layouts)
+    assert passed == len(layouts) * len(geometries) == 4
     print('G5_P2H_G6_SPRITE_POSITIVE_GATE_A_PASS',
-          {'placements':passed,'bob_slots':COUNT,
+          {'scenarios':passed,'placements':len(layouts),
+           'geometries':geometries,'bob_slots':COUNT,
            'Gates_B_C_D':'NOT RUN'},flush=True)
 
 
