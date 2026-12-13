@@ -119,7 +119,7 @@ def source_closure(raw,revision="HEAD"):
         changed=set(delta.decode().splitlines())
         for path, digest in (
             ("tools/m19_g6_alpha21_integrated_source.py", "4b4510993d0ce72544c6f015c820021436c59e29a2eb44a9257eddace508021f"),
-            ("tools/test_m19_g6_alpha21_integrated_cpu.py", "bb652201cfa28f52d7b9699c0ab6a143531212e1059aa63dd625e43a89540ee1"),
+            ("tools/test_m19_g6_alpha21_integrated_cpu.py", "1b2e27d7a91321f8954528d34094385e75fcaa39ee5c7a04ca4bd5ab08c2a355"),
         ):
             if path in changed:
                 assert sha256((ROOT/path).read_bytes()).hexdigest()==digest,path

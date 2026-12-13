@@ -265,7 +265,7 @@ def phase_replay(alpha21, image, trace):
     data, delta = trace
     code, state, frame, screen = 0x10000, 0x30000, 0x50000, 0x60000
     vp, pin = screen+44, state+PIN_AT-0x1c2
-    user, cl, items, copy = 0x70000, 0x71000, 0x72000, 0x73000
+    user, cl, items, copy = 0x70000, 0x71000, 0x72000, 0x74000
     gfx, view, cpr, lof, execbase = 0x80000, 0x81000, 0x82000, 0x83000, 0x90000
     total = 0
 
@@ -306,6 +306,7 @@ def phase_replay(alpha21, image, trace):
         put(view, "II", vp, cpr)
         put(view+16, "H", 0x5000)
         put(cpr+4, "IH", lof, 580)
+        assert items+len(stream) <= copy and copy+len(stream) <= gfx
         cpu.mem_write(items, stream)
         cpu.mem_write(copy, stream if mirror is None else mirror)
         stops = []
