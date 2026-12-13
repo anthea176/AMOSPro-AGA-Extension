@@ -1,4 +1,4 @@
-name: AGA 0.15 alpha.25 final manual PDF conversion (one-time)
+name: AGA 0.15 alpha.25 hex-safe PDF conversion (one-time)
 on:
   push:
     branches: [main]
@@ -62,7 +62,7 @@ jobs:
           CSS
           SOURCE="docs/manuals/AMOSPro_AGA_Reference_$LANGUAGE.md"
           OUT="/tmp/aga-manual/AMOSPro_AGA_Reference_$LANGUAGE.pdf"
-          pandoc "$SOURCE" -f markdown -t html5 --standalone --toc --toc-depth=2 --css=manual.css --no-highlight -o /tmp/aga-manual/manual.html
+          pandoc "$SOURCE" -f markdown-tex_math_dollars -t html5 --standalone --toc --toc-depth=2 --css=manual.css --no-highlight -o /tmp/aga-manual/manual.html
           weasyprint /tmp/aga-manual/manual.html "$OUT"
           pdfinfo "$OUT"
           python3 - <<'PY'
@@ -78,6 +78,8 @@ jobs:
           missing=[h for h in headings if re.sub(r"\s+"," ",h).strip() not in normalized]
           assert not missing, missing
           assert "0.15.0-alpha.25" in txt and "119. Aga Copper RGB" in normalized and "1022" in normalized.replace("1 022","1022").replace("1,022","1022")
+          for literal in ("$000000..$FFFFFF", "$FFD9FFFE", "$E72539", "$36D872"):
+              assert literal in normalized, (lang, literal)
           pages = txt.split("\f")
           chapters = re.findall(r'^## (\d+\. .+?) \{#ch-\d+\}$', src, re.M)
           assert len(chapters)==13, chapters
