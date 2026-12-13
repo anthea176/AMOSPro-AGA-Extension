@@ -50,7 +50,7 @@ def fixture(out:Path):
     return native,labels
 
 
-def machine(native,labels,layout,*,variant_support=False):
+def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False):
     src,_=build_p0c()
     class Exact64(EpochB7):
         def os_call(self,uc,address,size,user):
@@ -95,6 +95,44 @@ def machine(native,labels,layout,*,variant_support=False):
                     finally:
                         for p in self.variants:
                             self.chip_live.pop(p,None)
+            if g6_copper_support:
+                if address==GFX-594:
+                    assert self.g6_list==0 and self.d(0)==1024
+                    ptr=self.a(0)
+                    assert self.scratch_live.get(ptr)==12
+                    self.g6_list=ptr
+                    self.put(ptr+4,self.g6_cop)
+                    self.put(ptr+8,self.g6_cop)
+                    self.put(self.g6_cop+12,self.g6_data)
+                    self.put(self.g6_cop+16,self.g6_data)
+                    self.uc.mem_write(self.g6_cop+28,bytes.fromhex('00000400'))
+                    self.uc.mem_write(self.g6_data-4,
+                                      b'HEAD'+bytes(6144)+b'TAIL')
+                    self.g6_os_calls.append('init')
+                    return self._os_return(self.g6_cop)
+                if address in (GFX-378,GFX-372,GFX-366):
+                    assert self.g6_list and self.a(1)==self.g6_list
+                    from struct import pack
+                    n=int.from_bytes(self.uc.mem_read(self.g6_cop+28,2),'big')
+                    dest=self.get(self.g6_cop+16)
+                    assert 0<=n<1024 and dest==self.g6_data+6*n
+                    if address==GFX-366:
+                        self.uc.mem_write(self.g6_cop+28,pack('>H',n+1))
+                        self.put(self.g6_cop+16,dest+6)
+                        self.g6_os_calls.append('bump')
+                    elif address==GFX-378:
+                        self.uc.mem_write(dest,pack('>HHH',1,
+                                                  self.d(0)&0xffff,
+                                                  self.d(1)&0xffff))
+                        self.g6_os_calls.append('wait')
+                    else:
+                        assert (0xdff180<=self.d(0)<=0xdff1be and
+                                self.d(0)%2==0 and self.d(1)<=4095)
+                        self.uc.mem_write(dest,pack('>HHH',0,
+                                                  self.d(0)-0xdff000,
+                                                  self.d(1)))
+                        self.g6_os_calls.append('move')
+                    return self._os_return(0)
             return super().os_call(uc,address,size,user)
 
         def __init__(self,source,placement):
@@ -103,9 +141,16 @@ def machine(native,labels,layout,*,variant_support=False):
             self.variant_allocations=0
             self.fail_variant=False
             super().__init__(source,placement)
+            self.g6_list=0
+            self.g6_cop=0x330000
+            self.g6_data=0x340000
+            self.g6_os_calls=[]
             if variant_support:
                 for offset in (198,210):
                     self.uc.mem_write(EXEC-offset,bytes.fromhex('4e75'))
+            if g6_copper_support:
+                for offset in (594,378,372,366):
+                    self.uc.mem_write(GFX-offset,bytes.fromhex('4e75'))
             self.native=native
             self.labels=dict(labels)
             self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
@@ -649,6 +694,116 @@ def test_p2d_auto_update_64_bobs(native,labels,layout):
           'real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
 
+
+def test_g5_g6_copper_same_vm(native,labels,layout):
+    """Run exact active G6 Copper clear/wait/move/end with 64 exact G5 Bobs.
+
+    One Unicorn MC68020 address space. G6 native CORE is proven byte-identical
+    between protected alpha25 and source-linked P2e. G6 OS/Copper is MOCKED,
+    and Sprite body is memory-preserved only (NOT executed here).
+    """
+    from struct import pack,unpack_from
+    from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
+    from audit_ap20 import walk_tokens
+    from compiler_bridge_v2_probe import DISPATCH_V2
+    from compiler_relocation import RBSR,unpack_ap20
+
+    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert sha256(active).hexdigest()==ALPHA25_SHA
+    tokens,parts,_=unpack_ap20(active)
+    rows=list(walk_tokens(tokens))
+    g6_entries={}
+    for key in ('clear','wait','move','end'):
+        named='aga copper '+key
+        row,=[r for r in rows if r['name']==named and r['signature']]
+        stub=parts[row['function']]
+        assert stub[:2]==RBSR and stub[6:]==bytes.fromhex('4e75')
+        group,offset=unpack_from('>HH',stub,2)
+        assert parts[group].startswith(DISPATCH_V2)
+        if g6_entries:
+            assert group==next(iter(g6_entries.values()))[0]
+        g6_entries[key]=(group,len(DISPATCH_V2)+offset)
+    core=parts[g6_entries['clear'][0]]
+    sprite_row,=[r for r in rows if r['name']=='aga sprite'
+                 and r['signature']=='00,0,0,0']
+    sprite_stub=parts[sprite_row['function']]
+    sprite_group=unpack_from('>H',sprite_stub,2)[0]
+    assert sprite_group!=g6_entries['clear'][0]
+    sprite_unit=parts[sprite_group]
+
+    m=machine(native,labels,layout,variant_support=True,
+              g6_copper_support=True)
+    # Disjoint code placements. G5 BOBS remain installed at m.entry,
+    # and both G6 units are the exact protected alpha25/AP20 bytes.
+    core_base=0x300000
+    sprite_base=0x400000
+    assert len(core)<0x10000 and len(sprite_unit)<0x10000
+    m.uc.mem_write(core_base,core)
+    m.uc.mem_write(sprite_base,sprite_unit)
+    g6_signature=(bytes(m.uc.mem_read(core_base,len(core))),
+                  bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))
+    m.uc.mem_write(m.screen+70,pack('>H',512))  # Mock screen DHeight.
+    m.put(m.screen+64,0)
+    m.put(m.screen+342,0)
+    m.put(m.real_state+8,GFX)
+    selected=m.selected_triple()
+    args=0x58000
+
+    def copper(key,*arguments):
+        for i,reg in enumerate(DR):
+            m.uc.reg_write(reg,0x63430000+i)
+        for i,reg in enumerate(AR[:7]):
+            m.uc.reg_write(reg,0x43000+i*256)
+        m.uc.reg_write(AR[5],AMOS)
+        m.uc.reg_write(AR[3],args)
+        m.uc.reg_write(DR[3],arguments[-1] if arguments else 0x1234)
+        if len(arguments)==2:
+            m.put(args,arguments[0])
+        saved={reg:m.uc.reg_read(reg) for reg in DR+AR[:7]
+               if reg not in (DR[2],DR[3],AR[3])}
+        m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+        m.uc.reg_write(AR[7],STACK)
+        m.put(STACK,STOP)
+        _,entry=g6_entries[key]
+        m.uc.emu_start(core_base+entry,STOP,count=15_000_000)
+        assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+        assert m.a(7)==STACK+4 and m.d(2)==0
+        assert m.a(3)==args+(4 if len(arguments)==2 else 0)
+        assert all(m.uc.reg_read(reg)==old for reg,old in saved.items())
+        return m.d(3)
+
+    assert copper('clear')==1
+    assert copper('wait',10,0)==1
+    assert copper('move',0xdff180,0xabc)==1
+    assert copper('end')==1
+    g6_count=int.from_bytes(m.uc.mem_read(m.g6_cop+28,2),'big')
+    assert g6_count>=4 and m.g6_list in m.scratch_live
+    copper_before=bytes(m.uc.mem_read(m.g6_data-4,6144+8))
+    assert m.selected_triple()==selected
+
+    expected=picture(m.read_back(),images(m))
+    assert m.frame()==1 and m.read_back()==expected
+    assert m.status()==READY
+    assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
+    assert (bytes(m.uc.mem_read(core_base,len(core))),
+            bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))==g6_signature
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
+    assert m.selected_triple()==selected
+    # This targeted test does not execute G6 On/Off or claim RGB24 scanout.
+    assert m.invoke_guard('close')==1
+    assert not m.chip_live and not m.metadata
+    assert m.event()==0
+    checks=14
+    print('G5_P2G_G6_COPPER_G5_BOBS_SAME_VM_NATIVE_PASS',layout,{
+          'checks':checks,'g6_core_group':g6_entries['clear'][0],
+          'g6_sprite_group':sprite_group,'g6_copper_calls':m.g6_os_calls,
+          'bob_slots':64,'g6_rgb24_on_off':'NOT EXECUTED',
+          'sprite_native':'BYTE PRESERVED, NOT EXECUTED',
+          'AMOS_OS_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
+    return checks
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -681,11 +836,17 @@ def run(out:Path):
     if auto_checks!=28:
         raise AssertionError(('P2f P2d 64 Bob auto-update coverage drift',
                               auto_checks))
+    g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout)
+                  for layout in ('interpreted','compiled'))
+    if g6_checks!=28:
+        raise AssertionError(('P2g G5 Bobs/G6 Copper coexistence drift',
+                              g6_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'p1c_priority_checks':priority_checks,
         'p2c_planes_checks':plane_checks,
         'p2a_collision_checks':collision_checks,'p2b_flip_checks':flip_checks,
-        'p2d_auto_update_checks':auto_checks,'layouts':2,'bob_slots':64,
+        'p2d_auto_update_checks':auto_checks,'g6_same_vm_checks':g6_checks,
+        'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
