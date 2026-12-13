@@ -1,5 +1,15 @@
 # G5-ABA P2f — Gate A étendue, 64 Bobs, routes publiques et alpha.26 en RAM
 
+## Complément P2h étendu : 610 contrôles/scénarios CPU ciblés PASS (13/12/2026)
+
+**610 = 606 P2f/P2g précédents + 4 scénarios P2h positifs**. [CI **49170121892 SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49170121892), [CPU/delivery policy **49170121953 SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49170121953), [banc P2h étendu](../tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py), commit source [`bfbef50`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/bfbef506e04d094243dfa7635f12c4ec61509f93).
+
+Journal CI vérifié : **2 géométries × 2 placements CPU** — `320×256` et `352×288`, chacun en placements `runtime` et `direct` **modélisés** ; les quatre sorties `G5_P2H_G6_RGB24_SPRITE_POSITIVE_64_BOBS_MC68020_CPU_PASS` précisent `physical_pages_painted=2`, `rgb24_crosses_line_255=True`, `copper_off_with_sprite_refused=True`, 64 Bobs et deux publications natives Sprite 17 réussies (positions 96,80 puis 104,84). Le Bob 65 est refusé ; après deux `Aga Bob Update` et deux `Aga Swap`, les **deux pages** correspondent à l'oracle pixel-exact, les miroirs Copper restent intacts et Close nettoie les allocations du modèle. Ligne locale 230 testée dans les deux modes, et ligne 256 dans le mode 352×288.
+
+**Identité identique**, aucune modification de code natif ni d'AP20 : candidat P2e en RAM **201184 octets SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`**, 260 unités/120 signatures, BOBS 65310/65534 (224 libres). La preview titrée alpha.26 reste RAM-only SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`. Les contrôles de chemins protégés de la CI sont PASS.
+
+**Portée inchangée : Gate A CPU ciblée, pas Gate A intégrale.** Les services AMOS/Exec/Graphics/Intuition/Blitter, fusion Copper et DMA restent **modélisés** ; les véritables **Gates B (WinUAE Runtime), C (AMOS Compiler), D (Amiga physique) alpha.26 NON TESTÉES**. [Préparation B/C distincte](G5_G6_ALPHA26_GATE_BC_PREPARATION_2026-12-13.md). **Ne pas installer/basculer de Lib sans autorisation explicite distincte**, ni toucher à `LAST_GOOD`, ASC/ABK actifs, archives ou tests passés. La section P2h à 608 ci-dessous reste l'**état historique précédent**.
+
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
 ## Complément P2h : Sprite positif + RGB24 + 64 Bobs MC68020, même candidate exacte (13/12/2026)
