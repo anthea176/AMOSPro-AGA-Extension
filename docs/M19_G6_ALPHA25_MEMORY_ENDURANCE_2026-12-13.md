@@ -1,6 +1,6 @@
 # G6 alpha.25 - mesure memoire corrigee V2, endurance suspendue
 
-**Statut au 13/12/2026 : banc V2 PREPARE, NON TESTE sous WinUAE / AMOS Compiler.** Commencer par une execution Runtime et une execution Compiler. **Ne pas lancer 50 iterations tant que ce couple n'a pas ete analyse.** La Lib alpha.25 est la meme, sans nouvelle compilation native.
+**Statut au 13/12/2026 : Runtime V2 PASS sous WinUAE** selon le journal fourni : deux modes, six Swaps, `RESULT 1 ERR 0 CLEAN_ERR 0`, `MEM TOTAL_DELTA CHIP 0 FAST 0` et `MEM AGA_WINDOW_DELTA CHIP 0 FAST 0`. Aucune baisse persistante detectee sur cette execution. **L'auteur ne demande PAS un Compiler V2 ni l'endurance.** V1 B/C historiques restent PASS. La Lib alpha.25 est inchangee.
 
 ## Pourquoi corriger le V1
 
@@ -20,14 +20,14 @@ Le V1 valide B/C, ses logs et son ASC exact sont figes dans le commit [d281c8d](
 
 Comparer P3-P0 (`MEM TOTAL_DELTA`, avec fichier ferme dans les deux cas) et P2-P1 (`MEM AGA_WINDOW_DELTA`, fichier ouvert dans les deux cas). Les valeurs sont des *variations de memoire libre* : un signe negatif signifie de la RAM en moins. La premiere paire inclut d'eventuelles allocations du systeme de fichiers ou d'AMOS; la seconde peut encore inclure les buffers de journal en croissance. Aucune des deux ne suffit seule a attribuer une fuite a la Lib.
 
-## Sequence d'essai immediate
+## Sequence d'essai V2 (protocole historique conserve)
 
 1. Installer et verifier le SHA de la Lib alpha.25 reelle. WinUAE AGA PAL 68030, cycle exact, JIT OFF pour reproduire le test precedent. Banques 24 et 29 libres; ABK placee a cote du source et de l'executable.
 2. Modifier `_LOGROOT$="SYS:"` uniquement si ce volume n'est pas un disque persistant accessible en ecriture. `Open Out` doit reussir; `Append` et son `Close` doivent reussir egalement. L'erreur `MEM WITNESS LOG FAILED` invalide le temoin post-fermeture, meme si le rendu est PASS.
 3. `Project -> Merge ASCII` du V2, lancer **une fois** en Runtime. Conserver le fichier complet `G6_A25M_RUNTIME.TXT` et les messages console.
-4. Si le Runtime est concluant, compiler le meme V2 avec le vrai AMOS Compiler, lancer le nouveau binaire **une fois** et conserver `G6_A25M_COMPILED.TXT`. Ne pas reutiliser le binaire V1.
+4. **Ne pas demander de test Compiler V2** : non requis apres le PASS Runtime. Le fichier `G6_A25M_COMPILED.TXT` est reserve a une eventuelle campagne future distincte. Le binaire V1 a deja passe sa propre Gate C historique.
 5. Pour chaque mode, verifier `RESULT 1 / ERR 0 / CLEAN_ERR 0`, `OPENED 2 / CLOSED 2 / SWAPS 6 / OFF_REFUSED 2`, les quatre points et les deux deltas. Relever les erreurs disque et la configuration.
 
-**Apres ces deux logs seulement :** juger si une endurance longue est encore utile. Si P3-P0 reste negatif de maniere significative, reproduire d'abord un second passage identique pour separer effet unique/plateau. Si une baisse continue est confirmee, envisager cinq cycles de chauffe puis 50 cycles distincts par mode, en stockant les journaux sur disque persistant et en relevant la Fast apres retour a l'environnement.
+**Endurance suspendue par choix de l'auteur** apres le bilan Runtime nul. Aucune fuite detectee dans ce scenario, mais ce resultat n'est pas une preuve d'absence de fuite dans toutes les sequences ou configurations. Toute reprise exige une demande distincte.
 
-Aucun protocole documentaire ne remplace un essai B/C du **V2**. Gate D physique non testee. `LAST_GOOD` protegee.
+La Gate B V2 est documentee, la Gate C V2 n'est pas executee ni requise. Gate D physique non testee. `LAST_GOOD` protegee.
