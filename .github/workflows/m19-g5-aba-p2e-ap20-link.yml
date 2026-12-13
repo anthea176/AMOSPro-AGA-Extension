@@ -1,0 +1,76 @@
+name: G5 P2e alpha25 AP20 source re-link Gate A (PRIVATE)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_aba_p2e_alpha25_link_inventory.py'
+      - 'tools/m19_g5_aba_p2e_source_link.py'
+      - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
+      - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
+      - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
+      - '.github/workflows/m19-g5-aba-p2e-ap20-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap20-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned alpha25 builder/provenance and MC68020 policy
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/build_aga_current.py --verify
+      - name: Source linked P2d/G5 vs active alpha25 L2/G4/S2k AP20 inventory
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_alpha25_link_inventory.py
+          python -B tools/m19_g5_aba_p2e_alpha25_link_inventory.py > "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_ACTIVE_ALPHA25_AP20_PROVENANCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_DELTA' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_STUB_SOURCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_L2_SOURCE_REFERENCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_TAIL_RELINK_REQUIRED' "$RUNNER_TEMP/p2e_inventory.log"
+      - name: Build pre-existing project-pinned vasm MC68020 in runner temp
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = "8b85ef6eb7d257bf29a56ddc63cf2be20a317256"
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          test -x "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Source-relink BOBS + L2/G4/S2k + 19 AP20 and embedded Sprite RBSR (PRIVATE)
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py
+          python -B tools/m19_g5_aba_p2e_source_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Extract exact active alpha25 AP20 P2e native in ephemeral runner fixture
+        run: |
+          python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+          python -B -m py_compile tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: Emulate exact candidate MC68020 in isolated R88 fixture (AMOS/OS MOCK)
+        run: |
+          mkdir -p "$RUNNER_TEMP/g5-p2e-r88"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5-p2e-r88"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$RUNNER_TEMP/g5-p2e-r88/tests/current/SPRITE_PUBLIC.asc"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$RUNNER_TEMP/g5-p2e-r88/tests/current/AGSP_HOTSPOT_TEST.ABK"
+          rm -f "$RUNNER_TEMP/g5-p2e-r88/tests/current/G6_TRANSVERSAL.asc"
+          test "$(git hash-object "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-p2e-r88"
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: Check protected library and AMOS test paths unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/

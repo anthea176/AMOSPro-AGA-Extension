@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/m19_p0a_multi_bob_abk.py'
+      - 'tools/test_m19_g5_agbo_host_extended_axes.py'
       - 'tools/test_m19_g5_agbo_payload_limits_host.py'
       - 'tools/test_m19_g5_agbo_memory_bounds_cpu.py'
       - 'tools/test_m19_g5_b8_page_budget_cpu.py'
@@ -27,14 +29,15 @@ jobs:
           python-version: '3.12'
       - name: Syntax, native target, protected assets and active alpha25
         run: |
-          python -B -m py_compile tools/test_m19_g5_agbo_payload_limits_host.py tools/test_m19_g5_agbo_memory_bounds_cpu.py tools/test_m19_g5_b8_page_budget_cpu.py
+          python -B -m py_compile tools/m19_p0a_multi_bob_abk.py tools/test_m19_g5_agbo_host_extended_axes.py tools/test_m19_g5_agbo_payload_limits_host.py tools/test_m19_g5_agbo_memory_bounds_cpu.py tools/test_m19_g5_b8_page_budget_cpu.py
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/test_m19_classic_binary.py
           python -B tools/build_aga_current.py --verify
-      - name: Historical host AGBO format contract and exact 4096/16MiB boundaries
+      - name: Historical AGBO host format, 32767 axes and exact 4096/16MiB bounds
         run: |
           python -B tools/test_m19_p0a_multi_bob_abk.py
+          python -B tools/test_m19_g5_agbo_host_extended_axes.py
           python -B tools/test_m19_g5_agbo_payload_limits_host.py
       - name: Verify G5 alpha25 source-only 256-bank fix still links identically
         run: python -B tools/m19_g5_agbo_registry_full_source.py

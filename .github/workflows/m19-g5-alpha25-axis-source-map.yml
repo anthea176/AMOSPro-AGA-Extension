@@ -1,0 +1,39 @@
+name: G5 alpha25 source-verified legacy AGBO axis map
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_p0a_multi_bob_abk.py'
+      - 'tools/test_m19_g5_alpha25_axis_source_map.py'
+      - '.github/workflows/m19-g5-alpha25-axis-source-map.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-axis-map:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax, native target policy and protected delivery
+        run: |
+          python -B -m py_compile tools/test_m19_g5_alpha25_axis_source_map.py
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/build_aga_current.py --verify
+      - name: Map all 13 G5 source windows to exact active alpha25 Bob248
+        run: python -B tools/test_m19_g5_alpha25_axis_source_map.py
+      - name: Verify no native, installed Lib, test assets or passed evidence changed
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
