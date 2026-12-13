@@ -269,7 +269,7 @@ def build_candidate(vasm:Path):
 
     updated=list(parts)
     affected=[]
-    service=[];unaffected=[]
+    service=[];service_by_label=[];unaffected=[]
     for i,stub in enumerate(parts):
         if stub[:2]!=RBSR:continue
         group,offset=unpack_from('>HH',stub,2)
@@ -287,6 +287,8 @@ def build_candidate(vasm:Path):
             if len(new_pos)!=1:
                 raise ValueError(('Ambiguous new Bob source label',i,known))
             new_native=new_pos.pop()
+            if i in (242,243,244,245,246,247):
+                service_by_label.append(i)
         else:
             if old_native<old_service or i not in (242,243,244,245,246,247):
                 raise ValueError(('Unqualified source AP20 Bob stub',i,old_native))
@@ -313,9 +315,11 @@ def build_candidate(vasm:Path):
                    if stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==BOB_GROUP]
     unchanged_stubs=[i for i in all_bob_stubs if updated[i]==parts[i]]
     if (len(all_bob_stubs)!=27 or len(affected)!=19 or
-        len(service)!=6 or len(unaffected)!=2 or len(unchanged_stubs)!=8):
-        raise ValueError(('AP20 expected 19 retarget/6 getters/2 prefix stubs drift',
-                          affected,service,unaffected))
+        len(service)!=5 or service_by_label!=[243] or
+        set(service+service_by_label)!=set(range(242,248)) or
+        len(unaffected)!=2 or len(unchanged_stubs)!=8):
+        raise ValueError(('AP20 expected 19 retargets / 6 source getter paths / 2 prefix stubs drift',
+                          affected,service,service_by_label,unaffected))
 
     # One embedded inline RBSR from the original Sprite native unit
     # points at G4/S2k Bob tail, not through the public token directory.
@@ -355,7 +359,9 @@ def build_candidate(vasm:Path):
        'native_new_bytes':len(native),'wide_g5_source_sha256':geometry['wide_geometry_sha256'],
        'bob_unit_bytes':len(new_bob),'bob_remaining':MAX_UNIT_BYTES-len(new_bob),
        'public_BOBS_rbsr':len(all_bob_stubs),'public_unchanged_stubs':unchanged_stubs,
-       'public_remapped_stubs':len(affected),'service_stubs':service,
+       'public_remapped_stubs':len(affected),
+       'service_stubs_by_relative_offset':service,
+       'service_stubs_by_source_label':service_by_label,
        'unchanged_prefix_stubs':unaffected,
        'embedded_sprite_bob_rbsr_relinked':True,
        'native_g5_edits':117,'native_g4_edits':g4_info[0],
