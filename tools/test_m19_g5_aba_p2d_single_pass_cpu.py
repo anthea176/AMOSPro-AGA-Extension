@@ -30,7 +30,7 @@ class EpochB7(LifecycleMachine):
         super().__init__(source,layout)
         self.native,self.labels=emit_g5_single_pass_b7()
         self.uc.mem_write(self.entry,relocate(self.native,self.entry,{},self.uc))
-        self.labels['routed_paint_all_entry']=self.labels['b7_guarded_draw_entry']
+        self.labels['routed_paint_all_entry']=self.labels['b7_multiframe_draw_entry']
         self.epoch_reads=0
 
     def event(self):
