@@ -21,7 +21,7 @@ from m19_g5_aba_p2d_full_layout_probe import source_native_probe
 from m19_p0a_multi_bob_abk import parse_payload
 from m19_g5_agbo_registry_full_source import ROOT,ALPHA25_SHA
 from test_m19_g5_aba_p2d_single_pass_cpu import EpochB7
-from test_m19_g5_agbo_aba_lifecycle_cpu import reincarnate_in_same_address
+from test_m19_g5_agbo_aba_lifecycle_cpu import BOBS_NAME
 from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
 from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
@@ -98,6 +98,54 @@ def paint_events(m):
             if event[0] in ('BltOpaque','BltMask')]
 
 
+def reincarnate_head_of_two(m):
+    """Forced ABA in the second bank, preserving the FIRST bank's list node.
+
+    The historical 1-bank fixture relinks its resurrected node with next=0,
+    which correctly tests a SOLE bank but would silently unlink bank 10
+    here. This source-only MC68020 mock retains the original Cur_Banks
+    sibling and proves that both banks are still lookup-able afterwards.
+    No OS allocator behavior is presumed.
+    """
+    bank=11
+    node=m.find(bank)
+    sibling=m.find(10)
+    assert node!=0 and sibling!=0 and m.get(HEAD)==node
+    assert m.get(node)==sibling
+    old=m.bank_payload(bank)
+    size=m.get(node+4)
+    generation=m.get(node+24+24)
+    assert size==16+len(old)
+    data_at=m.get(node+24+16)
+    assert 32<=data_at<len(old)
+    mutated=bytearray(old)
+    mutated[data_at]^=0x80
+    fresh=bytes(mutated)
+    assert fresh!=old
+    assert parse_payload(fresh).generation==generation
+    assert parse_payload(fresh).images!=parse_payload(old).images
+    # Modeled Erase: only the head bank is unlinked; bank 10 survives.
+    m.put(HEAD,sibling)
+    assert m.find(bank)==0 and m.find(10)==sibling
+    assert node in m.alive
+    m.alive.remove(node)
+    # Modeled Reserve/Load: same address, length, generation, NEXT pointer.
+    m.uc.mem_write(node,bytes(24+len(old)))
+    m.put(node,sibling)
+    m.put(node+4,size)
+    m.put(node+8,bank)
+    m.uc.mem_write(node+12,b"\\x00\\x01\\x00\\x00")
+    m.uc.mem_write(node+16,BOBS_NAME)
+    m.uc.mem_write(node+24,fresh)
+    m.alive.add(node)
+    m.put(HEAD,node)
+    assert m.find(bank)==node and m.find(10)==sibling
+    assert m.get(node+24+24)==generation
+    assert m.get(node+4)==size and m.get(HEAD)==node
+    assert parse_payload(m.bank_payload(bank)).images!=parse_payload(old).images
+    return node,old
+
+
 def test_64_pixels_and_aba(native,labels,layout):
     m=machine(native,labels,layout)
     selected=m.selected_triple()
@@ -129,7 +177,7 @@ def test_64_pixels_and_aba(native,labels,layout):
     assert m.invoke_guard('swap')==1
     m.put(DB+20,0)
     old_payload=m.bank_payload(11)
-    node,unused=reincarnate_in_same_address(m,11)
+    node,unused=reincarnate_head_of_two(m)
     assert unused==old_payload and m.find(11)==node
     assert m.selected_triple()==selected
     m.notify()
