@@ -2,6 +2,23 @@
 
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
+## Complément P2h : Sprite positif + RGB24 + 64 Bobs MC68020, même candidate exacte (13/12/2026)
+
+**608 contrôles/scénarios CPU ciblés PASS** = 606 P2f/P2g précédents + **2 scénarios P2h positifs** (placements CPU `runtime` et `direct` modélisés, pas de véritable Runtime/Compiler AMOS). [**CI 49168884349 SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49168884349), [**policy CPU 49168884332 SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49168884332), [**banc P2h**](../tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py), [**workflow**](../.github/workflows/m19-g5-aba-p2e-ap20-link.yml).
+
+**Provenance doublement vérifiée.** Dans un dossier de travail CI isolé, le builder source G6 reconstruit *exactement* l'alpha.25 (**199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`**). Le banc P2e [prépare](../tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py) séparément le groupe BOBS complet **65310 octets**, le groupe Sprite G6 **index 202**, et les **19 stubs RBSR** recalés, chacun issu du candidat source et contrôlé par SHA. Le banc riche assemble **en mémoire exclusivement** l'AP20 P2e (**201184 octets, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`**) et vérifie cet exact SHA. Ni Lib installable alpha.25/alpha.26, ni ASC/ABK ne sont écrits.
+
+L'ancien reçu d'entrée du banc historique (lié aux offsets BOBS alpha.14) est remplacé **dans le banc seulement**, et uniquement après vérification source du `Aga Screen Close` public **index 228, groupe 248**, du natif exact **55858 octets SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`**, des nouvelles étiquettes et des cinq callbacks Sprite/BOBS. Aucune routine native de production n'est retouchée.
+
+Les deux placements utilisent **une seule VM Unicorn MC68020 chacun** avec les services AMOS/Exec/Graphics/Intuition, fusion Copper/LOF et Blitter **modélisés**, et une banque **AGSP authentique au format du projet** via le banc historique. Leurs journaux attestent :
+
+- Installation d'une banque AGBO source, capture et masque ; enregistrement des **64 Bobs G5** depuis l'API source exacte P2e, sans peindre prématurément.
+- Programmation native des bandes **Copper RGB24**, `On`, puis contrôle du reçu PIN, de la copie CopIns et du rendu fusionné simulé, y compris les conditions de couleur/WAIT.
+- **Deux publications réussies du Sprite G6 logique 17 / image 1**, de `(96,80)` puis `(104,84)`, retour **1**, contrôlées par l'oracle des données planaires, hotspot et coordonnées ; le PIN G6 demeure identique.
+- `Aga Bob Update` natif, **rendu pixel-exact des 64 Bobs sur la page arrière**, `Aga Swap` natif, Sprite déplacé, Sprite Off, Copper Off, Screen Close : resources Sprite/Copper/Bob libérées, banques intactes et pas de fuite détectée dans le **modèle**.
+
+**Portée : Gate A CPU seulement**, même si la fixture nomme les placements `runtime` et `direct`. Ce test ne démontre ni DMA, synchro VBL, concurrence extérieure `RethinkDisplay` ni écran Amiga réel. Les véritables **Gates B (WinUAE Runtime), C (binaire AMOS Compiler), D (Amiga physique) de l'alpha.26 restent NON TESTÉES**. Les Gates B/C déjà obtenues pour **alpha.25** ne qualifient pas alpha.26. **224 octets de marge BOBS**. Lib alpha.25 active, `LAST_GOOD`, ASC, ABK, archives et source native inchangés ; aucune bascule de Lib ni promotion sans accord explicite de l'auteur.
+
 ## Complément G5/G6 : RGB24 et refus Sprite natif, même VM 64 Bobs (13/12/2026)
 
 **606 contrôles CPU ciblés PASS** = 556 P2f/G5 + **50 G5/G6** (25 par placement CPU dit « interpreted »/« compiled »). [CI native exacte 49164920598 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49164920598), [politique CPU 49164920613 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49164920613), [banc](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py), [préparation / SHA](../tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py).
