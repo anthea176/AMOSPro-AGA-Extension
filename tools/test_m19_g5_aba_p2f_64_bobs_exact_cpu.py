@@ -26,7 +26,7 @@ from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
 from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
 from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
-from test_m5_generic import AMOS, EXEC, GFX, AR, DR, STACK, STOP
+from test_m5_generic import AMOS, EXEC, GFX, INTUI, AR, DR, STACK, STOP
 from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
     NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
     G6_CORE_FILE,G6_SPRITE_FILE,
@@ -82,6 +82,9 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
                 if address==EXEC-210 and self.a(1) in self.scratch_live:
                     assert self.scratch_live.pop(self.a(1))==self.d(0)
                     self.scratch_frees+=1
+                    if g6_copper_support and self.a(1)==self.g6_list:
+                        self.g6_list=0
+                        self.g6_os_calls.append('free_ucl')
                     return self._os_return(0)
                 if address==EXEC-210 and self.a(1) in self.variants:
                     assert self.variants.pop(self.a(1))==self.d(0)
@@ -97,6 +100,40 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
                         for p in self.variants:
                             self.chip_live.pop(p,None)
             if g6_copper_support:
+                if address==EXEC-534 and (self.g6_lof<=self.a(1)<
+                                          self.g6_lof+0x10000):
+                    return self._os_return(3)  # Mock CHIP LOF address span.
+                if address==EXEC-198 and self.d(1)==0:
+                    # G6 On's CPU-only CopIns/Merged mirror (no DMA).
+                    amount=self.d(0)
+                    assert 0<amount<=32768
+                    ptr=self.next_scratch
+                    self.next_scratch+=(amount+15)&~15
+                    assert self.next_scratch<0xb00000
+                    self.scratch_live[ptr]=amount
+                    self.scratch_allocs+=1
+                    self.uc.mem_write(ptr,bytes(amount))
+                    self.g6_os_calls.append(('mirror_alloc',amount))
+                    return self._os_return(ptr)
+                if address==INTUI-378:
+                    assert self.a(0)==self.screen
+                    self.g6_os_calls.append('make_screen')
+                    return self._os_return(0)
+                if address==INTUI-390:
+                    self.g6_os_calls.append('rethink_display')
+                    if self.get(self.screen+64):
+                        self.model_g6_merge()
+                    else:
+                        self.model_g6_detach()
+                    return self._os_return(0)
+                if address==GFX-270:
+                    self.g6_os_calls.append('wait_tof')
+                    return self._os_return(0)
+                if address==GFX-546:
+                    assert self.a(0)==self.g6_cop
+                    assert not self.get(self.screen+64)
+                    self.g6_os_calls.append('release_coplist')
+                    return self._os_return(0)
                 if address==GFX-594:
                     assert self.g6_list==0 and self.d(0)==1024
                     ptr=self.a(0)
@@ -146,16 +183,94 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
             self.g6_cop=0xb80000
             self.g6_data=0xb90000
             self.g6_os_calls=[]
+            self.g6_view=0xc10000
+            self.g6_cpr=0xc20000
+            self.g6_lof=0xc30000
+            self.g6_base_view=None
+            self.g6_merge_active=False
             if variant_support:
                 for offset in (198,210):
                     self.uc.mem_write(EXEC-offset,bytes.fromhex('4e75'))
             if g6_copper_support:
-                for offset in (594,378,372,366):
-                    self.uc.mem_write(GFX-offset,bytes.fromhex('4e75'))
+                for base,offsets in ((GFX,(594,378,372,366,270,546)),
+                                     (INTUI,(378,390))):
+                    for offset in offsets:
+                        self.uc.mem_write(base-offset,bytes.fromhex('4e75'))
             self.native=native
             self.labels=dict(labels)
             self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
             self.labels['routed_paint_all_entry']=self.labels['b7_multiframe_draw_entry']
+
+        def init_g6_display(self):
+            from struct import pack
+            # R88 has no Intuition View. Give it explicit, disjoint
+            # modeled structures; no native G5/G6 code is rewritten.
+            vp=self.screen+44
+            self.put(self.g6_view,vp)
+            self.put(self.g6_view+4,self.g6_cpr)
+            self.put(self.g6_view+8,0)
+            self.put(GFX+34,self.g6_view)
+            self.put(GFX+50,self.g6_lof)
+            self.put(GFX+54,self.g6_lof)
+            self.put(GFX+158,0)
+            self.uc.mem_write(self.screen+44+24,pack('>HH',65,512))
+            self.uc.mem_write(self.g6_lof,pack('>6I',
+               0x2201fffe,0x010c0011,0x008e2c81,0x01060c40,
+               0x01fc0003,0xfffffffe))
+            self.put(self.g6_cpr+4,self.g6_lof)
+            self.uc.mem_write(self.g6_cpr+8,pack('>H',6))
+            self.g6_base_view=(self.get(self.g6_view+4),
+                               self.get(GFX+50),self.get(GFX+54))
+            assert self.get(vp+20)==0
+
+        def model_g6_merge(self):
+            from struct import pack,unpack_from
+            n=int.from_bytes(self.uc.mem_read(self.g6_cop+28,2),'big')
+            assert 2<=n<=1023 and self.g6_list
+            assert self.get(self.g6_cop+16)==self.g6_data+6*n
+            assert not self.g6_merge_active
+            words=[0x2201fffe]
+            for bank in range(8):
+                for low in (0,512):
+                    words.append(0x01060000 | bank<<13 | low | 0xc40)
+                    words.extend(reg<<16 for reg in range(384,448,2))
+            words.extend([0x010c0011,0x008e2c81,0x01000210,
+                          0x0104000c,0x01060c40])
+            words.extend(reg<<16 for reg in
+                         [144,146,148,258,264,266,*range(224,256,2),484])
+            words.append(0x01fc0003 | (self.get(GFX+446)&0xffff))
+            assert len(words)==558
+            wrapped=False
+            for i in range(n-1):
+                op,v,h=unpack_from('>3H',
+                         self.uc.mem_read(self.g6_data+i*6,6))
+                if op==1:
+                    physical=v+44
+                    if physical>255 and not wrapped:
+                        words.append(0xffdffffe)
+                        wrapped=True
+                    words.append((physical&255)<<24 | 0x1fffe)
+                else:
+                    assert op==0 and 0x180<=v<=0x1be and h<=0xfff
+                    words.append(v<<16|h)
+            words.append(0xfffffffe)
+            assert len(words)<8192
+            self.uc.mem_write(self.g6_lof,pack('>%dI'%len(words),*words))
+            self.put(self.g6_cpr+4,self.g6_lof)
+            self.uc.mem_write(self.g6_cpr+8,pack('>H',len(words)))
+            self.put(self.g6_view+4,self.g6_cpr)
+            self.put(GFX+50,self.g6_lof)
+            self.g6_merge_active=True
+            self.g6_os_calls.append(('merge',len(words)))
+
+        def model_g6_detach(self):
+            if self.g6_merge_active:
+                self.g6_merge_active=False
+                self.put(self.g6_view+4,self.g6_base_view[0])
+                self.put(GFX+50,self.g6_base_view[1])
+                self.put(GFX+54,self.g6_base_view[2])
+                self.g6_os_calls.append('detach')
+
     m=Exact64(src,layout)
     assert m.run_select(10)==1 and m.run_get(1,4,5,20,8)==1
     assert m.mask(True,1,0)==1
@@ -717,7 +832,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     sprite_group=receipt['g6_sprite_group']
     core_group=receipt['g6_copper_group']
     assert sprite_group!=core_group
-    assert set(receipt['g6_copper_routes'])=={'clear','wait','move','end'}
+    assert set(receipt['g6_copper_routes'])=={
+        'clear','wait','move','end','on','off'}
     g6_entries={name:(core_group,offset)
                 for name,offset in receipt['g6_copper_routes'].items()}
     assert all(0<=at<len(core) for _,at in g6_entries.values())
@@ -731,7 +847,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert len(core)<0x10000 and len(sprite_unit)<0x10000
     # R88 monitors $600000..$9fffff as screen/DMA and its scratch heap
     # occupies $a20000..$afffff. Neither group may overlap those regions.
-    assert 0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<STACK
+    assert 0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<
+           m.g6_view<m.g6_cpr<m.g6_lof<STACK
     assert (not core_base<=m.real_state<core_base+len(core) and
             not sprite_base<=m.real_state<sprite_base+len(sprite_unit))
     assert all(not (core_base<=ptr<core_base+len(core) or
@@ -745,6 +862,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     m.put(m.screen+64,0)
     m.put(m.screen+342,0)
     m.put(m.real_state+8,GFX)
+    m.put(m.real_state+4,INTUI)
+    m.init_g6_display()
     selected=m.selected_triple()
     args=0x58000
 
@@ -808,15 +927,26 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     m.put(DB+20,0)
     assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
     assert m.selected_triple()==selected
-    # This targeted test does not execute G6 On/Off or claim RGB24 scanout.
+    # The real G6 On/Off native bodies are called with modeled Intuition
+    # list fusion. RGB24 validation and native Sprite remain separate.
+    on_rc=copper('on')
+    assert on_rc==1,(layout,'On refused',on_rc,m.g6_os_calls,
+                      hex(m.get(core_base+64042)),
+                      hex(m.get(m.screen+342)))
+    assert m.g6_merge_active and m.get(core_base+64042)==m.screen+44
+    assert copper('off')==1,(layout,'Off refused',m.g6_os_calls)
+    assert not m.g6_merge_active and not m.get(core_base+64042)
+    assert m.get(m.screen+64)==m.get(m.screen+342)==0
+    assert not m.g6_list and not m.scratch_live
     assert m.invoke_guard('close')==1
     assert not m.chip_live and not m.metadata
     assert m.event()==0
-    checks=14
+    checks=19
     print('G5_P2G_G6_COPPER_G5_BOBS_SAME_VM_NATIVE_PASS',layout,{
           'checks':checks,'g6_core_group':g6_entries['clear'][0],
           'g6_sprite_group':sprite_group,'g6_copper_calls':m.g6_os_calls,
-          'bob_slots':64,'g6_rgb24_on_off':'NOT EXECUTED',
+          'bob_slots':64,'g6_on_off':'NATIVE WITH MOCKED INTUITION',
+          'g6_rgb24':'NOT EXECUTED',
           'sprite_native':'BYTE PRESERVED, NOT EXECUTED',
           'AMOS_OS_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
@@ -855,7 +985,7 @@ def run(out:Path):
                               auto_checks))
     g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout,out)
                   for layout in ('interpreted','compiled'))
-    if g6_checks!=28:
+    if g6_checks!=38:
         raise AssertionError(('P2g G5 Bobs/G6 Copper coexistence drift',
                               g6_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
