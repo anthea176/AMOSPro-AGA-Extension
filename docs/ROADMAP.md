@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.23 RGB24 active en test** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur 68 scénarios et 43 contrôles. Fusion simulée, 168 octets libres dans le CORE. [Reprise WinUAE](NEXT_SESSION.md).
+**G6 alpha.24 de diagnostic active** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698). Alpha.23 en échec au STAGE 305. Attendre le [relevé Runtime](../tests/current/README.md) avant correction. CORE libre 28 octets.
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.23](../dist/AMOSPro_AGA.Lib), 199196 octets, SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`, 119 noms/120 signatures/260 AP20. B/C/D et visuel à qualifier. |
+| Lib de test | [alpha.24](../dist/AMOSPro_AGA.Lib), 199336 octets, SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`, 119 noms/120 signatures/260 AP20. B/C/D et visuel à qualifier. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.23 V1, 6 Swaps par exécution, mouvement à confirmer. |
+| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.24 V1, Runtime seul, conserver le journal même en cas de refus. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""Exact read-only G6 alpha.19 through alpha.23 test candidate verification.
+"""Exact read-only G6 alpha.19 through alpha.24 test candidate verification.
 
 The source-built binary and 5,977 grouped native CPU checks are recorded by
 run 48983748718, job 150662359624, source d98c73d785f6c7266b9cc91914d6eb1008fe5059.
@@ -16,6 +16,9 @@ from compiler_bridge_v2_probe import DISPATCH_V2, MAX_UNIT_BYTES
 from ap20_v2_island_dispatch import pc16_displacements
 
 ROOT=Path(__file__).resolve().parents[1]
+G6_ALPHA24_SHA="ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460"
+G6_ALPHA24_REF="9e90e94cdf929b291e4fab966dfadf16ae57d622"
+G6_ALPHA24_ASC_SHA="4e1b39a70d645af3bf350b6b5396db0b27ad8992ed60751c7984dd6e7d02f630"
 G6_ALPHA23_SHA="755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e"
 G6_ALPHA23_REF="e27eb787241337acf44683978cf33836d1fad66e"
 G6_ALPHA23_ASC_SHA="8fe949a91604d442c2314be46e7e64184ec64c149105805c4a13e66613e06034"
@@ -48,6 +51,22 @@ def historical(path, ref=ALPHA14_REF):
 
 def verify_library(raw,good,parent=None):
     digest=sha256(raw).hexdigest()
+    if digest==G6_ALPHA24_SHA:
+        old=historical("dist/AMOSPro_AGA.Lib",G6_ALPHA24_REF)
+        assert sha256(old).hexdigest()==G6_ALPHA23_SHA
+        verify_library(old,good,parent)
+        tok,parts,title=unpack_ap20(raw)
+        prev,base,oldtitle=unpack_ap20(old)
+        assert len(raw)==199336 and tok==prev and len(parts)==260
+        assert title==oldtitle.replace(b"alpha.23",b"alpha.24")
+        assert [i for i in range(260) if parts[i]!=base[i]]==[36,38,40,145]
+        assert max(map(len,parts))==len(parts[145])==65506<=MAX_UNIT_BYTES
+        assert pc16_displacements(parts)==pc16_displacements(base)
+        audit=inspect(parse(raw))
+        assert not audit["issues"] and not token_role_issues(audit["tokens"])
+        assert repack_ap20(raw,tok,parts,title)==raw
+        print("G6 ALPHA24 EXACT AP20 PASS",digest)
+        return True
     if digest==G6_ALPHA23_SHA:
         from audit_ap20 import token
         from compiler_relocation import GETP
@@ -138,6 +157,12 @@ def source_closure(raw,revision="HEAD"):
     """Match the remaining independently CPU-tested source routes in the
     exact final image, rather than confusing earlier parent passes with
     final byte identity. No external assembler needed for these emitters."""
+    if sha256(raw).hexdigest()==G6_ALPHA24_SHA:
+        source_closure(historical("dist/AMOSPro_AGA.Lib",G6_ALPHA24_REF))
+        for name in ("alpha24.py","test_alpha24.py","capture24.s"):
+            path="tests/proto/g6_rgb24/"+name
+            assert (ROOT/path).read_bytes()==historical(path,G6_ALPHA24_REF),path
+        return True
     if sha256(raw).hexdigest()==G6_ALPHA23_SHA:
         source_closure(historical("dist/AMOSPro_AGA.Lib",G6_ALPHA23_REF))
         for name in ("alpha23.py","test_alpha23.py","rgb24_emit.py","rgb24.py",
@@ -226,6 +251,11 @@ def source_closure(raw,revision="HEAD"):
 def verify_asc(raw,bank,library_sha=G6_ALPHA19_SHA):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
+    if library_sha==G6_ALPHA24_SHA:
+        assert len(raw)==16858 and sha256(raw).hexdigest()==G6_ALPHA24_ASC_SHA
+        assert G6_ALPHA24_SHA.encode() in raw
+        preflight(raw)
+        return True
     if library_sha==G6_ALPHA23_SHA:
         assert len(raw)==15740 and sha256(raw).hexdigest()==G6_ALPHA23_ASC_SHA
         assert G6_ALPHA23_SHA.encode() in raw

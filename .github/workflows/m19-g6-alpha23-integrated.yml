@@ -20,7 +20,7 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Static MC68020 source, active alpha.23 and Python syntax
+      - name: Static MC68020 source, pinned alpha.23 and Python syntax
         run: |
           python -B tools/native_cpu_policy.py --self-test
           PYTHONPATH=tools python -B - <<'PY'
@@ -36,7 +36,8 @@ jobs:
                   assert not errors, (p, errors)
           PY
           python -B tools/test_m19_classic_binary.py
-          echo "755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e  dist/AMOSPro_AGA.Lib" | sha256sum -c -
+          git show 9e90e94cdf929b291e4fab966dfadf16ae57d622:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha23-reference.bin"
+          echo "755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e  $RUNNER_TEMP/alpha23-reference.bin" | sha256sum -c -
           echo "26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089  docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | sha256sum -c -
           python -B -c "import ast,pathlib; [ast.parse(pathlib.Path(f).read_text()) for f in ('tools/m19_g6_alpha21_integrated_source.py','tools/test_m19_g6_alpha21_integrated_cpu.py')]"
 
@@ -75,7 +76,7 @@ jobs:
             "$RUNNER_TEMP/vasm/vasmm68k_mot" "$RUNNER_TEMP/alpha14-reference.bin" \
             "$RUNNER_TEMP/alpha20-reference.bin" "$RUNNER_TEMP/alpha22-reference.bin" \
             "$RUNNER_TEMP/alpha21-reference.bin" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | tee "$RUNNER_TEMP/g6-check.log"
-          grep -F "G6_ALPHA23_IMAGE 199196 $(sha256sum "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
+          grep -F "G6_ALPHA23_IMAGE 199196 $(sha256sum "$RUNNER_TEMP/alpha23-reference.bin" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
 
       - name: Protect LAST_GOOD, ABK, archives and sources and check for CI mutations
         if: always()

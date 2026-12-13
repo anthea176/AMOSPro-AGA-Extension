@@ -1,5 +1,13 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**13/12/2026 — G6 0.15.0-alpha.24 de diagnostic active sur main.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199336 octets, SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. [Banc Runtime](../tests/current/README.md) G6_ALPHA24_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. B/C/D et visuel alpha.24 non vérifiés. Suspendre le Compiler.
+
+Le [Runtime alpha.23](../docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT) a échoué sur 68030 en 320×256 au STAGE 305, On = 0, ERR 51, CLEAN_ERR 0, zéro Swap. Les six ajouts RGB24 et End ont réussi. Seule la LOF avant fusion est connue. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698) à `9e90e94cdf929b291e4fab966dfadf16ae57d622` avec le [constructeur](../tests/proto/g6_rgb24/alpha24.py), 10 cas sur la phase 0 et 68 régressions. La fusion reste simulée. [Codes et durée de vie](../tests/proto/g6_rgb24/README.md). Marge CORE 28 octets. Vérifier avec `python -B tools/build_aga_current.py --verify`.
+
+Sauvegarder `RAM:G6_A24_RUNTIME.TXT` même si le verdict est FAIL. Lire D24 REASON, CURSOR_BYTES et CAP_BYTES avant de conclure. Aucun assouplissement des gardes.
+
+## Historique avant diagnostic alpha.24
+
 **13/12/2026 — G6 0.15.0-alpha.23 active sur main pour WinUAE.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199196 octets, SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. [Banc et protocole](../tests/current/README.md) G6_ALPHA23_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. Runtime, Compiler, matériel et visuel RGB24 à qualifier.
 
 [Source](../tests/proto/g6_rgb24/alpha23.py) `e27eb787241337acf44683978cf33836d1fad66e`, [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur 68 scénarios et 43 contrôles de rejeu, [reconstruction](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49120284752) depuis l’alpha.22. Le [workflow](../.github/workflows/m19-g6-alpha23-integrated.yml) compare le résultat à la Lib active. Vérification locale avec `python -B tools/build_aga_current.py --verify`. Les listes simulées exigent un WAIT $FFDFFFFE au franchissement de la ligne physique 255. Confirmer ce profil dans les relevés Runtime avant de conclure sur la fusion réelle.

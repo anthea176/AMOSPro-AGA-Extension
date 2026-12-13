@@ -1,8 +1,46 @@
 # Copper RGB24 · G6 · 13 décembre 2026
 
-Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. La [Lib de test alpha.23](../../../dist/AMOSPro_AGA.Lib) ajoute la fonction RGB24 au chemin RGB4 existant. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
+Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. La [Lib de test alpha.24](../../../dist/AMOSPro_AGA.Lib) ajoute la fonction RGB24 au chemin RGB4 existant. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
 
-## Alpha.23 en test sous WinUAE
+## Alpha.24 de diagnostic
+
+[CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698) sur `9e90e94cdf929b291e4fab966dfadf16ae57d622`. Image de 199336 octets (+140), SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. CORE 65506/65534, marge 28. Seuls le titre, le CORE et les relais Clear, On et Off changent. Tokens, index, PC16, Sprite, Bob et émetteur RGB24 restent identiques. [Banc actif](../../current/README.md).
+
+Le [relevé Runtime alpha.23](../../../docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT) contient 559 instructions jusqu’à CEND, dont le WAIT initial $2201FFFE. Origine 44, BPLCON3 $0C40, BPLCON4 $0011. Les six ajouts et End réussissent mais On renvoie 0 puis le ViewPort n’a plus de UCopIns. Impossible d’en déduire le contenu de la liste retirée.
+
+Le [constructeur](alpha24.py) reconstitue exactement l’alpha.23. Le vérificateur garde les tests de l’alpha.23 et enregistre le premier refus. La [copie native](capture24.s) intervient avant Off si la plage de la LOF a passé les contrôles. Taille maximale de 8192 LONG, soit 32768 octets. Arrêt au premier CEND, sinon à la borne vérifiée. Le lecteur ne lit aucun octet au-delà. Seuls les contrôles de début et de fin de plage sont disponibles. La copie est postérieure à la comparaison, sans garantie de stabilité DMA. Aucune modification de la liste OS.
+
+| Offset depuis PIN | Format | Sens |
+|---|---|---|
+| 0 à 43 | inchangé | Témoin de coexistence, miroir, curseur |
+| 44 | LONG | Copie privée ou 0 |
+| 48 | LONG | Octets alloués, borne de lecture et taille exacte pour FreeMem |
+| 52 | WORD | Code du contrôle |
+| 54 | WORD | Position du curseur LOF en octets, parfois déjà avancé par la comparaison |
+| 56 | code | Début de On, signature contrôlée par le banc |
+
+Le retrait conserve la copie privée jusqu’au prochain Clear ou On accepté par la garde d’occupation, à la fermeture, à End du programme ou à Init. Le miroir fonctionnel est libéré indépendamment. Un échec d’allocation garde le code et la position, sans copie. Ne pas appeler Clear avant la lecture.
+
+| D24 REASON | Contrôle |
+|---|---|
+| 0 | Pas de motif enregistré |
+| 1 | Échec de capture du miroir |
+| 2 à 5 | Adresse LOF différente, longueur nulle, longueur >8192 ou plage invalide |
+| 6 | Le chemin On initial n’a pas atteint la capture du miroir |
+| 10 à 12 | Longueur minimale, WAIT initial, fin prématurée du préfixe |
+| 13 à 16 | Registre trop bas, trop haut, COPJMP1 ou COPJMP2 |
+| 17 à 19 | BPLCON4, contexte incomplet, BANK ou LOCT initial |
+| 30 à 32 | Suffixe trop court, groupe incomplet, opcode WAIT |
+| 33 à 36 | Hauteur, H non nul, ligne physique >511, ordre vertical |
+| 37 à 39 | Place manquante pour le WAIT de franchissement, mot différent de $FFDFFFFE, WAIT de ligne différent |
+| 40 à 42 | Opcode MOVE, registre fusionné, valeur fusionnée |
+| 43 à 46 | Registre BPLCON3, contexte haut, contexte bas, restauration |
+| 47 à 52 | Valeur couleur, registre trop bas, trop haut, impair, index Sprite, paire de registres incohérente |
+| 53 à 55 | Fin matérielle, en-tête puis dernier mot de CEND intermédiaire |
+
+Le [banc CPU](test_alpha24.py) reprend le préfixe et les paramètres réels, puis simule le suffixe. Il teste les refus avant copie, le manque de mémoire, une fin altérée, le franchissement et la libération. Il ne reproduit pas à lui seul la cause réelle de l’échec. Lire un relevé de refus depuis la racine avec `PYTHONPATH=tools python -B tests/proto/g6_rgb24/bench24.py G6_A24_RUNTIME.TXT`. Le lecteur attend un journal complet pour la copie annoncée.
+
+## Historique alpha.23 avant le diagnostic
 
 [CI intégrée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur `e27eb787241337acf44683978cf33836d1fad66e`. Le [constructeur](alpha23.py) reconstruit l’alpha.22 à l’octet près, puis assemble et lie en mémoire une image de 199196 octets (+2500), SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. 119 noms, 120 signatures, 260 unités AP20. Les anciens index et déplacements PC16 restent identiques, maximum absolu 6390. Le nouveau relais a un déplacement de 6.
 
