@@ -90,7 +90,7 @@ def machine(native,labels,layout,*,variant_support=False):
             super().__init__(source,placement)
             if variant_support:
                 for offset in (198,210):
-                    self.uc.mem_write(EXEC-offset,b'\\x4e\\x75')
+                    self.uc.mem_write(EXEC-offset,bytes.fromhex('4e75'))
             self.native=native
             self.labels=dict(labels)
             self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
