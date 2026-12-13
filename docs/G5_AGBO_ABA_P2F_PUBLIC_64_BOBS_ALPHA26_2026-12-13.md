@@ -2,6 +2,20 @@
 
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
+## Complément P2f : collisions P2a, Flip P2b et Auto-update P2d (13/12/2026)
+
+**556 contrôles MC68020 ciblés PASS** sur les mêmes octets natifs P2e extraits de la candidate AP20 en RAM : **201184 octets**, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe` ; extrait P2d **55858 octets**, SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`. Total = 266 contrôles P2f initiaux + 16 P1c + 144 P2c + **66 P2a** + **36 P2b** + **28 P2d**.
+
+| Famille ajoutée | Contrôles PASS | Portée exacte |
+| --- | ---: | --- |
+| **P2a collision** | 66 | 12 paires sélectionnées indépendamment du CPU, collisions rectangles/masques sur mêmes banques et banques croisées, refus d'identifiants invalides/Bob inactif/propriétaire étranger, requêtes sans modification d'état |
+| **P2b Flip** | 36 | Quatre Bobs retournés parmi 64 actifs ; horizontal/vertical/combiné, deux frames pixel-exactes, variantes Chip réutilisées sur la seconde, ressources libérées via le **vrai trampoline B8 Close** |
+| **P2d Auto-update** | 28 | 64 Bobs dessinés automatiquement ; Swap OS refusé sans présentation partielle, reprise sans nouveau dessin, fermeture réinitialisant le mode ; **2 buffers CPU `AllocMem(MEMF_PUBLIC|MEMF_CLEAR)` alloués/libérés** dans chacun des deux placements |
+
+Preuves GitHub Actions : [P2a 49155192382 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49155192382), [P2b 49155674703 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49155674703), [P2d exact et libérations 49156614042 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49156614042) ; politique CPU et destinations [49156614055 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49156614055). Banc : [test_m19_g5_aba_p2f_64_bobs_exact_cpu.py](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py). Tous les essais sont réalisés sous **Unicorn MC68020**, deux placements mémoire, AMOS/Exec/Gfx/Blitter **simulés**. Le modèle a été étendu pour distinguer cache Chip P2b (`AllocMem` MEMF_CHIP) et sauvegardes CPU B8 (`AllocMem` MEMF_PUBLIC|MEMF_CLEAR), sans changer de code natif ni d'AP20.
+
+**Qualification limitée** : ces tests entrent dans le code natif source-labellisé et vérifient son ABI registre/GetP ; ils **ne déroulent pas la chaîne publique intégrale AMOS/Compiler**. La coexistence fonctionnelle complète avec les entrées G6 Copper RGB24 et Sprites dans une VM commune reste **non exécutée** (seuls leurs stubs/liaisons et octets sont vérifiés). Gate A **ciblée, non exhaustive** ; alpha.26 Gates B Runtime WinUAE, C vrai AMOS Compiler, D Amiga physique **NON TESTÉES**. Alpha.25 installable, LAST_GOOD, unique ASC, ABK et archives **inchangés**. Bascule alpha.26 seulement sur autorisation distincte.
+
 ## Complément P2f : P1c + P2c sur le code natif exact (13/12/2026)
 
 **426 contrôles CPU ciblés PASS** = 266 contrôles P2f initiaux + **16 P1c priorité** + **144 P2c Plans**. Les deux placements MC68020 simulés utilisent le **même candidat AP20 P2e en RAM** : 201184 octets, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`, extrait natif P2d 55858 octets SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`. Aucun changement de source native, de Lib active ou de table AP20.
