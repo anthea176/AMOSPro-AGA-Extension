@@ -8,6 +8,8 @@ on:
       - 'tools/m19_g5_aba_epoch_emit.py'
       - 'tools/test_m19_g5_aba_epoch_native.py'
       - 'tools/test_m19_g5_aba_epoch_policy.py'
+      - 'tools/m19_g5_aba_p2b_chip_bridge_emit.py'
+      - 'tools/test_m19_g5_aba_p2b_chip_bridge_cpu.py'
       - '.github/workflows/m19-g5-agbo-aba-lifecycle.yml'
   workflow_dispatch:
 
@@ -51,6 +53,13 @@ jobs:
           python -B tools/test_m19_g5_aba_epoch_policy.py
           python -B tools/m19_g5_aba_epoch_emit.py
           python -B tools/test_m19_g5_aba_epoch_native.py
+      - name: P2b source-linked Chip/BOB epoch fence CPU MC68020 (PRIVATE)
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2b_chip_bridge_emit.py tools/test_m19_g5_aba_p2b_chip_bridge_cpu.py
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-aba-sandbox"
+          python -B tools/m19_g5_aba_p2b_chip_bridge_emit.py
+          python -B tools/test_m19_g5_aba_p2b_chip_bridge_cpu.py
       - name: Recheck historical bank stamp and identity controls
         run: |
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
