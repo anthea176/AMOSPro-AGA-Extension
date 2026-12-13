@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/m19_g5_aba_p2e_alpha25_link_inventory.py'
       - 'tools/m19_g5_aba_p2e_source_link.py'
+      - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
       - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
       - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
       - '.github/workflows/m19-g5-aba-p2e-ap20-link.yml'
@@ -51,6 +52,11 @@ jobs:
         run: |
           python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py
           python -B tools/m19_g5_aba_p2e_source_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Emulate EXACT 201184-byte AP20 native MC68020 candidate in two layouts (MOCK OS)
+        run: |
+          python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+          python -B -m py_compile tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
       - name: Check protected library and AMOS test paths unchanged
         if: always()
         run: |
