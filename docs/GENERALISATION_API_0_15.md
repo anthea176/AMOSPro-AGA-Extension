@@ -55,6 +55,8 @@ Un dégradé sur les 256 lignes d’un écran avec une couleur initiale déjà p
 
 ### Copper RGB24
 
+**13/12/2026 · [Alpha.23 MC68020 en mémoire](../tests/proto/g6_rgb24/README.md)**. [CI ciblée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49114928135). Fonction expérimentale distincte `Aga Copper RGB(index,$RRGGBB)`, cinq MOVE par WAIT. Coexistence avec Sprite simple contrôlée sur fusion simulée. Limites du prototype progressif, H nul, BPLCON4 $0011 et ligne physique ≤ 255. L’alpha.22 reste active et son API reste inchangée.
+
 **13/12/2026 · [Modèle hors ligne et contrôle de liste](../tests/proto/g6_rgb24/README.md)** sur la base de travail alpha.22. Les quatre champs historiques fournissent le contexte initial. Les transitions RGB24 ajoutées en mémoire sont simulées. La commande RGB4, les gardes Sprite et la bibliothèque restent inchangées. Le [prototype MC68020 privé](../tests/proto/g6_rgb24/rgb24_emit.py) de 386 octets génère les cinq MOVE dans un tampon isolé. La provenance du contexte et la continuité des écritures après fusion réelle restent à établir.
 
 **G6 · 12/12/2026 · Étude préliminaire réalisée.** Permettre un changement de couleur à une ligne choisie du raster avec 8 bits par composante, pour lisser les dégradés. Aucun prototype, changement d’API ou développement natif autorisé à ce stade.

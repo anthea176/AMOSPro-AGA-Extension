@@ -1,6 +1,27 @@
 # Copper RGB24 · G6 · 13 décembre 2026
 
-Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. L’alpha.22 conserve exclusivement son API Copper RGB4. Aucun accès aux registres ni écriture dans une liste AmigaOS.
+Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. L’alpha.22 conserve exclusivement son API Copper RGB4. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
+
+## Candidate alpha.23 en mémoire
+
+[CI intégrée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49114928135) sur `f1388c2c0469a77feef1a34c0a49111e63d0de80`. Le [constructeur](alpha23.py) reconstruit l’alpha.22 à l’octet près, puis assemble et lie en mémoire une image de 199112 octets (+2416), SHA256 `0c2c7bf5d80daea13d232cc315f7c656495ffd73b70596f02e89e24e7f303ea9`. 119 noms, 120 signatures, 260 unités AP20. Les anciens index et déplacements PC16 restent identiques, maximum absolu 6390. Le nouveau relais a un déplacement de 6.
+
+| Groupe | Octets | Marge sur 65534 |
+|---|---:|---:|
+| 145 · CORE | 65324 | 210 |
+| 202 · Sprite | 34546 | 30988 |
+| 259 · RGB24 | 1304 | 64230 |
+
+Le budget historique de coexistence RGB4 ne couvre pas cette extension RGB24. Aucune activation. La [campagne alpha.22](../../../.github/workflows/m19-g6-alpha21-integrated.yml) reste disponible manuellement. La [campagne alpha.23](../../../.github/workflows/m19-g6-alpha23-integrated.yml) reprend les régressions et reconstruit les deux versions à chaque changement ciblé.
+
+### Contrat testé
+
+- Après Clear et WAIT, la fonction expérimentale `Aga Copper RGB(index,$RRGGBB)` renvoie 1 si elle ajoute le groupe, 0 sur refus. Un succès à ce stade ne garantit pas la fusion. L’alpha.22 distribuée ne contient pas cette fonction.
+- [Ajout](append.s) sur une liste en construction. Contrôle des extrémités des plages par TypeOfMem, sans garantie de continuité interne. La pile réserve 60 octets pour le noyau isolé, avec Count fixé à 2. Il ne peut atteindre que les 58 premiers octets. L’adaptateur transmet les cinq MOVE à graphics.library et rétablit CEND. Les services OS sont simulés.
+- [Préfixe](prefix.s) progressif avec WAIT initial $2201FFFE, DIWSTRT, BPLCON4 $0011 et BPLCON3 initial BANK 0, LOCT 0. Une transition par WAIT, H=0, lignes croissantes dans la hauteur du ViewPort, Y + origine ≤ 255. Les index 17–19, 21–23, 25–27 et 29–31 restent réservés aux Sprites simples. Le mélange RGB4/RGB24 est hors contrat.
+- [On](on.s) contrôle le miroir et [vérifie la fusion](verify.s) après RethinkDisplay avant de publier le témoin de coexistence. Un écart déclenche Off. Le contrôle Sprite relit la liste et invalide le témoin en cas de dérive. Cette vérification a posteriori ne protège pas contre un premier passage DMA avant le retrait.
+- [Banc intégré](test_alpha23.py) sur 320×256 avec deux placements et deux origines. Pour chaque placement, quatre transitions aux lignes 20, 80, 140 et 200 sur les index 0, 0, 32 et 255. Le banc compare les deux moitiés de couleur et la restauration de BPLCON3 avant et après Swap avec Sprite 17. Il injecte une insertion, une mauvaise restauration, deux changements de contexte, un échec d’allocation et une dérive. Il contrôle aussi les refus sans mutation, dont une liste RGB4 de même longueur, et la libération des ressources.
+- Bilan ciblé de 14 scénarios RGB24, 2 refus de mélange, 16 régressions RGB4 et 43 contrôles de rejeu sur la trace alpha.21. Les deux placements testent les appels machine. AmigaOS, le Compiler AMOS, la fusion réelle et le DMA restent à qualifier sous WinUAE.
 
 ## Prototype natif privé MC68020
 
@@ -60,7 +81,7 @@ Les paramètres suivent l’ordre fichier, indice du WAIT, mot LONG du WAIT, BPL
 
 ## Avant toute activation
 
-- Mesurer la taille après liaison AP20 et contrôler les relais PC16. Le groupe CORE 145 de l’alpha.22 occupe 64738 octets sur 65534. Les 796 octets disponibles dans ce groupe ne préjugent pas des portées de branchement ni du budget du nouveau chantier.
+- Surveiller les 210 octets restants du CORE. Étendre les contrôles à plusieurs géométries, profondeurs, strides et modes vidéo. Vérifier la détection des mélanges dans les deux sens avant toute ouverture de l’API.
 - Établir le contexte effectif avant chaque groupe et après chaque reconstruction. Vérifier les listes réelles après On et Swap, puis le détachement Off/Close. Ne jamais corriger une liste DMA active en place.
 - Vérifier les lignes 255/256 et la fin d’écran en cycle exact, les deux champs si entrelacé, le retour RGB4 et les couleurs Sprite. Les contrôles de hauteur du modèle concernent seulement les WAIT intermédiaires.
 - Conserver les protections de l’alpha.22. Un MOVE BPLCON3 est actuellement refusé par la garde RGB4. Aucune bascule de Lib, promotion ou qualification WinUAE RGB24 dans ce lot.

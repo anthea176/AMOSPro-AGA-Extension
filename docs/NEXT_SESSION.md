@@ -8,6 +8,10 @@
 
 La capture montre simultanément les quatre bandes, deux Sprites et le Bob blanc. Reste à confirmer en mouvement sur les deux géométries, notamment scintillement, traînées et restauration du pointeur. Aucune promotion ni modification de tests/passed/.
 
+**13/12/2026 · G6 alpha.23 RGB24 en RAM uniquement, Gate A ciblée PASS.** [CI](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49114928135) sur `f1388c2c0469a77feef1a34c0a49111e63d0de80`. Reconstruction exacte de l’alpha.22 puis liaison AP20, 199112 octets, SHA256 `0c2c7bf5d80daea13d232cc315f7c656495ffd73b70596f02e89e24e7f303ea9`. [Contrat et limites](../tests/proto/g6_rgb24/README.md). 14 scénarios RGB24, 2 refus de mélange, 16 régressions RGB4 et 43 contrôles sur la trace alpha.21. Marge CORE 210 octets. Fusion simulée. Tester ensuite d’autres géométries et la frontière de ligne 255. B/C/D et visuel RGB24 non testés. Aucun changement de Lib, du banc ou de la banque. Accord requis avant bascule.
+
+### Étape antérieure
+
 **13/12/2026 · G6 Copper RGB24, prototype natif privé MC68020 en mémoire.** [Émetteur et contrat](../tests/proto/g6_rgb24/README.md), [CI ciblée](../.github/workflows/m19-g6-ucopins-palette-oracle.yml). Base 97dd8f32, 386 octets, SHA256 `e622fd320228608ba073a916d84fe39f003b40e2c8e6b3670ac85b90b5e3017b`. Banc local PASS sur deux placements, 7154 succès et 2494 refus sans écriture dans le tampon. Cinq MOVE après WAIT avec restauration complète de BPLCON3. Contexte fourni par l’appelant et suffixes simulés sur les quatre champs P9D. Aucune liaison AP20, commande AMOS ou modification de la Lib. Prochaine étape proposée, établir la provenance du contexte à chaque reconstruction et contrôler la continuité sur les listes réelles. Préserver la garde RGB4 de l’alpha.22.
 
 ## Historique avant bascule
