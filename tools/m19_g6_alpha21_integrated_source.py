@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""One alpha.21 source-linked G6 integration candidate, in RAM only.
+"""One alpha.22 source-linked G6 integration candidate, in RAM only.
 
 Real MC68020/AP20 source relink of alpha.20: Copper On snapshots the
 extension-owned 6-byte CopIns into Exec AllocMem, Sprite checks exact
@@ -30,10 +30,10 @@ import m19_g6_alpha21_ucopins_native_source as ucop
 
 # A2 points at g6_pin in CORE. The first 32 bytes are unchanged and
 # still preserve the source-authenticated VM identity/ABI. This adds one
-# CPU-owned buffer pointer and its EXACT allocation size.
+# CPU-owned buffer pointer and its exact size, plus the 4-byte cursor captured at On.
 MIRROR_FIELDS = """
 g6_mirror:
-    dc.l 0,0
+    dc.l 0,0,0  ; mirror, allocation length, CopPtr at On
 """
 
 # The caller owns G6 PIN and sees a nonzero ViewPort only after success.
@@ -47,6 +47,7 @@ g6_mirror_capture:
     bne.w g6_mirror_capture_bad
     movea.l 8(a2),a0
     moveq #0,d2
+    move.l 16(a0),40(a2)
     move.w 28(a0),d2
     cmpi.w #2,d2
     bcs.w g6_mirror_capture_bad
@@ -91,6 +92,7 @@ g6_mirror_capture_bad:
 ; Idempotent. Forget the pointer BEFORE Exec FreeMem, so cleanup cannot
 ; double-free an old block if a caller retries after a failed Off/Close.
 g6_mirror_release:
+    clr.l 40(a2)
     movem.l d0-d1/a0-a1/a6,-(sp)
     lea 32(a2),a0
     movea.l (a0),a1
@@ -248,6 +250,30 @@ def integrated_guard(source):
                "    bra.w g6_revoke\n"
                "    endc\n")
     text = _replace_once(text, profile, VERIFY)
+    text = _replace_once(text, "    movea.l a6,a0\n    moveq #31,d0\n",
+                         "    movea.l a6,a0\n    moveq #43,d0\n")
+    # V2 graphics.library 40.24: cursor on CEND, MOVE uses low address
+    # word $F180. The old model used end-exclusive and $0180. Do not
+    # mask arbitrary addresses or normalize bytes in the mirror.
+    text = _replace_once(text, "    cmp.l 16(a1),d1\n    bne.w g6_revoke\n", """
+    move.l 16(a1),d4
+    cmp.l 40(a6),d4
+    bne.w g6_revoke
+    cmp.l d4,d1
+    beq.s g6_cursor_ok
+    subq.l #6,d1
+    cmp.l d4,d1
+    bne.w g6_revoke
+g6_cursor_ok:
+""")
+    text = _replace_once(text, "g6_uc_move:\n    move.w (a2)+,d4\n", """
+g6_uc_move:
+    move.w (a2)+,d4
+    cmpi.w #$f180,d4
+    bcs.s g6_color_offset
+    subi.w #$f000,d4
+g6_color_offset:
+""")
     assert "G6_SIMULATED_PALETTE_PROFILE" not in text
     assert "addi.w #558" not in text
     assert text.count("g6_verify_mirror:") == 1
@@ -291,7 +317,7 @@ def _append_core(image, info, work, vasm):
                            ">6I", raw, len(raw)-24))))
     tail = raw[:-24]
     assert tail[:base.PIN_BYTES] == bytes(base.PIN_BYTES)
-    assert tail[base.PIN_BYTES:base.PIN_BYTES+8] == bytes(8)
+    assert tail[base.PIN_BYTES:base.PIN_BYTES+12] == bytes(12)
     assert all(base.PIN_AT + base.PIN_BYTES <= x < base.PIN_AT+len(tail)
                and x % 2 == 0 for x in offsets.values())
     assert len(tail) <= 1024, len(tail)
@@ -329,15 +355,15 @@ def _append_core(image, info, work, vasm):
     links = pc16_displacements(parts)
     assert links == pc16_displacements(groups)
     native_growth = len(tail) + info["g6_delta"]
-    assert native_growth <= 2048, ("G6_ALPHA21_BUDGET", native_growth)
+    assert native_growth <= 2048, ("G6_ALPHA22_BUDGET", native_growth)
     assert len(parts[base.CORE]) <= 65534
     assert b"alpha.20" in title
-    title = title.replace(b"alpha.20", b"alpha.21")
+    title = title.replace(b"alpha.20", b"alpha.22")
     assert len(title) % 2 == 0
     result = repack_ap20(image, tok, parts, title)
     audit = inspect(parse(result))
     assert not audit["issues"] and not token_role_issues(audit["tokens"])
-    print("G6_ALPHA21_INTEGRATED_IMAGE", len(result),
+    print("G6_ALPHA22_INTEGRATED_IMAGE", len(result),
           sha256(result).hexdigest(),
           "core growth", len(tail), "sprite growth", info["g6_delta"],
           "budget", native_growth, "reserve", 2048-native_growth,
@@ -348,7 +374,7 @@ def _append_core(image, info, work, vasm):
 
 
 def build(vasm: Path, reference: Path, active: bytes, work: Path):
-    """One private complete alpha.21 image, no production file output."""
+    """One private complete alpha.22 image, no production file output."""
     orig_link = base.relative_sprite_link
     patched = []
 

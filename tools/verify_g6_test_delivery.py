@@ -114,7 +114,17 @@ def source_closure(raw,revision="HEAD"):
                        "990618e059eec2fde6ca763c52de8b741032955b")
         delta=check_output(["git","diff","--name-only",G6_ALPHA21_REF,"--",
                             "tools/","src/native/","src/generated/"],cwd=ROOT)
-        assert set(delta.decode().splitlines())<={
+        # The alpha.22 integration runs in memory only. Keep the alpha.21
+        # active receipt tied to its source ref and admit only reviewed deltas.
+        changed=set(delta.decode().splitlines())
+        for path, digest in (
+            ("tools/m19_g6_alpha21_integrated_source.py", "4b4510993d0ce72544c6f015c820021436c59e29a2eb44a9257eddace508021f"),
+            ("tools/test_m19_g6_alpha21_integrated_cpu.py", "bb652201cfa28f52d7b9699c0ab6a143531212e1059aa63dd625e43a89540ee1"),
+        ):
+            if path in changed:
+                assert sha256((ROOT/path).read_bytes()).hexdigest()==digest,path
+                changed.remove(path)
+        assert changed<={
             "tools/active_library.py","tools/build_aga_current.py",
             "tools/test_readme_api_coverage.py","tools/verify_g6_test_delivery.py","tools/README.md"},delta
         return True
