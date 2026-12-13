@@ -17,6 +17,9 @@ import m19_g6_alpha21_on_span_source as on_span
 G6_UCOPINS_GUARD = r"""
 ; AGA_NATIVE_MIN_CPU: MC68020
 g6_attached:
+    ; Ensure this 32-byte PIN was issued for this exact ViewPort.
+    cmpa.l (a6),a0
+    bne.w g6_revoke
     ; The original root-to-owner/screen checks precede this label.
     ; No fixed merged LOF prefix is used in this function.
     ; Corroborate the CopList and the published private receipt.
@@ -79,7 +82,15 @@ g6_attached:
     ; Keep OS link identity checks to reject pointer relocation.
     ; Never examine an offset into the OS-produced LOF word stream.
     movea.l 16(a6),a3
+    movea.l a3,a1
+    move.l #159,d0
+    bsr.w g6_span_a1
+    beq.w g6_revoke
     movea.l 20(a6),a4
+    movea.l a4,a1
+    moveq #17,d0
+    bsr.w g6_span_a1
+    beq.w g6_revoke
     cmpa.l 34(a3),a4
     bne.w g6_revoke
     cmpa.l (a4),a0
@@ -203,18 +214,23 @@ def source_transform(source: str, simulated_palette_profile: bool) -> str:
 def build(vasm: Path, reference: Path, active: bytes, work: Path,
           *, simulated_palette_profile: bool = False):
     """Build from pinned source; never write private output outside temp work."""
-    original = relative.g.assemble_bin
+    # The actual link consumes the assembled master, not the guard file.
+    # Hook the source-linked original_link callback, AFTER relative_sprite_link
+    # writes its source and BEFORE the pinned link assembles the master.
+    original_relative_link = relative.relative_sprite_link
     patched = []
 
-    def assemble(v, folder, source, name, *args, **kwargs):
-        if Path(source).name == "g6_relative_guard.s":
+    def before_guard_link(z, folder, asm, v, original_link):
+        def amended_original_link(z2, folder2, source, v2):
+            assert Path(source).name == "g6_relative_guard.s", source
             raw = Path(source).read_text(encoding="ascii")
             revised = source_transform(raw, simulated_palette_profile)
             Path(source).write_text(revised, encoding="ascii")
             patched.append(Path(source).name)
-        return original(v, folder, source, name, *args, **kwargs)
+            return original_link(z2, folder2, source, v2)
+        return original_relative_link(z, folder, asm, v, amended_original_link)
 
-    with patch.object(relative.g, "assemble_bin", assemble), \
+    with patch.object(relative, "relative_sprite_link", before_guard_link), \
          patch.object(relative, "CORE_TAIL", on_span.hardened_tail()):
         binary, info, offsets = relative.build(
             vasm, reference, active, work)
