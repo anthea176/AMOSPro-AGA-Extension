@@ -544,7 +544,15 @@ def test_p2b_flip_64_bobs(native,labels,layout):
     assert m.variant_allocations==allocations
     assert len(m.variants)==len(flips) and m.status()==READY
     assert m.invoke_guard('close')==1
-    assert not m.variants and not m.chip_live and not m.metadata
+    close_state={
+        'variants':list(m.variants.items()),
+        'chip_live':list(m.chip_live.items()),
+        'metadata':list(m.metadata),
+        'owner':m.get(m.entry+m.labels['p2b_owner']),
+        'screen':m.get(m.real_state),
+        'status':m.status(),'event':m.event(),
+    }
+    assert not m.variants and not m.chip_live and not m.metadata,close_state
     assert m.event()==0
     checks=4+4+5+3+2
     assert checks==18
