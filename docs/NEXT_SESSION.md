@@ -8,6 +8,8 @@
 
 La capture montre simultanément les quatre bandes, deux Sprites et le Bob blanc. Reste à confirmer en mouvement sur les deux géométries, notamment scintillement, traînées et restauration du pointeur. Aucune promotion ni modification de tests/passed/.
 
+**13/12/2026 · G6 Copper RGB24 commencé hors ligne.** [Modèle et limites](../tests/proto/g6_rgb24/README.md), [CI ciblée](../.github/workflows/m19-g6-ucopins-palette-oracle.yml). Séquence explicite de cinq MOVE après WAIT, état complet BPLCON3 restauré. Les quatre champs P9D servent de référence pour les registres, les insertions sont synthétiques. Aucune commande AMOS supplémentaire. Avant intégration, qualifier séparément l’émetteur MC68020, la provenance du contexte à chaque reconstruction et la continuité sur les listes réelles. Préserver la version active et sa garde RGB4.
+
 ## Historique avant bascule
 
 **13/12/2026 — G6 0.15.0-alpha.22 en mémoire, Gate A ciblée PASS.** [CI 49088288214](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214/job/150998771060), révision `9589e71b098d9114bb8c518c91f3b2ed9af43894`. Image 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. Croissance de 40 octets depuis alpha.21. CORE +696 et Sprite +1112 depuis alpha.20, total 1808/2048, marge 240. AP20, ABI et PC16 PASS, maximum PC16 6390. Les quatre CI de cette révision sont vertes. B/C/D et visuel alpha.22 non testés.

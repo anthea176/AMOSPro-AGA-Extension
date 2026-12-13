@@ -55,6 +55,8 @@ Un dégradé sur les 256 lignes d’un écran avec une couleur initiale déjà p
 
 ### Copper RGB24
 
+**13/12/2026 · [Modèle hors ligne et contrôle de liste](../tests/proto/g6_rgb24/README.md)** sur la base de travail alpha.22. Les quatre champs historiques fournissent le contexte initial. Les transitions RGB24 ajoutées en mémoire sont simulées. La commande RGB4, les gardes Sprite et la bibliothèque restent inchangées. Prochaine étape proposée, émetteur MC68020 privé et validation sur deux trames capturées après fusion.
+
 **G6 · 12/12/2026 · Étude préliminaire réalisée.** Permettre un changement de couleur à une ligne choisie du raster avec 8 bits par composante, pour lisser les dégradés. Aucun prototype, changement d’API ou développement natif autorisé à ce stade.
 
 **État vérifié.** Sur [alpha.14](../README.fr.md), `Aga Copper Move` accepte les registres pairs COLOR00 à COLOR31 et une couleur RGB4 ($000 à $FFF). [Le contrôle natif](../tools/build_m7_copper_raster_r18.py) exclut BPLCON3. `Aga Palette Set` règle une entrée RGB24 de la palette de l’écran sans programmation par ligne. Le correctif G6 Wait en mémoire change uniquement la borne verticale.

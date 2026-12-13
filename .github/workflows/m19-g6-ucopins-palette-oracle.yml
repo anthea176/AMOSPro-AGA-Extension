@@ -7,6 +7,8 @@ on:
       - '.github/workflows/m19-g6-ucopins-palette-oracle.yml'
       - 'tools/m19_g6_ucopins_palette_oracle.py'
       - 'tools/test_m19_g6_ucopins_palette_oracle.py'
+      - 'tests/proto/g6_rgb24/*.py'
+      - 'docs/evidence/M19_S3A3_P9D_COPPER.BIN'
   workflow_dispatch:
 
 permissions:
@@ -35,6 +37,9 @@ jobs:
       - name: Run source-format and model-only palette oracle
         run: |
           PYTHONPATH=tools python -B tools/test_m19_g6_ucopins_palette_oracle.py
+
+      - name: Check G6 RGB24 model and replay four historical fields
+        run: PYTHONPATH=tools python -B tests/proto/g6_rgb24/test_rgb24.py
 
       - name: Verify protected artifacts unchanged
         if: always()
