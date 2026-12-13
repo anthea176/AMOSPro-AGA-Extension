@@ -27,7 +27,7 @@ from compiler_relocation import RBSR
 
 from amos_link_test_support import relocate
 from compiler_relocation import unpack_ap20
-from m19_g5_agbo_registry_full_source import P2D_BASE,BOB_GROUP
+from m19_g5_agbo_registry_full_source import ROOT,P2D_BASE,BOB_GROUP
 from m19_g5_aba_p2d_full_layout_probe import source_native_probe
 from m19_g5_aba_p2e_source_link import build_candidate
 
