@@ -25,7 +25,7 @@ def verify(path: Path) -> list[str]:
     source = raw.decode("ascii")
     # Exact G6 alpha.25 V2 memory-witness exception: persistent disk, not RAM:.
     # Pin its full source identity, keep the historical naming rules unchanged.
-    if path == CURRENT / "G6_TRANSVERSAL.asc" and "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source:
+    if path.name == "G6_TRANSVERSAL.asc" and "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source:
         assert sha256(raw).hexdigest() == "bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f", (
             f"{path}: unexpected G6 V2 source identity")
         assert "_PRG=Prg State" in source and "Trap Open Out 1,_LOG$" in source
