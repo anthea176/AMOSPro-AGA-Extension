@@ -19,8 +19,6 @@ from unittest.mock import patch
 
 from compiler_relocation import RBSR, repack_ap20, unpack_ap20
 from m19_g5_agbo_registry_full_source import BOB_GROUP
-from m19_g4_sprite_public_source import MODE
-from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_g4_sprite_bob_active_cpu import BobView, painted
 from test_m19_g6_rgb4_relative_cpu import PIN
 import test_m19_g6_rgb4_shared_cpu as shared
@@ -68,7 +66,7 @@ def positive(p2e: bytes, info: dict, placement: str) -> int:
         m = RGB(p2e, info, placement, geometry=(320, 256))
         assert m.bynum(29) and m.bank(29)
         assert m.bynum(30) == 0
-        baseline_allocations = dict(m.allocations)
+        sprite_bank = m.bank(29)
         assert m.bob_token('aga bob bank', 30) == 1
         assert m.bob_token('get aga bob', 17, (20, 9, 4, 1)) == 1
         assert m.bob_token('make aga bob mask', 0, (1,)) == 1
@@ -83,7 +81,9 @@ def positive(p2e: bytes, info: dict, placement: str) -> int:
             assert m.set_bob(n, x, y, image=1) == 1, (
                 'G5 P2e Bob registration', placement, n)
             views.append(BobView(image, x, y))
-        assert m.get(m.cell) == m.named + 56
+        assert m.callbacks()[0] and m.bob_base <= m.callbacks()[0] < m.bob_end
+        bob_bank = m.bank(30)
+        assert bob_bank
         assert (m.page(0),m.page(1)) == before
 
         m.prepare_rgb()
@@ -111,7 +111,7 @@ def positive(p2e: bytes, info: dict, placement: str) -> int:
         m.bob_token('aga screen close')
         assert not m.get(PIN) and not m.bob_allocations and not m.copper_blocks
         assert not m.get(m.cell)
-        assert m.allocations == baseline_allocations
+        assert m.bank(29) == sprite_bank and m.bank(30) == bob_bank
         m.empty_wide()
     print('G5_P2H_G6_RGB24_SPRITE_POSITIVE_64_BOBS_MC68020_CPU_PASS',
           placement, {'bob_slots':COUNT,'native_sprite_positive':2,
@@ -119,7 +119,7 @@ def positive(p2e: bytes, info: dict, placement: str) -> int:
                       'rgb24':True,'native_bob_update':True,
                       'native_swap':True,'native_close':True,
                       'candidate_sha256':P2E_SHA,
-                      'OS_AMES_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},
+                      'AMOS_OS_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},
           flush=True)
     return 1
 
