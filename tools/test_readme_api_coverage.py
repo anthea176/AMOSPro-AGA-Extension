@@ -178,10 +178,10 @@ def main() -> None:
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
     if any(b"$VER: AMOSPro_AGA "+v in library.title
-           for v in (b"0.15.0-alpha.19",b"0.15.0-alpha.20",b"0.15.0-alpha.21")):
-        from verify_g6_test_delivery import G6_ALPHA19_SHA,G6_ALPHA20_SHA,G6_ALPHA21_SHA
+           for v in (b"0.15.0-alpha.19",b"0.15.0-alpha.20",b"0.15.0-alpha.21",b"0.15.0-alpha.22")):
+        from verify_g6_test_delivery import G6_ALPHA19_SHA,G6_ALPHA20_SHA,G6_ALPHA21_SHA,G6_ALPHA22_SHA
         from audit_ap20 import token_role_issues
-        versions={"0.15.0-alpha.19":G6_ALPHA19_SHA,"0.15.0-alpha.20":G6_ALPHA20_SHA,"0.15.0-alpha.21":G6_ALPHA21_SHA}
+        versions={"0.15.0-alpha.19":G6_ALPHA19_SHA,"0.15.0-alpha.20":G6_ALPHA20_SHA,"0.15.0-alpha.21":G6_ALPHA21_SHA,"0.15.0-alpha.22":G6_ALPHA22_SHA}
         release=next(v for v in versions if b"$VER: AMOSPro_AGA "+v.encode("ascii") in library.title)
         assert sha256(LIB.read_bytes()).hexdigest()==versions[release]
         assert not token_role_issues(audit["tokens"])

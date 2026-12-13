@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.21 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196656 bytes · SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. 118 commands / 119 signatures / 257 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
+**0.15.0-alpha.22 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196696 bytes · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. 118 commands / 119 signatures / 257 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
 [G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Visual, Runtime, Compiler and hardware validation pending.
 
@@ -27,7 +27,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.21** — **118 commands / 119 signatures / 257 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.22** — **118 commands / 119 signatures / 257 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -376,7 +376,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. In alpha.21, enable RGB4 Copper before showing classic Sprites. Stop all Sprites before `Aga Copper Off` (expected return 0 while a Sprite is active). This combination is experimental. Check each return value. RGB24 is unavailable.
+**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. In alpha.22, enable RGB4 Copper before showing classic Sprites. Stop all Sprites before `Aga Copper Off` (expected return 0 while a Sprite is active). This combination is experimental. Check each return value. RGB24 is unavailable. System RGB4 MOVE words may use even addresses in $0180–$01BE or $F180–$F1BE. The cursor must stay where On captured it, on CEND or immediately after it.
 
 **Validation scope:** R16, R17 and R18 passed their specific AMOS interpreted/WinUAE scenarios, including the R18 raster, rejected calls, Off and screen reopening. These tests **do not prove** AMOS Compiler compatibility, real Amiga hardware behaviour, long-running stability or complete 24-bit AGA palette support. See [R18 Copper details](docs/M7_COPPER_R18.md) and [M7 status](docs/M7_STATUS.md).
 
