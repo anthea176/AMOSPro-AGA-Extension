@@ -29,7 +29,7 @@ from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
 from test_m5_generic import AMOS, EXEC, GFX, INTUI, AR, DR, STACK, STOP
 from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
     NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
-    G6_CORE_FILE,G6_SPRITE_FILE,
+    G6_CORE_FILE,G6_SPRITE_FILE,G6_RGB24_FILE,
 )
 
 TOTAL=64
@@ -164,8 +164,9 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
                                                   self.d(1)&0xffff))
                         self.g6_os_calls.append('wait')
                     else:
-                        assert (0xdff180<=self.d(0)<=0xdff1be and
-                                self.d(0)%2==0 and self.d(1)<=4095)
+                        assert ((self.d(0)==0xdff106 or
+                                 0xdff180<=self.d(0)<=0xdff1be) and
+                                 self.d(0)%2==0 and self.d(1)<=4095)
                         self.uc.mem_write(dest,pack('>HHH',0,
                                                   self.d(0)-0xdff000,
                                                   self.d(1)))
@@ -251,7 +252,7 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
                         wrapped=True
                     words.append((physical&255)<<24 | 0x1fffe)
                 else:
-                    assert op==0 and 0x180<=v<=0x1be and h<=0xfff
+                    assert op==0 and (v==0x106 or 0x180<=v<=0x1be) and h<=0xfff
                     words.append(v<<16|h)
             words.append(0xfffffffe)
             assert len(words)<8192
@@ -825,18 +826,26 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert receipt['candidate_sha256']==EXPECTED_IMAGE_SHA
     core=(out/G6_CORE_FILE).read_bytes()
     sprite_unit=(out/G6_SPRITE_FILE).read_bytes()
+    rgb_unit=(out/G6_RGB24_FILE).read_bytes()
     assert len(core)==receipt['g6_core_size']
     assert len(sprite_unit)==receipt['g6_sprite_size']
     assert sha256(core).hexdigest()==receipt['g6_core_sha256']
     assert sha256(sprite_unit).hexdigest()==receipt['g6_sprite_sha256']
+    assert len(rgb_unit)==receipt['g6_rgb_size']
+    assert sha256(rgb_unit).hexdigest()==receipt['g6_rgb_sha256']
+    rgb_group=receipt['g6_rgb_group']
+    rgb_offset=receipt['g6_rgb_offset']
+    assert 0<=rgb_offset<len(rgb_unit)
     sprite_group=receipt['g6_sprite_group']
     core_group=receipt['g6_copper_group']
-    assert sprite_group!=core_group
+    assert len({sprite_group,core_group,rgb_group})==3
     assert set(receipt['g6_copper_routes'])=={
         'clear','wait','move','end','on','off'}
     g6_entries={name:(core_group,offset)
                 for name,offset in receipt['g6_copper_routes'].items()}
-    assert all(0<=at<len(core) for _,at in g6_entries.values())
+    g6_entries['rgb']=(rgb_group,rgb_offset)
+    assert all(0<=at<len(core) for name,(_,at) in g6_entries.items()
+               if name!='rgb')
 
     m=machine(native,labels,layout,variant_support=True,
               g6_copper_support=True)
@@ -844,7 +853,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     # and both G6 units are the exact protected alpha25/AP20 bytes.
     core_base=0xb40000
     sprite_base=0xb60000
-    assert len(core)<0x10000 and len(sprite_unit)<0x10000
+    rgb_base=0xca0000
+    assert all(len(unit)<0x10000 for unit in (core,sprite_unit,rgb_unit))
     # R88 monitors $600000..$9fffff as screen/DMA and its scratch heap
     # occupies $a20000..$afffff. Neither group may overlap those regions.
     assert (0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<
@@ -856,8 +866,10 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
                for ptr in m.screen_planes)
     m.uc.mem_write(core_base,core)
     m.uc.mem_write(sprite_base,sprite_unit)
+    m.uc.mem_write(rgb_base,rgb_unit)
     g6_signature=(bytes(m.uc.mem_read(core_base,len(core))),
-                  bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))
+                  bytes(m.uc.mem_read(sprite_base,len(sprite_unit))),
+                  bytes(m.uc.mem_read(rgb_base,len(rgb_unit))))
     m.uc.mem_write(m.screen+70,pack('>H',512))  # Mock screen DHeight.
     m.put(m.screen+64,0)
     m.put(m.screen+342,0)
@@ -882,8 +894,10 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
         m.uc.reg_write(UC_M68K_REG_SR,0x2000)
         m.uc.reg_write(AR[7],STACK)
         m.put(STACK,STOP)
-        _,entry=g6_entries[key]
-        m.uc.emu_start(core_base+entry,STOP,count=15_000_000)
+        group,entry=g6_entries[key]
+        assert group in (core_group,rgb_group)
+        pc=(core_base if group==core_group else rgb_base)+entry
+        m.uc.emu_start(pc,STOP,count=15_000_000)
         assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
         assert m.a(7)==STACK+4 and m.d(2)==0
         assert m.a(3)==args+(4 if len(arguments)==2 else 0)
@@ -903,18 +917,25 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
          'state_gfx':hex(m.get(m.real_state+8)),
          'g6_list':hex(m.g6_list)})
     assert copper('wait',10,0)==1
-    assert copper('move',0x180,0xabc)==1  # public Copper register offset
+    rgb_rc=copper('rgb',0,0xe72539)
+    assert rgb_rc==1,(layout,'RGB24 native append refused',
+                      rgb_rc,m.g6_os_calls,
+                      {'count':int.from_bytes(
+                         m.uc.mem_read(m.g6_cop+28,2),'big'),
+                       'LOF':hex(m.get(GFX+50)),
+                       'view':hex(m.get(m.g6_view+4))})
     assert copper('end')==1
     g6_count=int.from_bytes(m.uc.mem_read(m.g6_cop+28,2),'big')
-    # Clear inserts CEND (1); Wait and Move append one each;
-    # End only rewrites the terminator, never increments the count.
-    assert g6_count==3,(layout,'Copper list count',g6_count,m.g6_os_calls)
+    # Clear inserts CEND (1); Wait appends one; RGB24 appends five
+    # BPLCON3/COLOR writes, preserving CEND, End only seals.
+    assert g6_count==7,(layout,'RGB24 Copper list count',g6_count,m.g6_os_calls)
     assert m.g6_list in m.scratch_live,(layout,'G6 UCopList allocation')
     copper_before=bytes(m.uc.mem_read(m.g6_data-4,6144+8))
     # G6 may legitimately update private runtime data in its own group.
     # Only G5 Bob painting / Swap must leave those bytes unmodified.
     g6_after_commands=(bytes(m.uc.mem_read(core_base,len(core))),
-                       bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))
+                       bytes(m.uc.mem_read(sprite_base,len(sprite_unit))),
+                       bytes(m.uc.mem_read(rgb_base,len(rgb_unit))))
     assert m.selected_triple()==selected
 
     expected=picture(m.read_back(),images(m))
@@ -922,7 +943,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert m.status()==READY
     assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
     assert (bytes(m.uc.mem_read(core_base,len(core))),
-            bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))==g6_after_commands
+            bytes(m.uc.mem_read(sprite_base,len(sprite_unit))),
+            bytes(m.uc.mem_read(rgb_base,len(rgb_unit))))==g6_after_commands
     assert m.invoke_guard('swap')==1
     m.put(DB+20,0)
     assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
@@ -953,15 +975,17 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert not m.g6_merge_active and not m.get(core_base+64042)
     assert m.get(m.screen+64)==m.get(m.screen+342)==0
     assert not m.g6_list and not m.scratch_live
+    # RGB24 On/Off must leave the G5 plane data and all Bob allocations
+    # available to the native Close without a stale Copper capability.
     assert m.invoke_guard('close')==1
     assert not m.chip_live and not m.metadata
     assert m.event()==0
-    checks=19
+    checks=22
     print('G5_P2G_G6_COPPER_G5_BOBS_SAME_VM_NATIVE_PASS',layout,{
           'checks':checks,'g6_core_group':g6_entries['clear'][0],
           'g6_sprite_group':sprite_group,'g6_copper_calls':m.g6_os_calls,
           'bob_slots':64,'g6_on_off':'NATIVE WITH MOCKED INTUITION',
-          'g6_rgb24':'NOT EXECUTED',
+          'g6_rgb24':'NATIVE APPEND; MERGE MOCKED',
           'sprite_native':'BYTE PRESERVED, NOT EXECUTED',
           'AMOS_OS_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
@@ -1000,7 +1024,7 @@ def run(out:Path):
                               auto_checks))
     g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout,out)
                   for layout in ('interpreted','compiled'))
-    if g6_checks!=38:
+    if g6_checks!=44:
         raise AssertionError(('P2g G5 Bobs/G6 Copper coexistence drift',
                               g6_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
