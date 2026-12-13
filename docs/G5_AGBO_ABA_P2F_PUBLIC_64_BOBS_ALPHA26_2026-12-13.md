@@ -2,6 +2,20 @@
 
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
+## Complément G5/G6 : RGB24 et refus Sprite natif, même VM 64 Bobs (13/12/2026)
+
+**606 contrôles CPU ciblés PASS** = 556 P2f/G5 + **50 G5/G6** (25 par placement CPU dit « interpreted »/« compiled »). [CI native exacte 49164920598 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49164920598), [politique CPU 49164920613 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49164920613), [banc](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py), [préparation / SHA](../tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py).
+
+La préparation reconstruit **la même candidate AP20 P2e en RAM** (201184 octets ; SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`), puis transmet au banc R88 isolé les **octets natifs SHA-authentifiés**, et uniquement ceux-ci : BOBS P2d 55858 octets ; G6 CORE **groupe 145**, Sprite **202**, RGB24 **259** (index public 258). Pas de Lib alpha.25/alpha.26 copiée ou installée, ni de modification des sources natives.
+
+Dans **une seule VM Unicorn MC68020**, deux placements mémoire, avec AMOS/Exec/Graphics/Intuition/Blitter et fusion LOF **simulés** :
+
+- **64 Bobs** : dessin pixel-exact et Swap natif PASS ; sélection de banque, buffers Copper et groupes natifs non altérés.
+- **Copper RGB24 natif** : appel par son vrai pont public **RBSR/AP20 V2** (pas un saut direct dans l'unité), `Aga Copper RGB(0,$E72539)` ; 5 écritures COLOR/BPLCON3 suivies de CEND ; **7 entrées** dans la liste intermédiaire après Clear + Wait + RGB24. G6 `On` et `Off` natifs **RC=1** ; le modèle Intuition fusionne en **565 LONG** ; reçu G6 PIN publié, comparaison des **42 octets CopIns** enregistrée, puis PIN et ressources révoqués/libérés via `Off`. Cela ne démontre ni les couleurs affichées sur un écran réel ni les timings DMA.
+- **Sprite natif** : exécution effective du **véritable point d'entrée AP20 Sprite** sur la même VM pendant Copper actif avec 64 Bobs, en présentant volontairement **l'identifiant logique invalide 0**. Retour de refus observé `$FFFFFF9B` (signé **−101**) dans les deux placements, sans mutation du PIN, du Copper, des buffers Bob ni de la sélection de banque. **Il ne s'agit pas d'une publication graphique réussie d'un Sprite.** La fixture R88 ne contient ni la banque AGSP ni le modèle graphics.library nécessaires à ce cas positif ; aucun succès n'a été simulé ou inventé.
+
+**Qualification à compléter :** Sprite positif et son interaction dynamique avec RGB24 après On puis Swap, absence de race avec MrgCop/RethinkDisplay réel, chemin AMOS public complet et Compiler réel sur **alpha.26**, véritables Gates B Runtime WinUAE / C AMOS Compiler / D matériel. Les journaux B/C **alpha.25** existent mais **ne qualifient pas alpha.26**. BOBS AP20 conserve **224 octets de marge** ; Lib active alpha.25, LAST_GOOD, ASC, ABK et archives inchangés. **Toute bascule Lib exige l'accord séparé de l'auteur.**
+
 ## Complément G5/G6 : Copper natif et 64 Bobs dans une seule VM MC68020 (13/12/2026)
 
 **584 contrôles CPU ciblés PASS** = 556 P2f/G5 antérieurs + **28 contrôles G5/G6** (14 par placement `interpreted` et `compiled` simulés). [CI 49162317149 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49162317149), [politique CPU 49162317168 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49162317168), [commit 86c2a14](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/86c2a14a8721e76dce04482b605c2e7921ab2fd5).
