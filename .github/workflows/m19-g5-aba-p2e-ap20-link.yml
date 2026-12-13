@@ -8,6 +8,7 @@ on:
       - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
       - 'tools/test_m19_g5_aba_p2f_public_routes_gate_a.py'
       - 'tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py'
+      - 'tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py'
       - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
       - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
       - '.github/workflows/m19-g5-aba-p2e-ap20-link.yml'
@@ -77,6 +78,46 @@ jobs:
           python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
           python -B -m py_compile tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py
           python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: P2h exact G5 BOBS + G6 RGB24 POSITIVE Sprite in one richer AGSP model (PRIVATE)
+        run: |
+          set -euo pipefail
+          G6="$RUNNER_TEMP/g5-p2h-g6-rich"
+          mkdir -p "$G6"
+          git archive d98c73d785f6c7266b9cc91914d6eb1008fe5059 | tar -x -C "$G6"
+          cp tools/test_m19_g6_rgb4_shared_cpu.py tools/m19_g6_rgb4_relative_source.py \
+             tools/test_m19_g6_rgb4_relative_cpu.py tools/m19_g6_bob_blit_end_source.py \
+             tools/m19_g6_alpha21_on_span_source.py tools/test_m19_g6_alpha21_merge_topology_cpu.py \
+             tools/m19_g6_alpha21_ucopins_native_source.py tools/m19_g6_alpha21_integrated_source.py \
+             tools/test_m19_g6_alpha21_integrated_cpu.py tools/m19_g6_ucopins_palette_oracle.py \
+             "$G6/tools/"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$G6"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet \
+            -o "$RUNNER_TEMP/g5-p2h-p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          git show d98c73d785f6c7266b9cc91914d6eb1008fe5059:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha14.bin"
+          echo "e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7  $RUNNER_TEMP/g5-p2h-alpha14.bin" | sha256sum -c -
+          git show 99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha20.bin"
+          git show e27eb787241337acf44683978cf33836d1fad66e:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha22.bin"
+          git show 9e90e94cdf929b291e4fab966dfadf16ae57d622:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha23.bin"
+          git show 6ff1aab27231eb12f613de82ae5dd5d10c4fb665:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha24.bin"
+          python -B -m py_compile "$GITHUB_WORKSPACE/tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py"
+          PYTHONPATH="tools:$GITHUB_WORKSPACE/tools:$GITHUB_WORKSPACE/tests/proto/g6_rgb24" \
+            python -B -m test_m19_g5_g6_p2h_positive_sprite_cpu \
+              --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
+              --alpha14 "$RUNNER_TEMP/g5-p2h-alpha14.bin" \
+              --alpha20 "$RUNNER_TEMP/g5-p2h-alpha20.bin" \
+              --alpha22 "$RUNNER_TEMP/g5-p2h-alpha22.bin" \
+              --alpha23 "$RUNNER_TEMP/g5-p2h-alpha23.bin" \
+              --alpha24 "$RUNNER_TEMP/g5-p2h-alpha24.bin" \
+              --receipt "$RUNNER_TEMP/g5-p2e-native/G5_P2E_SOURCE_CPU_RECEIPT.json" \
+              --bobs-unit "$RUNNER_TEMP/g5-p2e-native/G5_P2E_VERIFIED_BOBS_AP20_UNIT_MC68020.bin" \
+              --sprite-unit "$RUNNER_TEMP/g5-p2e-native/G5_P2E_VERIFIED_G6_SPRITE_NATIVE_MC68020.bin"
       - name: Check protected library and AMOS test paths unchanged
         if: always()
         run: |
