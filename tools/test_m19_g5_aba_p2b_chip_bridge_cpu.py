@@ -137,6 +137,18 @@ def case_one(layout):
     assert m.chip_allocs==before_alloc
     checked+=1
 
+    # BANK SHRINK is NOT notified: P0j's pointer+generation alone still
+    # accepts it, but the P2b physical-size/AGBO-length guard must refuse.
+    banknode=m.find(10)
+    stored_size=m.get(banknode+4)
+    m.put(banknode+4,stored_size-2)
+    assert m.lookup(10)[0]==1  # historical blind spot
+    assert m.lookup_guard()==(0,CANARY)
+    assert m.resolve()==(0,CANARY)
+    m.put(banknode+4,stored_size)
+    assert m.lookup_guard()[0]==1
+    checked+=4
+
     # ABA fixture destroys and recreates the source AT THE SAME ADDRESS,
     # same size, generation and bank-list head, with different valid pixels.
     node,original=reincarnate_in_same_address(m,10)
