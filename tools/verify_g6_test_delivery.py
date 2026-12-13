@@ -18,7 +18,7 @@ from ap20_v2_island_dispatch import pc16_displacements
 ROOT=Path(__file__).resolve().parents[1]
 G6_ALPHA21_SHA="9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b"
 G6_ALPHA21_REF="99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb"
-G6_ALPHA21_ASC_SHA="926f4ae1e9245484c2f51a16a53a59da251039a68e017ae12b1973f28d9b290f"
+G6_ALPHA21_ASC_SHA="34504b84a2ebc3d1fad0ce4d6f0e6e4312d2ce2a5fe8980f57ae7b2b61f3fb40"
 G6_ALPHA19_SHA="e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7"
 G6_ALPHA19_BLOB="94d1fb7e5bd8184a09cb7fb37aa829fdd90695b1"
 G6_ALPHA19_SIZE=194888
@@ -178,7 +178,7 @@ def verify_asc(raw,bank,library_sha=G6_ALPHA19_SHA):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
     if library_sha==G6_ALPHA21_SHA:
-        assert len(raw)==10048 and sha256(raw).hexdigest()==G6_ALPHA21_ASC_SHA
+        assert len(raw)==14266 and sha256(raw).hexdigest()==G6_ALPHA21_ASC_SHA
         assert G6_ALPHA21_SHA.encode() in raw
         preflight(raw)
         return True
