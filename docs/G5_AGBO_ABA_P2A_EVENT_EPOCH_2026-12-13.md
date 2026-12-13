@@ -32,7 +32,7 @@ Cible **MC68020 / 68EC020 minimum**. Contrats AMOS Professional 365 : [`+Equ.s` 
 
 - Sur la base source-auditée P0c, le groupe BOBS fait **63342 octets**, limite AP20 de **65534** : marge théorique **2192 octets** avant ce prototype et **1748 octets** après insertion de ses 444 octets. **Ce n'est pas un budget d'intégration validé** (liaisons, modifications d'appel, déplacements PC16, secteur réel alpha.25 à recalculer).
 - L'UNIT142/CORE alpha.25 garde sa marge documentée **158 octets** ; le prototype ne l'emploie pas.
-- Test local : vérification syntaxique Python et prototype de politique **5/5 PASS**. Le modèle CPU réel doit être contrôlé par le [workflow G5 ciblé](../.github/workflows/m19-g5-agbo-aba-lifecycle.yml) pour le SHA final. Aucun test WinUAE, AMOS Compiler, vrai Amiga ou Bench CPU en cycles n'est revendiqué.
+- **5/5 scénarios HOST PASS** et **banc natif MC68020 en deux placements PASS** pour le composant privé : [workflow G5 P2a](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49144179052), étape `Probe P2a notification epoch and conservative lazy-restage policy`. L'émetteur produit **444 octets**, SHA256 `769803f4a9407f02960fe43dbf49e2760cbfaa75230f9225bc0d9e39bd58b494`. La CI globale comprend aussi les anciens bancs P0f/P0c/P0j ; son résultat complet doit être lu séparément. Aucun test WinUAE, véritable AMOS Compiler, vrai Amiga ou benchmark CPU en cycles n'est revendiqué.
 - `LAST_GOOD`, `dist/`, `tests/current/`, `tests/passed/`, ASC/ABK et routines historiques source-pinnées doivent rester bit-identiques. Aucun remplacement de la Lib active autorisé par P2a.
 
 ## Étape suivante — P2b, non intégrée
