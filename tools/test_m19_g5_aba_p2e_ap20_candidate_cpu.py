@@ -40,6 +40,7 @@ NATIVE_FILE='G5_P2E_VERIFIED_P2D_NATIVE_MC68020.bin'
 RECEIPT_FILE='G5_P2E_SOURCE_CPU_RECEIPT.json'
 G6_CORE_FILE='G5_P2E_VERIFIED_G6_CORE_NATIVE_MC68020.bin'
 G6_SPRITE_FILE='G5_P2E_VERIFIED_G6_SPRITE_NATIVE_MC68020.bin'
+G6_RGB24_FILE='G5_P2E_VERIFIED_G6_RGB24_NATIVE_MC68020.bin'
 
 
 def prepare(vasm:Path,out:Path):
@@ -82,12 +83,25 @@ def prepare(vasm:Path,out:Path):
     assert g6_sprite_group!=g6_group
     g6_core=parts[g6_group]
     g6_sprite=parts[g6_sprite_group]
-    assert len(g6_core)<65536 and len(g6_sprite)<65536
+    rgb_row,=[r for r in rows if r['name']=='aga copper rgb'
+             and r['signature']=='00,0']
+    rgb_stub=parts[rgb_row['function']]
+    assert rgb_stub[:2]==RBSR and rgb_stub[6:]==bytes.fromhex('4e75')
+    g6_rgb_group,g6_rgb_off=unpack_from('>HH',rgb_stub,2)
+    assert g6_rgb_group not in (g6_group,g6_sprite_group)
+    g6_rgb=parts[g6_rgb_group]
+    assert g6_rgb.startswith(DISPATCH_V2)
+    assert all(len(unit)<65536 for unit in (g6_core,g6_sprite,g6_rgb))
     out.mkdir(parents=True,exist_ok=True)
     (out/NATIVE_FILE).write_bytes(native)
     (out/G6_CORE_FILE).write_bytes(g6_core)
     (out/G6_SPRITE_FILE).write_bytes(g6_sprite)
-    receipt=dict(g6_copper_group=g6_group,
+    (out/G6_RGB24_FILE).write_bytes(g6_rgb)
+    receipt=dict(g6_rgb_group=g6_rgb_group,
+         g6_rgb_offset=len(DISPATCH_V2)+g6_rgb_off,
+         g6_rgb_size=len(g6_rgb),
+         g6_rgb_sha256=sha256(g6_rgb).hexdigest(),
+         g6_copper_group=g6_group,
          g6_sprite_group=g6_sprite_group,
          g6_copper_routes=g6_routes,
          g6_core_sha256=sha256(g6_core).hexdigest(),
