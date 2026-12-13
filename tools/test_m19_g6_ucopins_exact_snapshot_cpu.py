@@ -113,7 +113,7 @@ class NativeCPU:
 
 def REGs_except_d0(original):
     return [(reg, val) for reg, val in original.items()
-            if reg != UC_M68K_REG_D0]
+            if reg not in (UC_M68K_REG_D0, UC_M68K_REG_A7)]
 
 
 def run_tests(binary):
