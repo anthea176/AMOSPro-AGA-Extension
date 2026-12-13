@@ -1,0 +1,66 @@
+name: G5 AGBO ABA and Chip Free Close End MC68020 Gate A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/test_m19_g5_agbo_aba_lifecycle_cpu.py'
+      - '.github/workflows/m19-g5-agbo-aba-lifecycle.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aba-chip-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Python syntax, MC68020 target and protected delivery
+        run: |
+          python -B -m py_compile tools/test_m19_g5_agbo_aba_lifecycle_cpu.py
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/build_aga_current.py --verify
+      - name: Source-verified alpha25 registry-full correction, in RAM only
+        run: python -B tools/m19_g5_agbo_registry_full_source.py
+      - name: Prepare historical isolated R88 fixture without replacing Lib
+        run: |
+          mkdir -p "$RUNNER_TEMP/g5-aba-sandbox"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5-aba-sandbox"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-aba-sandbox/dist/AMOSPro_AGA.Lib"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$RUNNER_TEMP/g5-aba-sandbox/tests/current/SPRITE_PUBLIC.asc"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$RUNNER_TEMP/g5-aba-sandbox/tests/current/AGSP_HOTSPOT_TEST.ABK"
+          rm -f "$RUNNER_TEMP/g5-aba-sandbox/tests/current/G6_TRANSVERSAL.asc"
+          test "$(git hash-object "$RUNNER_TEMP/g5-aba-sandbox/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
+      - name: Install pinned MC68020 Unicorn / Capstone emulator libraries
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Recheck historical bank stamp and identity controls
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-aba-sandbox"
+          python -B tools/test_m19_p0f_bank_stamp_native.py
+          python -B tools/test_m19_p0f_object_identity_native.py
+          python -B tools/test_m19_p0c_bank_registry_native.py
+      - name: Probe forced ABA reuse and corrected G5 Chip Free Close cycles
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-aba-sandbox"
+          python -B tools/test_m19_g5_agbo_aba_lifecycle_cpu.py
+      - name: Recheck historical native P0j End Safe Disp lifecycle
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-aba-sandbox"
+          python -B tools/test_m19_p0j_end_lifecycle_gate_a.py
+      - name: Assert no canonical library, LAST_GOOD or AMOS assets written
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
