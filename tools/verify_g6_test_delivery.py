@@ -218,7 +218,9 @@ def source_closure(raw,revision="HEAD"):
         assert changed<={
             "tools/active_library.py","tools/build_aga_current.py",
             "tools/test_readme_api_coverage.py","tools/verify_g6_test_delivery.py","tools/README.md",
-            "tools/test_amos_log_modes.py","tools/test_current_ram_log.py"},delta
+            "tools/test_amos_log_modes.py","tools/test_current_ram_log.py",
+            "tools/m19_g5_agbo_registry_full_source.py",
+            "tools/test_m19_g5_agbo_registry_capacity_cpu.py"},delta
         return True
     from m19_g5_ficon_min_source import ROUTES,emit_pair
     from m19_g5_cblock_geometry_source import pairs as cblock
