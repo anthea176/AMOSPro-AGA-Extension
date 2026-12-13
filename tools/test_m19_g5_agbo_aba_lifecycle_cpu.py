@@ -16,12 +16,13 @@ from unittest.mock import patch
 
 from build_m19_p0b_masks_in_memory import build as build_masks
 from build_m19_p0c_screen_close_in_memory import build as build_p0c
-from m19_g5_agbo_registry_full_source import source_pair
+from m19_g5_agbo_registry_full_source import source_pair, extended_p0j_pair
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0f_bank_stamp_native import StampMachine, SENTINEL
 from test_m19_p0f_object_identity_native import IdentityMachine, CANARY
 import test_m19_p0c_bank_registry_native as registry_fixture
+import test_m19_p0j_explicit_bank_stage_gate_a as explicit_fixture
 
 BOBS_NAME = b"AGABOBS "
 
@@ -241,6 +242,57 @@ def registry_aba_case(binary: bytes, fixed: bytes, labels: dict,
     return 22
 
 
+
+def explicit_bank_aba_case(source: bytes, fixed: bytes, labels: dict,
+                           layout: str) -> int:
+    """P0j explicit cached prepare can repeat the stale hit without restaging."""
+    with patch.object(explicit_fixture,"emit_explicit_bank_stage",
+                      return_value=(fixed,labels)):
+        m=explicit_fixture.StageMachine(source,layout)
+    assert m.stage_source == fixed
+    assert m.run_select(10) == 1
+    assert m.run_get(1,4,5,20,8) == 1
+    m.activate_aga_state()
+    m.configure_real_state()
+    selection=m.selected_triple()
+    assert m.stage(10) == 1
+    ok,old=m.lookup(10)
+    assert ok == 1
+    chip=int.from_bytes(old[8:12],"big")
+    count=int.from_bytes(old[12:16],"big")
+    old_pixels=bytes(m.uc.mem_read(chip,count))
+    old_allocs=m.chip_allocs
+    oldnode=m.find(10)
+    m.put(HEAD,0)
+    assert m.lookup(10)[0] == 0
+    m.put(HEAD,oldnode)
+
+    reincarnate_in_same_address(m)
+    assert m.lookup(10)[0] == 1
+    new_pixels=b"".join(im.planes+(im.mask or b"")
+                        for im in parse_payload(m.bank_payload(10)).images)
+    assert new_pixels != old_pixels
+    assert bytes(m.uc.mem_read(chip,count)) == old_pixels
+    assert m.stage(10) == 1, (layout,"P0j stage cached alias test")
+    assert m.chip_allocs == old_allocs, (
+        layout,"P0j unexpectedly restaged same-address ABA source"
+    )
+    assert bytes(m.uc.mem_read(chip,count)) != new_pixels
+    assert m.selected_triple() == selection
+    assert not m.explicit_shadow_writes
+    print("G5_P0J_EXPLICIT_ABA_STALE_HIT_REPRODUCED",layout,
+          "lookup and prepare reuse prior Chip buffer after forced ABA",
+          "without changing global selected bank",flush=True)
+    m.pending_dma=True
+    assert m.call("registry_close_entry") == 1
+    assert not m.pending_dma
+    assert not m.chip_live and not m.metadata
+    assert m.root() == (0,0)
+    assert m.chip_allocs == m.chip_frees
+    assert m.metadata_allocs == m.metadata_frees
+    return 11
+
+
 def registry_close_reopen_case(binary: bytes, fixed: bytes, labels: dict,
                                layout: str) -> int:
     with patch.object(registry_fixture, "emit_bank_registry",
@@ -288,6 +340,8 @@ def registry_close_reopen_case(binary: bytes, fixed: bytes, labels: dict,
 
 def main() -> None:
     old, fixed, labels = source_pair()
+    old_explicit,fixed_explicit,explicit_labels=extended_p0j_pair()
+    assert old_explicit != fixed_explicit
     assert len(fixed) == len(old) and fixed != old
     binary, metadata = build_masks()
     assert metadata["sha256"] == (
@@ -299,6 +353,7 @@ def main() -> None:
         total += stamp_aba_case(p0c,layout)
         total += persistent_bob_identity_aba_case(p0c,layout)
         total += registry_aba_case(binary,fixed,labels,layout)
+        total += explicit_bank_aba_case(p0c,fixed_explicit,explicit_labels,layout)
         total += registry_close_reopen_case(binary,fixed,labels,layout)
     print("G5_AGBO_ABA_AND_CHIP_LIFETIME_GATE_A_COMPLETE",total,
           "assertion groups; ABA limitation REPRODUCED on deterministic mock,",
