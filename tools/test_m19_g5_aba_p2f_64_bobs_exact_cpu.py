@@ -134,7 +134,7 @@ def reincarnate_head_of_two(m):
     m.put(node,sibling)
     m.put(node+4,size)
     m.put(node+8,bank)
-    m.uc.mem_write(node+12,b"\\x00\\x01\\x00\\x00")
+    m.uc.mem_write(node+12,b"\x00\x01\x00\x00")
     m.uc.mem_write(node+16,BOBS_NAME)
     m.uc.mem_write(node+24,fresh)
     m.alive.add(node)
