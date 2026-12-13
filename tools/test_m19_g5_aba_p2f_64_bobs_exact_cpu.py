@@ -942,6 +942,11 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
          'view':hex(m.get(m.g6_view)),
          'view_cpr':hex(m.get(m.g6_view+4)),
          'core_pin_bytes':bytes(m.uc.mem_read(core_base+64042,56)).hex(),
+         'on_entry':g6_entries['on'][1],
+         'on_opcode':core[g6_entries['on'][1]:
+                           g6_entries['on'][1]+12].hex(),
+         'expected_on_opcode':core[64042+44:64042+56].hex(),
+         'off_entry':g6_entries['off'][1],
          'state_ptr':hex(m.get(AMOS+456)),
          'gfx_base':hex(m.get(m.real_state+8))})
     assert copper('off')==1,(layout,'Off refused',m.g6_os_calls)
