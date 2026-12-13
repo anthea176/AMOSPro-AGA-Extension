@@ -58,6 +58,17 @@ def machine(native,labels,layout,*,variant_support=False):
             if address==EXEC-534 and STACK-32768<=self.a(1)<=STACK:
                 return self._os_return(1)
             if variant_support:
+                if address==EXEC-198 and self.d(1)==0x10001:
+                    # B8 snapshots use AllocMem PUBLIC|CLEAR, never DMA.
+                    size=self.d(0)
+                    assert 0<size<=0x1000000
+                    ptr=self.next_scratch
+                    self.next_scratch+=(size+15)&~15
+                    assert self.next_scratch<0xb00000
+                    self.uc.mem_write(ptr,bytes(size))
+                    self.scratch_live[ptr]=size
+                    self.scratch_allocs+=1
+                    return self._os_return(ptr)
                 if address==EXEC-198 and self.d(1)==2:
                     if self.fail_variant:
                         return self._os_return(0)
@@ -67,6 +78,10 @@ def machine(native,labels,layout,*,variant_support=False):
                     self.variants[ptr]=length
                     self.variant_allocations+=1
                     return self._os_return(ptr)
+                if address==EXEC-210 and self.a(1) in self.scratch_live:
+                    assert self.scratch_live.pop(self.a(1))==self.d(0)
+                    self.scratch_frees+=1
+                    return self._os_return(0)
                 if address==EXEC-210 and self.a(1) in self.variants:
                     assert self.variants.pop(self.a(1))==self.d(0)
                     return self._os_return(0)
