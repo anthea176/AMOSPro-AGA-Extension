@@ -1,0 +1,53 @@
+name: G6 standalone MC68020 exact UCopIns snapshot - focused CPU
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-g6-ucopins-exact-snapshot.yml'
+      - 'tools/m19_g6_ucopins_exact_snapshot_mc68020.s'
+      - 'tools/test_m19_g6_ucopins_exact_snapshot_cpu.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  exact-snapshot-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Static MC68020 and no production output checks
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+          python -B -c "import ast,pathlib; ast.parse(pathlib.Path('tools/test_m19_g6_ucopins_exact_snapshot_cpu.py').read_text())"
+          test "$(grep -c 'AGA_NATIVE_MIN_CPU: MC68020' tools/m19_g6_ucopins_exact_snapshot_mc68020.s)" -ge 1
+
+      - name: Pinned vasm for private standalone source (not a Lib builder)
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          python -m pip install --disable-pip-version-check unicorn==2.1.4
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/g6-exact-snapshot-private.bin" tools/m19_g6_ucopins_exact_snapshot_mc68020.s
+
+      - name: Run ONLY standalone exact compare, metadata and TOCTOU probes
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g6_ucopins_exact_snapshot_cpu.py --binary "$RUNNER_TEMP/g6-exact-snapshot-private.bin"
+          test ! -f dist/G6_EXACT_SNAPSHOT.Lib
+
+      - name: Confirm no Lib, active ASC, ABK, passed tests or production native changes
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
