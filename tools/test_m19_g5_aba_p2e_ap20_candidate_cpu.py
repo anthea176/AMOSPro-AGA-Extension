@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""Gate A on EXACT in-memory AP20 candidate native bytes (G5-ABA P2e).
+"""Exact 201184-byte G5 P2e AP20 native CPU gate using split, pinned fixtures.
 
-Uses the source-relinked, VASM-qualified, 201184-byte AP20 image returned
-by the P2e builder; extracts BOBS/P2d *from that image* and executes
-real candidate MC68020 bytes in Unicorn with AMOS/Exec/Gfx mocked.
+PREPARE in CURRENT alpha25 checkout: re-link AP20 with vasm, verify exact
+candidate SHA, extract ONLY the emitted 55,858-byte P2d native and source
+label manifest to temporary runner files. Never export an installable Lib.
 
-Reuses the 80 focused P0j B7-m1 ABA Draw/Close/End assertions in two
-relocated model placements. This is NOT a live AMOS Runtime B, actual
-Compiler C, WinUAE, or physical Amiga qualification.
+RUN in ISOLATED R88 checkout: read the EXACT extracted native bytes, check
+manifest/native/source provenance, execute original 80 G5 ABA Draw/Close/End
+assertions on actual extracted MC68020 bytes in two mock-OS placements.
+
+MOCK AMOS/Exec/Gfx, NOT real Compiler, WinUAE Runtime B, or physical Amiga.
 """
 from __future__ import annotations
 
-import argparse
+import argparse,json
 from hashlib import sha256
 from pathlib import Path
 from unittest.mock import patch
@@ -28,9 +30,11 @@ from test_m19_g5_aba_p2d_single_pass_cpu import EpochB7
 
 EXPECTED_IMAGE_SHA='0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe'
 EXPECTED_NATIVE_LEN=55858
+NATIVE_FILE='G5_P2E_VERIFIED_P2D_NATIVE_MC68020.bin'
+RECEIPT_FILE='G5_P2E_SOURCE_CPU_RECEIPT.json'
 
 
-def main(vasm:Path):
+def prepare(vasm:Path,out:Path):
     image,meta=build_candidate(vasm)
     assert sha256(image).hexdigest()==meta['candidate_sha256']==EXPECTED_IMAGE_SHA
     tokens,parts,title=unpack_ap20(image)
@@ -45,6 +49,36 @@ def main(vasm:Path):
     assert native[labels['p2b_resolve_entry']:labels['p2b_resolve_entry']+8]==(
            source[labels['p2b_resolve_entry']:labels['p2b_resolve_entry']+8])
     assert labels['notify_entry']<len(native)
+    out.mkdir(parents=True,exist_ok=True)
+    (out/NATIVE_FILE).write_bytes(native)
+    receipt=dict(candidate_sha256=EXPECTED_IMAGE_SHA,
+         native_sha256=sha256(native).hexdigest(),
+         native_len=EXPECTED_NATIVE_LEN,
+         source_labels=labels,
+         source_sha256=sha256(source).hexdigest(),
+         runner_artifacts_not_lib=True)
+    (out/RECEIPT_FILE).write_text(json.dumps(receipt,sort_keys=True),
+                                 encoding='ascii')
+    print('G5_P2E_EXACT_CPU_PREPARE_PASS',
+          {'candidate_sha256':EXPECTED_IMAGE_SHA,
+           'native_sha256':receipt['native_sha256'],
+           'native_bytes':len(native),'source_labels':len(labels),
+           'no_installable_lib':True},flush=True)
+
+
+def run(out:Path):
+    manifest=json.loads((out/RECEIPT_FILE).read_text(encoding='ascii'))
+    native=(out/NATIVE_FILE).read_bytes()
+    if (manifest['candidate_sha256']!=EXPECTED_IMAGE_SHA
+        or manifest['native_len']!=len(native)!=EXPECTED_NATIVE_LEN
+        or sha256(native).hexdigest()!=manifest['native_sha256']
+        or not manifest['runner_artifacts_not_lib']):
+        raise AssertionError('Exact P2e native fixture provenance differs')
+    source,labels,service,oldlen=source_native_probe()
+    if labels!=manifest['source_labels']:
+        raise AssertionError('Source-native label map differs from alpha25')
+    if sha256(source).hexdigest()!=manifest['source_sha256']:
+        raise AssertionError('P2d source diverged between checkout and R88 fixture')
 
     class ExactCandidateMachine(EpochB7):
         def __init__(self,src,layout):
@@ -70,6 +104,14 @@ def main(vasm:Path):
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--vasm',required=True,type=Path)
-    args=p.parse_args()
-    main(args.vasm)
+    modes=p.add_mutually_exclusive_group(required=True)
+    modes.add_argument('--prepare',action='store_true')
+    modes.add_argument('--run',action='store_true')
+    p.add_argument('--vasm',type=Path)
+    p.add_argument('--fixture-dir',type=Path,required=True)
+    a=p.parse_args()
+    if a.prepare:
+        if a.vasm is None:p.error('--prepare requires --vasm')
+        prepare(a.vasm,a.fixture_dir)
+    else:
+        run(a.fixture_dir)
