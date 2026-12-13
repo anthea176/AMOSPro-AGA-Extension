@@ -79,7 +79,7 @@ def prepare(vasm:Path,out:Path):
              and r['signature']=='00,0,0,0']
     spr_stub=parts[spr_row['function']]
     assert spr_stub[:2]==RBSR
-    g6_sprite_group=unpack_from('>H',spr_stub,2)[0]
+    g6_sprite_group,g6_sprite_off=unpack_from('>HH',spr_stub,2)
     assert g6_sprite_group!=g6_group
     g6_core=parts[g6_group]
     g6_sprite=parts[g6_sprite_group]
@@ -103,6 +103,7 @@ def prepare(vasm:Path,out:Path):
          g6_rgb_sha256=sha256(g6_rgb).hexdigest(),
          g6_copper_group=g6_group,
          g6_sprite_group=g6_sprite_group,
+         g6_sprite_offset=len(DISPATCH_V2)+g6_sprite_off,
          g6_copper_routes=g6_routes,
          g6_core_sha256=sha256(g6_core).hexdigest(),
          g6_core_size=len(g6_core),
