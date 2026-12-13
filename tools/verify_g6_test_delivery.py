@@ -217,7 +217,8 @@ def source_closure(raw,revision="HEAD"):
                 changed.remove(path)
         assert changed<={
             "tools/active_library.py","tools/build_aga_current.py",
-            "tools/test_readme_api_coverage.py","tools/verify_g6_test_delivery.py","tools/README.md"},delta
+            "tools/test_readme_api_coverage.py","tools/verify_g6_test_delivery.py","tools/README.md",
+            "tools/test_amos_log_modes.py","tools/test_current_ram_log.py"},delta
         return True
     from m19_g5_ficon_min_source import ROUTES,emit_pair
     from m19_g5_cblock_geometry_source import pairs as cblock
@@ -252,6 +253,7 @@ def source_closure(raw,revision="HEAD"):
     assert not native_changed,native_changed
     changed=check_output(["git","diff","--name-only",SOURCE_REF,revision,"--","tools/"],cwd=ROOT).decode().splitlines()
     allowed={"tools/prepare_g6_test_campaign.py","tools/verify_g6_test_delivery.py",
+        "tools/test_amos_log_modes.py","tools/test_current_ram_log.py",
         "tools/active_library.py","tools/test_readme_api_coverage.py","tools/build_aga_current.py",
         "tools/m19_g6_bob_blit_end_source.py","tools/test_m19_g6_bob_blit_reopen_cpu.py",
         "tools/test_m19_g6_rgb4_shared_cpu.py","tools/m19_g6_rgb4_relative_source.py",
