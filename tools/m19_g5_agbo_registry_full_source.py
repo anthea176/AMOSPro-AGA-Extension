@@ -64,14 +64,15 @@ def extended_p0j_pair() -> tuple[bytes, bytes, dict[str, int]]:
 
     old, fixed, labels = source_pair()
     extended, extended_labels = emit_explicit_bank_stage()
-    assert extended.startswith(old)
     assert all(extended_labels[k] == labels[k] for k in (
         "registry_find_next", "registry_find_broken", "registry_find_exit",
         "registry_prepare_after_stage", "registry_state"))
-    candidate = fixed + extended[len(old):]
+    begin, end = labels["registry_find_next"], labels["registry_find_broken"]
+    assert extended[begin:end] == old[begin:end], "P0j registry-find window drift"
+    candidate = extended[:begin] + fixed[begin:end] + extended[end:]
     assert len(candidate) == len(extended)
-    assert candidate[:len(fixed)] == fixed
-    assert candidate[len(fixed):] == extended[len(old):]
+    assert candidate[:begin] == extended[:begin]
+    assert candidate[end:] == extended[end:]
     return extended, candidate, extended_labels
 
 
@@ -83,15 +84,15 @@ def link_alpha25(parent: bytes, protected: bytes) -> tuple[bytes, dict]:
     old, fixed, labels = source_pair()
     native, p2d_labels, _ = emit_bob_auto_update(P2D_CONTEXT_DELTA)
     assert len(native) == 53890 and sha256(native).hexdigest() == P2D_SHA
-    assert native.startswith(old)
-    assert p2d_labels["registry_find_next"] == labels["registry_find_next"]
-    assert p2d_labels["registry_find_broken"] == labels["registry_find_broken"]
+    begin, end = labels["registry_find_next"], labels["registry_find_broken"]
+    assert p2d_labels["registry_find_next"] == begin
+    assert p2d_labels["registry_find_broken"] == end
+    assert native[begin:end] == old[begin:end], "P2d registry-find source window drift"
     assert 60928 - len(native) == P2D_BASE
 
     tokens, groups, title = unpack_ap20(parent)
     assert len(groups) == 260 and len(groups[BOB_GROUP]) == 63342
     assert len([r for r in walk_tokens(tokens) if r["signature"]]) == 120
-    begin, end = labels["registry_find_next"], labels["registry_find_broken"]
     start, stop = P2D_BASE + begin, P2D_BASE + end
     group = groups[BOB_GROUP]
     assert group[start:stop] == old[begin:end], "alpha.25 registry source window differs"
