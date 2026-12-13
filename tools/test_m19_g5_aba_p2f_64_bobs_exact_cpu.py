@@ -784,7 +784,7 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
          'state_gfx':hex(m.get(m.real_state+8)),
          'g6_list':hex(m.g6_list)})
     assert copper('wait',10,0)==1
-    assert copper('move',0xdff180,0xabc)==1
+    assert copper('move',0x180,0xabc)==1  # public Copper register offset
     assert copper('end')==1
     g6_count=int.from_bytes(m.uc.mem_read(m.g6_cop+28,2),'big')
     assert g6_count>=4 and m.g6_list in m.scratch_live
