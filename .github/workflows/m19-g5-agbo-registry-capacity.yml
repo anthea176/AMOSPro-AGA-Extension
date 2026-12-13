@@ -35,7 +35,7 @@ jobs:
         run: python -B tools/m19_g5_agbo_registry_full_source.py
       - name: Install pinned MC68020 CPU emulator dependencies
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
-      - name: Prepare historical alpha.14 isolated sandbox for R88/P0c CPU fixtures
+      - name: Prepare historical R88-compatible isolated sandbox for P0c CPU fixtures
         run: |
           mkdir -p "$RUNNER_TEMP/g5-registry-sandbox"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/g5-registry-sandbox"
@@ -43,7 +43,7 @@ jobs:
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$RUNNER_TEMP/g5-registry-sandbox/tests/current/SPRITE_PUBLIC.asc"
           git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$RUNNER_TEMP/g5-registry-sandbox/tests/current/AGSP_HOTSPOT_TEST.ABK"
           rm -f "$RUNNER_TEMP/g5-registry-sandbox/tests/current/G6_TRANSVERSAL.asc"
-          echo "e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7  $RUNNER_TEMP/g5-registry-sandbox/dist/AMOSPro_AGA.Lib" | sha256sum -c -
+          test "$(git hash-object "$RUNNER_TEMP/g5-registry-sandbox/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
       - name: Recheck historical P0c/P0j then run fixed 255 / 256 / 257 banks
         env:
           G5_ALPHA25_ROOT: ${{ github.workspace }}
