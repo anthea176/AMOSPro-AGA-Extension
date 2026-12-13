@@ -43,6 +43,12 @@ L'émetteur P2d historique réémis possède encore des comparaisons d'axes hist
 
 [Émetteur `m19_g5_aba_p2d_geometry_overlay.py`](../tools/m19_g5_aba_p2d_geometry_overlay.py) : reprend les **13 sources 68020 SHA-pinnées** et la règle officielle `m19_g5_bob_geometry_source.py`, retrouve leurs positions **à partir des labels de la chaîne P2d reconstruite** et impose les **37 fenêtres de code** avec **117 octets modifiés**, exclusivement dans les frontières démontrées. Toute dérive d'instruction, de source, de taille ou de fenêtre fait échouer la qualification ; la longueur du code P2d reste **55 858 octets**. Un contrôle indépendant garantit que la correction source de refus de la **257e banque** reste présente. C'est un **travail source privé** : les banques, le vrai binaire G6 et la bibliothèque restent intacts.
 
+## Preuves CI du source complet
+
+- [**CI native G5 49148659348 — SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49148659348) : réémission P2d complète, overlay des 13 sources/37 fenêtres/117 octets, 80 contrôles CPU pour le Draw protégé et toutes les régressions P2a/P2b/P2c/P0f/P0c/B7 End/Safe/Disp/793 multiframe PASS.
+- SHA256 après application des fenêtres G5 à la source P2d privée de 55 858 octets : `ce159b594920e125d1940510007221f763403ce7f5abc12079e487ff71d6d062`. Les sources historiques ont été réémises après les injections temporaires et retrouvées byte-exactes ; aucune candidate AP20 n'a été empaquetée.
+- [**CI native/provenance & chemins 49148659359**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49148659359) : statut à considérer séparément de la CI source/CPU. Ni WinUAE Runtime B ni Compiler C.
+
 ## Blocage restant avant candidat AP20 de test
 
 **Aucune Lib AP20 intégrée n'est sortie du banc.** Le groupe BOBS réel alpha.25 contient un préfixe source historique, un bloc P2d et un **suffixe G6** (RGB24, Copper/Sprite et autres ajouts). Les points suivants sont bloquants :
