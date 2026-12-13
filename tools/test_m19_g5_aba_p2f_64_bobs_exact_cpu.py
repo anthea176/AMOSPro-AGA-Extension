@@ -26,7 +26,7 @@ from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
 from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
 from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
-from test_m5_generic import AMOS
+from test_m5_generic import AMOS, EXEC, AR, DR, STACK, STOP
 from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
     NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
 )
@@ -53,6 +53,12 @@ def fixture(out:Path):
 def machine(native,labels,layout):
     src,_=build_p0c()
     class Exact64(EpochB7):
+        def os_call(self,uc,address,size,user):
+            # The P2a GETP arguments live on an AMOS-like mapped stack.
+            if address==EXEC-534 and STACK-32768<=self.a(1)<=STACK:
+                return self._os_return(1)
+            return super().os_call(uc,address,size,user)
+
         def __init__(self,source,placement):
             super().__init__(source,placement)
             self.native=native
@@ -361,6 +367,96 @@ def test_planes_64_bobs(native, labels, layout):
         'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
     return len(selected) + 5 + 3
 
+
+def test_p2a_collision_64_bobs(native, labels, layout):
+    """P2a real native collision entry against AGBO mask/geometry oracle.
+
+    Invoke the source-labelled GetP ABI on EXACT P2e native bytes, never a
+    freshly rebuilt historical P2a candidate. This is a mocked-OS CPU gate;
+    no real AMOS token execution, WinUAE Runtime or Compiler claim.
+    """
+    from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from m19_p2a_bob_collision_model import Bob,Rect,collision
+    from m19_p2a_agbo_bridge import host_image
+    from test_m19_p2a_public_gate_a import ARGS
+
+    m=machine(native,labels,layout)
+    context=m.real_state+P2D_CONTEXT_DELTA
+    m.put(context,AMOS)
+    m.put(context+4,0)
+    assert m.frame()==1 and m.status()==READY
+    original=images(m)
+    screen=Rect(0,0,320,256)  # Fixture geometry, NOT a library limit.
+    views={}
+    for ident in range(1,TOTAL+1):
+        bank=10 if ident<=HALF else 11
+        image=original[bank]
+        views[ident]=Bob(ident,bank,IMAGE,(ident*7)%65,(ident*11)%45,
+                         host_image(image),image.hotspot_x,image.hotspot_y)
+
+    def invoke(ident_a,ident_b,mode,owner=AMOS):
+        for index,reg in enumerate(DR):
+            m.uc.reg_write(reg,0x65430000+index)
+        for index,reg in enumerate(AR[:7]):
+            m.uc.reg_write(reg,0x40000+0x100*index)
+        m.uc.reg_write(AR[3],ARGS)
+        m.uc.reg_write(AR[5],owner)
+        m.uc.reg_write(DR[3],mode&0xffffffff)
+        m.put(ARGS,ident_b)
+        m.put(ARGS+4,ident_a)
+        saved={reg:m.uc.reg_read(reg) for reg in DR+AR[:7]
+               if reg not in (DR[2],DR[3],AR[3])}
+        before=(m.bank_payload(10),m.bank_payload(11),
+                m.selected_triple(),m.event(),len(m.paint_blits),
+                m.chip_allocs)
+        m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+        m.uc.reg_write(AR[7],STACK)
+        m.put(STACK,STOP)
+        m.uc.emu_start(m.entry+m.labels['p2a_public_bob_col'],
+                       STOP,count=25_000_000)
+        assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+        assert m.a(7)==STACK+4 and m.a(3)==ARGS+8 and m.d(2)==0
+        assert all(m.uc.reg_read(reg)==value for reg,value in saved.items())
+        assert before==(m.bank_payload(10),m.bank_payload(11),
+                        m.selected_triple(),m.event(),len(m.paint_blits),
+                        m.chip_allocs)
+        result=m.d(3)
+        return result-0x100000000 if result&0x80000000 else result
+
+    # Stratify hits/misses from both same-bank and cross-bank pairs:
+    # these are independent model outcomes, not CPU-derived expectations.
+    buckets={(hit,cross):[] for hit in (0,1) for cross in (0,1)}
+    for a in range(1,TOTAL+1):
+        for b in range(a+1,TOTAL+1):
+            cross=int(views[a].bank_id!=views[b].bank_id)
+            hit=int(collision(views[a],views[b],screen=screen,mode='rect'))
+            if len(buckets[(hit,cross)])<3:
+                buckets[(hit,cross)].append((a,b))
+    assert all(len(pairs)==3 for pairs in buckets.values())
+    trials=[pair for pairs in buckets.values() for pair in pairs]
+    for a,b in trials:
+        for mode in (0,1):
+            reference=int(collision(views[a],views[b],screen=screen,
+                                    mode='rect' if mode==0 else 'mask'))
+            assert invoke(a,b,mode)==reference,(layout,a,b,mode,reference)
+    for a,b,mode,owner in ((1,1,0,AMOS),(0,2,0,AMOS),
+                            (1,65,0,AMOS),(1,2,2,AMOS),
+                            (1,2,0,AMOS+0x1000)):
+        assert invoke(a,b,mode,owner)==-1,(layout,a,b,mode,owner)
+    assert m.public('off',ident=2)==1
+    assert invoke(1,2,0)==-1
+    assert m.invoke_guard('close')==1
+    assert m.event()==0 and not m.chip_live and not m.metadata
+    checks=len(trials)*2+6+3
+    assert checks==33
+    print('G5_P2F_P2A_EXACT_NATIVE_64_BOBS_COLLISION_PASS',layout,{
+          'checks':checks,'pairs':len(trials),'rect_and_mask':True,
+          'same_and_cross_bank':True,'invalid_or_inactive':6,
+          'actual_native_sha256':sha256(native).hexdigest(),
+          'real_Gates_B_C_D':'NOT RUN'},flush=True)
+    return checks
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -379,9 +475,15 @@ def run(out:Path):
     if plane_checks!=144:
         raise AssertionError(('P2f P2c 64 Bob planes coverage drift',
                               plane_checks))
+    collision_checks=sum(test_p2a_collision_64_bobs(native,labels,layout)
+                         for layout in ('interpreted','compiled'))
+    if collision_checks!=66:
+        raise AssertionError(('P2f P2a 64 Bob collision coverage drift',
+                              collision_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'p1c_priority_checks':priority_checks,
-        'p2c_planes_checks':plane_checks,'layouts':2,'bob_slots':64,
+        'p2c_planes_checks':plane_checks,
+        'p2a_collision_checks':collision_checks,'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
