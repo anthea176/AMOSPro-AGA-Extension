@@ -543,6 +543,9 @@ def test_p2b_flip_64_bobs(native,labels,layout):
     assert m.frame()==1 and m.read_back()==second
     assert m.variant_allocations==allocations
     assert len(m.variants)==len(flips) and m.status()==READY
+    # Invoke the B8 public Close trampoline: the lower B7 private guard
+    # is not the P2b ownership cleanup path (historical P2b contract).
+    m.labels['guarded_close_entry']=m.labels['b8_b7_close_trampoline_entry']
     assert m.invoke_guard('close')==1
     close_state={
         'variants':list(m.variants.items()),
