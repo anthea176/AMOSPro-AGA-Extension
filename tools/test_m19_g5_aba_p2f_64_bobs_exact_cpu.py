@@ -841,6 +841,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     rgb_offset=receipt['g6_rgb_offset']
     assert rgb_offset==34 and 0<=rgb_offset<len(rgb_unit)
     sprite_group=receipt['g6_sprite_group']
+    sprite_offset=receipt['g6_sprite_offset']
+    assert 34<=sprite_offset<len(sprite_unit)
     core_group=receipt['g6_copper_group']
     assert len({sprite_group,core_group,rgb_group})==3
     assert set(receipt['g6_copper_routes'])=={
@@ -871,6 +873,17 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     m.uc.mem_write(core_base,core)
     m.uc.mem_write(sprite_base,sprite_unit)
     m.uc.mem_write(rgb_base,rgb_unit)
+    # Source-authenticated public 'Aga Sprite' RBSR. The R88 fixture
+    # does not have AGSP assets / native Gfx Sprite service models;
+    # call only the proven invalid-ID refusal, NEVER claim publication.
+    if layout=='interpreted':
+        sprite_pc=sprite_base-8
+        m.uc.mem_write(sprite_pc,pack('>HhHH',0x6100,6,
+                                       sprite_offset-34,0x4e75))
+    else:
+        sprite_pc=sprite_base-16
+        m.uc.mem_write(sprite_pc,pack('>HIHH',0x4eb9,sprite_base,
+                                       sprite_offset-34,0x4e75))
     # An AP20 V2 unit must be entered via its public RBSR bridge.
     # A direct jump to rgb_base+34 bypasses the index/data return frame.
     if layout=='interpreted':
@@ -984,6 +997,40 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
          'off_entry':g6_entries['off'][1],
          'state_ptr':hex(m.get(AMOS+456)),
          'gfx_base':hex(m.get(m.real_state+8))})
+    # Execute the TRUE native Sprite public entry, not just its RBSR
+    # route. The chosen logical ID 0 is invalid by the source API;
+    # a successful visible Sprite is deliberately NOT simulated.
+    sprite_before=(m.get(core_base+64042),
+                   bytes(m.uc.mem_read(m.g6_data-4,6144+8)),
+                   tuple(sorted(m.scratch_live.items())),
+                   m.selected_triple(),m.read_back(),
+                   m.g6_merge_active)
+    for i,reg in enumerate(DR):
+        m.uc.reg_write(reg,0x55004000+i)
+    for i,reg in enumerate(AR[:7]):
+        m.uc.reg_write(reg,0x44000+256*i)
+    m.uc.reg_write(AR[5],AMOS)
+    m.uc.reg_write(AR[3],args)
+    for i,val in enumerate((20,20,0)):
+        m.put(args+4*i,val)
+    m.uc.reg_write(DR[3],1)  # Image 1, but Sprite ID=0 invalid.
+    m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+    m.uc.reg_write(AR[7],STACK)
+    m.put(STACK,STOP)
+    m.uc.emu_start(sprite_pc,STOP,count=15_000_000)
+    assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+    assert m.a(7)==STACK+4
+    sprite_result=m.d(3)
+    assert sprite_result!=1,(layout,'invalid native Sprite accepted',
+                              sprite_result)
+    sprite_after=(m.get(core_base+64042),
+                  bytes(m.uc.mem_read(m.g6_data-4,6144+8)),
+                  tuple(sorted(m.scratch_live.items())),
+                  m.selected_triple(),m.read_back(),
+                  m.g6_merge_active)
+    assert sprite_after==sprite_before,(
+        layout,'invalid Sprite modified owned Copper/Bob state',
+        sprite_result)
     assert copper('off')==1,(layout,'Off refused',m.g6_os_calls)
     assert not m.g6_merge_active and not m.get(core_base+64042)
     assert m.get(m.screen+64)==m.get(m.screen+342)==0
@@ -993,13 +1040,14 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert m.invoke_guard('close')==1
     assert not m.chip_live and not m.metadata
     assert m.event()==0
-    checks=22
+    checks=25
     print('G5_P2G_G6_COPPER_G5_BOBS_SAME_VM_NATIVE_PASS',layout,{
           'checks':checks,'g6_core_group':g6_entries['clear'][0],
           'g6_sprite_group':sprite_group,'g6_copper_calls':m.g6_os_calls,
           'bob_slots':64,'g6_on_off':'NATIVE WITH MOCKED INTUITION',
           'g6_rgb24':'NATIVE APPEND; MERGE MOCKED',
-          'sprite_native':'BYTE PRESERVED, NOT EXECUTED',
+          'sprite_native_invalid_id_refused':sprite_result,
+          'sprite_positive_publication':'NOT TESTED',
           'AMOS_OS_DMA':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
 
@@ -1037,7 +1085,7 @@ def run(out:Path):
                               auto_checks))
     g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout,out)
                   for layout in ('interpreted','compiled'))
-    if g6_checks!=44:
+    if g6_checks!=50:
         raise AssertionError(('P2g G5 Bobs/G6 Copper coexistence drift',
                               g6_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
