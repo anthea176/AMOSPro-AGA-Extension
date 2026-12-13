@@ -10,7 +10,7 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.13
+## Maquette V0.14
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker version longue](Hwarf_Signal_Long.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_Long_preview.mp3)
@@ -21,7 +21,7 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 
 | Tableau | Fonctions de l'extension visibles |
 | --- | --- |
-| Intro | 30 bandes Copper RGB4, deux nuanciers de 128 pens RGB24 et signal tracé au Blitter |
+| Intro | 128 nuances Copper RGB24, deux nuanciers de 128 pens RGB24 et signal tracé au Blitter |
 | Révélation | Chargement ILBM et palette indexée RGB24 |
 | Éclatement | Bobs AGBO masqués, rendu en double buffering |
 | Canal électrique | Image AGAPIC v2, reflets animés par cycle RGB24 et vaisseau en sprite matériel |
@@ -32,7 +32,7 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 
 Le scroller bitmap **SIGNAL STILL ALIVE** utilise l’atlas 16 × 16. La bande est chargée en AGAPIC avant la musique. Sur PAL, le défilement vise une présentation toutes les deux VBL, avec un pas de 2 pixels après chaque présentation réussie. Après préparation des deux buffers, le Blitter décale de 4 pixels la bande de la page arrière, qui date de deux présentations. Seules les 4 nouvelles colonnes sont dessinées avec `Aga Image Region` ou effacées en fin de message.
 
-L'intro affiche les 256 entrées de la palette indexée. Le Copper ajoute des teintes de fond par ligne en modifiant le registre couleur 0 en RGB4. L'écran reste en PAL 320 × 256 à 8 plans. Les 256 entrées sont définies en RGB24.
+L’intro combine les 256 entrées de la palette indexée et un dégradé Copper RGB24 bleu nuit, cyan, violet et ambre. Le Copper change uniquement le pen 0, toutes les deux lignes, de 0 à 254. Les 128 nuances sont distinctes et occupent 768 des 1 022 entrées utiles de la liste. L’écran PAL reste en 320 × 256 à 8 plans. Le journal doit afficher `COPPER RGB24 128 ON 1` après une lecture complète. Le rendu de ce dégradé dense reste à vérifier en cycle exact.
 
 Un premier refus d'`Aga Swap` déclenche jusqu'à trois nouvelles tentatives espacées d'une VBL, sans redessiner la page. `ERR 10` signale que le refus persiste après ces tentatives. Le journal distingue `SWAP RETRIES` (tentatives supplémentaires) et `RECOVERED` (images finalement présentées).
 
@@ -69,7 +69,7 @@ Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec 
 ## Lancer sous WinUAE
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
-2. Installer [AMOSPro AGA Extension 0.15.0-alpha.14](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/485cda3404e680686521f69daac70d26cedab455/dist/AMOSPro_AGA.Lib) comme `AMOSPro_AGA.Lib`. SHA-256 `e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7`. Installer AMCAF 1.40 pour le MOD. Pour P2d-L2b, utiliser la [V0.10](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/6061649d59a802f9ad742209ba2ca05933772861/tests/proto/signal_aga).
+2. Installer [AMOSPro AGA Extension 0.15.0-alpha.25](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/dist/AMOSPro_AGA.Lib) comme `AMOSPro_AGA.Lib`. SHA-256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. Installer AMCAF 1.40 pour le MOD. Pour l’alpha.14, utiliser la [V0.13](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/9af5bb5637187fd2a088f97cb8dd802e6d13168e/tests/proto/signal_aga).
 3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le programme charge `Hwarf_Signal_Long.mod`. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky), 33 (scroller AGAPIC) et 34 (sprite AGSP) doivent être libres.
 4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `FINAL IFF 1`, `CANAL 1` ainsi que des compteurs `PALETTE CYCLES` et `SHIP FRAMES` positifs. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
 5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact, la lisibilité du lien sur le carton et l’illustration 256 couleurs qui le suit.
