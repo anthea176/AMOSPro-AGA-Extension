@@ -47,7 +47,10 @@ jobs:
           python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
 
       - name: Build exact alpha.20 source parent and test a SINGLE linked G6 alpha.22
+        env:
+          RECEIPT: ${{ github.event_name == 'push' && github.event.before == 'a3c928b5aeb8fa9693eba4056820dbe236cfe74b' }}
         run: |
+          git diff --exit-code 9589e71b098d9114bb8c518c91f3b2ed9af43894 HEAD -- tools/ src/native/
           mkdir -p "$RUNNER_TEMP/g6-source"
           git archive d98c73d785f6c7266b9cc91914d6eb1008fe5059 | tar -x -C "$RUNNER_TEMP/g6-source"
           cp tools/test_m19_g6_rgb4_shared_cpu.py tools/m19_g6_rgb4_relative_source.py tools/test_m19_g6_rgb4_relative_cpu.py tools/m19_g6_bob_blit_end_source.py tools/m19_g6_alpha21_on_span_source.py tools/test_m19_g6_alpha21_merge_topology_cpu.py tools/m19_g6_alpha21_ucopins_native_source.py tools/m19_g6_alpha21_integrated_source.py tools/test_m19_g6_alpha21_integrated_cpu.py "$RUNNER_TEMP/g6-source/tools/"
@@ -63,7 +66,35 @@ jobs:
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
           git show 99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha20-reference.bin"
-          PYTHONPATH=tools python -B tools/test_m19_g6_alpha21_integrated_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate-alpha20 "$RUNNER_TEMP/alpha20-reference.bin" --alpha21 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --trace "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT"
+          PYTHONPATH=tools python -B - --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate-alpha20 "$RUNNER_TEMP/alpha20-reference.bin" --alpha21 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --trace "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" <<'PY'
+          from hashlib import sha256
+          from itertools import zip_longest
+          from pathlib import Path
+          import os, zlib
+          import test_m19_g6_alpha21_integrated_cpu as suite
+          from compiler_relocation import unpack_ap20, repack_ap20
+          images = []
+          build = suite.build
+          def capture(*args, **kwargs):
+              result = build(*args, **kwargs)
+              images.append(result[0])
+              return result
+          suite.build = capture
+          suite.main()
+          image, = images
+          assert len(image) == 196696
+          assert sha256(image).hexdigest() == "30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b"
+          if os.environ["RECEIPT"] == "true":
+              old = (Path(os.environ["GITHUB_WORKSPACE"])/"dist/AMOSPro_AGA.Lib").read_bytes()
+              tokens, parts, title = unpack_ap20(old)
+              new = unpack_ap20(image)[1]
+              assert repack_ap20(old, tokens, new, title.replace(b"alpha.21", b"alpha.22")) == image
+              for n, (a, b) in enumerate(zip(parts, new, strict=True)):
+                  if a != b:
+                      delta = zlib.compress(bytes(x ^ y for x,y in zip_longest(a,b,fillvalue=0)),9)
+                      for i in range(0,len(delta),384):
+                          print("G6_DELTA",n,len(b),i,delta[i:i+384].hex())
+          PY
 
       - name: Confirm installed Lib, active AMOS tests and production source untouched
         if: always()
