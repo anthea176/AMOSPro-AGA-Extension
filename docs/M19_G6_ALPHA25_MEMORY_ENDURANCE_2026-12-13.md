@@ -1,32 +1,33 @@
-# G6 alpha.25 — protocole d'endurance mémoire (préparé, non exécuté)
+# G6 alpha.25 - mesure memoire corrigee V2, endurance suspendue
 
-**But :** distinguer la rétention normale du journal `RAM:`, les allocations temporaires récupérées, une fragmentation/initialisation à coût unique et une véritable accumulation Fast/Chip sur des cycles répétés. Ce protocole ne modifie ni la Lib ni le banc AMOS actif.
+**Statut au 13/12/2026 : banc V2 PREPARE, NON TESTE sous WinUAE / AMOS Compiler.** Commencer par une execution Runtime et une execution Compiler. **Ne pas lancer 50 iterations tant que ce couple n'a pas ete analyse.** La Lib alpha.25 est la meme, sans nouvelle compilation native.
 
-## Témoin de départ
+## Pourquoi corriger le V1
 
-- Candidate : `dist/AMOSPro_AGA.Lib` alpha.25, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`.
-- Banc existant : `tests/current/G6_TRANSVERSAL.asc`, tag `G6_ALPHA25_RGB24_V1`, mêmes ABK et chemins.
-- Une exécution normale parcourt 320×256 puis 352×288, trois Swaps chacune, Off et Close. Runtime B (`PRG_STATE 1`) et vrai Compiler C (`-1`) sont des séries séparées.
-- Référence d'un seul run : Chip Δ0 dans les deux modes ; Fast −90704 Runtime, −5448 Compiler. Le Runtime écrit une transcription Copper volumineuse sur `RAM:`, ce qui peut polluer la mesure ; il est interdit de qualifier ces deltas comme fuites sans répétition.
+Le V1 mesurait la Fast avant l'ouverture du fichier de diagnostic `RAM:` et apres la destruction des ecrans mais **avant la fermeture du fichier**. En Runtime, le journal contient de nombreux releves de listes Copper (environ 85 Ko de texte normalise), contre environ 4,5 Ko en Compiler. Fast libre V1 : Runtime 134850936 -> 134760232 (-90704 octets), Compiler 140424800 -> 140419352 (-5448). Ces nombres ne prouvent pas une fuite; ils comprennent la RAM prise par le journal et les buffers.
 
-## Mesures
+Le V1 valide B/C, ses logs et son ASC exact sont figes dans le commit [d281c8d](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d281c8d5da41870752109589ad6252dbc54cc17d/tests/current/G6_TRANSVERSAL.asc). Le V2 conserve les operations RGB24/Sprite/Bob/Swap/Close du test.
 
-1. Relever précisément la configuration WinUAE (AGA PAL, CPU, JIT activé/désactivé, mémoire Chip/Fast, versions OS et AMOS/Compiler), le SHA sur le disque de la Lib effectivement installée et un état mémoire de départ **après** stabilisation, hors journal. Ne pas présumer que le SHA imprimé par l'ASC mesure la Lib installée.
-2. Démarrer avec `RAM:` vidé des anciens journaux pertinents. Faire **5 cycles de chauffe** du même banc pour stabiliser les allocations et la session, puis relever un nouvel état de référence. S'assurer que chaque run rend la main sans erreur et que ses banques temporaires sont libérées.
-3. Effectuer **50 exécutions successives Runtime** dans une même session AMOS, sans redémarrage entre cycles. Pour chaque cycle : constater `RESULT 1 / ERR 0 / CLEAN_ERR 0`, les six Swaps, les deux Close ; relever la mémoire libre **après le retour à l'environnement**, et noter séparément la taille cumulée des fichiers dans `RAM:`. Sauvegarder les journaux de diagnostic utiles vers un volume persistant sous des noms distincts avant suppression de `RAM:` ; ne pas effacer de preuves non sauvegardées.
-4. Si les moyens de mesure le permettent, mesurer la Fast libre **après suppression du journal `RAM:` et stabilisation**, à un point identique chaque fois. Relever au minimum les cycles 0, 1, 5, 10, 20, 30 et 50 ; idéalement chaque cycle. Les mesures de fin d'ASC avec journal ouvert sont conservées mais ne servent pas, seules, au diagnostic de fuite.
-5. Redémarrer proprement l'environnement, puis effectuer le **même protocole sur 50 exécutions du binaire issu du vrai AMOS Compiler**, sans réutiliser un ancien binaire. Relever `PRG_STATE=-1`. Garder les campagnes séparées : le programme compilé ne possède pas la volumineuse capture D25 du Runtime.
-6. Si la Fast hors journaux décroît nettement et sans plateau, reproduire après réinitialisation à l'identique. Comparer les tailles de journaux et la variation des allocations libres ; établir à partir des mesures si le phénomène appartient à l'extension, au Runtime/Compiler, au système ou au mécanisme de journalisation. Aucun seuil arbitraire en octets ne constitue à lui seul une preuve.
+## Banc V2 : captures et interpretation
 
-## Tableau de relevés minimal
+- Cible : `dist/AMOSPro_AGA.Lib`, 0.15.0-alpha.25, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`.
+- ASC : `tests/current/G6_TRANSVERSAL.asc`, `SOURCE_TAG G6_ALPHA25_RGB24_V2`.
+- Journal **sur volume persistant** par defaut `SYS:G6_A25M_RUNTIME.TXT` ou `SYS:G6_A25M_COMPILED.TXT`. `SYS:` doit etre accessible en ecriture et ne pas resoudre vers un disque RAM; adapter `_LOGROOT$` si necessaire. Le banc n'utilise plus `RAM:` pour ses journaux.
+- **P0 - `MEM PRE_LOG_OPEN`** : apres initialisation et preparation du chemin ABK, avant ouverture du fichier.
+- **P1 - `MEM PRE_AGA LOG_OPEN`** : apres ouverture du journal et controles initiaux, juste avant le premier `Aga Screen Open`; validite `MEM AGA_WINDOW_VALID 1`.
+- **P2 - `MEM POST_AGA LOG_OPEN`** : nettoyage des deux ecrans et banques acheve, fichier toujours ouvert.
+- **P3 - `MEM POST_LOG_CLOSE`** : juste apres le premier `Close`, avant `Append` sur le meme fichier. La capture P3 est ajoutee au journal ensuite, pour ne pas inclure l'ouverture `Append` dans le releve.
 
-| Mode | Cycle | Fast libre hors `RAM:` | Chip libre | Taille `RAM:` | Verdict / erreur | Commentaire |
-| --- | ---: | ---: | ---: | ---: | --- | --- |
-| Runtime | 0 (après chauffe) | À relever | À relever | 0 après purge | Référence | Même session |
-| Runtime | 1 / 5 / 10 / 20 / 30 / 50 | À relever | À relever | À relever | À relever | Aucune relance OS |
-| Compiler | 0 (après chauffe) | À relever | À relever | 0 après purge | Référence | Session distincte |
-| Compiler | 1 / 5 / 10 / 20 / 30 / 50 | À relever | À relever | À relever | À relever | Même binaire |
+Comparer P3-P0 (`MEM TOTAL_DELTA`, avec fichier ferme dans les deux cas) et P2-P1 (`MEM AGA_WINDOW_DELTA`, fichier ouvert dans les deux cas). Les valeurs sont des *variations de memoire libre* : un signe negatif signifie de la RAM en moins. La premiere paire inclut d'eventuelles allocations du systeme de fichiers ou d'AMOS; la seconde peut encore inclure les buffers de journal en croissance. Aucune des deux ne suffit seule a attribuer une fuite a la Lib.
 
-**Critère de conclusion :** une baisse répétée d'un point de mesure stable, après libération des journaux, sans plateau et confirmée sur une seconde campagne serait compatible avec une fuite et justifierait une instrumentation ciblée. Une stabilisation après chauffe ou une récupération à la purge orienterait vers allocations persistantes/temporaires ou journalisation. La fragmentation peut affecter les blocs disponibles même quand la quantité libre est stable : si nécessaire relever aussi le plus grand bloc Fast libre.
+## Sequence d'essai immediate
 
-**État : préparé sur main, NON EXÉCUTÉ.** Aucun nouvel ASC, outil natif ou modification du banc unique n'est demandé à l'auteur pour ce document. Toute instrumentation ultérieure du programme AMOS ou de la Lib exige son périmètre et son accord propres.
+1. Installer et verifier le SHA de la Lib alpha.25 reelle. WinUAE AGA PAL 68030, cycle exact, JIT OFF pour reproduire le test precedent. Banques 24 et 29 libres; ABK placee a cote du source et de l'executable.
+2. Modifier `_LOGROOT$="SYS:"` uniquement si ce volume n'est pas un disque persistant accessible en ecriture. `Open Out` doit reussir; `Append` et son `Close` doivent reussir egalement. L'erreur `MEM WITNESS LOG FAILED` invalide le temoin post-fermeture, meme si le rendu est PASS.
+3. `Project -> Merge ASCII` du V2, lancer **une fois** en Runtime. Conserver le fichier complet `G6_A25M_RUNTIME.TXT` et les messages console.
+4. Si le Runtime est concluant, compiler le meme V2 avec le vrai AMOS Compiler, lancer le nouveau binaire **une fois** et conserver `G6_A25M_COMPILED.TXT`. Ne pas reutiliser le binaire V1.
+5. Pour chaque mode, verifier `RESULT 1 / ERR 0 / CLEAN_ERR 0`, `OPENED 2 / CLOSED 2 / SWAPS 6 / OFF_REFUSED 2`, les quatre points et les deux deltas. Relever les erreurs disque et la configuration.
+
+**Apres ces deux logs seulement :** juger si une endurance longue est encore utile. Si P3-P0 reste negatif de maniere significative, reproduire d'abord un second passage identique pour separer effet unique/plateau. Si une baisse continue est confirmee, envisager cinq cycles de chauffe puis 50 cycles distincts par mode, en stockant les journaux sur disque persistant et en relevant la Fast apres retour a l'environnement.
+
+Aucun protocole documentaire ne remplace un essai B/C du **V2**. Gate D physique non testee. `LAST_GOOD` protegee.

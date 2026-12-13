@@ -43,8 +43,33 @@ def verify(source):
         "mode field (RUN_MODE or PRG_STATE)":r"\b(?:RUN_MODE|PRG_STATE)\b",
         "result field":r"\bRESULT\b",
     }
+    memory_v2 = "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source
+    if memory_v2:
+        del required["RAM filename"]
+        required["persistent SYS log"] = r'(?m)^\s*_LOGROOT\$\s*=\s*"SYS:"'
     for label,pattern in required.items():
         assert re.search(pattern,source,re.I),("missing AMOS RAM log",label)
+    if memory_v2:
+        # Distinguish the four measurement points and enforce their order.
+        markers = (
+            "_CHIP0=Chip Free : _FAST0=Fast Free",
+            "Trap Open Out 1,_LOG$",
+            "_CHIP1=Chip Free : _FAST1=Fast Free : _MEM_OK=1",
+            "_OPEN=Aga Screen Open(_W,_H,256,$21000)",
+            "_CHIP2=Chip Free : _FAST2=Fast Free",
+            "Trap Close 1",
+            "_CHIP3=Chip Free : _FAST3=Fast Free",
+            "Trap Append 1,_LOG$",
+        )
+        offsets = []
+        for marker in markers:
+            assert marker in source, ("missing G6 memory witness", marker)
+            offsets.append(source.index(marker))
+        assert offsets == sorted(offsets), "G6 memory sample and disk journal order"
+        assert source.count("Trap Close 1") == 2, "G6 first close and append close required"
+        assert "MEM POST_LOG_CLOSE CHIP " in source, "missing post-close memory log"
+        assert "MEM AGA_WINDOW_VALID " in source, "missing valid-window flag"
+        assert 'Print #1,"MEM POST_LOG_CLOSE CHIP "' in source, "post-close witness not persisted"
     # Older benches use CLOSE_RETURNED; P0c records three Close results.
     # P0d logs its actual _CLOSED status as the explicit "CLOSE " field.
     close_markers=("CLOSE_FIRST","CLOSE_WITH_DB","CLOSE_REOPEN")
@@ -139,6 +164,19 @@ def main():
                 assert exc.args[0]==("missing AMOS RAM log","close field")
             else:
                 raise AssertionError("P2m invalid closure witness accepted")
+    if "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source:
+        for old, new in (
+            ('_LOGROOT$="SYS:"', '_LOGROOT$="RAM:"'),
+            ("_CHIP3=Chip Free : _FAST3=Fast Free", "_CHIP3=0 : _FAST3=0"),
+            ("Trap Append 1,_LOG$", "Print 1"),
+        ):
+            assert old in source
+            try:
+                verify(source.replace(old, new, 1))
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError("G6 memory mutation was not rejected: " + old)
     print("CURRENT RAM LOG STATIC PASS:",scripts[0])
 
 if __name__=="__main__":

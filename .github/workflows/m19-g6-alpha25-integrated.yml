@@ -51,6 +51,11 @@ jobs:
       - name: Recheck observed real WinUAE B/C and Copper RGB24 logs (not a new WinUAE run)
         run: python -B tests/proto/g6_rgb24/check_g6_alpha25_field_evidence.py
 
+      - name: Static AMOS V2 memory witness (does not execute WinUAE)
+        run: |
+          python -B tools/amos_preflight.py tests/current/G6_TRANSVERSAL.asc
+          python -B tools/test_current_ram_log.py
+
       - name: Static MC68020 source, pinned alpha.23 and Python syntax
         run: |
           python -B tools/native_cpu_policy.py --self-test

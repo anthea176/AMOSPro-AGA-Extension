@@ -28,5 +28,7 @@ def campaign(image):
 
 if __name__=='__main__':
     raw=campaign(Path('dist/AMOSPro_AGA.Lib').read_bytes())
-    assert raw==Path("tests/current/G6_TRANSVERSAL.asc").read_bytes()
-    print('G6_ALPHA25_ASC',len(raw),sha256(raw).hexdigest())
+    # V1 is an immutable B/C-qualified reference; V2 instruments only memory.
+    expected=check_output(["git","show","d281c8d5da41870752109589ad6252dbc54cc17d:tests/current/G6_TRANSVERSAL.asc"])
+    assert raw==expected
+    print('G6_ALPHA25_V1_ASC_REFERENCE',len(raw),sha256(raw).hexdigest())

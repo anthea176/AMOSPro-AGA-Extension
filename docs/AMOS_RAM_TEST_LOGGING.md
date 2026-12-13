@@ -2,6 +2,10 @@
 
 Établi le 14/11/2026 à partir du fichier fourni par l'auteur M0_R73_MENU_02_RAM_LOG.asc. Le fichier source fourni est un **exemple non qualifié sous AMOS/WinUAE** ; la procédure est appliquée au seul test actif C2P_R76_CONVERT_01.asc, sans annoncer une Gate B ou C de cet ASC modifié.
 
+## Exception ciblée : G6 alpha.25 V2, mesure mémoire
+
+Le banc `tests/current/G6_TRANSVERSAL.asc`, tag `G6_ALPHA25_RGB24_V2`, est **une exception instrumentée** à la règle `RAM:` ci-dessous : pour rendre la mesure Fast interprétable, ses journaux vont sur `SYS:` par défaut, ou sur un autre disque persistant inscriptible choisi par l'auteur. La présence d'un fichier volumineux dans `RAM:` au moment de la mesure avait biaisé l'alpha.25 V1. Le V2 échantillonne avant ouverture, avant AGA, après AGA et après fermeture de fichier, puis utilise `Append` pour conserver ce dernier témoin. La CI valide cette exception par son tag exact et l'ordre des mesures ; tous les autres bancs conservent la règle de journal `RAM:`. Le V2 attend encore ses Gates B/C.
+
 ## Règles
 
 - Un seul tests/current/*.asc à la fois. Pour les nouveaux tests, journal texte RAM:<ID_TEST>_<RUN_MODE>.TXT sur PASS et FAIL si l'épilogue est atteint.

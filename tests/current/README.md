@@ -1,15 +1,21 @@
-# G6 alpha.25 V1 — Copper RGB24 sous WinUAE
+# G6 alpha.25 V2 — témoin mémoire corrigé sous WinUAE
 
-[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). Les étapes ci-dessous restent le protocole de reproduction sur la même Lib. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
+[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles de V1 PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). **V2 est un nouveau banc de diagnostic mémoire : ses Gates B/C ne sont PAS encore exécutées.** La Lib alpha.25 et les tests graphiques restent inchangés. Les anciens journaux V1 et leur validation historique sont préservés. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
 
 Vérifier en priorité le STAGE 305 (Aga Copper On, RC 1) puis le STAGE 311. Le [relevé alpha.24](../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) s’arrêtait à 305. La copie privée D24 a été retirée. Le banc D25 conserve les lectures des listes actives.
+
+## Mesures V2 et journal persistant
+
+Le banc écrit sur `SYS:` par défaut, **volume disque accessible en écriture et NON adossé à `RAM:`**. Si `SYS:` est protégé ou est un disque RAM, modifier uniquement `_LOGROOT$="SYS:"` en tête du source pour viser un volume persistant accessible (`DH0:`, `WORK:`, etc.). L'échec `LOG OPEN FAILED` est bloquant. Les fichiers sont écrasés au prochain passage du même mode.
+
+Quatre points séparés : `MEM PRE_LOG_OPEN` (P0 : avant le journal), `MEM PRE_AGA LOG_OPEN` (P1 : après contrôles et ouverture du journal, avant le premier écran AGA), `MEM POST_AGA LOG_OPEN` (P2 : après les deux Close et le nettoyage AGA, journal toujours ouvert) et `MEM POST_LOG_CLOSE` (P3 : journal fermé, avant sa réouverture `Append` pour enregistrer la valeur capturée). `MEM TOTAL_DELTA` = P3-P0 ; `MEM AGA_WINDOW_DELTA` = P2-P1 uniquement si `MEM AGA_WINDOW_VALID 1`. Une valeur négative indique moins de mémoire libre. L'observation P3 est prise **avant** `Append`, pas après la fermeture finale de l'appendice. Ces écarts incluent encore les allocations éventuelles d'AMOS et du système de fichiers : une exécution n'établit pas une fuite.
 
 ## Préparation
 
 1. Installer la Lib dans le répertoire des extensions de la configuration AMOS Pro habituelle et relancer AMOS. Le SHA imprimé par le banc indique la version attendue. Il ne mesure pas la Lib chargée.
 2. WinUAE AGA PAL, 68030, cycle exact, JIT désactivé. Démarrer avec un programme vide, banques 24 et 29 libres. Placer [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) dans le répertoire courant du programme et du futur exécutable.
-3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime (Prg State 1). Sauvegarder `RAM:G6_A25_RUNTIME.TXT` avant relance ou reset. Conserver une capture de chaque mode, bas de l’écran inclus.
-4. Si le Runtime, le relevé et le visuel sont conformes, compiler ce même ASC avec AMOS Compiler relancé. Exécuter le nouveau binaire (Prg State −1) et sauvegarder `RAM:G6_A25_COMPILED.TXT`. Le mode interprété ne valide aucune de ces étapes.
+3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime (Prg State 1). Relever `SYS:G6_A25M_RUNTIME.TXT` (ou le volume choisi) et le retour console. Ne pas le confondre avec l'archive V1 `RAM:G6_A25_RUNTIME.TXT`. Conserver une capture de chaque mode, bas de l’écran inclus.
+4. Si le Runtime et les quatre mesures sont cohérents, compiler **ce même ASC V2** avec AMOS Compiler relancé. Exécuter le nouveau binaire (Prg State −1) et relever `SYS:G6_A25M_COMPILED.TXT` (ou le volume choisi). Le mode interprété ne valide aucune de ces étapes. **Ne pas lancer les 50 cycles d'endurance avant de comparer ce premier couple de relevés.**
 
 ## Ce qui doit apparaître
 
@@ -37,5 +43,6 @@ En cas d’erreur, suspendre la campagne. Conserver le journal même partiel, le
 
 ## Identités
 
-- G6_ALPHA25_RGB24_V1, 15740 octets, SHA256 `0a7ddebd346c982fe619f6622a506134bb66a5e490ad99dbe520e4b97abeca3c`.
+- **Banc actif V2** : `G6_ALPHA25_RGB24_V2`, 16929 octets ASCII/LF, SHA256 `bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f`. Source statique, Gates B/C V2 à effectuer.
+- **Référence V1 B/C PASS** : `G6_ALPHA25_RGB24_V1`, 15740 octets, SHA256 `0a7ddebd346c982fe619f6622a506134bb66a5e490ad99dbe520e4b97abeca3c` ([commit V1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d281c8d5da41870752109589ad6252dbc54cc17d/tests/current/G6_TRANSVERSAL.asc)).
 - ABK inchangée, 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`.
