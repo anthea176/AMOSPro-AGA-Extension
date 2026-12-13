@@ -196,7 +196,7 @@ def run(out:Path):
     for layout in ('interpreted','compiled'):
         checks+=test_64_pixels_and_aba(native,labels,layout)
         checks+=test_preflight_guards(native,labels,layout)
-    if checks!=76:
+    if checks!=86:
         raise AssertionError(('P2f exact public frame Gate A coverage drift',checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'layouts':2,'bob_slots':64,
