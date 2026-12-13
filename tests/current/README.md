@@ -1,6 +1,6 @@
 # G6 alpha.25 V2 — témoin mémoire corrigé sous WinUAE
 
-[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles de V1 PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). **V2 est un nouveau banc de diagnostic mémoire : ses Gates B/C ne sont PAS encore exécutées.** La Lib alpha.25 et les tests graphiques restent inchangés. Les anciens journaux V1 et leur validation historique sont préservés. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
+[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles de V1 PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). **V2 Runtime sous WinUAE PASS** le 13/12/2026 : deux modes, 6 Swaps, `RESULT 1 ERR 0 CLEAN_ERR 0`, variation Chip/Fast **0 octet** après fermeture du journal. **Le Compiler V2 et l'endurance ne sont pas demandés** ; V1 B/C restent historiquement PASS. La Lib alpha.25 et les tests graphiques restent inchangés. Les anciens journaux V1 et leur validation historique sont préservés. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
 
 Vérifier en priorité le STAGE 305 (Aga Copper On, RC 1) puis le STAGE 311. Le [relevé alpha.24](../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) s’arrêtait à 305. La copie privée D24 a été retirée. Le banc D25 conserve les lectures des listes actives.
 
@@ -15,7 +15,7 @@ Quatre points séparés : `MEM PRE_LOG_OPEN` (P0 : avant le journal), `MEM PRE_A
 1. Installer la Lib dans le répertoire des extensions de la configuration AMOS Pro habituelle et relancer AMOS. Le SHA imprimé par le banc indique la version attendue. Il ne mesure pas la Lib chargée.
 2. WinUAE AGA PAL, 68030, cycle exact, JIT désactivé. Démarrer avec un programme vide, banques 24 et 29 libres. Placer [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) dans le répertoire courant du programme et du futur exécutable.
 3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime (Prg State 1). Relever `SYS:G6_A25M_RUNTIME.TXT` (ou le volume choisi) et le retour console. Ne pas le confondre avec l'archive V1 `RAM:G6_A25_RUNTIME.TXT`. Conserver une capture de chaque mode, bas de l’écran inclus.
-4. Si le Runtime et les quatre mesures sont cohérents, compiler **ce même ASC V2** avec AMOS Compiler relancé. Exécuter le nouveau binaire (Prg State −1) et relever `SYS:G6_A25M_COMPILED.TXT` (ou le volume choisi). Le mode interprété ne valide aucune de ces étapes. **Ne pas lancer les 50 cycles d'endurance avant de comparer ce premier couple de relevés.**
+4. **Campagne V2 terminée au Runtime.** Sur décision de l'auteur, ne demander ni nouvel essai AMOS Compiler V2 ni les 50 cycles d'endurance. Conserver la campagne V1 B/C et le journal Runtime V2 comme preuves distinctes. Si la qualification est rouverte ultérieurement, le mode compilé nécessitera sa propre exécution ; il n'est pas couvert par le Runtime V2.
 
 ## Ce qui doit apparaître
 
@@ -43,6 +43,6 @@ En cas d’erreur, suspendre la campagne. Conserver le journal même partiel, le
 
 ## Identités
 
-- **Banc actif V2** : `G6_ALPHA25_RGB24_V2`, 16929 octets ASCII/LF, SHA256 `bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f`. Source statique, Gates B/C V2 à effectuer.
+- **Banc actif V2** : `G6_ALPHA25_RGB24_V2`, 16929 octets ASCII/LF, SHA256 `bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f`. Runtime V2 PASS ; Compiler V2 et endurance non demandés.
 - **Référence V1 B/C PASS** : `G6_ALPHA25_RGB24_V1`, 15740 octets, SHA256 `0a7ddebd346c982fe619f6622a506134bb66a5e490ad99dbe520e4b97abeca3c` ([commit V1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d281c8d5da41870752109589ad6252dbc54cc17d/tests/current/G6_TRANSVERSAL.asc)).
 - ABK inchangée, 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`.
