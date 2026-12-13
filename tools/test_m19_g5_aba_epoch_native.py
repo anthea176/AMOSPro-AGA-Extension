@@ -13,8 +13,9 @@ from struct import pack, unpack
 from m19_g5_aba_epoch_emit import emit_aba_epoch, BANK_CALLBACK_A5
 
 try:
-    from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_CPU_M68K_M68020
+    from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN
     from unicorn.m68k_const import (
+        UC_CPU_M68K_M68020,
         UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_D2, UC_M68K_REG_D3,
         UC_M68K_REG_D4, UC_M68K_REG_D5, UC_M68K_REG_D6, UC_M68K_REG_D7,
         UC_M68K_REG_A0, UC_M68K_REG_A1, UC_M68K_REG_A2, UC_M68K_REG_A3,
