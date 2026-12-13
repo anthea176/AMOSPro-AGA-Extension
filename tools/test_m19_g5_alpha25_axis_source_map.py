@@ -21,7 +21,8 @@ from m19_g5_bob_geometry_source import (
     ROOT, MAX_SIDE, PINS, P2D_NATIVE_SHA, SPECS, emit_source, painter_marks, variant,
 )
 from m19_p0a_multi_bob_abk import (
-    MAX_SIDE as HOST_MAX_SIDE, MAX_IMAGE_ID, MAX_PIXELS, MAX_BANK_BYTES,
+    HOST_MAX_SIDE, MAX_SIDE as LEGACY_MAX_SIDE, MAX_IMAGE_ID,
+    MAX_PIXELS, MAX_BANK_BYTES,
 )
 from m19_g5_agbo_registry_full_source import (
     ALPHA25_SHA, LAST_GOOD_SHA, P2D_BASE, P2D_CONTEXT_DELTA,
@@ -146,7 +147,7 @@ def main() -> None:
 
     tokens, groups, title = unpack_ap20(parent)
     assert len(groups) == 260 and len(groups[BOB_GROUP]) == 63342
-    assert (MAX_SIDE, HOST_MAX_SIDE) == (32767,4096)
+    assert (MAX_SIDE, HOST_MAX_SIDE, LEGACY_MAX_SIDE) == (32767,32767,4096)
     assert (MAX_IMAGE_ID, MAX_PIXELS, MAX_BANK_BYTES) == (
         4096, 4194304, 16777216)
 
@@ -171,12 +172,14 @@ def main() -> None:
 
     from m19_p0a_multi_bob_abk import _geometry
     assert _geometry(4096,1,1) == (512,512)
+    assert _geometry(4097,1,1) == (514,514)
+    assert _geometry(32767,1,1) == (4096,4096)
     try:
-        _geometry(4097,1,1)
+        _geometry(32768,1,1)
     except ValueError:
         pass
     else:
-        raise AssertionError("host model unexpectedly broadened")
+        raise AssertionError("host model exceeded signed16 axis budget")
     assert 2*((4097+15)//16) == 514
     assert 2*((32767+15)//16) == 4096
 
@@ -188,7 +191,7 @@ def main() -> None:
           statuses["GENERALIZED_G5"],"G5-generalized native windows,",
           EXPECTED_CHANGED,"possible changed bytes across",
           EXPECTED_EDITS,"source windows;",
-          "capture Get P0a G4 8/8; host 4096 axis vs G5 32767;",
+          "capture Get P0a G4 8/8; HOST 32767, legacy native MAX_SIDE 4096;",
           "active Lib and LAST_GOOD unchanged; NO B/C/D",flush=True)
 
 
