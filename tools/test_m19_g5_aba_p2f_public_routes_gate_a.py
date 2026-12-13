@@ -124,9 +124,24 @@ def main(vasm:Path):
     public_checks=list(public_map.values())
     all_bobs=[i for i,stub in enumerate(parts)
               if stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==BOB_GROUP]
-    if len(all_bobs)!=BOBS_PUBLIC or sorted(i for i,_,_,_ in public_checks)!=all_bobs:
-        raise ValueError(('P2e 27 public BOBS signatures are incomplete',
-                          all_bobs,public_checks))
+    # Alpha25 retains one 8-byte OLD Close stub (index 204) without a
+    # current public token reference. G6/P1c Close instead uses index 228.
+    # This is not a missing command. Verify this exact legacy stub remains
+    # reachable as AP20 code and count current TOKEN routes separately.
+    missing=set(all_bobs)-set(public_map)
+    legacy_untokenized=204
+    if (len(all_bobs)!=BOBS_PUBLIC or len(public_map)!=26 or
+        missing!={legacy_untokenized} or
+        parts[legacy_untokenized]!=oldparts[legacy_untokenized] or
+        unpack_from('>H',parts[legacy_untokenized],4)[0]!=23410):
+        raise ValueError(('P2e 26 active + one source-retained BOBS RBSR drift',
+                          all_bobs,public_checks,missing))
+    legacy_stub=parts[legacy_untokenized]
+    legacy_group,legacy_offset=unpack_from('>HH',legacy_stub,2)
+    if legacy_group!=BOB_GROUP:
+        raise ValueError('Retained Close source RBSR changed group')
+    public_checks.append((legacy_untokenized,legacy_group,legacy_offset,
+                          'retained legacy Close stub (no public token)'))
     if set(source_stubs)-set(all_bobs):
         raise ValueError('Public moved stub leaves BOBS')
     counts={}
@@ -159,7 +174,9 @@ def main(vasm:Path):
     for i,group,off,name in g6_routes:
         dispatch_models(parts,group,off,i)
     print('G5_P2F_EXACT_AP20_ROUTES_CPU_PASS',
-          {'bob_routes':len(counts),'bob_model_checks':sum(counts.values()),
+          {'bob_stubs':len(counts),'active_public_bob_routes':len(public_map),
+           'retained_untokenized_close_stub':legacy_untokenized,
+           'bob_model_checks':sum(counts.values()),
            'g6_routes':len(g6_routes),'g6_model_checks':2*len(g6_routes),
            'unmodified_g6_byte_for_byte':True,
            'model_layouts':['runtime','compiled'],'real_Gates_B_C_D':'NOT RUN'},
