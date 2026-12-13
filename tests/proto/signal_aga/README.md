@@ -10,12 +10,13 @@ Une ligne lumineuse révèle le logo HWARF. Celui-ci se fige sur le break puis �
 
 [Télécharger et découvrir AMOSPro AGA Extension](https://github.com/anthea176/AMOSPro-AGA-Extension)
 
-## Maquette V0.14
+## Maquette V0.15
 
 - [Source AMOS ASCII](SIGNAL_AGA.asc)
 - [MOD ProTracker version longue](Hwarf_Signal_Long.mod) · [écoute MP3 du rendu logiciel](Hwarf_Signal_Long_preview.mp3)
 - [MOD original de 20 secondes](Hwarf_Signal.mod)
 - [Prompts graphiques et consignes d'intégration](PROMPTS_GRAPHIQUES.md)
+- [Générateur des banques du héros HWARF](../../../tools/build_signal_hwarf_assets.py)
 
 Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés en ILBM PAL 320 × 256. Le logo est capturé en cinq images AGBO masquées. Le fond d'introduction est produit par le Copper en s'inspirant de l'image raster fournie. Le prototype utilise Topaz 8 pour garantir la lisibilité du lien de téléchargement.
 
@@ -27,6 +28,7 @@ Le [logo et le carton final fournis par HWARF](assets/README.md) sont intégrés
 | Canal électrique | Image AGAPIC v2, reflets animés par cycle RGB24 et vaisseau en sprite matériel |
 | Portail | Découpe centrée du bitmap chunky, zoom à 4× et conversion chunky-to-planar |
 | Greetings | Police bitmap 16 × 16, défilement avec `Aga Image Region` sur les deux buffers |
+| Héros HWARF | Banques AGBO 256 couleurs masquées : marche, coup de marteau électrique, secousse et fondu blanc |
 | Crédits | Image AGAPIC mémorisée, texte AGA et lien GitHub |
 | Illustration finale | Chargement natif de l’ILBM du dépôt, 320 × 256, 8 plans et 256 couleurs distinctes |
 
@@ -60,7 +62,9 @@ Le MOD long comporte 8 patterns de 64 lignes, à 144 BPM et 6 ticks par ligne. L
 | 04 / 00 | 26,67 s | Traversée du vaisseau, découpée aux limites de l’ouverture. |
 | 05 / 00 | 33,33 s | Portail. Le zoom s’étend sur un pattern. |
 | 06 / 00 | 40,00 s | Départ des greetings. La bande bitmap peut traverser l’écran. |
-| 07 / 3C | 52,92 s | Coup final, coupure du Copper, flash et carton GitHub. |
+| 07 / 00 | 46,67 s | Héros HWARF : marche puis préparation du coup (si banques présentes). |
+| 07 / 26 | ≈ 50,67 s | Décharge électrique et secousse de la composition. |
+| 07 / 3C | 52,92 s | Fin du fondu blanc, palette restaurée et carton GitHub. |
 | Fin du MOD | 53,33 s | Arrêt de la musique et maintien du carton pendant 5 s. |
 | Après le carton | ≈ 58,33 s | Illustration aux deux personnages, affichée 4 s après présentation réussie. |
 
@@ -70,8 +74,8 @@ Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec 
 
 1. Utiliser un profil A1200 PAL, MC68EC020 ou mieux, Workbench/AmigaOS avec `graphics.library` V39/V40 et la police `topaz.font`. Commencer avec JIT désactivé pour le relevé de cadence.
 2. Installer [AMOSPro AGA Extension 0.15.0-alpha.25](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/dist/AMOSPro_AGA.Lib) comme `AMOSPro_AGA.Lib`. SHA-256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. Installer AMCAF 1.40 pour le MOD. Pour l’alpha.14, utiliser la [V0.13](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/9af5bb5637187fd2a088f97cb8dd802e6d13168e/tests/proto/signal_aga).
-3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le programme charge `Hwarf_Signal_Long.mod`. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (Bobs), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky), 33 (scroller AGAPIC) et 34 (sprite AGSP) doivent être libres.
-4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 8`, `DONE 1`, `QUIT 0`, `FINAL IFF 1`, `CANAL 1` ainsi que des compteurs `PALETTE CYCLES` et `SHIP FRAMES` positifs. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
+3. Mettre le MOD, l'ASC et le sous-dossier `assets/` dans le même répertoire et choisir ce répertoire courant AMOS. Le programme charge `Hwarf_Signal_Long.mod`. Ouvrir un programme vierge, puis **Project → Merge ASCII**. Les banques 24 (logo), 26 (MOD), 27 (carton AGAPIC), 28 (intro AGAPIC), 29 (canal AGAPIC), 30 (portail AGAPIC), 31 et 32 (chunky), 33 (scroller AGAPIC), 34 (sprite AGSP), **35 (marche AGBO) et 36 (marteau AGBO)** doivent être libres.
+4. Exécuter en Runtime. Attendre la fin ou cliquer/appuyer sur une touche pour quitter. Le parcours complet doit afficher `ERR 0`, `CLOSE 1`, `STAGE 9`, `DONE 1`, `QUIT 0`, `FINAL IFF 1`, `CANAL 1` ainsi que des compteurs `PALETTE CYCLES` et `SHIP FRAMES` positifs. Avec les nouveaux assets présents, attendre `HERO READY 1`, `HERO FRAMES > 0`, `IMPACT 1`, `FADE 1`. Sinon, `HERO READY 0` : scroller maintenu jusqu'au carton, sans interrompre la démo. Avec C2P actif, `C2P ZOOM` doit dépasser 1 et `PORTAL STATIC` rester à 0. Refaire un lancement et vérifier que le module repart du début.
 5. Compiler à partir du même ASC importé et relancer le binaire avec le MOD dans le répertoire courant. Vérifier séparément les résultats du Compiler, le son, l'ordre des scènes et le calage du flash sur le dernier impact, la lisibilité du lien sur le carton et l’illustration 256 couleurs qui le suit.
 
 | ERR | Étape |
@@ -86,6 +90,7 @@ Le morceau reprend les échantillons et le thème de la maquette de HWARF, avec 
 | 16 | Chargement, capture ou dessin du scroller bitmap |
 | 17 | Buffer arrière indisponible ou chargement de l’ILBM final |
 | 18 | Chargement de la banque du vaisseau, affichage, déplacement ou retrait du sprite. `RC` donne le retour Sprite. |
+| 19 | Chargement de la palette, tracé, Bob AGBO ou fondu blanc du héros. |
 
 Préflight ASCII strict passé. Le MOD a été contrôlé et rendu avec libopenmpt. L'exécution de la maquette, la cadence sur A1200, l'enchaînement audio/vidéo et la compilation AMOS restent à vérifier.
 
@@ -99,3 +104,27 @@ Pour diagnostiquer le scroll, relever `SCROLL`, `SAFE SKIPS` et `MAX VBL GAP` ap
 - **Variantes visuelles** fantasy nocturne avec des runes et des reflets, ou électronique Amiga avec pistes et impulsions lumineuses.
 
 [Manuel AMCAF ProTracker](https://www.ultimateamiga.com/HostedProjects/AMOSFactory/AMCAFguide/manual/protracker.html) · [Manuel AMCAF Wload](https://www.ultimateamiga.com/HostedProjects/AMOSFactory/AMCAFguide/manual/diskprimary.html)
+
+## Séquence HWARF — Bobs AGA (V0.15)
+
+La nouvelle scène vient **après le scroller** et **avant le carton GitHub**, au dernier pattern du MOD. Le nain marche de la gauche au centre, brandit son marteau et déclenche une frappe électrique. Pendant environ 29 VBL, la **composition** (personnage, titre et fragments du sol) est décalée de quelques pixels : c'est un shake visuel, **pas** un déplacement des registres matériels de l'écran. Aga Fade To White(22) achève la scène, puis la palette du carton est restaurée.
+
+La scène utilise deux banques **AGBO v1** 8 bitplanes, **25 images masquées chacune**, avec hotspot recadré et offsets fixes. Les Bobs sont dessinés avec Aga Bob Blit sur la page arrière puis présentés par Aga Swap. Aucun sprite matériel supplémentaire, changement natif, C2P ou nouveau MOD. L'extension requise est **alpha.25**, pas LAST_GOOD.
+
+### Génération des trois assets
+
+Les deux PNG 5×5 sont les **sources originales remises par HWARF** ; elles ne sont pas enregistrées dans le dépôt. À la racine du dépôt, installer Pillow et numpy, puis exécuter :
+
+1. python -m pip install Pillow numpy
+2. python tools/build_signal_hwarf_assets.py --walk "hwarf-walk.png" --slam "hwarf-asm_hammer_thunder_slam.png" --out tests/proto/signal_aga/assets
+
+Le générateur refuse les images modifiées (SHA des deux originaux contrôlés), car les offsets d'ancrage ont été validés pour ces sources exactes. Il crée :
+
+- **HWARF_WALK.ABK** : banque 35, 25 images, 52 172 octets, SHA-256 5d8c05090a1534ef1a5e1590922240bf222f391d3529e3a1e1bd7bc9ae943030.
+- **HWARF_SLAM.ABK** : banque 36, 25 images, 96 758 octets, SHA-256 39eaef11dcb299a7bc4908f34cab028b4dd3a1775605177b08494971ed4165.
+- **HWARF_HERO_PALETTE.IFF** : FORM ILBM / CMAP, 256 entrées RGB24, 816 octets, SHA-256 362ae4ad8e131fa521c1cc2c5a16eda98cf35d9a810a4896c3d5c5eff713e0d8.
+- **HWARF_HERO_FRAMES.json** : offsets et dimensions des 50 images ; sert à vérifier les tables de l'ASC.
+
+Le générateur quantifie les deux planches sur **la même palette**, avec l'index 0 transparent et un masque 1 bit indépendant par frame. Ne pas importer le PNG vert directement comme une banque opaque. Les IFF originaux de la démo, les ABK existants et la Lib restent inchangés.
+
+**Validation actuelle** : 50 images décodées par un contrôle hôte indépendant ; en-têtes AGBO/AMOS, dimensions, masques, offset, palette RGB24 et hashes vérifiés. **NON TESTÉ sous WinUAE** pour cette scène exacte : attendre Gate B Runtime, puis Gate C vrai Compiler sur le même ASC. Test 68020/JIT OFF en priorité ; surveiller fluidité, premier Blit, Swap, flash, fermeture et mémoire Chip/Fast. La démo fonctionne aussi **sans** ces assets, mais montre l'ancienne transition des greetings.
