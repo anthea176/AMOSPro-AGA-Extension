@@ -847,8 +847,8 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert len(core)<0x10000 and len(sprite_unit)<0x10000
     # R88 monitors $600000..$9fffff as screen/DMA and its scratch heap
     # occupies $a20000..$afffff. Neither group may overlap those regions.
-    assert 0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<
-           m.g6_view<m.g6_cpr<m.g6_lof<STACK
+    assert (0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<
+            m.g6_view<m.g6_cpr<m.g6_lof<STACK)
     assert (not core_base<=m.real_state<core_base+len(core) and
             not sprite_base<=m.real_state<sprite_base+len(sprite_unit))
     assert all(not (core_base<=ptr<core_base+len(core) or
