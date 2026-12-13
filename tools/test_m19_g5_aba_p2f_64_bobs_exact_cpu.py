@@ -143,8 +143,8 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
             self.fail_variant=False
             super().__init__(source,placement)
             self.g6_list=0
-            self.g6_cop=0xb10000
-            self.g6_data=0xb20000
+            self.g6_cop=0xb80000
+            self.g6_data=0xb90000
             self.g6_os_calls=[]
             if variant_support:
                 for offset in (198,210):
@@ -726,9 +726,12 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
               g6_copper_support=True)
     # Disjoint code placements. G5 BOBS remain installed at m.entry,
     # and both G6 units are the exact protected alpha25/AP20 bytes.
-    core_base=0x900000
-    sprite_base=0xa00000
+    core_base=0xb40000
+    sprite_base=0xb60000
     assert len(core)<0x10000 and len(sprite_unit)<0x10000
+    # R88 monitors $600000..$9fffff as screen/DMA and its scratch heap
+    # occupies $a20000..$afffff. Neither group may overlap those regions.
+    assert 0xb00000<=core_base<sprite_base<m.g6_cop<m.g6_data<STACK
     assert (not core_base<=m.real_state<core_base+len(core) and
             not sprite_base<=m.real_state<sprite_base+len(sprite_unit))
     assert all(not (core_base<=ptr<core_base+len(core) or
