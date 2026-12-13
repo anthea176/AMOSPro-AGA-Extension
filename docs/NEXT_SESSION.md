@@ -1,10 +1,12 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**13/12/2026 — G6 0.15.0-alpha.22 active sur main pour WinUAE.** [Lib](../dist/AMOSPro_AGA.Lib) de 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [Banc unique et protocole](../tests/current/README.md) G6_ALPHA22_CONCURRENT_V1, 14420 octets, SHA256 `1b7850c087aa300671ddc62bcdc49eee6e9d5fa31ec70f473ab3a998b7888806`. ABK et LAST_GOOD P2d-L2b inchangées. B, C, D et visuel en attente.
+**13/12/2026 — G6 0.15.0-alpha.22 active sur main pour WinUAE.** [Lib](../dist/AMOSPro_AGA.Lib) de 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [Banc unique et protocole](../tests/current/README.md) G6_ALPHA22_CONCURRENT_V1, 14420 octets, SHA256 `1b7850c087aa300671ddc62bcdc49eee6e9d5fa31ec70f473ab3a998b7888806`. ABK et LAST_GOOD P2d-L2b inchangées. Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé.
 
 [Builder](../tools/m19_g6_alpha21_integrated_source.py) qualifié à `9589e71b098d9114bb8c518c91f3b2ed9af43894`, [reconstruction](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49089880877) depuis alpha.20. Le [workflow](../.github/workflows/m19-g6-alpha21-integrated.yml) extrait désormais le témoin négatif alpha.21 de cette révision et compare le SHA256 reconstruit à la Lib installable. Vérification locale avec `python -B tools/build_aga_current.py --verify`. Le diagnostic Runtime lit le curseur à PIN+40 et vérifie la signature de On à PIN+44 sur 12 octets.
 
-Tester Runtime 68030 JIT actif, vérifier STAGE 311 RC 1, les deux géométries et le rendu. Conserver RAM:G6_A22_RUNTIME.TXT. Compiler uniquement après succès et conserver RAM:G6_A22_COMPILED.TXT. Aucune promotion.
+**WinUAE 68030, 13/12/2026** · [B Runtime +1](evidence/M19_G6_ALPHA22_RUNTIME_2026-12-13.TXT) et [C Compiler −1](evidence/M19_G6_ALPHA22_COMPILED_2026-12-13.TXT) sur le banc de [cc8d6af6](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/cc8d6af6175005159107d262c75ec7961571fef4). Journaux bruts conservés avec contrôle SHA256 et assertions en CI. Le SHA imprimé est celui attendu. Les deux géométries passent le STAGE 311 avec RC 1. Curseur Runtime stable à +48. Deux fermetures, deux refus attendus de Off, six Swaps, aucune erreur par exécution. Chip inchangée. Fast disponible en baisse de 5424 octets en Runtime et 5448 en compilé, mesure avant fermeture du journal. Un seul passage par mode ne permet pas de conclure à une fuite.
+
+La capture montre simultanément les quatre bandes, deux Sprites et le Bob blanc. Reste à confirmer en mouvement sur les deux géométries, notamment scintillement, traînées et restauration du pointeur. Aucune promotion ni modification de tests/passed/.
 
 ## Historique avant bascule
 

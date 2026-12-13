@@ -21,7 +21,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 **0.15.0-alpha.22 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196696 octets · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. 118 commandes / 119 signatures / 257 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Validation visuelle, Runtime, Compiler et matériel en attente.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 

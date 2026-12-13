@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths: &canonical_paths
       - 'dist/**'
+      - 'docs/evidence/M19_G6_ALPHA22_*_2026-12-13.TXT'
       - 'archive/**/*.Lib'
       - 'tests/current/*.asc'
       - 'tests/current/*.abk'
@@ -241,6 +242,34 @@ jobs:
           assert meta['native_groups']==[142,153,156,177] and meta['pc16_max']<32766 and meta['appended_bytes']==34
           print('PASS B7-m2 immutable and B8/P0 source-built; B7-m1/P0d/AP20 islands frozen')
           print('WinUAE Runtime B and real AMOS Compiler C NOT tested by CI')
+          PY
+      - name: Verify archived WinUAE alpha.22 logs (no emulator execution)
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          from hashlib import sha256
+
+          for mode, state, digest in (
+              ("RUNTIME", 1, "0da89f2982ef5354ecb52ec5d23aed9d4dc96afb3f1c5b81caf8ec1c6f6694eb"),
+              ("COMPILED", -1, "c01ecb72a4ef6197f04eee1d343bcf0c1c346603b3e791b11898a0dd50e68ca2"),
+          ):
+              raw = Path(f"docs/evidence/M19_G6_ALPHA22_{mode}_2026-12-13.TXT").read_bytes()
+              assert sha256(raw).hexdigest() == digest, mode
+              lines = [" ".join(line.split()) for line in raw.decode("ascii").splitlines()]
+              assert lines[:2] == ["SOURCE_TAG G6_ALPHA22_CONCURRENT_V1", f"PRG_STATE {state} RUN_MODE {mode}"]
+              assert lines[4] == "EXPECTED LIB SHA256 30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b"
+              for geom, w, h in ((1, 320, 256), (2, 352, 288)):
+                  block = lines[lines.index(f"MODE {geom} WIDTH {w} HEIGHT {h}"):lines.index(f"MODE PASS {geom}")]
+                  for stage, rc in ((305,1), (311,1), (318,1), (325,0), (394,1), (403,1), (410,1)):
+                      i, = [i for i,line in enumerate(block) if line.startswith(f"STAGE {stage} ")]
+                      assert block[i+1] == f"RC {rc}", (mode, geom, stage)
+                  assert [x for x in block if x.startswith("FRAME ")] == [f"FRAME {i} SWAP 1" for i in (1,2,3)]
+                  if state == 1:
+                      assert "D22 READY 1 STEP 6" in block
+                      assert "D22 SAVED CURSOR OFFSET BEFORE 48 AFTER 48" in block
+              assert lines[-5:-3] == ["OPENED 2 CLOSED 2 CLOSE_RETURNED 2", "SWAPS 6 OFF_REFUSED 2"]
+              assert lines[-2:] == ["RESULT 1 ERR 0 CLEAN_ERR 0", "VERDICT PASS"]
+              print("G6 alpha.22 archived WinUAE evidence verified", mode, digest)
           PY
       - name: Fail if validation creates files or changes the repository
         run: |

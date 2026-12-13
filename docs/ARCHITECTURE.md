@@ -1,6 +1,6 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
-**13/12/2026 — G6 0.15.0-alpha.22 active sur main pour WinUAE.** [Lib](../dist/AMOSPro_AGA.Lib) de 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [Banc unique et protocole](../tests/current/README.md) G6_ALPHA22_CONCURRENT_V1, 14420 octets, SHA256 `1b7850c087aa300671ddc62bcdc49eee6e9d5fa31ec70f473ab3a998b7888806`. ABK et LAST_GOOD P2d-L2b inchangées. B, C, D et visuel en attente.
+**13/12/2026 — G6 0.15.0-alpha.22 active sur main pour WinUAE.** [Lib](../dist/AMOSPro_AGA.Lib) de 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [Banc unique et protocole](../tests/current/README.md) G6_ALPHA22_CONCURRENT_V1, 14420 octets, SHA256 `1b7850c087aa300671ddc62bcdc49eee6e9d5fa31ec70f473ab3a998b7888806`. ABK et LAST_GOOD P2d-L2b inchangées. Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé.
 
 [Builder](../tools/m19_g6_alpha21_integrated_source.py) qualifié à `9589e71b098d9114bb8c518c91f3b2ed9af43894`, [reconstruction](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49089880877) depuis alpha.20. Le [workflow](../.github/workflows/m19-g6-alpha21-integrated.yml) extrait désormais le témoin négatif alpha.21 de cette révision et compare le SHA256 reconstruit à la Lib installable. Vérification locale avec `python -B tools/build_aga_current.py --verify`. Le diagnostic Runtime lit le curseur à PIN+40 et vérifie la signature de On à PIN+44 sur 12 octets.
 

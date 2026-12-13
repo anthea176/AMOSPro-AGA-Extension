@@ -1,8 +1,12 @@
 # G6 alpha.22 V1 — test simultané sous WinUAE
 
-**0.15.0-alpha.22 en test** · 196696 octets · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) validée sur 43 contrôles et 16 scénarios. Gates B/C/D et visuel en attente. LAST_GOOD P2d-L2b protégée.
+**0.15.0-alpha.22 en test** · 196696 octets · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) validée sur 43 contrôles et 16 scénarios. Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé. LAST_GOOD P2d-L2b protégée.
 
 Le [relevé Runtime alpha.21 V2](../../docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT) est rejoué en CI. Sur cette configuration, le premier Sprite doit maintenant rendre 1 au STAGE 311. En Runtime, vérifier `D22 READY 1` et les deux positions enregistrées dans `D22 SAVED CURSOR OFFSET`. Attendu pour neuf entrées, 48 avant et après le Sprite (CEND) ou 54 avant et après (fin exclusive). Le diagnostic est en lecture seule. Si READY vaut 0 ou si −115 revient, conserver le relevé complet même sans STOP 20 et suspendre le Compiler.
+
+## Résultats du 13/12/2026
+
+[Runtime](../../docs/evidence/M19_G6_ALPHA22_RUNTIME_2026-12-13.TXT) et [Compiler](../../docs/evidence/M19_G6_ALPHA22_COMPILED_2026-12-13.TXT) sur 68030 donnent chacun deux MODE PASS, six Swaps, deux refus attendus de Copper Off, deux fermetures et aucune erreur. STAGE 311 revient à 1. En Runtime le curseur reste à +48 dans les deux modes vidéo. La capture confirme les bandes, les deux Sprites et le Bob blanc sur une image. Le mouvement et le retour du pointeur restent à confirmer.
 
 ## Préparation
 
