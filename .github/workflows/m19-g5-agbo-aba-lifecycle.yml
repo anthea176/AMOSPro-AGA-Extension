@@ -66,9 +66,9 @@ jobs:
       - name: Probe P2c exact alpha25 AP20 layout and full-frame epoch gate (PRIVATE)
         run: |
           python -B -m py_compile tools/test_m19_g5_aba_p2c_ap20_budget.py tools/m19_g5_aba_p2c_frame_gate_emit.py tools/test_m19_g5_aba_p2c_frame_gate_cpu.py
+          python -B tools/test_m19_g5_aba_p2c_ap20_budget.py
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
           cd "$RUNNER_TEMP/g5-aba-sandbox"
-          python -B tools/test_m19_g5_aba_p2c_ap20_budget.py
           python -B tools/m19_g5_aba_p2c_frame_gate_emit.py
           python -B tools/test_m19_g5_aba_p2c_frame_gate_cpu.py
       - name: Recheck historical bank stamp and identity controls
