@@ -1,8 +1,21 @@
 # G5 — Audit AGBO, registre de banques et budgets mémoire (13/12/2026)
 
+## Qualification obtenue — 13 décembre 2026
+
+**G5 : Gate A MC68020 ciblée PASS** sur [la CI 49135776236](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49135776236), revision [4b2962c](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/4b2962cefbb00228cd3b4da02c697c8390158b22). **64 scénarios P0c historiques + 46 contrôles P0j historiques + 90 nouveaux contrôles ciblés** sur deux placements mémoire de véritables instructions MC68020 ; AMOS/Exec/graphics et mémoire Chip simulés. Les placements « interpreted »/« compiled » ne sont pas des Gates B/C AMOS.
+
+- [Émetteur source du correctif](../tools/m19_g5_agbo_registry_full_source.py) : source P0c historique épinglée à son blob Git, remplacement limité à la fenêtre source de recherche dans Bob248 ; aucune modification des fournisseurs historiques.
+- [Banc CPU](../tools/test_m19_g5_agbo_registry_capacity_cpu.py) : **256 banques AMOS AGBO réelles** créées, images capturées, copies Chip simulées ; 257e refusée **sans allocation**, recherche/réutilisation du 256e nœud, libération/réinsertion et Close des 256 allocations + Close idempotent. Sur P0j, **254 nœuds de remplissage sont des fixtures**, deux vrais stages supplémentaires, puis refus de la 257e banque sans toucher à la sélection.
+- [CI dédiée](../.github/workflows/m19-g5-agbo-registry-capacity.yml) : construit les références de test historiques en répertoire temporaire, sans modifier la Lib canonique.
+- **Identité exacte** : parent alpha.25 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12` ; candidate **RAM uniquement** `e053be3c468ca7c70070b173e357947ce52ac49a09c49a7fa5599b0cc198f382`, **199 216 octets**, **11 octets modifiés**, fenêtre Bob248 **[17902,17960)**, **260 AP20 / 120 signatures / PC16 inchangés**. `dist/AMOSPro_AGA.Lib`, `LAST_GOOD`, ASC/ABK et archives inchangés.
+- **Non testé sur cette SHA** : Gate A intégrale, WinUAE Runtime B, véritable AMOS Compiler C, Amiga physique D et synchronisation DMA réelle. Le correctif n'est **pas installé**.
+
+Les scénarios de débordement artificiel/cycles corrompus, de fermeture End et les bornes de payload AGBO restent à qualifier séparément ; les essais historiques ne sont pas transférables à cette SHA.
+
+---
 ## Statut et périmètre
 
-**Audit statique sur `main` à la révision `3616086e437722cd43391bed01c686b45b6b7e85`.** Aucune modification du code natif, des builders, de `dist/AMOSPro_AGA.Lib`, de `LAST_GOOD`, des ASC/ABK ni des tests qualifiés. Ce document est une **proposition de corrections et de contrôles** : aucune nouvelle Gate A, B, C ou D n'est revendiquée.
+**Audit statique initial sur `main` à la révision `3616086e437722cd43391bed01c686b45b6b7e85`.** Depuis cet audit, la variante source G5 a été développée et sa Gate A CPU ciblée est PASS. Aucune Lib installable, aucun `LAST_GOOD`, ASC/ABK ou source historique n'a changé ; B/C/D pour la candidate G5 ne sont pas exécutées.
 
 - Candidate active : **0.15.0-alpha.25**, 199 216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. Le parcours G6 V1 est historiquement B/C PASS ; le témoin G6 V2 Runtime transmis le 13/12/2026 est PASS, sans baisse Chip/Fast entre les deux mesures de référence après clôture du journal. Le nouveau Compiler V2 et l'endurance ne sont **pas demandés** par l'auteur.
 - La chaîne G5-P1/P2/P3/P4b a des **preuves CPU ciblées et CI historiques**. Les premiers lots étaient des candidats en mémoire ; ne jamais confondre leur Gate A avec la validation de toutes les limites de l'alpha.25. [G5 Bob](G5_BOB_GEOMETRY_2026-12-07.md), [G5 AGAPIC](G5_AGAPIC_GEOMETRY_2026-12-07.md), [G5 Batch P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md).
@@ -26,11 +39,11 @@ Pour une image planaire AGBO sans masque, les données occupent `stride × H × 
 
 **Provenance :** [source du format et du modèle](../tools/m19_p0a_multi_bob_abk.py), [validateur et stage Chip](../tools/m19_p0c_checked_bank_stage_emit.py), [capture/transaction AMOS](../tools/m19_p0a_get_bob_emit.py), [réécriture d'une banque](../tools/m19_p1e_bank_repack_emit.py), [G5-P1](G5_BOB_GEOMETRY_2026-12-07.md), [G5-P4b](G5_BATCH_WORD_CAPACITY_2026-12-08.md). Ne pas confondre AGBO, AGAPIC, AGACBLK et BOB1.
 
-## 2. Point P1 — 257e banque : défaut de garde confirmé statiquement
+## 2. Point P1 — 257e banque : diagnostic historique et correction source
 
 **Source examinée :** [`m19_p0c_bank_registry_emit.py` lignes 205–232](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/tools/m19_p0c_bank_registry_emit.py#L205-L232), [préparation lignes 103–146](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/tools/m19_p0c_bank_registry_emit.py#L103-L146), [fermeture lignes 177–202](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/tools/m19_p0c_bank_registry_emit.py#L177-L202) et [préparation explicite P0j lignes 89–108](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/3616086e437722cd43391bed01c686b45b6b7e85/tools/m19_p0j_explicit_bank_stage_emit.py#L89-L108).
 
-**Raisonnement sur le source actuel :**
+**Raisonnement sur le source historique non corrigé :**
 
 1. `registry_find` initialise `count=256` et `bad=0`. À chaque nœud présent, il vérifie `count`, le décrémente, puis compare le numéro de banque.
 2. Après 256 nœuds valides et une **recherche infructueuse**, `count` est à zéro. Au passage suivant, la routine teste **d'abord `node==0`** et saute vers `registry_find_exit` ; elle ne pose donc pas `bad=1`.
@@ -39,9 +52,9 @@ Pour une image planaire AGBO sans masque, les données occupent `stride × H × 
 
 **Qualification du constat :** défaut **déduit directement du contrôle de flux source** ; présence effective d'un 257e nœud, fuite Chip, Guru ou corruption **NON TESTÉS**. Ne pas utiliser le résultat mémoire G6 (deux banques seulement) pour écarter ce scénario.
 
-**Correctif proposé (non codé) :** avant toute insertion, distinguer explicitement les trois états `FOUND`, `ABSENT_WITH_CAPACITY`, `FULL_OR_CORRUPT`. Quand le dernier nœud a consommé le budget de 256 et qu'aucune banque ne correspond, **refuser avant `AllocVec` et avant staging Chip**. La recherche d'une banque déjà présente au 256e nœud doit rester positive. Les deux chemins P0c et P0j doivent partager le même résultat. Préserver les gardes ownership/cycles/CPU et les mécanismes de rollback, sans suppression du garde 256.
+**Correctif source exécuté :** dans `registry_find`, tester `count==0` avant `node==0` pour refuser une 257e banque absente avant toute allocation. La recherche de la banque en position 256 reste positive. P0c et P0j partagent ce parcours ; les gardes owner/CPU, les seuils et le rollback sont conservés.
 
-**Impact provisoire :** pas de changement de format, signature AP20, plafond ou allocation permanente en fonctionnement normal. Code natif supplémentaire probablement limité à quelques instructions, mais **taille exacte, portée PC16, éventuel trampoline et coût 68020 à mesurer après émission source** ; ne pas annoncer un delta en octets tant que la reconstruction n'existe pas. Un nœud refusé évite jusqu'à 32 octets de métadonnées plus contexte/cache Chip éventuel et frais Exec, sans pouvoir quantifier ces derniers.
+**Impact source vérifié :** 11 octets modifiés dans Bob248, **0 octet de croissance**, 260 sections AP20 / 120 signatures publiques / PC16 inchangés. Coût en cycles sur un vrai MC68020 non mesuré. Le refus empêche une nouvelle métadonnée de 32 octets et un cache Chip éventuel ; coût exact des allocations Exec non établi.
 
 ## 3. Points à vérifier, sans défaut Runtime déclaré
 
@@ -55,7 +68,7 @@ Pour une image planaire AGBO sans masque, les données occupent `stride × H × 
 
 Le modèle `TypeOfMem` sur les bornes d'une plage **ne prouve pas** à lui seul l'appartenance de tous ses octets à une allocation unique. Auditer les spans par allocation, les canaris et le rollback avant de déclarer robuste une nouvelle durée de vie. [Inventaire NAT-03](FUTURE_LIMITS_OS_COMPATIBILITY.md).
 
-## 4. Campagne CPU/CI à concevoir avant toute modification native
+## 4. Campagne CPU/CI : résultats et compléments
 
 **Cible :** vrai code MC68020 émis depuis les fournisseurs source autoritatifs, deux placements AP20 relocalisés, services Exec/AMOS/graphics simulés et banque source à contenu déterministe. Gate A ciblée uniquement.
 
@@ -74,10 +87,10 @@ Le modèle `TypeOfMem` sur les bornes d'une plage **ne prouve pas** à lui seul 
 
 **Critères obligatoires avant intégration :** source et parent SHA vérifiés, aucune transformation issue d'un désassemblage de `.Lib`, différences natives localisées, ABI/AP20 et PC16, canaris mémoire, libération après `WaitBlit`, politique MC68020, regressions G5/G6 et contrôle de l'intégrité de `LAST_GOOD`. Qualifier ensuite le seul binaire candidat regroupé selon les Gates nécessaires ; **aucun nouveau test Compiler G6 V2 ni endurance n'est demandé**.
 
-## 5. Ordre des corrections proposé, non encore autorisé
+## 5. Suite du chantier après la correction source
 
-1. **G5 — registre plein (P1)** : corriger uniquement le refus de la 257e banque dans la source vérifiée commune P0c/P0j ; coût machine faible *à mesurer* ; aucune évolution de capacité.
+1. **G5 — registre plein (P1) : source et Gate A ciblée PASS.** Correctif non activé ; coût en cycles MC68020 à mesurer, aucune évolution de capacité.
 2. **G5 — frontières des payloads (P1/P2)** : rejouer les cas AGBO de 4096 images, 4 Mi-pixels, 16 Mio, stage Chip et 2 Mio/page. Corriger uniquement les écarts prouvés ; coût mémoire nul si seuls des tests sont ajoutés.
 3. **G5 — identité et cycle de vie (P2)** : investiguer ABA, Bank Free/Close/End et transaction des fonds sur deux pages. Ne pas introduire silencieusement une nouvelle architecture ou un registre supplémentaire.
 
-**Stop avant code :** demander l'accord explicite de l'auteur avec un périmètre/delta source et estimation de coût consolidés, suivant `EXTENSION_SOURCE_RULES.md`. Aucune construction de nouvelle Lib ni promotion par le présent audit.
+**Stop avant installation :** l'accord « ok go » porte sur cette correction source et ses tests. Toute nouvelle Lib, promotion ou extension de périmètre exige une décision distincte. L'alpha.25 installable et `LAST_GOOD` restent inchangées.
