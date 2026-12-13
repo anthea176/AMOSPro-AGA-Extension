@@ -3,8 +3,9 @@
 """Exact 201184-byte G5 P2e AP20 native CPU gate using split, pinned fixtures.
 
 PREPARE in CURRENT alpha25 checkout: re-link AP20 with vasm, verify exact
-candidate SHA, extract ONLY the emitted 55,858-byte P2d native and source
-label manifest to temporary runner files. Never export an installable Lib.
+candidate SHA, extract the 55,858-byte P2d native, G6 CORE/Sprite
+native groups and source manifest to temporary runner files. Never export
+a complete/installable Lib.
 
 RUN in ISOLATED R88 checkout: read the EXACT extracted native bytes, check
 manifest/native/source provenance, execute original 80 G5 ABA Draw/Close/End
@@ -17,7 +18,12 @@ from __future__ import annotations
 import argparse,json
 from hashlib import sha256
 from pathlib import Path
+from struct import unpack_from
 from unittest.mock import patch
+
+from audit_ap20 import walk_tokens
+from compiler_bridge_v2_probe import DISPATCH_V2
+from compiler_relocation import RBSR
 
 from amos_link_test_support import relocate
 from compiler_relocation import unpack_ap20
@@ -32,6 +38,8 @@ EXPECTED_IMAGE_SHA='0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653
 EXPECTED_NATIVE_LEN=55858
 NATIVE_FILE='G5_P2E_VERIFIED_P2D_NATIVE_MC68020.bin'
 RECEIPT_FILE='G5_P2E_SOURCE_CPU_RECEIPT.json'
+G6_CORE_FILE='G5_P2E_VERIFIED_G6_CORE_NATIVE_MC68020.bin'
+G6_SPRITE_FILE='G5_P2E_VERIFIED_G6_SPRITE_NATIVE_MC68020.bin'
 
 
 def prepare(vasm:Path,out:Path):
@@ -49,9 +57,44 @@ def prepare(vasm:Path,out:Path):
     assert native[labels['p2b_resolve_entry']:labels['p2b_resolve_entry']+8]==(
            source[labels['p2b_resolve_entry']:labels['p2b_resolve_entry']+8])
     assert labels['notify_entry']<len(native)
+    # Transfer ONLY authentic G6 native group payloads to the isolated
+    # R88 fixture. Its dist/ is intentionally a different historical Lib.
+    # No complete/installable alpha25 or alpha26 .Lib is ever exported.
+    rows=list(walk_tokens(tokens))
+    g6_routes={}
+    g6_group=None
+    for name in ('clear','wait','move','end'):
+        row,=[r for r in rows if r['name']=='aga copper '+name
+              and r['signature']]
+        stub=parts[row['function']]
+        assert stub[:2]==RBSR and stub[6:]==bytes.fromhex('4e75')
+        group,offset=unpack_from('>HH',stub,2)
+        assert parts[group].startswith(DISPATCH_V2)
+        if g6_group is None:
+            g6_group=group
+        assert group==g6_group
+        g6_routes[name]=len(DISPATCH_V2)+offset
+    spr_row,=[r for r in rows if r['name']=='aga sprite'
+             and r['signature']=='00,0,0,0']
+    spr_stub=parts[spr_row['function']]
+    assert spr_stub[:2]==RBSR
+    g6_sprite_group=unpack_from('>H',spr_stub,2)[0]
+    assert g6_sprite_group!=g6_group
+    g6_core=parts[g6_group]
+    g6_sprite=parts[g6_sprite_group]
+    assert len(g6_core)<65536 and len(g6_sprite)<65536
     out.mkdir(parents=True,exist_ok=True)
     (out/NATIVE_FILE).write_bytes(native)
-    receipt=dict(candidate_sha256=EXPECTED_IMAGE_SHA,
+    (out/G6_CORE_FILE).write_bytes(g6_core)
+    (out/G6_SPRITE_FILE).write_bytes(g6_sprite)
+    receipt=dict(g6_copper_group=g6_group,
+         g6_sprite_group=g6_sprite_group,
+         g6_copper_routes=g6_routes,
+         g6_core_sha256=sha256(g6_core).hexdigest(),
+         g6_core_size=len(g6_core),
+         g6_sprite_sha256=sha256(g6_sprite).hexdigest(),
+         g6_sprite_size=len(g6_sprite),
+         candidate_sha256=EXPECTED_IMAGE_SHA,
          native_sha256=sha256(native).hexdigest(),
          native_len=EXPECTED_NATIVE_LEN,
          source_labels=labels,
