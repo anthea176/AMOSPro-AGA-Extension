@@ -217,7 +217,8 @@ def test_preflight_guards(native,labels,layout):
     assert not paint_events(m) and not m.chip_live and not m.metadata
     assert m.read_back()==begin and m.selected_triple()==selected
     assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==fronts
-    checks=6
+    assert m.invoke_guard('swap')==0  # Dirty never permits partial exposure.
+    checks=7
     m=machine(native,labels,layout)
     masked_entry=m.find(10)+24+32
     mask_len=m.get(masked_entry+24)
@@ -229,12 +230,25 @@ def test_preflight_guards(native,labels,layout):
     assert not paint_events(m) and not m.chip_live and not m.metadata
     assert m.read_back()==begin
     m.put(masked_entry+24,mask_len)
-    assert m.frame()==1
-    assert paint_events(m).count('BltMask')==HALF
-    assert paint_events(m).count('BltOpaque')==HALF
-    checks+=8
+    # B5/B7 writes DIRTY *before* preflight. Even after repairing the
+    # source bank, retrying on the same screen MUST fail closed; unlike
+    # the historical pre-B7 P0j harness, this is intentional protection.
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.invoke_guard('swap')==0
+    assert not paint_events(m) and not m.chip_live
+    assert m.invoke_guard('close')==1
+    assert m.status()==0 and m.event()==0
+    assert not m.chip_live and not m.metadata
+    # Fresh screen lifetime recovers the complete 64-slot frame.
+    fresh=machine(native,labels,layout)
+    assert fresh.frame()==1 and fresh.status()==READY
+    assert paint_events(fresh).count('BltMask')==HALF
+    assert paint_events(fresh).count('BltOpaque')==HALF
+    assert fresh.invoke_guard('close')==1
+    checks+=13
     print('G5_P2F_64_BOBS_FAIL_CLOSED_PREFLIGHT_PASS',layout,checks,
-          'invalid last slot, malformed mask, no DMA, restored source',flush=True)
+          'invalid last slot, malformed mask, DIRTY latch blocks retry/swap,',
+          'Close+new Screen restores 64 Bobs',flush=True)
     return checks
 
 
@@ -244,7 +258,7 @@ def run(out:Path):
     for layout in ('interpreted','compiled'):
         checks+=test_64_pixels_and_aba(native,labels,layout)
         checks+=test_preflight_guards(native,labels,layout)
-    if checks!=86:
+    if checks!=98:
         raise AssertionError(('P2f exact public frame Gate A coverage drift',checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'layouts':2,'bob_slots':64,
