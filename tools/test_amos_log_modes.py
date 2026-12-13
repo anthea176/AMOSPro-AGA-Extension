@@ -23,6 +23,25 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
+    # Exact G6 alpha.25 V2 memory-witness exception: persistent disk, not RAM:.
+    # Pin its full source identity, keep the historical naming rules unchanged.
+    if path == CURRENT / "G6_TRANSVERSAL.asc" and "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source:
+        assert sha256(raw).hexdigest() == "bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f", (
+            f"{path}: unexpected G6 V2 source identity")
+        assert "_PRG=Prg State" in source and "Trap Open Out 1,_LOG$" in source
+        assert 'Print #1,"PRG_STATE ";_PRG;" RUN_MODE ";_MODE$' in source
+        assert '_LOGROOT$="SYS:"' in source and 'Print "DISK LOG ";_LOG$' in source
+        assert "Trap Append 1,_LOG$" in source and source.count("Trap Close 1") == 2
+        names = ["G6_A25M_UNKNOWN.TXT"]
+        assert '_MODE$="UNKNOWN" : _LOG$=_LOGROOT$+"G6_A25M_UNKNOWN.TXT"' in source
+        for state, mode in MODES:
+            expected = (f'If _PRG={state}\n'
+                        f'   _MODE$="{mode}" : _LOG$=_LOGROOT$+"G6_A25M_{mode}.TXT"\n'
+                        'End If')
+            assert expected in source, f"{path}: G6 V2 independent {mode} log"
+            names.append(f"G6_A25M_{mode}.TXT")
+        assert len(names) == len(set(names)) and all(len(n) <= 30 for n in names)
+        return names
     assert "_PRG=Prg State" in source, f"{path}: missing Prg State"
     assert '_MODE$="UNKNOWN"' in source, f"{path}: missing fallback mode"
     assert "Trap Open Out 1,_LOG$" in source, f"{path}: missing log open"

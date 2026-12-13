@@ -19,6 +19,7 @@ ROOT=Path(__file__).resolve().parents[1]
 G6_ALPHA25_SHA="20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12"
 G6_ALPHA25_REF="6ff1aab27231eb12f613de82ae5dd5d10c4fb665"
 G6_ALPHA25_ASC_SHA="0a7ddebd346c982fe619f6622a506134bb66a5e490ad99dbe520e4b97abeca3c"
+G6_ALPHA25_V2_ASC_SHA="bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f"
 G6_ALPHA24_SHA="ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460"
 G6_ALPHA24_REF="9e90e94cdf929b291e4fab966dfadf16ae57d622"
 G6_ALPHA24_ASC_SHA="4e1b39a70d645af3bf350b6b5396db0b27ad8992ed60751c7984dd6e7d02f630"
@@ -278,7 +279,16 @@ def verify_asc(raw,bank,library_sha=G6_ALPHA19_SHA):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
     if library_sha==G6_ALPHA25_SHA:
-        assert len(raw)==15740 and sha256(raw).hexdigest()==G6_ALPHA25_ASC_SHA
+        digest=sha256(raw).hexdigest()
+        if digest==G6_ALPHA25_V2_ASC_SHA:
+            assert len(raw)==16929
+            assert b"SOURCE_TAG G6_ALPHA25_RGB24_V2" in raw
+            assert b'_LOGROOT$="SYS:"' in raw
+            assert b"Trap Append 1,_LOG$" in raw
+        else:
+            # Historical V1 from real WinUAE B/C is still immutable.
+            assert len(raw)==15740 and digest==G6_ALPHA25_ASC_SHA
+            assert b"SOURCE_TAG G6_ALPHA25_RGB24_V1" in raw
         assert G6_ALPHA25_SHA.encode() in raw
         preflight(raw)
         return True
