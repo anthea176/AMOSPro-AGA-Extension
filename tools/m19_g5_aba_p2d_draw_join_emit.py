@@ -68,13 +68,15 @@ def emit_g5_single_pass_b7() -> tuple[bytes,dict[str,int]]:
     from m19_p0j_explicit_image_resolve_emit import emit_explicit_bank_image_resolve
     from m19_p0j_explicit_safe_draw_emit import emit_explicit_bob_draw
     from m19_p0j_swap_barrier_emit import emit_swap_barrier
-    from m19_p0j_end_lifecycle_emit import emit_end_lifecycle
+    from m19_p0j_end_lifecycle_emit import emit_end_lifecycle,emit_end_lifecycle_multiframe
     from m19_g5_agbo_registry_full_source import extended_p0j_pair
     baseline,b3labels=emit_explicit_bank_image_resolve()
     assert len(baseline)==19338 and sha256(baseline).hexdigest()==B3_SHA
     historical_b4,l4=emit_explicit_bob_draw()
     historical_b5,l5=emit_swap_barrier()
     historical_b7,l7=emit_end_lifecycle()
+    historical_m1,lm1=emit_end_lifecycle_multiframe()
+    assert historical_m1.startswith(historical_b7)
     assert historical_b4.startswith(baseline)
     assert historical_b5.startswith(historical_b4)
     assert historical_b7.startswith(historical_b5)
@@ -155,10 +157,10 @@ def emit_g5_single_pass_b7() -> tuple[bytes,dict[str,int]]:
         'b7 disarm after successful native End')
     n7=compile_variant('m19_p0j_end_lifecycle_emit.py',b7,
                       emit_swap_barrier=n5['emit_swap_barrier'])
-    candidate,labels=n7['emit_end_lifecycle']()
+    candidate,labels=n7['emit_end_lifecycle_multiframe']()
     assert candidate.startswith(nb5)
     assert labels['explicit_frame_draw_entry']<labels['b7_guarded_draw_entry']
-    assert labels['b7_end_entry']<len(candidate)
+    assert labels['b7_end_entry']<labels['b7_multiframe_draw_entry']<len(candidate)
     assert len(candidate)<32766 and not len(candidate)&1
     return candidate,labels
 
@@ -169,4 +171,4 @@ if __name__=='__main__':
           sha256(data).hexdigest(),
           {k:labels[k] for k in ('arm_entry','p2b_resolve_entry',
                'explicit_frame_draw_entry','guarded_close_entry',
-               'b7_guarded_draw_entry','b7_end_entry')})
+               'b7_guarded_draw_entry','b7_multiframe_draw_entry','b7_end_entry')})
