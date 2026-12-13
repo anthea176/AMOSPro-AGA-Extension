@@ -132,21 +132,34 @@ def g4_capture(code:bytearray,legacy:bytes,old_labels:dict,
 def l2_assembly(vasm:Path,relative_end:int,root:int,fail:int,cont:int):
     if blob_id(L2_SRC)!=L2_BLOB:
         raise ValueError('Verified MC68020 L2 assembler source was modified')
-    text=(
-        '; AGA_NATIVE_MIN_CPU: MC68020\n'
-        f'L_BOBS_0DA10 equ {root-relative_end}\n'
-        f'L_BOBS_0C07A equ {fail-relative_end}\n'
-        f'L2_SelectResume equ {cont-relative_end}\n'
-        '    include "M19_L2_FIRST_BIND_TAIL_MC68020.s"\n'
-    )
+    # VASM needs actual section labels for PC-relative operands; absolute
+    # EQU offsets are not linkable as PC references. Define the original
+    # targets in a PRIVATE zero-filled assembly section and emit only
+    # the tail after that section. Dummy bytes never enter the library.
+    ordered=sorted(((cont,'L2_SelectResume'),(fail,'L_BOBS_0C07A'),
+                    (root,'L_BOBS_0DA10')))
+    if (len({position for position,name in ordered})!=3 or
+        any(position<=0 or position>=relative_end or position&1
+            for position,name in ordered)):
+        raise ValueError('L2 local source symbol positions invalid')
+    text='; AGA_NATIVE_MIN_CPU: MC68020\n'
+    last=0
+    for position,name in ordered:
+        text+=f'    ds.b {position-last}\n{name}:\n'
+        last=position
+    text+=f'    ds.b {relative_end-last}\n'
+    text+='    include "M19_L2_FIRST_BIND_TAIL_MC68020.s"\n'
     with TemporaryDirectory(prefix='g5_p2e_l2_') as folder:
         work=Path(folder)
         (work/'master.s').write_text(text,encoding='ascii')
         (work/L2_SRC.name).write_bytes(L2_SRC.read_bytes())
         out=assemble_bin(vasm,work,work/'master.s','l2_tail.bin')
-    if len(out)!=L2_TAIL_BYTES:
-        raise ValueError(('L2 tail source size changed',len(out)))
-    return out
+    if len(out)!=relative_end+L2_TAIL_BYTES:
+        raise ValueError(('L2 section/tail size changed',len(out),
+                          relative_end+L2_TAIL_BYTES))
+    if any(out[:relative_end]):
+        raise ValueError('Temporary L2 label section was not zero-filled')
+    return out[relative_end:]
 
 
 def g4_assembly(vasm:Path,callbacks:dict[str,int],first:int):
