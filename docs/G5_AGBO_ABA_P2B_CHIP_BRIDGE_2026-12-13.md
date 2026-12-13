@@ -37,6 +37,17 @@ Tous les appels préservent les registres de l'ABI AMOS à l'exception des retou
 - `BANK SHRINK` sans notification, `ERASE` puis `Close`, double fermeture, registre mémoire libéré, callback désarmé.
 - Vérification sur les deux emplacements natifs de simulation ; les différences de placement ne **valent pas** une Gate B Runtime / Gate C Compiler.
 
+## Qualification obtenue
+
+[**CI ciblée G5 49145052294 — SUCCESS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49145052294), sur le source P2b et son banc tels que livrés sur `main`.
+
+- Emission privée P2b : **21 128 octets**, SHA256 `d76c93773074056dcb8a9028e04faa80de22a31a264bb468da5a2743f1a4175a` ; suffixe P2b seul **1 476 octets**, précédent P2a **444 octets**. Source P0j de référence **19 208 octets** ; delta total = **1 920 octets**.
+- **84 contrôles natifs P2b PASS** : 25 ABA + 17 multi-banques en position « interpreted », identiques 25 + 17 en position « compiled ». Ce sont **deux emplacements mémoire simulés**, **pas** de vraies Gates B/C.
+- P2a maintenu **42 contrôles MC68020 + 5 modèles HOST PASS** ; contrôles antérieurs P0f bank stamp **50**, identité des Bobs **44**, P0c registry **64**, banc G5 ABA historique **128**, P0j End/Safe/Disp **88**, multiframe **793** PASS dans la même CI.
+- Les banques, les buffers et les callbacks sont simulés par Unicorn et stubs ; l'ABA est forcé. Le problème ABA reste **présent dans l'alpha.25 installable**, qui n'appelle pas encore P2b.
+
+**Budget de placement critique :** le groupe BOBS de l'alpha.25 fait **63 342 octets** pour un plafond AP20 de **65 534**. Un ajout direct de 1 920 octets donnerait **65 262 octets**, soit **272 octets théoriques restants**. Cette arithmétique ne valide **ni** les déplacements PC16, **ni** les raccordements publics supplémentaires, **ni** l'occupation réelle d'une construction P2d complète. Il faudra étudier un placement différent ou une redistribution des unités avant d'autoriser une Lib installable. Le source natif privé de 21 128 octets **n'est pas** le groupe BOBS final.
+
 ## Réserves et prochaine étape
 
 1. **PAS ENCORE RACCORDE AU DRAW PUBLIC.** Avant toute activation, insérer le garde P2b **avant chaque consommation du pointeur Chip**, puis conserver le *frame image preflight* P0j (existence de l'image, profondeur, géométrie) et les protections B7 Blitter/Safe/Swap. Le garde Bob seul ne remplace **pas** ces validations.
