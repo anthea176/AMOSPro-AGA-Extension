@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25 active** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459), [B/C fonctionnelles V1 et Copper RGB24 PASS](M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md). Le nouveau témoin V2 a été exécuté en **Runtime** le 13/12/2026 : `RESULT 1`, deux modes PASS, six Swaps, `MEM TOTAL_DELTA CHIP 0 FAST 0` et `MEM AGA_WINDOW_DELTA CHIP 0 FAST 0` après retrait du coût du journal. **Compiler V2 et endurance non demandés** par l'auteur ; D physique non testé. **Prochaine priorité : [audit G5 AGBO / registre / mémoire](G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md)**, corrections natives soumises à accord distinct.
+**G6 alpha.25 active** — [B/C V1 PASS](M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md), Copper RGB24 validé. V2 Runtime (13/12) : 2 modes PASS, 6 Swaps, mémoire Chip/Fast Δ0 après clôture du journal. V2 Compiler et endurance non demandés ; D non testé. **Suite : [audit G5 AGBO](G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md)** ; pas de changement natif sans accord.
 
 ## 1. État actuel et objectif
 
