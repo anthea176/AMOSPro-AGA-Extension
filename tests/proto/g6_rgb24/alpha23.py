@@ -111,7 +111,9 @@ rgb_legacy_guard:
     assert all(0 < x < 32766 and not x%2 for x in info['lifecycle_pc16'])
     # A separate island keeps every existing AP20 index unchanged.
     path = work/'rgb_api.s'
-    path.write_text(source('append.s')+source('prefix.s')+'rgb_emit:\n')
+    span = parent.span.ON_GUARDED
+    span = span[span.index('g6_on_span:'):]
+    path.write_text(source('append.s')+source('prefix.s')+span+'\nrgb_emit:\n')
     wrapper = assembled(vasm,work,path,'rgb_api.bin')
     kernel = emit()
     assert sha256(kernel).hexdigest() == 'e622fd320228608ba073a916d84fe39f003b40e2c8e6b3670ac85b90b5e3017b'

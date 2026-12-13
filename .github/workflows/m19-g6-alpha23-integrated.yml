@@ -37,6 +37,18 @@ jobs:
       - name: Static MC68020 source, active alpha.22 and Python syntax
         run: |
           python -B tools/native_cpu_policy.py --self-test
+          PYTHONPATH=tools python -B - <<'PY'
+          import ast
+          from pathlib import Path
+          from native_cpu_policy import policy_errors
+          for p in Path("tests/proto/g6_rgb24").glob("*"):
+              if p.suffix in (".s", ".py"):
+                  source = p.read_text()
+                  if p.suffix == ".py":
+                      ast.parse(source, filename=str(p))
+                  errors = policy_errors("tools/" + p.name, source)
+                  assert not errors, (p, errors)
+          PY
           python -B tools/test_m19_classic_binary.py
           echo "30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b  dist/AMOSPro_AGA.Lib" | sha256sum -c -
           echo "26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089  docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | sha256sum -c -

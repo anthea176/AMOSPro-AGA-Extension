@@ -6,15 +6,29 @@
 rgb_append:
     movem.l d0-d2/d4-d7/a0-a2/a4-a6,-(sp)
     move.l (a3)+,d4
-    move.l d3,d1
     movea.l 456(a5),a4
     move.l a4,d0
+    beq.w rgb_bad
+    movea.l a4,a1
+    move.l #11,d1
+    bsr.w g6_on_span
+    tst.l d0
     beq.w rgb_bad
     movea.l 8(a4),a6
     move.l a6,d0
     beq.w rgb_bad
+    movea.l a6,a1
+    move.l #159,d1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_bad
     movea.l (a4),a4
     move.l a4,d0
+    beq.w rgb_bad
+    movea.l a4,a1
+    move.l #345,d1
+    bsr.w g6_on_span
+    tst.l d0
     beq.w rgb_bad
     movea.l 64(a4),a2
     move.l a2,d0
@@ -23,6 +37,11 @@ rgb_append:
     bne.w rgb_bad
     cmpa.l 342(a4),a2
     bne.w rgb_bad
+    movea.l a2,a1
+    move.l #11,d1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_bad
     tst.l (a2)
     bne.w rgb_bad
     movea.l 4(a2),a1
@@ -30,6 +49,10 @@ rgb_append:
     beq.w rgb_bad
     cmpa.l 8(a2),a1
     bne.w rgb_bad
+    moveq #31,d1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_bad
     tst.l (a1)
     bne.w rgb_bad
     cmpi.w #1024,30(a1)
@@ -56,6 +79,22 @@ rgb_append:
     cmp.l 16(a1),d0
     bne.w rgb_bad
     movea.l d0,a0
+    movea.l 12(a1),a1
+    move.l d2,d1
+    addi.l #29,d1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_bad
+    ; A previous RGB4 sequence can have the same count modulo six.
+    ; Only extend a list that started with a WAIT/BPLCON3 group.
+    cmpi.l #12,d2
+    beq.s rgb_first
+    move.w 8(a1),d0
+    cmpi.w #$0106,d0
+    beq.s rgb_first
+    cmpi.w #$f106,d0
+    bne.w rgb_bad
+rgb_first:
     tst.w -8(a0)
     bne.w rgb_bad
     lea -60(sp),sp
@@ -67,10 +106,15 @@ rgb_append:
     move.l -12(a0),16(sp)
     move.l -8(a0),20(sp)
     move.l -4(a0),24(sp)
+    move.l d3,d2
     move.l d4,d3
-    move.l d1,d2
     movea.l 34(a6),a0
     move.l a0,d0
+    beq.w rgb_abort
+    movea.l a0,a1
+    move.l #17,d1
+    bsr.w g6_on_span
+    tst.l d0
     beq.w rgb_abort
     ; A4 is Screen, first ViewPort starts at +44.
     lea 44(a4),a5
@@ -87,6 +131,11 @@ rgb_append:
     movea.l 4(a0),a0
     move.l a0,d0
     beq.w rgb_abort
+    movea.l a0,a1
+    move.l #11,d1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_abort
     movea.l 4(a0),a5
     move.l a5,d0
     beq.w rgb_abort
@@ -96,6 +145,14 @@ rgb_append:
     move.w 8(a0),d7
     cmpi.w #8192,d7
     bhi.w rgb_abort
+    move.l d7,d1
+    beq.w rgb_abort
+    lsl.l #2,d1
+    subq.l #1,d1
+    movea.l a5,a1
+    bsr.w g6_on_span
+    tst.l d0
+    beq.w rgb_abort
     bsr.w rgb_prefix
     tst.l d0
     beq.w rgb_abort

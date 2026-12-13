@@ -105,6 +105,12 @@ class RGB(old.Integrated):
         self.copper_call("clear")
         for y,pen,value in BANDS:
             self.copper_call("wait",y,0)
+            if y == 20:
+                for addr in (self.ucl+11,self.coplist+31,self.data+41,LOF+23):
+                    self.span_refused.add(addr)
+                    self.reject(pen,value)
+                    assert self.span_refused_hits[-1] == addr
+                    self.span_refused.clear()
             self.reject(21,value)
             self.reject(256,value)
             self.reject(pen,0x1000000)
@@ -140,6 +146,21 @@ def exercise(image,info,placement):
         m = RGB(image,info,placement)
         base = dict(m.allocations)
         pointer = m.os_pointer()
+        # Count 8 could describe one RGB24 band followed by a WAIT.
+        # Reject the same shape made from three ordinary RGB4 pairs.
+        m.copper_call("clear")
+        for y in (5,10,15):
+            m.copper_call("wait",y,0)
+            m.copper_call("move",384,0x123)
+        m.copper_call("wait",20,0)
+        assert m.word(m.coplist+28)==8
+        m.reject(0,0x123456)
+        m.copper_call("move",384,0x456)
+        m.copper_call("end")
+        m.copper_call("on")
+        m.copper_call("off")
+        m.detached()
+        m.cleared()
         for fault in (None,"interleave","restore","bank","context","alloc","drift"):
             print("G6_ALPHA23_CASE",placement,fault,flush=True)
             m.fault = fault
@@ -193,7 +214,7 @@ def main():
             old.valid_drift(image,info,placement)
             old.allocation_failure(image,info,placement)
             old.close_abort(image,info,placement)
-    print("G6_ALPHA23_DONE 14 RGB24 + 16 RGB4 scenarios, modeled OS, no B/C/D")
+    print("G6_ALPHA23_DONE 14 RGB24 + 2 mixed refusals + 16 RGB4 scenarios, modeled OS, no B/C/D")
 
 
 if __name__ == "__main__":
