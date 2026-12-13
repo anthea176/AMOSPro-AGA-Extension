@@ -20,11 +20,12 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Static MC68020 source, active alpha.22 and Python syntax
+      - name: Static MC68020 source, pinned alpha.22 and Python syntax
         run: |
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/test_m19_classic_binary.py
-          echo "30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b  dist/AMOSPro_AGA.Lib" | sha256sum -c -
+          git show e27eb787241337acf44683978cf33836d1fad66e:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha22-reference.bin"
+          echo "30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b  $RUNNER_TEMP/alpha22-reference.bin" | sha256sum -c -
           echo "26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089  docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | sha256sum -c -
           python -B -c "import ast,pathlib; [ast.parse(pathlib.Path(f).read_text()) for f in ('tools/m19_g6_alpha21_integrated_source.py','tools/test_m19_g6_alpha21_integrated_cpu.py')]"
 
@@ -57,7 +58,7 @@ jobs:
           echo "9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b  $RUNNER_TEMP/alpha21-reference.bin" | sha256sum -c -
           set -o pipefail
           PYTHONPATH=tools python -B tools/test_m19_g6_alpha21_integrated_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate-alpha20 "$RUNNER_TEMP/alpha20-reference.bin" --alpha21 "$RUNNER_TEMP/alpha21-reference.bin" --trace "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | tee "$RUNNER_TEMP/g6-check.log"
-          grep -F "G6_ALPHA22_INTEGRATED_AP20_PASS 196696 $(sha256sum "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
+          grep -F "G6_ALPHA22_INTEGRATED_AP20_PASS 196696 $(sha256sum "$RUNNER_TEMP/alpha22-reference.bin" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
 
       - name: Protect LAST_GOOD, ABK, archives and sources and check for CI mutations
         if: always()

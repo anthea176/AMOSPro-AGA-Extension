@@ -1,8 +1,8 @@
 # Copper RGB24 · G6 · 13 décembre 2026
 
-Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. L’alpha.22 conserve exclusivement son API Copper RGB4. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
+Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. La [Lib de test alpha.23](../../../dist/AMOSPro_AGA.Lib) ajoute la fonction RGB24 au chemin RGB4 existant. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
 
-## Candidate alpha.23 en mémoire
+## Alpha.23 en test sous WinUAE
 
 [CI intégrée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur `e27eb787241337acf44683978cf33836d1fad66e`. Le [constructeur](alpha23.py) reconstruit l’alpha.22 à l’octet près, puis assemble et lie en mémoire une image de 199196 octets (+2500), SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. 119 noms, 120 signatures, 260 unités AP20. Les anciens index et déplacements PC16 restent identiques, maximum absolu 6390. Le nouveau relais a un déplacement de 6.
 
@@ -12,11 +12,11 @@ Ce modèle Python prépare un changement de palette par position raster dans un 
 | 202 · Sprite | 34588 | 30946 |
 | 259 · RGB24 | 1304 | 64230 |
 
-Le budget historique de coexistence RGB4 ne couvre pas cette extension RGB24. Aucune activation. La [campagne alpha.22](../../../.github/workflows/m19-g6-alpha21-integrated.yml) reste disponible manuellement. La [campagne alpha.23](../../../.github/workflows/m19-g6-alpha23-integrated.yml) reprend les régressions et reconstruit les deux versions à chaque changement ciblé.
+Le budget historique de coexistence RGB4 ne couvre pas cette extension RGB24. [Protocole WinUAE](../../current/README.md). La [campagne alpha.22](../../../.github/workflows/m19-g6-alpha21-integrated.yml) reste disponible manuellement. La [campagne alpha.23](../../../.github/workflows/m19-g6-alpha23-integrated.yml) reprend les régressions et reconstruit les deux versions à chaque changement ciblé.
 
 ### Contrat testé
 
-- Après Clear et WAIT, la fonction expérimentale `Aga Copper RGB(index,$RRGGBB)` renvoie 1 si elle ajoute le groupe, 0 sur refus. Un succès à ce stade ne garantit pas la fusion. L’alpha.22 distribuée ne contient pas cette fonction.
+- Après Clear et WAIT, la fonction expérimentale `Aga Copper RGB(index,$RRGGBB)` renvoie 1 si elle ajoute le groupe, 0 sur refus. Un succès à ce stade ne garantit pas la fusion. Les versions antérieures ne contiennent pas cette fonction.
 - [Ajout](append.s) sur une liste en construction. Contrôle des extrémités des plages par TypeOfMem, sans garantie de continuité interne. La pile réserve 60 octets pour le noyau isolé, avec Count fixé à 2. Il ne peut atteindre que les 58 premiers octets. L’adaptateur transmet les cinq MOVE à graphics.library et rétablit CEND. Les services OS sont simulés.
 - [Préfixe](prefix.s) progressif avec WAIT initial $2201FFFE, DIWSTRT, BPLCON4 $0011 et BPLCON3 initial BANK 0, LOCT 0. Une transition par WAIT, H=0, lignes croissantes dans la hauteur du ViewPort, Y + origine ≤ 511 avec un seul franchissement. Cette limite d’encodage ne qualifie aucune hauteur vidéo supplémentaire. Les index 17–19, 21–23, 25–27 et 29–31 restent réservés aux Sprites simples. Le mélange RGB4/RGB24 est hors contrat.
 - [On](on.s) contrôle le miroir et [vérifie la fusion](verify.s) après RethinkDisplay avant de publier le témoin de coexistence. Un écart déclenche Off. Le contrôle Sprite relit la liste et invalide le témoin en cas de dérive. Cette vérification a posteriori ne protège pas contre un premier passage DMA avant le retrait.
@@ -89,9 +89,9 @@ PYTHONPATH=tools python -B tests/proto/g6_rgb24/rgb24.py champ.bin 558 0x4001fff
 
 Les paramètres suivent l’ordre fichier, indice du WAIT, mot LONG du WAIT, BPLCON3 attendu, BPLCON4 attendu, index de palette et RGB24. Relever les valeurs pour chaque configuration. Le contrôle vérifie la position et les cinq MOVE contigus. Il rejette les sauts Copper, SKIP, masques de WAIT non pris en charge, contexte inconnu ou modifié et séquence altérée. Il ne prouve ni l’instant du DMA ni la stabilité entre deux lectures.
 
-## Avant toute activation
+## Avant qualification
 
 - Surveiller les 168 octets restants du CORE. Étendre les contrôles à plusieurs géométries, profondeurs, strides et modes vidéo. Vérifier la détection des mélanges dans les deux sens avant toute ouverture de l’API.
 - Établir le contexte effectif avant chaque groupe et après chaque reconstruction. Vérifier les listes réelles après On et Swap, puis le détachement Off/Close. Ne jamais corriger une liste DMA active en place.
 - Vérifier les lignes 255/256 et la fin d’écran en cycle exact, les deux champs si entrelacé, le retour RGB4 et les couleurs Sprite. Les contrôles de hauteur du modèle concernent seulement les WAIT intermédiaires.
-- Conserver les protections de l’alpha.22. Un MOVE BPLCON3 est actuellement refusé par la garde RGB4. Aucune bascule de Lib, promotion ou qualification WinUAE RGB24 dans ce lot.
+- Conserver les protections de l’alpha.22. Un MOVE BPLCON3 est actuellement refusé par la garde RGB4. La bascule de test ne constitue pas une promotion LAST_GOOD.

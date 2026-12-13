@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.22 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196696 octets · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. 118 commandes / 119 signatures / 257 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
+**0.15.0-alpha.23 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 199196 octets · SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. 119 commandes / 120 signatures / 260 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · RGB24 en test. Runtime, Compiler, visuel et matériel à vérifier.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.22** — **118 commandes / 119 signatures / 257 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.23** — **119 commandes / 120 signatures / 260 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -56,6 +56,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 | `Aga Blit Clear` | `_OK=Aga Blit Clear(x,y,largeur,hauteur)` | Remet un rectangle à l'index palette **0** (pas forcément au noir RGB). Hérite du contrôle `Safe` de Fill via son wrapper natif ; retour **0 sans effacement** si buffer non-Safe ou paramètres invalides. |
 | **`Aga Copper Clear`** | `_OK=Aga Copper Clear` | Crée une liste terminée vide propre à l'écran AGA privé ; 1 024 entrées, 1 022 instructions utiles (CEND et réserve). Retour 1/0. Gardes de coexistence Sprite conservées. |
 | **`Aga Copper Wait`** | `_OK=Aga Copper Wait(v,h)` | `v` : ligne 0..DHeight-1 du ViewPort effectif ; `h` : 0..222. WAIT strictement croissants. Retour 1/0. |
+| **`Aga Copper RGB`** | `_OK=Aga Copper RGB(index,rgb24)` | Fonction expérimentale après Wait. Index 0 à 255, couleur $RRGGBB. Renvoie 1 si ajoutée, 0 sur refus. Vérifier aussi On. Garder une liste RGB24 séparée du RGB4. |
 | **`Aga Copper Move`** | `_OK=Aga Copper Move(registre,rgb4)` | **1 : `registre`** = offset matériel couleur pair `$180..$1BE` (`COLOR00..COLOR31`) ; **2 : `rgb4`** = valeur **RGB sur 12 bits**, `$000..$FFF` (ex. `$F00` = rouge). Ce n'est **pas** un index de palette. Retour `1`/`0`. |
 | **`Aga Copper End`** | `_OK=Aga Copper End` | Sans argument ; finalise une liste non vide. Un deuxième appel ou un ajout après `End` est refusé. Retour `1`/`0`. |
 | **`Aga Copper On`** | `_OK=Aga Copper On` | Sans argument ; applique la liste à l'écran via Intuition. Une liste non vide doit avoir reçu `End`. Retour `1`/`0`. |
@@ -376,7 +377,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. En alpha.22, activer le Copper RGB4 avant les Sprites classiques. Arrêter tous les Sprites avant `Aga Copper Off` (refus attendu avec retour 0 si un Sprite reste actif). Cette coexistence est expérimentale. Contrôler chaque retour. RGB24 indisponible. Les MOVE RGB4 du système peuvent utiliser les adresses paires $0180 à $01BE ou $F180 à $F1BE. Le curseur doit rester sur CEND ou juste après, à la position capturée par On.
+**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. En alpha.23, activer le Copper RGB4 avant les Sprites classiques. Arrêter tous les Sprites avant `Aga Copper Off` (refus attendu avec retour 0 si un Sprite reste actif). Cette coexistence est expérimentale. Contrôler chaque retour. Pour le [RGB24 expérimental](tests/proto/g6_rgb24/README.md), utiliser Wait suivi de RGB, H=0, une couleur par ligne croissante. Les index 17–19, 21–23, 25–27 et 29–31 sont réservés. Les MOVE RGB4 du système peuvent utiliser les adresses paires $0180 à $01BE ou $F180 à $F1BE. Le curseur doit rester sur CEND ou juste après, à la position capturée par On.
 
 **Validation :** les tests R16, R17 et R18 ont passé AMOS interprété/WinUAE pour leurs scénarios ; le [test R18](tests/passed/M7_R18_COPPER_RASTER_01.asc) montre le raster, les rejets, `Off`, la réouverture et la fermeture. Cela **ne valide pas** le Compiler AMOS, le matériel réel, une exécution prolongée ni la palette AGA 24 bits complète. Détails : [M7 Copper R18](docs/M7_COPPER_R18.md) et [statut M7](docs/M7_STATUS.md).
 

@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.22 active en test** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) 43 contrôles et 16 scénarios PASS. [Reprise](NEXT_SESSION.md). Coexistence RGB4 validée fonctionnellement sous WinUAE. [Alpha.23 RGB24 MC68020 en RAM](../tests/proto/g6_rgb24/README.md), [CI ciblée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501). 255 → 256 sur deux géométries en fusion simulée, 168 octets libres dans le CORE. WinUAE RGB24 à qualifier.
+**G6 alpha.23 RGB24 active en test** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur 68 scénarios et 43 contrôles. Fusion simulée, 168 octets libres dans le CORE. [Reprise WinUAE](NEXT_SESSION.md).
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.22](../dist/AMOSPro_AGA.Lib), 196696 octets, SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`, 118 noms/119 signatures/257 AP20. B/C PASS fonctionnels, visuel partiel, D en attente. |
+| Lib de test | [alpha.23](../dist/AMOSPro_AGA.Lib), 199196 octets, SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`, 119 noms/120 signatures/260 AP20. B/C/D et visuel à qualifier. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.22 V1, 6 Swaps par exécution, mouvement à confirmer. |
+| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.23 V1, 6 Swaps par exécution, mouvement à confirmer. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.

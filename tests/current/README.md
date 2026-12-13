@@ -1,30 +1,39 @@
-# G6 alpha.22 V1 — test simultané sous WinUAE
+# G6 alpha.23 V1 — Copper RGB24 sous WinUAE
 
-**0.15.0-alpha.22 en test** · 196696 octets · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) validée sur 43 contrôles et 16 scénarios. Runtime et Compiler PASS sur le scénario G6. Visuel partiel, matériel non testé. LAST_GOOD P2d-L2b protégée.
-
-Le [relevé Runtime alpha.21 V2](../../docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT) est rejoué en CI. Sur cette configuration, le premier Sprite doit maintenant rendre 1 au STAGE 311. En Runtime, vérifier `D22 READY 1` et les deux positions enregistrées dans `D22 SAVED CURSOR OFFSET`. Attendu pour neuf entrées, 48 avant et après le Sprite (CEND) ou 54 avant et après (fin exclusive). Le diagnostic est en lecture seule. Si READY vaut 0 ou si −115 revient, conserver le relevé complet même sans STOP 20 et suspendre le Compiler.
-
-## Résultats du 13/12/2026
-
-[Runtime](../../docs/evidence/M19_G6_ALPHA22_RUNTIME_2026-12-13.TXT) et [Compiler](../../docs/evidence/M19_G6_ALPHA22_COMPILED_2026-12-13.TXT) sur 68030 donnent chacun deux MODE PASS, six Swaps, deux refus attendus de Copper Off, deux fermetures et aucune erreur. STAGE 311 revient à 1. En Runtime le curseur reste à +48 dans les deux modes vidéo. La capture confirme les bandes, les deux Sprites et le Bob blanc sur une image. Le mouvement et le retour du pointeur restent à confirmer.
+[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199196 octets · SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501) sur fusion simulée. La validation WinUAE et le rendu restent à faire. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
 
 ## Préparation
 
-1. Installer uniquement [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans le répertoire des extensions de la configuration AMOS Pro habituelle. Relancer AMOS et le Compiler après remplacement. Le SHA imprimé par le programme est attendu, pas mesuré en RAM.
-2. WinUAE AGA PAL, 68030 JIT activé. Démarrer avec un programme vide, banques 24 et 29 libres. Placer [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) dans le répertoire courant du programme et du futur exécutable. Aucune ressource IFF ou commande C2P utilisée.
-3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime. Sauvegarder `RAM:G6_A22_RUNTIME.TXT` (Prg State 1) avant relance ou reset.
-4. Si le Runtime et le visuel sont conformes, compiler ce même ASC avec AMOS Compiler, lancer le nouvel exécutable et sauvegarder `RAM:G6_A22_COMPILED.TXT` (Prg State −1) avant reset. Le mode interprété ne valide aucune de ces deux étapes.
+1. Installer la Lib dans le répertoire des extensions de la configuration AMOS Pro habituelle et relancer AMOS. Le SHA imprimé par le banc indique la version attendue. Il ne mesure pas la Lib chargée.
+2. WinUAE AGA PAL, 68030, cycle exact, JIT désactivé. Démarrer avec un programme vide, banques 24 et 29 libres. Placer [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) dans le répertoire courant du programme et du futur exécutable.
+3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime (Prg State 1). Sauvegarder `RAM:G6_A23_RUNTIME.TXT` avant relance ou reset. Conserver une capture de chaque mode, bas de l’écran inclus.
+4. Si le Runtime, le relevé et le visuel sont conformes, compiler ce même ASC avec AMOS Compiler relancé. Exécuter le nouveau binaire (Prg State −1) et sauvegarder `RAM:G6_A23_COMPILED.TXT`. Le mode interprété ne valide aucune de ces étapes.
 
-## Contrôle
+## Ce qui doit apparaître
 
-Deux ouvertures successives en 256 couleurs, 320×256 puis 352×288. Bandes COLOR00 rouge, verte, bleue puis noire. Deux Sprites classiques (17 et 18) et un Bob blanc 16×16 se déplacent en trois étapes, 60 VBL par position. Vérifier la coexistence, les couleurs des Sprites, l’absence de traînées ou de scintillement, la restauration du pointeur et le retour à AMOS. Le test ne mesure pas les FPS.
+Deux ouvertures successives en 256 couleurs, 320×256 puis 352×288. Deux Sprites classiques 17 et 18 et un Bob blanc 16×16 se déplacent en trois étapes de 60 VBL. Contrôler les couleurs des Sprites, les traînées, le scintillement, la restauration du pointeur et le retour à AMOS. Les lignes sont relatives au ViewPort.
 
-Le refus de Copper Off avec les Sprites actifs (RC 0) est voulu. Après leur retrait, Off doit rendre 1. Attendus par exécution : deux MODE PASS, OPENED 2, CLOSED 2, CLOSE_RETURNED 2, SWAPS 6, OFF_REFUSED 2, RESULT 1, ERR 0, CLEAN_ERR 0, VERDICT PASS. La mémoire finale inclut le journal encore ouvert. Le verdict automatique ne valide pas le rendu.
+| Première ligne | COLOR00 | Couleur |
+|---:|---|---|
+| 20 | $E72539 | Rouge |
+| 80 | $36D872 | Vert |
+| 140 | $274BEB | Bleu |
+| 200 | $FF9A27 | Orange |
+| 230 | $9835D2 | Violet |
+| 255 | $FEFCEA | Blanc cassé sur une ligne |
+| 256 | $16CADE | Turquoise en 352×288 uniquement |
 
-En cas d’erreur, arrêter la campagne et conserver le journal même partiel, le dernier STAGE/RC, la capture et la configuration WinUAE. En cas de blocage, relever le dernier affichage ou le Guru avant reset. Ne pas remplacer la Lib automatiquement.
+La ligne locale 256 est distincte du passage physique 255 → 256. Avec une origine de 44, celui-ci survient entre les lignes locales 211 et 212, dans la zone orange. Vérifier la transition suivante vers le violet et l’absence de retour prématuré de couleur en haut. Le cadrage WinUAE peut masquer les dernières lignes.
+
+## Relevés
+
+En Runtime, rechercher `D23 LOCATE 1` et les trois blocs `D23 FIELD MODE` par géométrie. Phase 0 avant ajout, 1 après On, 2 après le troisième Swap. Les valeurs `D23 LOF` sont des LONG signés en décimal, à relire sur 32 bits. Le diagnostic s’arrête à CEND et vérifie les pointeurs avant et après lecture. La prise de vue n’est pas atomique. Un bloc incomplet ou absent rend le relevé insuffisant même si le scénario affiche PASS. Le Compiler ne lit pas les structures Runtime.
+
+Le premier Sprite doit rendre 1 au STAGE 311. Curseur stable attendu à 216 ou 222 octets pour 37 entrées, puis 252 ou 258 octets pour 43 entrées. Le refus de Copper Off avec les Sprites actifs (RC 0) est voulu. Après retrait, Off doit rendre 1. Par exécution, attendre deux MODE PASS, OPENED 2, CLOSED 2, CLOSE_RETURNED 2, SWAPS 6, OFF_REFUSED 2, RESULT 1, ERR 0, CLEAN_ERR 0, VERDICT PASS.
+
+En cas d’erreur, suspendre la campagne. Conserver le journal même partiel, le dernier STAGE/RC, la capture et la configuration WinUAE. En particulier, un refus de On au STAGE 305 peut retirer immédiatement la liste. La phase 0 ne prouve alors pas la séquence fusionnée. Éviter toute conclusion sur le rendu à partir du seul verdict automatique.
 
 ## Identités
 
-- G6_ALPHA22_CONCURRENT_V1, 14420 octets, SHA256 `1b7850c087aa300671ddc62bcdc49eee6e9d5fa31ec70f473ab3a998b7888806`.
+- G6_ALPHA23_RGB24_V1, 15740 octets, SHA256 `8fe949a91604d442c2314be46e7e64184ec64c149105805c4a13e66613e06034`.
 - ABK inchangée, 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`.
-- [Protocole et résultats alpha.20 V3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d0c57f51a4b960d356d0de82a7bdc5d63937ea36/tests/current/README.md). Les essais précédents séparaient Sprite et Copper.

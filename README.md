@@ -19,15 +19,15 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.22 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196696 bytes · SHA256 `30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b`. 118 commands / 119 signatures / 257 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
+**0.15.0-alpha.23 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 199196 bytes · SHA256 `755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e`. 119 commands / 120 signatures / 260 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · G6 Runtime and Compiler checks passed. Partial visual evidence, hardware untested.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · RGB24 test. Runtime, Compiler, visuals and hardware pending.
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.22** — **118 commands / 119 signatures / 257 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.23** — **119 commands / 120 signatures / 260 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -56,6 +56,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 | `Aga Blit Clear` | `_OK=Aga Blit Clear(x,y,largeur,hauteur)` | Sets a back-buffer rectangle to palette index **0** (not necessarily RGB black). inherits Fill's nonblocking `Safe` guard through its native wrapper; returns **0 without clearing** when unsafe/invalid. |
 | **`Aga Copper Clear`** | `_OK=Aga Copper Clear` | Creates an empty, terminated list owned by the private AGA screen; capacity 1,024 entries, 1,022 useful instructions (CEND and spare reserved). Returns 1/0. Sprite coexistence guards remain. |
 | **`Aga Copper Wait`** | `_OK=Aga Copper Wait(v,h)` | `v`: line 0..DHeight-1 of the actual ViewPort; `h`: 0..222. WAIT positions must strictly increase. Returns 1/0. |
+| **`Aga Copper RGB`** | `_OK=Aga Copper RGB(index,rgb24)` | Experimental function after Wait. Palette index 0 to 255, colour $RRGGBB. Returns 1 on append, 0 on refusal. Also check On. Keep RGB24 and RGB4 lists separate. |
 | **`Aga Copper Move`** | `_OK=Aga Copper Move(registre,rgb4)` | First argument: even colour-register offset `$180..$1BE` (`COLOR00..COLOR31`). Second argument: **12-bit RGB4** value `$000..$FFF`, e.g. `$F00` = red. This is **not** a palette index. Returns 1 or 0. |
 | **`Aga Copper End`** | `_OK=Aga Copper End` | No arguments. Seals a nonempty Copper list. Calling End twice, or appending after End, fails. Returns 1 or 0. |
 | **`Aga Copper On`** | `_OK=Aga Copper On` | No arguments. Installs the list through Intuition. A nonempty list must have been finalized with End. Returns 1 or 0. |
@@ -376,7 +377,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. In alpha.22, enable RGB4 Copper before showing classic Sprites. Stop all Sprites before `Aga Copper Off` (expected return 0 while a Sprite is active). This combination is experimental. Check each return value. RGB24 is unavailable. System RGB4 MOVE words may use even addresses in $0180–$01BE or $F180–$F1BE. The cursor must stay where On captured it, on CEND or immediately after it.
+**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. In alpha.23, enable RGB4 Copper before showing classic Sprites. Stop all Sprites before `Aga Copper Off` (expected return 0 while a Sprite is active). This combination is experimental. Check each return value. For [experimental RGB24](tests/proto/g6_rgb24/README.md), use Wait followed by RGB, H=0, one colour per increasing line. Indices 17–19, 21–23, 25–27 and 29–31 are reserved. System RGB4 MOVE words may use even addresses in $0180–$01BE or $F180–$F1BE. The cursor must stay where On captured it, on CEND or immediately after it.
 
 **Validation scope:** R16, R17 and R18 passed their specific AMOS interpreted/WinUAE scenarios, including the R18 raster, rejected calls, Off and screen reopening. These tests **do not prove** AMOS Compiler compatibility, real Amiga hardware behaviour, long-running stability or complete 24-bit AGA palette support. See [R18 Copper details](docs/M7_COPPER_R18.md) and [M7 status](docs/M7_STATUS.md).
 
