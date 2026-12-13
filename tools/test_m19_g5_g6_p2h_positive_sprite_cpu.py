@@ -19,9 +19,12 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from compiler_relocation import RBSR, repack_ap20, unpack_ap20
+from compiler_bridge_v2_probe import DISPATCH_V2
+from audit_ap20 import walk_tokens
 from build_m19_s2k_mixed_in_memory import CALLBACKS
 from m19_g5_agbo_registry_full_source import BOB_GROUP, P2D_BASE, P2D_CONTEXT_DELTA
 from test_m19_g4_sprite_bob_active_cpu import BobView, painted
+import test_m19_g4_sprite_bob_active_cpu as active_bobs
 from test_m19_g6_rgb4_relative_cpu import PIN
 import test_m19_g6_rgb4_shared_cpu as shared
 
@@ -63,8 +66,48 @@ def candidate(base: bytes, receipt: dict, bobs: bytes, sprite: bytes) -> bytes:
     return p2e
 
 
-def positive(p2e: bytes, info: dict, placement: str) -> int:
-    with patch.object(shared, 'PIN', PIN):
+def positive_entry_receipt(image: bytes, info: dict, receipt: dict) -> None:
+    """Replace ONLY the obsolete alpha.14 Bob-offset receipt in this fixture.
+
+    G6 alpha.25's source/CORE receipt is already independently validated by
+    build_alpha25; P2e's native 55,858 bytes, labels and public Close offset
+    are separately source/SHA-authenticated before execution.
+    """
+    assert sha256(image).hexdigest() == P2E_SHA
+    _tok, parts, _title = unpack_ap20(image)
+    rows = list(walk_tokens(_tok))
+    close, = [r for r in rows if r['name'] == 'aga screen close'
+              and r['signature'] == 'I']
+    stub = parts[close['instruction']]
+    assert stub[:2] == RBSR and stub[6:] == b'\x4e\x75'
+    group, offset = unpack_from('>HH', stub, 2)
+    assert group == info['bob_group'] == BOB_GROUP
+    assert parts[group].startswith(DISPATCH_V2)
+    labels = receipt['source_labels']
+    native = parts[group][P2D_BASE:P2D_BASE+55858]
+    assert len(native) == 55858
+    assert sha256(native).hexdigest() == receipt['native_sha256']
+    first = labels['b8_b7_close_trampoline_entry']
+    end = labels['b8_b7_end_trampoline_entry']
+    assert 0 < first < end < len(native)
+    assert len(DISPATCH_V2) + offset == P2D_BASE + first
+    assert native[first:end] == parts[group][P2D_BASE+first:P2D_BASE+end]
+    assert info['bob_context_delta'] == P2D_CONTEXT_DELTA
+    assert info['bob_callbacks'] == {
+        key: P2D_BASE + labels[name] for key,name in CALLBACKS.items()
+    }
+    print('G5_P2H_SOURCE_EXACT_P2E_PUBLIC_CLOSE_RECEIPT_PASS',
+          {'close_index':close['instruction'],
+           'native_sha256':receipt['native_sha256'],
+           'offset':offset,'group':group},flush=True)
+
+
+def positive(p2e: bytes, info: dict, placement: str,
+             receipt: dict) -> int:
+    with patch.object(shared, 'PIN', PIN), patch.object(
+            active_bobs, 'entry_receipt',
+            lambda image,metadata: positive_entry_receipt(
+                image,metadata,receipt)):
         m = RGB(p2e, info, placement, geometry=(320, 256))
         assert m.bynum(29) and m.bank(29)
         assert m.bynum(30) == 0
@@ -161,7 +204,7 @@ def main():
     print('G5_P2H_P2E_SOURCE_EXACT_AP20_IN_RAM_PASS',
           {'sha256':sha256(p2e).hexdigest(),'units':260,
            'no_installable_lib':True},flush=True)
-    passed = sum(positive(p2e,info,placement)
+    passed = sum(positive(p2e,info,placement,receipt)
                  for placement in ('runtime','direct'))
     assert passed == 2
     print('G5_P2H_G6_SPRITE_POSITIVE_GATE_A_PASS',
