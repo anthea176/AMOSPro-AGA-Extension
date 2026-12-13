@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
-"""Exact read-only G6 alpha.19 and alpha.20 test candidate verification.
+"""Exact read-only G6 alpha.19 through alpha.21 test candidate verification.
 
 The source-built binary and 5,977 grouped native CPU checks are recorded by
 run 48983748718, job 150662359624, source d98c73d785f6c7266b9cc91914d6eb1008fe5059.
@@ -16,6 +16,9 @@ from compiler_bridge_v2_probe import DISPATCH_V2, MAX_UNIT_BYTES
 from ap20_v2_island_dispatch import pc16_displacements
 
 ROOT=Path(__file__).resolve().parents[1]
+G6_ALPHA21_SHA="9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b"
+G6_ALPHA21_REF="99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb"
+G6_ALPHA21_ASC_SHA="926f4ae1e9245484c2f51a16a53a59da251039a68e017ae12b1973f28d9b290f"
 G6_ALPHA19_SHA="e447ba6dc039d7405eed1b7ba4f71a059214c832fc5eeeaf50db817d249fc3b7"
 G6_ALPHA19_BLOB="94d1fb7e5bd8184a09cb7fb37aa829fdd90695b1"
 G6_ALPHA19_SIZE=194888
@@ -38,6 +41,23 @@ def historical(path, ref=ALPHA14_REF):
 
 
 def verify_library(raw,good,parent=None):
+    if sha256(raw).hexdigest()==G6_ALPHA21_SHA:
+        old=historical("dist/AMOSPro_AGA.Lib",G6_ALPHA21_REF)
+        assert sha256(old).hexdigest()==G6_ALPHA20_SHA
+        verify_library(old,good,parent)
+        tok,parts,title=unpack_ap20(raw)
+        prev,base,oldtitle=unpack_ap20(old)
+        assert len(raw)==196656 and tok==prev and len(parts)==len(base)==257
+        assert title==oldtitle.replace(b"alpha.20",b"alpha.21")
+        assert {i for i in range(257) if parts[i]!=base[i]}=={36,38,40,145,202}
+        assert [len(parts[i])-len(base[i]) for i in (145,202)]==[682,1086]
+        assert max(map(len,parts))<=MAX_UNIT_BYTES
+        assert pc16_displacements(parts)==pc16_displacements(base)
+        audit=inspect(parse(raw))
+        assert not audit["issues"] and not token_role_issues(audit["tokens"])
+        assert repack_ap20(raw,tok,parts,title)==raw
+        print("G6 ALPHA21 EXACT AP20 PASS",G6_ALPHA21_SHA)
+        return True
     if sha256(raw).hexdigest()==G6_ALPHA20_SHA:
         # Exact two-byte native change plus four title bytes. Never
         # accept an arbitrary same-size or same-title candidate.
@@ -83,10 +103,21 @@ def verify_library(raw,good,parent=None):
     return True
 
 
-def source_closure(raw):
+def source_closure(raw,revision="HEAD"):
     """Match the remaining independently CPU-tested source routes in the
     exact final image, rather than confusing earlier parent passes with
     final byte identity. No external assembler needed for these emitters."""
+    if sha256(raw).hexdigest()==G6_ALPHA21_SHA:
+        # Copper units changed. Recheck the parent routes against their
+        # own pinned source, then bind the integrated image to run 49085416738.
+        source_closure(historical("dist/AMOSPro_AGA.Lib",G6_ALPHA21_REF),
+                       "990618e059eec2fde6ca763c52de8b741032955b")
+        delta=check_output(["git","diff","--name-only",G6_ALPHA21_REF,"--",
+                            "tools/","src/native/","src/generated/"],cwd=ROOT)
+        assert set(delta.decode().splitlines())<={
+            "tools/active_library.py","tools/build_aga_current.py",
+            "tools/test_readme_api_coverage.py","tools/verify_g6_test_delivery.py","tools/README.md"},delta
+        return True
     from m19_g5_ficon_min_source import ROUTES,emit_pair
     from m19_g5_cblock_geometry_source import pairs as cblock
     from build_m19_g23_multiplane_batch_candidate import COMMANDS
@@ -115,10 +146,10 @@ def source_closure(raw):
     print("G6 EXACT SOURCE ROUTES PASS",7+3+5+6,flush=True)
     # The complete builder dependency closure was executed twice in the
     # source run. These later commits must not change its native inputs.
-    native_changed=check_output(["git","diff","--name-only",SOURCE_REF,"HEAD","--",
+    native_changed=check_output(["git","diff","--name-only",SOURCE_REF,revision,"--",
         "src/native/","src/generated/"],cwd=ROOT).decode().splitlines()
     assert not native_changed,native_changed
-    changed=check_output(["git","diff","--name-only",SOURCE_REF,"HEAD","--","tools/"],cwd=ROOT).decode().splitlines()
+    changed=check_output(["git","diff","--name-only",SOURCE_REF,revision,"--","tools/"],cwd=ROOT).decode().splitlines()
     allowed={"tools/prepare_g6_test_campaign.py","tools/verify_g6_test_delivery.py",
         "tools/active_library.py","tools/test_readme_api_coverage.py","tools/build_aga_current.py",
         "tools/m19_g6_bob_blit_end_source.py","tools/test_m19_g6_bob_blit_reopen_cpu.py",
@@ -146,6 +177,11 @@ def source_closure(raw):
 def verify_asc(raw,bank,library_sha=G6_ALPHA19_SHA):
     from prepare_g6_test_campaign import campaign,preflight
     assert len(bank)==8308 and sha256(bank).hexdigest()==ABK_SHA
+    if library_sha==G6_ALPHA21_SHA:
+        assert len(raw)==10048 and sha256(raw).hexdigest()==G6_ALPHA21_ASC_SHA
+        assert G6_ALPHA21_SHA.encode() in raw
+        preflight(raw)
+        return True
     if library_sha==G6_ALPHA20_SHA:
         size,digest,blob=G6_ALPHA20_ASC_SIZE,G6_ALPHA20_ASC_SHA,G6_ALPHA20_ASC_BLOB
     else:

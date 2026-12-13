@@ -50,7 +50,7 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith(("G6 0.15.0-alpha.19","G6 0.15.0-alpha.20")):
+    if active.startswith(("G6 0.15.0-alpha.19","G6 0.15.0-alpha.20","G6 0.15.0-alpha.21")):
         from verify_g6_test_delivery import verify_library
         verify_library(current,LAST_GOOD.read_bytes())
         print("CURRENT:",active,"; 118 names / 119 signatures / 257 AP20")

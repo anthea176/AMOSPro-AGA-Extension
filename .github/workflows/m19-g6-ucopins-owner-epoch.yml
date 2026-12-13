@@ -1,0 +1,42 @@
+name: G6 UCopIns owner and OS-rethink negative witness - source model
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-g6-ucopins-owner-epoch.yml'
+      - 'tools/test_m19_g6_ucopins_owner_epoch.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  owner-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Static MC68020 and protected Lib checks
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+          python -B -c "import ast,pathlib; ast.parse(pathlib.Path('tools/test_m19_g6_ucopins_owner_epoch.py').read_text())"
+
+      - name: Check R18/G6 source invariants and test model-only owner leases
+        run: |
+          python -B tools/test_m19_g6_ucopins_owner_epoch.py
+
+      - name: Assert active Lib, native production and AMOS assets unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/

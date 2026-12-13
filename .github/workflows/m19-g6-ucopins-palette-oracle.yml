@@ -1,0 +1,43 @@
+name: G6 UCopIns and AGA palette - source-only design oracle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-g6-ucopins-palette-oracle.yml'
+      - 'tools/m19_g6_ucopins_palette_oracle.py'
+      - 'tools/test_m19_g6_ucopins_palette_oracle.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  source-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Static MC68020 policy and current Lib identity
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/test_m19_classic_binary.py
+          python -B -c "import ast,pathlib; [ast.parse(pathlib.Path(f).read_text()) for f in ('tools/m19_g6_ucopins_palette_oracle.py','tools/test_m19_g6_ucopins_palette_oracle.py')]"
+
+      - name: Run source-format and model-only palette oracle
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g6_ucopins_palette_oracle.py
+
+      - name: Verify protected artifacts unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/

@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.20 — candidate de TEST G2–G6 (MC68020+).** [Bibliothèque](dist/AMOSPro_AGA.Lib), 194 888 octets, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`, 118 commandes / 119 signatures / 257 entrées AP20. [Correctif ERR262 et 967 régressions Bob/Sprite PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190) · [Contrôles groupés historiques alpha.19](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48983748718) · [LAST_GOOD P2d-L2b](dist/AMOSPro_AGA_LAST_GOOD.Lib) protégée. Sprites classiques uniquement ; coexistence publique Copper/Sprite et Copper RGB24 non intégrés. Ni release ni promotion LAST_GOOD.
+**0.15.0-alpha.21 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196656 octets · SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. 118 commandes / 119 signatures / 257 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-**Test actif :** [G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), même dossier ; c2p.library v1.9 requise. [Protocole](tests/current/README.md). Alpha.20 : Runtime B, vrai Compiler C et visuel PASS sur la campagne transversale ; matériel D non testé. ERR262 corrigé. Copper et Sprite testés séparément. Les preuves historiques alpha.14 ne sont pas transférées.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Validation visuelle, Runtime, Compiler et matériel en attente.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.20** — **118 commandes / 119 signatures / 257 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.21** — **118 commandes / 119 signatures / 257 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -376,7 +376,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. La liste RGB4 alpha.20 dispose de **1 022 instructions utiles + CEND + une entrée de réserve**. Ni RGB24 ni coexistence publique Copper/Sprite ; pas de reprogrammation libre des registres AGA.
+**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. En alpha.21, activer le Copper RGB4 avant les Sprites classiques. Arrêter tous les Sprites avant `Aga Copper Off` (refus attendu avec retour 0 si un Sprite reste actif). Cette coexistence est expérimentale. Contrôler chaque retour. RGB24 indisponible.
 
 **Validation :** les tests R16, R17 et R18 ont passé AMOS interprété/WinUAE pour leurs scénarios ; le [test R18](tests/passed/M7_R18_COPPER_RASTER_01.asc) montre le raster, les rejets, `Off`, la réouverture et la fermeture. Cela **ne valide pas** le Compiler AMOS, le matériel réel, une exécution prolongée ni la palette AGA 24 bits complète. Détails : [M7 Copper R18](docs/M7_COPPER_R18.md) et [statut M7](docs/M7_STATUS.md).
 
