@@ -9,8 +9,11 @@ rgb_verify:
     bsr.w rgb_prefix
     tst.l d0
     beq.w rgb_invalid
-    cmp.l d3,d7
+    ; Reserve the entire source suffix including CEND before reading.
+    ; A4 holds spare LOF words, never borrow CEND for a wrap WAIT.
+    sub.l d3,d7
     bcs.w rgb_invalid
+    movea.l d7,a4
     subq.l #1,d3
     moveq #-1,d2
 rgb_group:
@@ -23,14 +26,26 @@ rgb_group:
     move.w (a2)+,d0
     cmp.w 26(a0),d0
     bcc.w rgb_invalid
-    cmp.l d2,d0
-    ble.w rgb_invalid
-    move.l d0,d2
     tst.w (a2)+
     bne.w rgb_invalid
-    add.w d5,d0
-    cmpi.w #255,d0
+    add.l d5,d0
+    cmpi.l #511,d0
     bhi.w rgb_invalid
+    cmp.l d2,d0
+    ble.w rgb_invalid
+    ; One late horizontal WAIT precisely before the first physical
+    ; line >= 256. D2 starts at -1, so a first group above 255 works.
+    cmpi.l #256,d0
+    bcs.s rgb_line
+    cmpi.l #256,d2
+    bge.s rgb_line
+    move.l a4,d1
+    beq.w rgb_invalid
+    cmpi.l #$ffdffffe,(a5)+
+    bne.w rgb_invalid
+rgb_line:
+    move.l d0,d2
+    andi.l #255,d0
     lsl.l #8,d0
     swap d0
     ori.l #$0001fffe,d0

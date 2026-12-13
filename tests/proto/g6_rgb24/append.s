@@ -163,7 +163,8 @@ rgb_first:
     moveq #0,d0
     move.w 18(sp),d0
     add.l d5,d0
-    cmpi.l #255,d0
+    ; At most one vertical wrap. On must prove its hardware WAIT.
+    cmpi.l #511,d0
     bhi.w rgb_abort
     movea.l sp,a0
     move.l d3,d0

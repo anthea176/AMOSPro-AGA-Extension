@@ -11,14 +11,21 @@ from compiler_relocation import unpack_ap20, RBSR
 from rgb24 import Context, moves, verify_merge
 import test_m19_g6_alpha21_integrated_cpu as old
 import test_m19_g6_rgb4_shared_cpu as shared
-from test_m19_g6_rgb4_relative_cpu import PIN, VIEW, GFX, SCREEN, LOF, CPR1, STATE
+from test_m19_g6_rgb4_relative_cpu import Variable, PIN, VIEW, GFX, SCREEN, LOF, CPR1, STATE
 
 BANDS = [(20,0,0x123456),(80,0,0x1f3e5d),(140,32,0xabcdef),(200,255,0xfff)]
 
 
 class RGB(old.Integrated):
-    def __init__(self,image,info,placement):
-        super().__init__(image,info,"baseline",placement)
+    def __init__(self,image,info,placement,geometry=(320,256)):
+        # Only replace the geometry selected by the inherited OS fixture.
+        init = Variable.__init__
+        def resized(machine,img,meta,where,w,h,bpl):
+            init(machine,img,meta,where,*geometry,bpl)
+        with patch.object(Variable,"__init__",resized):
+            super().__init__(image,info,"baseline",placement)
+        assert (self.screen_w,self.screen_h)==geometry
+        self.bands = BANDS
         self.raw = placement == "direct"
         self.origin = 38 if self.raw else 44
         self.base_bplcon3 = 0xc00 if self.raw else 0xc40
@@ -77,11 +84,30 @@ class RGB(old.Integrated):
         words.extend(r<<16 for r in [144,146,148,258,264,266,*range(224,256,2),484])
         words.append(0x01fc0003 | self.word(GFX+446))
         assert len(words)==558
+        bridge = None
         for op,x,y in iter_unpack(">3H",self.read(self.data,6*(n-1))):
             assert op in (0,1)
-            words.append(((x+self.origin)<<24 | 0x1fffe) if op else ((x & 4095)<<16 | y))
+            if op:
+                row = x+self.origin
+                if row > 255 and bridge is None:
+                    bridge = len(words)
+                    words.append(0xffdffffe)
+                words.append((row%256)<<24 | 0x1fffe)
+            else:
+                words.append((x & 4095)<<16 | y)
         assert self.read(self.data+6*(n-1),6)==shared.END
         words.append(0xfffffffe)
+        if bridge is not None:
+            if self.fault=="missing":
+                del words[bridge]
+            elif self.fault=="double":
+                words.insert(bridge,0xffdffffe)
+            elif self.fault=="early":
+                words.insert(bridge-6,words.pop(bridge))
+            elif self.fault=="mask":
+                words[bridge] ^= 2
+            elif self.fault=="wrong_row":
+                words[bridge+1] ^= 1<<24
         if self.fault=="interleave":
             words.insert(561,0x01060000 | self.base_bplcon3)
         if self.fault=="restore":
@@ -96,14 +122,14 @@ class RGB(old.Integrated):
         desc = self.allocate_copper(12,"CprList")
         self.uc.mem_write(stream,pack(f">{len(words)}I",*words))
         self.put32(desc+4,stream)
-        self.put16(desc+8,len(words))
+        self.put16(desc+8,len(words)-int(self.fault=="short"))
         self.merge = desc,stream
         self.put32(VIEW+4,desc)
         self.put32(GFX+50,stream)
 
     def prepare_rgb(self):
         self.copper_call("clear")
-        for y,pen,value in BANDS:
+        for y,pen,value in self.bands:
             self.copper_call("wait",y,0)
             if y == 20:
                 for addr in (self.ucl+11,self.coplist+31,self.data+41,LOF+23):
@@ -123,7 +149,7 @@ class RGB(old.Integrated):
             self.reject(pen,value)
         self.copper_call("end")
         self.reject(0,0)
-        assert self.word(self.coplist+28)==25
+        assert self.word(self.coplist+28)==6*len(self.bands)+1
 
     def reject(self,pen,value):
         def snapshot():
@@ -135,9 +161,15 @@ class RGB(old.Integrated):
     def check_merge(self):
         desc,stream = self.merge
         raw = self.read(stream,4*self.word(desc+8))
-        for i,(y,pen,value) in enumerate(BANDS):
-            verify_merge(raw,558+6*i,((y+self.origin)<<24)|0x1fffe,
+        extra = 0
+        for i,(y,pen,value) in enumerate(self.bands):
+            line = y+self.origin
+            if line>=256 and not extra:
+                assert self.get(stream+4*(558+6*i))==0xffdffffe
+                extra = 1
+            verify_merge(raw,558+6*i+extra,((line & 255)<<24)|0x1fffe,
                          Context(self.base_bplcon3,17),pen,value)
+        assert len(raw)==4*(559+6*len(self.bands)+extra)
         self.mirror_verified()
 
 
@@ -200,6 +232,49 @@ def exercise(image,info,placement):
         print("G6_ALPHA23_RGB24_PASS",placement,flush=True)
 
 
+def boundary(image,info,placement,geometry):
+    with patch.object(shared,"PIN",PIN):
+        m = RGB(image,info,placement,geometry)
+        base = dict(m.allocations)
+        pointer = m.os_pointer()
+        first = 256-m.origin
+        rows = [first-2,first-1,first,first+1,255]
+        if m.screen_h>256:
+            rows.extend([256,266])
+        for fault in (None,"missing","double","early","mask","wrong_row","short","first","drift"):
+            print("G6_ALPHA23_WRAP",placement,geometry,fault,flush=True)
+            selected = rows[2:] if fault=="first" else rows
+            m.bands = [(y,32,0x123400+y) for y in selected]
+            m.fault = fault
+            m.prepare_rgb()
+            ok = fault in (None,"first","drift")
+            m.copper_call("on",want=int(ok))
+            if ok:
+                m.check_merge()
+                if fault=="drift":
+                    addr = m.merge[1]+4*(558+12)
+                    assert m.get(addr)==0xffdffffe
+                    m.put32(addr,0xffddfffe)
+                    before = len(m.ext_events)
+                    assert m.sprite(n=17,image=1,x=96,y=80)==-115
+                    m.put32(addr,0xffdffffe)
+                    assert not m.get(PIN) and len(m.ext_events)==before
+                elif fault is None:
+                    assert m.sprite(n=17,image=1,x=96,y=80)==1
+                    assert m.bob_token("aga swap")==1
+                    m.check_merge()
+                    assert m.sprite(n=17,image=1,x=104,y=84)==1
+                    assert m.off(17)==1
+                m.copper_call("off")
+            m.detached()
+            m.cleared()
+            assert m.allocations==base and m.os_pointer()==pointer
+        m.bob_token("aga screen close")
+        assert not m.get(STATE) and not m.ext and not m.copper_blocks
+        m.empty_wide()
+        print("G6_ALPHA23_WRAP_PASS",placement,geometry,rows,flush=True)
+
+
 def main():
     vasm,ref,twenty,active,prior,trace = map(Path,sys.argv[1:])
     with TemporaryDirectory() as work:
@@ -207,6 +282,8 @@ def main():
                            active.read_bytes(),Path(work))
         old.phase_replay(prior.read_bytes(),image,old.read_trace(trace.read_bytes()))
         for placement in ("runtime","direct"):
+            for geometry in ((320,256),(352,288)):
+                boundary(image,info,placement,geometry)
             exercise(image,info,placement)
             old.trace_lifecycle(image,info,old.read_trace(trace.read_bytes()),placement)
             for kind in ("baseline","repeat_bplcon3","repeat_user_wait","interleave_user_move"):
@@ -214,7 +291,7 @@ def main():
             old.valid_drift(image,info,placement)
             old.allocation_failure(image,info,placement)
             old.close_abort(image,info,placement)
-    print("G6_ALPHA23_DONE 14 RGB24 + 2 mixed refusals + 16 RGB4 scenarios, modeled OS, no B/C/D")
+    print("G6_ALPHA23_DONE 36 wrap + 14 RGB24 + 2 mixed refusals + 16 RGB4 scenarios, modeled OS, no B/C/D")
 
 
 if __name__ == "__main__":
