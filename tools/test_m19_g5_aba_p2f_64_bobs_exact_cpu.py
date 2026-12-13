@@ -26,7 +26,7 @@ from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
 from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
 from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
-from test_m5_generic import AMOS, EXEC, AR, DR, STACK, STOP
+from test_m5_generic import AMOS, EXEC, GFX, AR, DR, STACK, STOP
 from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
     NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
 )
@@ -50,17 +50,47 @@ def fixture(out:Path):
     return native,labels
 
 
-def machine(native,labels,layout):
+def machine(native,labels,layout,*,variant_support=False):
     src,_=build_p0c()
     class Exact64(EpochB7):
         def os_call(self,uc,address,size,user):
             # The P2a GETP arguments live on an AMOS-like mapped stack.
             if address==EXEC-534 and STACK-32768<=self.a(1)<=STACK:
                 return self._os_return(1)
+            if variant_support:
+                if address==EXEC-198 and self.d(1)==2:
+                    if self.fail_variant:
+                        return self._os_return(0)
+                    ptr=self.next_variant
+                    length=self.d(0)
+                    self.next_variant+=(length+15)&-16
+                    self.variants[ptr]=length
+                    self.variant_allocations+=1
+                    return self._os_return(ptr)
+                if address==EXEC-210 and self.a(1) in self.variants:
+                    assert self.variants.pop(self.a(1))==self.d(0)
+                    return self._os_return(0)
+                if address==EXEC-534 and any(
+                        p<=self.a(1)<p+n for p,n in self.variants.items()):
+                    return self._os_return(2)
+                if address in (GFX-606,GFX-636):
+                    self.chip_live.update(self.variants)
+                    try:
+                        return super().os_call(uc,address,size,user)
+                    finally:
+                        for p in self.variants:
+                            self.chip_live.pop(p,None)
             return super().os_call(uc,address,size,user)
 
         def __init__(self,source,placement):
+            self.variants={}
+            self.next_variant=0x230000
+            self.variant_allocations=0
+            self.fail_variant=False
             super().__init__(source,placement)
+            if variant_support:
+                for offset in (198,210):
+                    self.uc.mem_write(EXEC-offset,b'\\x4e\\x75')
             self.native=native
             self.labels=dict(labels)
             self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
@@ -457,6 +487,75 @@ def test_p2a_collision_64_bobs(native, labels, layout):
           'real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
 
+
+def test_p2b_flip_64_bobs(native,labels,layout):
+    """Native P2b Flip, four variants among 64 Bobs, exact P2e pixels.
+
+    Reuses the pre-existing variant OS mock contract and the independent
+    P2b planar orientation source oracle. Real AMOS/Exec/Gfx/DMA are absent.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p2b_bob_flip_gate_a import FlipMachine
+    from test_m19_p2b_planar_orientation020_gate_a import oracle as flip_oracle
+    from m19_p2b_bob_orientation_model import OrientedImage
+
+    m=machine(native,labels,layout,variant_support=True)
+    context=m.real_state+P2D_CONTEXT_DELTA
+    m.put(context,AMOS)
+    m.put(context+4,0)
+    flips={1:1,16:2,33:3,64:1}
+    def set_flip(ident,mode,*,owner=AMOS):
+        return FlipMachine.token(m,'p2b_public_flip',mode,(ident,),
+                                 owner=owner)
+
+    for ident,mode in flips.items():
+        assert set_flip(ident,mode)==1,(layout,'flip setter',ident,mode)
+    for ident,mode,owner in ((0,1,AMOS),(65,1,AMOS),
+                             (1,4,AMOS),(1,1,AMOS+0x1000)):
+        assert set_flip(ident,mode,owner=owner)==0
+
+    original=images(m)
+    fronts=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    selection=m.selected_triple()
+    def expected(before):
+        result=before
+        for ident in range(1,TOTAL+1):
+            bank=10 if ident<=HALF else 11
+            image=original[bank]
+            mode=flips.get(ident,0)
+            view=OrientedImage(image,bool(mode&1),bool(mode&2))
+            bob=view.collision_bob(ident,bank,(ident*7)%65,(ident*11)%45)
+            result=oracle(result,flip_oracle(image,mode),
+                          bob.origin_x,bob.origin_y)
+        return result
+
+    first=expected(m.read_back())
+    assert m.frame()==1,(layout,'P2b flip frame',m.status())
+    assert m.read_back()==first,(layout,'P2b flipped pixels')
+    assert m.status()==READY and m.selected_triple()==selection
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==fronts
+    assert m.variant_allocations==len(flips) and len(m.variants)==len(flips)
+    allocations=m.variant_allocations
+
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    second=expected(m.read_back())
+    assert m.frame()==1 and m.read_back()==second
+    assert m.variant_allocations==allocations
+    assert len(m.variants)==len(flips) and m.status()==READY
+    assert m.invoke_guard('close')==1
+    assert not m.variants and not m.chip_live and not m.metadata
+    assert m.event()==0
+    checks=4+4+5+3+2
+    assert checks==18
+    print('G5_P2F_P2B_FLIP_64_BOBS_EXACT_NATIVE_PASS',layout,{
+          'checks':checks,'variant_bobs':len(flips),
+          'modes':sorted(set(flips.values())),'cache_allocs':allocations,
+          'second_frame_reuses_cache':True,'close_frees_variants':True,
+          'native_sha256':sha256(native).hexdigest(),
+          'real_Gates_B_C_D':'NOT RUN'},flush=True)
+    return checks
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -480,10 +579,15 @@ def run(out:Path):
     if collision_checks!=66:
         raise AssertionError(('P2f P2a 64 Bob collision coverage drift',
                               collision_checks))
+    flip_checks=sum(test_p2b_flip_64_bobs(native,labels,layout)
+                    for layout in ('interpreted','compiled'))
+    if flip_checks!=36:
+        raise AssertionError(('P2f P2b 64 Bob Flip coverage drift',flip_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'p1c_priority_checks':priority_checks,
         'p2c_planes_checks':plane_checks,
-        'p2a_collision_checks':collision_checks,'layouts':2,'bob_slots':64,
+        'p2a_collision_checks':collision_checks,'p2b_flip_checks':flip_checks,
+        'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
