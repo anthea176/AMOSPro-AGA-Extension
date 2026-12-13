@@ -835,7 +835,7 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert sha256(rgb_unit).hexdigest()==receipt['g6_rgb_sha256']
     rgb_group=receipt['g6_rgb_group']
     rgb_offset=receipt['g6_rgb_offset']
-    assert 0<=rgb_offset<len(rgb_unit)
+    assert rgb_offset==34 and 0<=rgb_offset<len(rgb_unit)
     sprite_group=receipt['g6_sprite_group']
     core_group=receipt['g6_copper_group']
     assert len({sprite_group,core_group,rgb_group})==3
@@ -867,6 +867,15 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     m.uc.mem_write(core_base,core)
     m.uc.mem_write(sprite_base,sprite_unit)
     m.uc.mem_write(rgb_base,rgb_unit)
+    # An AP20 V2 unit must be entered via its public RBSR bridge.
+    # A direct jump to rgb_base+34 bypasses the index/data return frame.
+    if layout=='interpreted':
+        rgb_pc=rgb_base-8
+        m.uc.mem_write(rgb_pc,pack('>HhHH',0x6100,
+                                    rgb_base-rgb_pc-2,0,0x4e75))
+    else:
+        rgb_pc=rgb_base-16
+        m.uc.mem_write(rgb_pc,pack('>HIHH',0x4eb9,rgb_base,0,0x4e75))
     g6_signature=(bytes(m.uc.mem_read(core_base,len(core))),
                   bytes(m.uc.mem_read(sprite_base,len(sprite_unit))),
                   bytes(m.uc.mem_read(rgb_base,len(rgb_unit))))
@@ -896,7 +905,7 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
         m.put(STACK,STOP)
         group,entry=g6_entries[key]
         assert group in (core_group,rgb_group)
-        pc=(core_base if group==core_group else rgb_base)+entry
+        pc=(core_base+entry if group==core_group else rgb_pc)
         m.uc.emu_start(pc,STOP,count=15_000_000)
         assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
         assert m.a(7)==STACK+4 and m.d(2)==0
