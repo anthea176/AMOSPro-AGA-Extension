@@ -567,6 +567,65 @@ def test_p2b_flip_64_bobs(native,labels,layout):
           'real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
 
+
+def test_p2d_auto_update_64_bobs(native,labels,layout):
+    """P2d automatic 64-Bob update and failed-Swap retry on exact P2e.
+
+    Exercises the source public numeric mode/swap entries with register ABI
+    and mocked Swap/AMOS/graphics. No actual AMOS token or Compiler execution.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p2b_bob_flip_gate_a import FlipMachine
+
+    m=machine(native,labels,layout)
+    context=m.real_state+P2D_CONTEXT_DELTA
+    m.put(context,AMOS)
+    m.put(context+4,0)
+    selection=m.selected_triple()
+    def set_mode(mode,owner=AMOS):
+        return FlipMachine.token(m,'p2d_public_auto_update',mode,(),
+                                 owner=owner)
+
+    assert set_mode(-1)==0
+    assert set_mode(2)==0
+    assert set_mode(1,owner=AMOS+0x1000)==0
+    assert set_mode(1)==1
+    m.labels['guarded_swap_entry']=m.labels['p2d_public_swap']
+    page=m.get(DB+8)
+    back=m.active_back_planes()
+    front=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    expected=picture(m.read_back(),images(m))
+    old_blits=len(paint_events(m))
+    m.swap_accept=False
+    assert m.invoke_guard('swap',count=20_000_000)==0,(
+        layout,'P2d rejected Swap',m.status())
+    blits=len(paint_events(m))-old_blits
+    assert blits==TOTAL,(layout,'P2d paint count',blits)
+    assert m.read_back()==expected,(layout,'P2d pixel-exact redraw')
+    assert m.status()==READY and m.get(DB+8)==page
+    assert m.selected_triple()==selection
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==front
+    m.swap_accept=True
+    assert m.invoke_guard('swap',count=20_000_000)==1
+    assert len(paint_events(m))==old_blits+TOTAL
+    assert m.get(DB+8)!=page
+    assert [bytes(m.uc.mem_read(ptr,SIZE)) for ptr in back]==expected
+    m.put(DB+20,0)
+    assert set_mode(0)==1
+    m.labels['guarded_close_entry']=m.labels['b8_b7_close_trampoline_entry']
+    assert m.invoke_guard('close')==1
+    assert m.get(m.real_state)==0 and m.event()==0
+    assert not m.chip_live and not m.metadata
+    assert m.get(m.entry+m.labels['p2d_mode'])==0
+    checks=14
+    print('G5_P2F_P2D_AUTO_UPDATE_64_BOBS_EXACT_NATIVE_PASS',layout,{
+          'checks':checks,'slots':64,'paint_blits':blits,
+          'swap_refused_does_not_present':True,
+          'retry_has_no_repaint':True,'close_resets_mode':True,
+          'native_sha256':sha256(native).hexdigest(),
+          'real_Gates_B_C_D':'NOT RUN'},flush=True)
+    return checks
+
 def run(out:Path):
     native,labels=fixture(out)
     checks=0
@@ -594,11 +653,16 @@ def run(out:Path):
                     for layout in ('interpreted','compiled'))
     if flip_checks!=36:
         raise AssertionError(('P2f P2b 64 Bob Flip coverage drift',flip_checks))
+    auto_checks=sum(test_p2d_auto_update_64_bobs(native,labels,layout)
+                    for layout in ('interpreted','compiled'))
+    if auto_checks!=28:
+        raise AssertionError(('P2f P2d 64 Bob auto-update coverage drift',
+                              auto_checks))
     print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
         'checks':checks,'p1c_priority_checks':priority_checks,
         'p2c_planes_checks':plane_checks,
         'p2a_collision_checks':collision_checks,'p2b_flip_checks':flip_checks,
-        'layouts':2,'bob_slots':64,
+        'p2d_auto_update_checks':auto_checks,'layouts':2,'bob_slots':64,
         'candidate_sha256':EXPECTED_IMAGE_SHA,
         'native_sha256':sha256(native).hexdigest(),
         'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
