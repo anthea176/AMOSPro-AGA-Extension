@@ -9,7 +9,7 @@ Le banc [test_m19_g5_alpha25_axis_source_map.py](../tools/test_m19_g5_alpha25_ax
 
 - **13 composants source G5-P1**, **37 fenêtres de modification** (36 comparaisons plus une fenêtre painter) : **37/37 déjà généralisées**, **0/37 historiques**. Ces fenêtres correspondent à **117 octets** qui avaient différé entre P11 et G5-P1. Ce sont des **octets déjà présents** dans l'alpha.25, *pas un nouveau patch à appliquer*.
 - **Get AGA Bob / G4** : **8 comparaisons de coordonnées et géométrie** à **32767**, aucune des 8 anciennes valeurs **4096**. Vérification source historique P0a → émetteur G4 `emit_g4_p0a_get_bob`, dans le même groupe natif **Bob248**.
-- **Seul écart directement confirmé par cette enquête** : [modèle de format hôte](../tools/m19_p0a_multi_bob_abk.py), **`MAX_SIDE=4096`** dans `_geometry()`, utilisé par le validateur et le constructeur de payloads Python. Ce n'est **pas** une preuve qu'un garde natif analogue reste actif. Ainsi `4097×1×1` (4097 pixels, 514 octets de données planaires) est **refusé par le modèle hôte** alors qu'il est sous les plafonds de format/capacité retenus.
+- **Écart de modèle hôte corrigé après cet audit** : [m19_p0a_multi_bob_abk.py](../tools/m19_p0a_multi_bob_abk.py) utilise désormais **`HOST_MAX_SIDE=32767`** pour `_geometry()` et pour les producteurs/validateurs qui l'appellent. `MAX_SIDE=4096` reste **inchangé** pour les anciens émetteurs importateurs. Une image `4097×1×1` (4097 pixels, 514 octets planaires) est maintenant acceptée sous les mêmes budgets. Ce correctif Python n'apporte aucune preuve supplémentaire de fonctionnement matériel.
 
 **Portée** : preuve statique et d'identité des **45 fenêtres ciblées du Bob248** dans la SHA alpha.25, pas un balayage exhaustif de toutes les instructions de la Lib ni une nouvelle Gate B/C. Les anciennes sources génératrices, encore visibles avec des comparaisons `4096`, sont des **fournisseurs historiques** : ne pas les assimiler automatiquement à ce qui est installé.
 
@@ -24,7 +24,7 @@ Le banc [test_m19_g5_alpha25_axis_source_map.py](../tools/test_m19_g5_alpha25_ax
 | **Dessin sélectionné / banque explicite, painter** | [`m19_p0d_safe_bank_blit_emit.py`](../tools/m19_p0d_safe_bank_blit_emit.py), [`m19_p0j_explicit_safe_draw_emit.py`](../tools/m19_p0j_explicit_safe_draw_emit.py), [`m19_p0d_private_blit_emit.py`](../tools/m19_p0d_private_blit_emit.py) | **9/9 G5** (2 + 2 + 5). Stride physique pair ≤28670, `BitMap.Rows` UWORD et marges OS/Blitter préservés. |
 | **Hotspot/Flip/Collisions de Bobs** | [`m19_p1b_hotspot_origin_emit.py`](../tools/m19_p1b_hotspot_origin_emit.py), [`m19_p2b_planar_orientation020_emit.py`](../tools/m19_p2b_planar_orientation020_emit.py), [`m19_p2a_pair_geometry020_emit.py`](../tools/m19_p2a_pair_geometry020_emit.py), [`m19_p2a_collision020_emit.py`](../tools/m19_p2a_collision020_emit.py) | **14/14 G5** (2 + 2 + 6 + 4). Inclut les sous-routines privées traversées par `Aga Bob Flip` / `Aga Bob Col`. |
 | **Aga Ins Bob**, réécriture du répertoire | [`m19_p1e_bank_repack_emit.py`](../tools/m19_p1e_bank_repack_emit.py) | **2/2 G5**, tandis que le nombre d'images reste limité à 4096 et la banque à 16 Mio. |
-| **Outil Python d'auteur / validateur ABK** | [`m19_p0a_multi_bob_abk.py`](../tools/m19_p0a_multi_bob_abk.py) | **4096 pixels par axe : encore actif côté hôte.** Ce n'est pas une fonction AMOS et il ne reflète pas toute la géométrie déjà installée. |
+| **Outil Python d'auteur / validateur ABK** | [`m19_p0a_multi_bob_abk.py`](../tools/m19_p0a_multi_bob_abk.py) | **`HOST_MAX_SIDE=32767` activé** dans `_geometry()`, `MAX_SIDE=4096` historique préservé. Production, parser, masques et ABK via cette fonction. Ce n'est pas une fonction AMOS. |
 
 Le compte des 37 fenêtres G5 est **4 + 2 + 6 + 9 + 14 + 2 = 37**. Les huit de `Get AGA Bob` proviennent de G4. La cartographie d'un fournisseur privé à une commande publique est une description de sa famille d'appel, non une nouvelle preuve de chaque entrée API traversée en Runtime.
 
@@ -36,23 +36,23 @@ Le compte des 37 fenêtres G5 est **4 + 2 + 6 + 9 + 14 + 2 = 37**. Les huit de `
 - **Stride destination pair ≤28670** : borne OS/Blitter distincte de la longueur d'un scanline AGBO. `Rows` physique UWORD.
 - Profondeur indexée 1..8 et dimensions d'écran/surfaces validées selon le chemin ; **32767 pixels par axe n'est pas une garantie de fonctionnement pour toutes les combinaisons vidéo ou toutes les cartes mémoire**.
 
-## Correction éventuelle : modèle hôte uniquement (non autorisée/non codée)
+## Correction limitée au modèle hôte — autorisée et appliquée
 
-L'exigence fonctionnelle est que les producteurs et validateurs Python puissent accepter le **même domaine d'axes sûrs 1..32767** que les sources G4/G5, lorsque les budgets d'aire, stride, profondeur et payload restent satisfaits.
+Les producteurs et validateurs Python acceptent désormais le **domaine d'axes 1..32767** comme les sources G4/G5, uniquement lorsque les budgets d'aire, de stride, de profondeur et de payload sont satisfaits.
 
 **Attention à une fausse correction facile :** ne pas remplacer globalement la constante importée `MAX_SIDE=4096` dans le module hôte. Des émetteurs MC68020 historiques, notamment [`m19_p1e_bank_repack_emit.py`](../tools/m19_p1e_bank_repack_emit.py) et [`m19_p2b_planar_orientation020_emit.py`](../tools/m19_p2b_planar_orientation020_emit.py), l'importent. Changer leur sortie native casserait les SHA figés et la reproductibilité des builders historiques.
 
-**Solution envisagée, à autoriser séparément :** introduire une borne **strictement hôte** pour `_geometry()` et les vérifications de payloads, **sans changer l'ancienne constante exportée `MAX_SIDE`** utilisée par les émetteurs historiques. Vérifier également tous les autres imports directs avant mise en œuvre. Aucune modification du binaire ni des contrats AP20 attendue, si la séparation reste hôte.
+**Solution appliquée après accord** : ajout de `HOST_MAX_SIDE = 32767` et remplacement de deux références à `MAX_SIDE` dans `_geometry()` uniquement. La constante `MAX_SIDE = 4096` exportée reste intacte, et continue d'alimenter les émetteurs historiques MC68020. Aucun source natif, ABI, token AP20 ou binaire ne change.
 
-| Coût/risque | Évaluation avant code |
+| Coût/risque | Résultat et limites |
 | --- | --- |
-| Taille de `.Lib`, AP20, PC16 | **0 octet attendu** dans l'alpha.25 ; il faut le vérifier, pas le supposer. |
-| RAM permanente Amiga | **0 octet supplémentaire attendu** ; le modèle Python construit de nouveaux payloads, soumis aux mêmes limites d'aire et de 16 Mio. |
+| Taille de `.Lib`, AP20, PC16 | **0 octet de changement** : `dist/AMOSPro_AGA.Lib` alpha.25 inchangé ; les **45 fenêtres** G4/G5 de Bob248 correspondent à leurs sources authentifiées (CI dédiée PASS). |
+| RAM permanente Amiga | **Aucune modification de code Amiga** ; les nouveaux payloads hôtes sont soumis aux mêmes limites de 4 Mi-pixels et 16 Mio. La consommation réelle de Chip n'est pas testée par ce changement. |
 | Mémoire/temps du producteur Python | Peut augmenter fortement pour les grandes images, indépendamment de la forme très allongée ; mesure requise pour `pack_pixels` et les masques. |
-| Risques | Un ancien émetteur pourrait importer la nouvelle règle par inadvertance ; régression de constructeurs SHA-pinnés, fausse acceptation d'un payload hors budget ou dégradation de performances. |
-| Tests | `4096/4097/32767/32768` en X et Y, image **4097×1**, **1×32767**, profondeur 1/4/8, masque et padding, MAX_PIXELS, 16 Mio, 4096 images/IDs, AVANT/APRÈS des sources natives et leurs digests, CI de livraison/protection. |
-| Gates | Gate A modèle hôte et vérification des octets source ; B/C/D non requises pour une modification vraiment purement hôte. Si un source natif est touché, recalibrer l'autorisation et la qualification. |
+| Risques | `MAX_SIDE=4096` historique conservé : anciens imports natifs inchangés. La complexité CPU du `pack_pixels()` Python pour de grandes images n'a pas été mesurée ; la validation refuse toujours les dépassements de budgets. |
+| Tests | [Nouveau banc hôte](../tools/test_m19_g5_agbo_host_extended_axes.py) : X/Y 4096/4097/32767/32768, profondeurs 1/4/8, masque et padding, ABK, rejet 4 Mi-pixels/16 Mio/ID. Régressions du [modèle d'origine](../tools/test_m19_p0a_multi_bob_abk.py), [bornes de banque](../tools/test_m19_g5_agbo_payload_limits_host.py) et [identité source G4/G5](../tools/test_m19_g5_alpha25_axis_source_map.py) PASS. |
+| Gates | Gate A **hôte et identité source** PASS ; tests CPU historiques exécutés par la campagne budgets en CI. Aucune nouvelle Gate B/C/D : aucun source natif modifié. |
 
-Le contrat du dépôt [`EXTENSION_SOURCE_RULES.md`](../EXTENSION_SOURCE_RULES.md) exige **un accord distinct avant tout changement de capacité ou de structure**, y compris un prototype. La demande actuelle couvrait la cartographie préalable ; cette nouvelle constante hôte n'est **pas encore implémentée**.
+Le changement limité au modèle Python a reçu l'**accord explicite de l'auteur le 13 décembre 2026**. L'autorisation ne couvre aucun élargissement de capacité native, changement de branche ou remplacement de Lib.
 
-**Résumé de livraison :** uniquement [outil d'inventaire](../tools/test_m19_g5_alpha25_axis_source_map.py), [CI](../.github/workflows/m19-g5-alpha25-axis-source-map.yml) et documentation. **Aucune modification de `dist/`, `LAST_GOOD`, des ASC/ABK ou des sources historiques.**
+**Résumé de livraison :** [modèle AGBO hôte](../tools/m19_p0a_multi_bob_abk.py) et [banc d'axes 32767](../tools/test_m19_g5_agbo_host_extended_axes.py) modifiés/ajoutés, [CI budgets](../.github/workflows/m19-g5-agbo-payload-budgets.yml) et [CI d'identité native](../.github/workflows/m19-g5-alpha25-axis-source-map.yml) actualisées. **Aucune modification de `dist/`, `LAST_GOOD`, ASC/ABK ni des sources natives historiques.**
