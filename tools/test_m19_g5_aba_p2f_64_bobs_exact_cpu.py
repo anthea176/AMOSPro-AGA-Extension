@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""P2f exact AP20 64-Bob ABA/PIXELS MC68020 Gate A (ISOLATED R88 fixture).
+
+Uses the REAL P2d native bytes extracted from the P2e AP20 image on alpha25,
+not a new emitter or historical CPU code. Two independent 68020 placements.
+AMOS Main/Exec/Gfx/Blitter/notifications are MOCKED; B/C/D NOT RUN.
+All 64 persistent Bob slots, masked/unmasked two AGBO source banks, epoch ABA,
+preflight no-DMA refusal, full Close/End and resource liveness are exercised.
+No changes to dist/, last good, current ASC/ABK or source emitters.
+"""
+from __future__ import annotations
+
+import argparse,json
+from hashlib import sha256
+from pathlib import Path
+
+from amos_link_test_support import relocate
+from build_m19_p0c_screen_close_in_memory import build as build_p0c
+from m19_g5_aba_p2d_full_layout_probe import source_native_probe
+from m19_p0a_multi_bob_abk import parse_payload
+from m19_g5_agbo_registry_full_source import ROOT,ALPHA25_SHA
+from test_m19_g5_aba_p2d_single_pass_cpu import EpochB7
+from test_m19_g5_agbo_aba_lifecycle_cpu import reincarnate_in_same_address
+from test_m19_p0a_r88_bank_gate_a import HEAD
+from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
+from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
+from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
+from test_m5_generic import AMOS
+from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
+    NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
+)
+
+TOTAL=64
+HALF=32
+PIXELS=320
+IMAGE=1
+
+
+def fixture(out:Path):
+    receipt=json.loads((out/RECEIPT_FILE).read_text('ascii'))
+    native=(out/NATIVE_FILE).read_bytes()
+    source,labels,service,oldlen=source_native_probe()
+    if not (receipt['candidate_sha256']==EXPECTED_IMAGE_SHA and
+            receipt['source_labels']==labels and
+            receipt['source_sha256']==sha256(source).hexdigest() and
+            receipt['native_len']==len(native)==EXPECTED_NATIVE_LEN and
+            receipt['native_sha256']==sha256(native).hexdigest()):
+        raise ValueError('STOP: exact P2e candidate/native/source fixture differs')
+    return native,labels
+
+
+def machine(native,labels,layout):
+    src,_=build_p0c()
+    class Exact64(EpochB7):
+        def __init__(self,source,placement):
+            super().__init__(source,placement)
+            self.native=native
+            self.labels=dict(labels)
+            self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
+            self.labels['routed_paint_all_entry']=self.labels['b7_multiframe_draw_entry']
+    m=Exact64(src,layout)
+    assert m.run_select(10)==1 and m.run_get(1,4,5,20,8)==1
+    assert m.mask(True,1,0)==1
+    assert m.run_select(11)==1 and m.run_get(1,7,8,16,15)==1
+    m.activate_aga_state()
+    m.configure_real_state()
+    m.put(DB+12,SAFE)
+    m.put(DB+16,DISP)
+    m.put(DB+20,0)
+    m.safe=True
+    # Keep 64 source-captures split by bank, as in the verified P0j harness.
+    for ident in range(1,TOTAL+1):
+        bank=10 if ident<=HALF else 11
+        if ident in (1,HALF+1):
+            assert m.run_select(bank)==1
+        assert m.public('bob',ident=ident,image=IMAGE,
+                        x=(ident*7)%65,y=(ident*11)%45)==1
+    assert m.run_select(11)==1
+    return m
+
+
+def images(m):
+    return {bank:parse_payload(m.bank_payload(bank)).image(IMAGE)
+            for bank in (10,11)}
+
+
+def picture(base,bank_images):
+    expected=base
+    for ident in range(1,TOTAL+1):
+        image=bank_images[10 if ident<=HALF else 11]
+        expected=oracle(expected,image,(ident*7)%65,(ident*11)%45)
+    return expected
+
+
+def paint_events(m):
+    return [event[0] for event in m.paint_blits
+            if event[0] in ('BltOpaque','BltMask')]
+
+
+def test_64_pixels_and_aba(native,labels,layout):
+    m=machine(native,labels,layout)
+    selected=m.selected_triple()
+    original_head=m.find(11)
+    assert original_head==m.get(HEAD)
+    before=m.read_back()
+    front=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    original=images(m)
+    expected=picture(before,original)
+    assert m.frame()==1, (layout,'first 64 Bob frame',m.status())
+    assert m.read_back()==expected
+    assert paint_events(m).count('BltMask')==HALF
+    assert paint_events(m).count('BltOpaque')==HALF
+    assert m.selected_triple()==selected and m.status()==READY
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==front
+    assert m.event()!=0 and len(m.chip_live)==2 and len(m.metadata)==2
+    assert m.chip_allocs==2
+    checks=10
+    allocations=m.chip_allocs
+    # B7 second frame after an acknowledged Swap keeps BOTH live caches.
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    expected2=picture(m.read_back(),original)
+    assert m.frame()==1
+    assert m.read_back()==expected2 and m.chip_allocs==allocations
+    assert len(m.chip_live)==2 and m.status()==READY
+    checks+=5
+
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    old_payload=m.bank_payload(11)
+    node,unused=reincarnate_in_same_address(m,11)
+    assert unused==old_payload and m.find(11)==node
+    assert m.selected_triple()==selected
+    m.notify()
+    mutated=images(m)
+    assert mutated[11]!=original[11] and mutated[10]==original[10]
+    # Every active source bank will be restaged once, not 64 times.
+    before_aba=m.read_back()
+    exact=picture(before_aba,mutated)
+    paints=len(paint_events(m))
+    assert m.frame()==1,(layout,'ABA redraw frame',m.status(),m.root())
+    assert m.read_back()==exact and len(paint_events(m))-paints==TOTAL
+    assert len(m.chip_live)==2 and m.chip_allocs<=allocations+2
+    assert m.status()==READY and m.event()!=0
+    assert m.selected_triple()==selected and m.find(11)==node
+    checks+=10
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    assert m.invoke_guard('close')==1
+    assert not m.chip_live and not m.metadata
+    assert m.event()==0
+    checks+=4
+    print('G5_P2F_64_BOBS_ABA_PIXEL_EXACT_PASS',layout,{
+        'checks':checks,'slots':64,'mask_bobs':32,'opaque_bobs':32,
+        'staged_banks':2,'cache_allocs_total':m.chip_allocs,
+        'pixel_exact_after_same_address_aba':True,'Close_released':True},flush=True)
+    return checks
+
+
+def test_preflight_guards(native,labels,layout):
+    m=machine(native,labels,layout)
+    selected=m.selected_triple()
+    begin=m.read_back()
+    fronts=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    assert m.public('bob',ident=64,image=4096,x=5,y=5)==1
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.event()==0
+    assert not paint_events(m) and not m.chip_live and not m.metadata
+    assert m.read_back()==begin and m.selected_triple()==selected
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==fronts
+    checks=6
+    m=machine(native,labels,layout)
+    masked_entry=m.find(10)+24+32
+    mask_len=m.get(masked_entry+24)
+    assert mask_len>1
+    m.put(masked_entry+24,mask_len-1)
+    begin=m.read_back()
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.event()==0
+    assert not paint_events(m) and not m.chip_live and not m.metadata
+    assert m.read_back()==begin
+    m.put(masked_entry+24,mask_len)
+    assert m.frame()==1
+    assert paint_events(m).count('BltMask')==HALF
+    assert paint_events(m).count('BltOpaque')==HALF
+    checks+=8
+    print('G5_P2F_64_BOBS_FAIL_CLOSED_PREFLIGHT_PASS',layout,checks,
+          'invalid last slot, malformed mask, no DMA, restored source',flush=True)
+    return checks
+
+
+def run(out:Path):
+    native,labels=fixture(out)
+    checks=0
+    for layout in ('interpreted','compiled'):
+        checks+=test_64_pixels_and_aba(native,labels,layout)
+        checks+=test_preflight_guards(native,labels,layout)
+    if checks!=76:
+        raise AssertionError(('P2f exact public frame Gate A coverage drift',checks))
+    print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
+        'checks':checks,'layouts':2,'bob_slots':64,
+        'candidate_sha256':EXPECTED_IMAGE_SHA,
+        'native_sha256':sha256(native).hexdigest(),
+        'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--fixture-dir',type=Path,required=True)
+    args=p.parse_args()
+    run(args.fixture_dir)
