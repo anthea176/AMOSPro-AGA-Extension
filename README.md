@@ -19,15 +19,15 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.20 — G2–G6 TEST candidate (MC68020+).** [Library](dist/AMOSPro_AGA.Lib), 194,888 bytes, SHA256 `24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d`, 118 commands / 119 signatures / 257 AP20 entries. [ERR262 fix and 967 Bob/Sprite regression checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48990212190) · [Historical alpha.19 grouped checks](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/48983748718) · [Protected P2d-L2b LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib). Classic sprites only; public Copper/Sprite coexistence and RGB24 Copper are not included. No public release or LAST_GOOD promotion.
+**0.15.0-alpha.21 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 196656 bytes · SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. 118 commands / 119 signatures / 257 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-**Active test:** [G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK), same folder; c2p.library v1.9 required. [Protocol](tests/current/README.md). Alpha.20: Runtime B, real AMOS Compiler C and visual checks PASS in the transverse campaign; physical D not tested. ERR262 resolved. Copper/Sprite tested separately. Historical alpha.14 proofs do not transfer.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Visual, Runtime, Compiler and hardware validation pending.
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.20** — **118 commands / 119 signatures / 257 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.21** — **118 commands / 119 signatures / 257 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -376,7 +376,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. The alpha.20 RGB4 list has **1,022 useful instructions plus CEND and one spare entry**. RGB24 and public Copper/Sprite coexistence are not implemented; no unrestricted register writes.
+**Required order:** Clear → Wait/Move pairs → End → On → display/wait → Off → Screen Close. A COLOR00 raster effect is most visible wherever the image uses palette index 0; those pixels may also change colour. In alpha.21, enable RGB4 Copper before showing classic Sprites. Stop all Sprites before `Aga Copper Off` (expected return 0 while a Sprite is active). This combination is experimental. Check each return value. RGB24 is unavailable.
 
 **Validation scope:** R16, R17 and R18 passed their specific AMOS interpreted/WinUAE scenarios, including the R18 raster, rejected calls, Off and screen reopening. These tests **do not prove** AMOS Compiler compatibility, real Amiga hardware behaviour, long-running stability or complete 24-bit AGA palette support. See [R18 Copper details](docs/M7_COPPER_R18.md) and [M7 status](docs/M7_STATUS.md).
 
