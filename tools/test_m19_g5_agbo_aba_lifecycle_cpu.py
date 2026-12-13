@@ -20,6 +20,7 @@ from m19_g5_agbo_registry_full_source import source_pair
 from m19_p0a_multi_bob_abk import parse_payload
 from test_m19_p0a_r88_bank_gate_a import HEAD
 from test_m19_p0f_bank_stamp_native import StampMachine, SENTINEL
+from test_m19_p0f_object_identity_native import IdentityMachine, CANARY
 import test_m19_p0c_bank_registry_native as registry_fixture
 
 BOBS_NAME = b"AGABOBS "
@@ -118,6 +119,38 @@ def stamp_aba_case(source: bytes, layout: str) -> int:
           "changed pixels ACCEPTED by stamp; UNSAFE for epoch identity",
           flush=True)
     return 8
+
+
+
+def persistent_bob_identity_aba_case(source: bytes, layout: str) -> int:
+    """A P0f persistent object can also alias a reincarnated source bank."""
+    m = IdentityMachine(source,layout)
+    assert m.run_select(10) == 1
+    assert m.run_get(1,4,5,20,8) == 1
+    m.activate_aga_state()
+    assert m.identity("bind",ident=1,bank=10,image=1,x=40,y=30)[0] == 1
+    before=m.identity("check",ident=1)
+    assert before[0] == 1
+    assert m.shadows()[:16] != bytes(16)
+    node=m.find(10)
+    m.put(HEAD,0)
+    assert m.identity("check",ident=1) == (0,CANARY)
+    m.put(HEAD,node)
+
+    reincarnate_in_same_address(m)
+    assert m.identity("check",ident=1) == before, (
+        layout,"expected P0f Bob identity ABA alias did not reproduce"
+    )
+    print("G5_P0F_PERSISTENT_BOB_ABA_ALIAS_REPRODUCED",layout,
+          "source image changed; P0f object still accepted unchanged stamp",
+          flush=True)
+
+    # Real P0e reset + P0f shadow-table clear reliably refuse stale object.
+    assert m.relay_call("reset")[0] == 1
+    assert m.identity("check",ident=1) == (0,CANARY)
+    assert m.identity("clear")[0] == 1
+    assert m.shadows() == bytes(64*16)
+    return 7
 
 
 def registry_aba_case(binary: bytes, fixed: bytes, labels: dict,
@@ -262,13 +295,14 @@ def main() -> None:
     total=0
     for layout in ("interpreted", "compiled"):
         total += stamp_aba_case(p0c,layout)
+        total += persistent_bob_identity_aba_case(p0c,layout)
         total += registry_aba_case(binary,fixed,labels,layout)
         total += registry_close_reopen_case(binary,fixed,labels,layout)
     print("G5_AGBO_ABA_AND_CHIP_LIFETIME_GATE_A_COMPLETE",total,
           "assertion groups; ABA limitation REPRODUCED on deterministic mock,",
           "normal replacements and Free/Close PASS native MC68020;",
           "source-only G5 257-bank guard candidate;",
-          "End tested separately in original P0j End CPU suite;",
+          "per-object P0f identity ABA diagnosed; End tested separately in original P0j End CPU suite;",
           "NO Runtime/real Compiler/physical Amiga",flush=True)
 
 
