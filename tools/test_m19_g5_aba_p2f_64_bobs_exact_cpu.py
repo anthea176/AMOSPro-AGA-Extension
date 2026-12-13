@@ -577,7 +577,9 @@ def test_p2d_auto_update_64_bobs(native,labels,layout):
     from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
     from test_m19_p2b_bob_flip_gate_a import FlipMachine
 
-    m=machine(native,labels,layout)
+    # B8 auto-update allocates Chip snapshots through Exec AllocVec;
+    # reuse the same tested OS allocation fixture as P2b Flip.
+    m=machine(native,labels,layout,variant_support=True)
     context=m.real_state+P2D_CONTEXT_DELTA
     m.put(context,AMOS)
     m.put(context+4,0)
