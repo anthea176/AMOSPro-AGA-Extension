@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25** : RGB24 B/C PASS, mémoire V2 Runtime Δ0 ; D non testé. **G5** : [registre 256](G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md), [axes 32767](G5_AGBO_ALPHA25_AXIS_ROUTING_2026-12-13.md) PASS ciblés ; [ABA P2c](G5_AGBO_ABA_P2C_FRAME_GATE_AP20_2026-12-13.md) **72 CPU PASS privés**. BOBS : **32 o théoriques restants, 19 stubs à relier** ; Draw public non raccordé, Lib inchangée.
+**G6 alpha.25** : RGB24 B/C PASS, mémoire V2 Runtime Δ0 ; D non testé. **G5** : [ABA P2d](G5_AGBO_ABA_P2D_SINGLE_PASS_SOURCE_2026-12-13.md) **80 CPU PASS, P2d source intégral réémis** (+1968 o, G5 37 fenêtres) ; BOBS **224 o de marge théorique**. **19 stubs AP20 + suffixe G6 non reliés** ; Lib inchangée.
 
 ## 1. État actuel et objectif
 
