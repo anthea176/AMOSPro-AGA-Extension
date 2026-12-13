@@ -36,6 +36,7 @@ from m19_p2a_public_bob_col_emit import IDENTITY_DELTA
 from m19_p0a_get_bob_emit import emit_get_bob
 from m19_g4_p0a_get_bob_emit import emit_g4_p0a_get_bob
 from m19_g4_bob_resolve_source import tail_sources
+from m19_g2384_sprite_bob_relocate import _route, SPRITE, MIXED, GET_BOB
 from m19_g5_aba_p2d_full_layout_probe import source_native_probe
 from m19_g5_aba_p2d_geometry_overlay import overlay_g5_geometry
 from m19_g5_agbo_registry_full_source import (
@@ -58,7 +59,6 @@ OLD_G4_BYTE_EDITS=16
 BOUNDARY_PATTERN=bytes.fromhex('202c00140280000000016600')
 L2_FAIL=0xC07A
 L2_ROOT=0xDA10
-SPRITE_INDEX=194
 assert (L2_FIRST,G4_FIRST,G4_FIRST-L2_FIRST)==(60928,61008,80)
 
 
@@ -323,17 +323,23 @@ def build_candidate(vasm:Path):
 
     # One embedded inline RBSR from the original Sprite native unit
     # points at G4/S2k Bob tail, not through the public token directory.
-    sprite=parts[SPRITE_INDEX]
+    mixed_entry,sprite_index,mixed_offset=_route(tokens,parts,MIXED)
+    sprite_entry,sprite_by_main,_=_route(tokens,parts,SPRITE)
+    get_entry,bob_by_get,_=_route(tokens,parts,GET_BOB)
+    if sprite_index!=sprite_by_main or bob_by_get!=BOB_GROUP or sprite_index>=BOB_GROUP:
+        raise ValueError(('Public source Sprite/Bob group ancestry diverged',
+                          mixed_entry,sprite_index,sprite_entry,sprite_by_main,bob_by_get))
+    sprite=parts[sprite_index]
     original_link=(RBSR+pack('>HH',BOB_GROUP,G4_FIRST-len(DISPATCH_V2))
                    +bytes.fromhex('4e75'))
     if sprite[-8:]!=original_link:
         raise ValueError('Source-authenticated embedded Sprite-Bob RBSR drift')
-    updated[SPRITE_INDEX]=(sprite[:-8]+RBSR+pack('>HH',BOB_GROUP,
+    updated[sprite_index]=(sprite[:-8]+RBSR+pack('>HH',BOB_GROUP,
                              new_g4_first-len(DISPATCH_V2))+bytes.fromhex('4e75'))
-    if updated[SPRITE_INDEX][:-8]!=sprite[:-8]:
+    if updated[sprite_index][:-8]!=sprite[:-8]:
         raise ValueError('Sprite source changed outside embedded S2k RBSR')
     updated[BOB_GROUP]=new_bob
-    if any((part!=old and i not in (BOB_GROUP,SPRITE_INDEX)
+    if any((part!=old and i not in (BOB_GROUP,sprite_index)
             and i not in {x[0] for x in affected})
            for i,(old,part) in enumerate(zip(parts,updated))):
         raise ValueError('Unauthorized AP20 native unit change')
@@ -364,6 +370,7 @@ def build_candidate(vasm:Path):
        'service_stubs_by_source_label':service_by_label,
        'unchanged_prefix_stubs':unaffected,
        'embedded_sprite_bob_rbsr_relinked':True,
+       'sprite_native_group':sprite_index,'mixed_public_entry':mixed_entry,
        'native_g5_edits':117,'native_g4_edits':g4_info[0],
        'l2_tail_reassembled_exact':True,'g4_tail_reassembled_exact':True,
        'old_s2k_tail_sha256':sha256(old_g4).hexdigest(),
