@@ -1,10 +1,18 @@
 # Copper RGB24 · G6 · 13 décembre 2026
 
-Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. La [Lib de test alpha.24](../../../dist/AMOSPro_AGA.Lib) ajoute la fonction RGB24 au chemin RGB4 existant. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
+Ce modèle Python prépare un changement de palette par position raster dans un tampon privé. Il permet aussi de vérifier un groupe dans une capture matérielle binaire. La [Lib de test alpha.25](../../../dist/AMOSPro_AGA.Lib) ajoute la fonction RGB24 au chemin RGB4 existant. Le modèle Python ne touche aucun registre ni aucune liste AmigaOS.
 
-## Alpha.24 de diagnostic
+## Alpha.25 en test sous WinUAE
 
-[CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698) sur `9e90e94cdf929b291e4fab966dfadf16ae57d622`. Image de 199336 octets (+140), SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. CORE 65506/65534, marge 28. Seuls le titre, le CORE et les relais Clear, On et Off changent. Tokens, index, PC16, Sprite, Bob et émetteur RGB24 restent identiques. [Banc actif](../../current/README.md).
+[CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur `6ff1aab27231eb12f613de82ae5dd5d10c4fb665`. Image de 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. CORE 65376/65534, marge 158. [Banc actif](../../current/README.md).
+
+Le [relevé Runtime alpha.24](../../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) contient 596 LONG jusqu’à CEND pour 608 emplacements. Code 38, curseur 2332 après comparaison du LONG 582. Le [lecteur](trace25.py) reconstruit le flux depuis la phase 0 et les six couleurs. Le seul écart est $FFD9FFFE à la place du WAIT $FFDFFFFE. Les douze emplacements après CEND ne sont pas connus.
+
+Le [constructeur](alpha25.py) vérifie les deux parents, retire le diagnostic et applique la [même comparaison exacte](wrap25.s) aux unités 145 et 202 de l’alpha.23. Un seul WAIT de franchissement juste avant le premier groupe à partir de la ligne physique 256. Aucun changement de masque, d’origine, de couleur, de pointeur ou de table AP20. Le [rejeu](test_alpha25.py) reproduit le refus alpha.24, exerce On, Sprite, Swap et Off sur deux implantations, vérifie la révocation après altération et refuse les 32 mutations d’un bit. Les 68 scénarios historiques couvrent aussi $FFDFFFFE et les erreurs de position. Les services OS sont simulés.
+
+## Historique alpha.24 de diagnostic
+
+[CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698) sur `9e90e94cdf929b291e4fab966dfadf16ae57d622`. Image de 199336 octets (+140), SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. CORE 65506/65534, marge 28. Seuls le titre, le CORE et les relais Clear, On et Off changent. Tokens, index, PC16, Sprite, Bob et émetteur RGB24 restent identiques.
 
 Le [relevé Runtime alpha.23](../../../docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT) contient 559 instructions jusqu’à CEND, dont le WAIT initial $2201FFFE. Origine 44, BPLCON3 $0C40, BPLCON4 $0011. Les six ajouts et End réussissent mais On renvoie 0 puis le ViewPort n’a plus de UCopIns. Impossible d’en déduire le contenu de la liste retirée.
 

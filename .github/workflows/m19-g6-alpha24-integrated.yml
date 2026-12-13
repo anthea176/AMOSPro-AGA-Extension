@@ -1,4 +1,4 @@
-name: G6 alpha.24 RGB24 diagnostic active AP20 MC68020 verification
+name: G6 alpha.24 RGB24 diagnostic pinned AP20 MC68020 verification
 
 on:
   workflow_dispatch:
@@ -36,8 +36,10 @@ jobs:
                   assert not errors, (p, errors)
           PY
           python -B tools/test_m19_classic_binary.py
-          echo "ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460  dist/AMOSPro_AGA.Lib" | sha256sum -c -
-          PYTHONPATH=tools python -B tests/proto/g6_rgb24/bench24.py
+          git show 6ff1aab27231eb12f613de82ae5dd5d10c4fb665:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha24-reference.bin"
+          echo "ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460  $RUNNER_TEMP/alpha24-reference.bin" | sha256sum -c -
+          git show 6ff1aab27231eb12f613de82ae5dd5d10c4fb665:tests/current/G6_TRANSVERSAL.asc > "$RUNNER_TEMP/alpha24-reference.asc"
+          PYTHONPATH=tools:tests/proto/g6_rgb24 python -B -c 'from bench24 import campaign,Path; import sys; assert campaign(Path(sys.argv[1]).read_bytes())==Path(sys.argv[2]).read_bytes()' "$RUNNER_TEMP/alpha24-reference.bin" "$RUNNER_TEMP/alpha24-reference.asc"
           git show 9e90e94cdf929b291e4fab966dfadf16ae57d622:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha23-reference.bin"
           echo "755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e  $RUNNER_TEMP/alpha23-reference.bin" | sha256sum -c -
           echo "26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089  docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | sha256sum -c -
@@ -81,7 +83,7 @@ jobs:
             "$RUNNER_TEMP/alpha23-reference.bin" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT" | tee "$RUNNER_TEMP/g6-check.log"
           grep -F "G6_ALPHA23_IMAGE 199196 $(sha256sum "$RUNNER_TEMP/alpha23-reference.bin" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
 
-          grep -F "G6_ALPHA24_IMAGE 199336 $(sha256sum "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" | cut -d' ' -f1)" "$RUNNER_TEMP/g6-check.log"
+          grep -F "G6_ALPHA24_IMAGE 199336 $(sha256sum "$RUNNER_TEMP/alpha24-reference.bin" | cut -d' ' -f1)" "$RUNNER_TEMP/g6-check.log"
           grep -F "G6_ALPHA24_PASS" "$RUNNER_TEMP/g6-check.log"
 
       - name: Protect LAST_GOOD, ABK, archives and sources and check for CI mutations

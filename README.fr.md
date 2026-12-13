@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.24 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 199336 octets · SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. 119 commandes / 120 signatures / 260 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
+**0.15.0-alpha.25 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. 119 commandes / 120 signatures / 260 entrées AP20. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
 
-[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Diagnostic RGB24. Lancer uniquement le Runtime et conserver RAM:G6_A24_RUNTIME.TXT.
+[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · Test RGB24. Conserver RAM:G6_A25_RUNTIME.TXT et vérifier le rendu avant compilation.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.24** — **119 commandes / 120 signatures / 260 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.25** — **119 commandes / 120 signatures / 260 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -377,7 +377,7 @@ _K=Aga Wait Key
 _OFF=Aga Copper Off
 ```
 
-**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. En alpha.24, activer le Copper RGB4 avant les Sprites classiques. Arrêter tous les Sprites avant `Aga Copper Off` (refus attendu avec retour 0 si un Sprite reste actif). Cette coexistence est expérimentale. Contrôler chaque retour. Pour le [RGB24 expérimental](tests/proto/g6_rgb24/README.md), utiliser Wait suivi de RGB, H=0, une couleur par ligne croissante. Les index 17–19, 21–23, 25–27 et 29–31 sont réservés. Les MOVE RGB4 du système peuvent utiliser les adresses paires $0180 à $01BE ou $F180 à $F1BE. Le curseur doit rester sur CEND ou juste après, à la position capturée par On.
+**Ordre à respecter :** `Clear` → couples `Wait`/`Move` → `End` → `On` → affichage/attente → `Off` → `Aga Screen Close`. Avec `COLOR00`, les bandes sont surtout visibles là où l'image utilise l'index de couleur 0 ; les pixels utilisant cet index dans l'image peuvent également changer de couleur. En alpha.25, activer le Copper RGB4 avant les Sprites classiques. Arrêter tous les Sprites avant `Aga Copper Off` (refus attendu avec retour 0 si un Sprite reste actif). Cette coexistence est expérimentale. Contrôler chaque retour. Pour le [RGB24 expérimental](tests/proto/g6_rgb24/README.md), utiliser Wait suivi de RGB, H=0, une couleur par ligne croissante. Les index 17–19, 21–23, 25–27 et 29–31 sont réservés. Les MOVE RGB4 du système peuvent utiliser les adresses paires $0180 à $01BE ou $F180 à $F1BE. Le curseur doit rester sur CEND ou juste après, à la position capturée par On.
 
 **Validation :** les tests R16, R17 et R18 ont passé AMOS interprété/WinUAE pour leurs scénarios ; le [test R18](tests/passed/M7_R18_COPPER_RASTER_01.asc) montre le raster, les rejets, `Off`, la réouverture et la fermeture. Cela **ne valide pas** le Compiler AMOS, le matériel réel, une exécution prolongée ni la palette AGA 24 bits complète. Détails : [M7 Copper R18](docs/M7_COPPER_R18.md) et [statut M7](docs/M7_STATUS.md).
 

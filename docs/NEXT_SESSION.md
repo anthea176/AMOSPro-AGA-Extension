@@ -1,5 +1,13 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**13/12/2026 — G6 0.15.0-alpha.25 active sur main pour WinUAE.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [Banc Runtime](../tests/current/README.md) G6_ALPHA25_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. Runtime, Compiler, visuel et matériel restent à qualifier.
+
+Le [relevé alpha.24](../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) explique le refus de On au STAGE 305. Le WAIT de franchissement vaut $FFD9FFFE au LONG 582. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) à `6ff1aab27231eb12f613de82ae5dd5d10c4fb665` avec le [constructeur](../tests/proto/g6_rgb24/alpha25.py). Le rejeu reproduit le code 38 sur l’alpha.24 et passe sur l’alpha.25 avec les services OS simulés. [Détails](../tests/proto/g6_rgb24/README.md). Marge CORE 158 octets. Vérifier avec `python -B tools/build_aga_current.py --verify`.
+
+Sauvegarder `RAM:G6_A25_RUNTIME.TXT` même en cas d’échec. Attendre le PASS complet et le contrôle visuel avant de compiler.
+
+## Historique avant correction alpha.25
+
 **13/12/2026 — G6 0.15.0-alpha.24 de diagnostic active sur main.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199336 octets, SHA256 `ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460`. [Banc Runtime](../tests/current/README.md) G6_ALPHA24_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. B/C/D et visuel alpha.24 non vérifiés. Suspendre le Compiler.
 
 Le [Runtime alpha.23](../docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT) a échoué sur 68030 en 320×256 au STAGE 305, On = 0, ERR 51, CLEAN_ERR 0, zéro Swap. Les six ajouts RGB24 et End ont réussi. Seule la LOF avant fusion est connue. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49124142698) à `9e90e94cdf929b291e4fab966dfadf16ae57d622` avec le [constructeur](../tests/proto/g6_rgb24/alpha24.py), 10 cas sur la phase 0 et 68 régressions. La fusion reste simulée. [Codes et durée de vie](../tests/proto/g6_rgb24/README.md). Marge CORE 28 octets. Vérifier avec `python -B tools/build_aga_current.py --verify`.

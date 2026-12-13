@@ -55,7 +55,7 @@ Un dégradé sur les 256 lignes d’un écran avec une couleur initiale déjà p
 
 ### Copper RGB24
 
-**13/12/2026 · [Diagnostic alpha.24](../tests/proto/g6_rgb24/README.md).** [Runtime alpha.23](evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT) en échec sur On, 320×256, après six couleurs. [Banc actif](../tests/current/README.md) instrumenté avant retrait de la liste refusée. Aucun correctif de compatibilité revendiqué.
+**13/12/2026 · [Alpha.25 MC68020](../tests/proto/g6_rgb24/README.md).** Le [diagnostic alpha.24](evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) situe le refus de On au WAIT $FFD9FFFE. On et Sprite acceptent désormais ce mot et $FFDFFFFE au seul premier franchissement physique. [Banc WinUAE](../tests/current/README.md) à exécuter.
 
 **13/12/2026 · [Historique alpha.23 MC68020](../tests/proto/g6_rgb24/README.md)**. [CI ciblée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49118241501). Fonction expérimentale distincte `Aga Copper RGB(index,$RRGGBB)`, cinq MOVE par WAIT. Coexistence avec Sprite simple contrôlée sur fusion simulée. Limites du prototype progressif, H nul, BPLCON4 $0011 et un seul franchissement 255 → 256 avec WAIT $FFDFFFFE. 36 cas sur 320×256 et 352×288. La fusion simulée avait réussi en CI.
 
