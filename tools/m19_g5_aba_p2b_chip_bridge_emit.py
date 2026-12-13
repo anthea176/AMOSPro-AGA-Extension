@@ -57,7 +57,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     assert len(legacy)==len(corrected) and legacy!=corrected
     required=('explicit_bank_lookup_entry','explicit_checked_stage_entry',
               'explicit_registry_prepare_entry','registry_close_entry',
-              'identity_check_entry','registry_free_entry')
+              'relay_checked_read_entry','registry_free_entry')
     assert all(x in labels for x in required), 'P0j source-label drift'
     assert labels['registry_state']<len(corrected)
 
@@ -125,6 +125,31 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
         c.imm('and',1,D(1));B(6,failure)
         put(D(0),'ctx')
 
+    def live_size_matches(failure):
+        # P0j lookup by itself checks address/generation, not AMOS bank
+        # physical size. BANK SHRINK may bypass Bnk.Change. Compare the
+        # current real node size with AGBO total length on every cache hit.
+        c.move(M(2,CHIP_DESC),D(0))
+        c.imm('cmp',24,D(0));B(3,failure)
+        c.imm('sub',24,D(0))
+        c.move(D(0),A(1))
+        c.raw('2c780004');c.call_os(-534)  # Exec TypeOfMem(node)
+        c.tst(D(0));B(7,failure)
+        c.move(M(2,CHIP_DESC),A(0))
+        c.move(M(0,-20),D(1))    # physical AMOS bank size+16
+        c.imm('cmp',48,D(1));B(5,failure)
+        c.imm('cmp',0x01000010,D(1));B(2,failure)
+        c.imm('sub',16,D(1))
+        c.move(M(0,20),D(0))    # AGBO payload total length
+        c.alu('cmp',D(1),0);B(6,failure)
+        # Last byte is still a mapped allocation, even after shrink.
+        c.move(M(2,CHIP_DESC),D(0))
+        c.alu('add',D(1),0);B(5,failure)
+        c.quick(1,D(0),sub=True)
+        c.move(D(0),A(1))
+        c.raw('2c780004');c.call_os(-534)
+        c.tst(D(0));B(7,failure)
+
     def seal_matches(failure):
         get('ctx',A(0))
         c.move(M(0,SEAL_CTX),D(0))
@@ -151,6 +176,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     check_output('p2b_return')
     read_epoch('p2b_return')
     lookup_descriptor('p2b_return')
+    live_size_matches('p2b_return')
     seal_matches('p2b_return')
     read_epoch('p2b_return',compare=True)
     copy_output()
@@ -168,6 +194,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     c.move(M(2,CHIP_DESC+16),D(0))
     c.tst(D(0));B(7,'p2b_return')
     put(D(0),'ctx')
+    live_size_matches('p2b_return')
     seal_matches('p2b_resolve_restaging')
     B(0,'p2b_resolve_publish')  # already current: zero new allocations
 
@@ -177,6 +204,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     B(1,'explicit_registry_prepare_entry')
     c.tst(D(3));B(7,'p2b_return')
     lookup_descriptor('p2b_return')
+    live_size_matches('p2b_return')
     B(0,'p2b_resolve_seal')
 
     L('p2b_resolve_restaging')
@@ -187,6 +215,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     B(1,'explicit_checked_stage_entry')
     c.tst(D(3));B(7,'p2b_return')  # leave old seal; fail-closed
     lookup_descriptor('p2b_return')
+    live_size_matches('p2b_return')
 
     L('p2b_resolve_seal')
     read_epoch('p2b_return',compare=True)
@@ -206,7 +235,7 @@ def emit_aba_chip_bridge() -> tuple[bytes,dict[str,int]]:
     read_epoch('p2b_return')
     at(BOB_DESC)
     get('bob_id',D(0))
-    B(1,'identity_check_entry')
+    B(1,'relay_checked_read_entry')
     c.tst(D(3));B(7,'p2b_return')
     c.move(M(2,BOB_DESC),D(0))
     put(D(0),'bank')
