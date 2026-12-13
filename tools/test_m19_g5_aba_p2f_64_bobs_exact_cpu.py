@@ -598,6 +598,7 @@ def test_p2d_auto_update_64_bobs(native,labels,layout):
     context=m.real_state+P2D_CONTEXT_DELTA
     m.put(context,AMOS)
     m.put(context+4,0)
+    scratch_before=(m.scratch_allocs,m.scratch_frees,set(m.scratch_live))
     selection=m.selected_triple()
     def set_mode(mode,owner=AMOS):
         return FlipMachine.token(m,'p2d_public_auto_update',mode,(),
@@ -634,11 +635,16 @@ def test_p2d_auto_update_64_bobs(native,labels,layout):
     assert m.get(m.real_state)==0 and m.event()==0
     assert not m.chip_live and not m.metadata
     assert m.get(m.entry+m.labels['p2d_mode'])==0
+    allocs=m.scratch_allocs-scratch_before[0]
+    frees=m.scratch_frees-scratch_before[1]
+    assert allocs>=2 and frees==allocs,(layout,'B8 CPU pool leak',allocs,frees)
+    assert not (set(m.scratch_live)-scratch_before[2])
     checks=14
     print('G5_P2F_P2D_AUTO_UPDATE_64_BOBS_EXACT_NATIVE_PASS',layout,{
           'checks':checks,'slots':64,'paint_blits':blits,
           'swap_refused_does_not_present':True,
           'retry_has_no_repaint':True,'close_resets_mode':True,
+          'cpu_allocmem_freed':allocs,
           'native_sha256':sha256(native).hexdigest(),
           'real_Gates_B_C_D':'NOT RUN'},flush=True)
     return checks
