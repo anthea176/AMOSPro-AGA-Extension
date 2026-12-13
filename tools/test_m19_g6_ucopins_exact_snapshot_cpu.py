@@ -47,7 +47,7 @@ REGS = {
 
 def payload(count):
     assert 2 <= count <= MAX_COUNT
-    items = ((0, 0x180, (i * 13 + 0x100) & 0x0FFF)
+    items = ((0, 0x180, 0xF00 if i == 0 else (i * 13 + 0x100) & 0x0FFF)
              for i in range(count - 1))
     return b"".join(pack(">HHH", *x) for x in
                     [*items, (1, 10000, 255)])
