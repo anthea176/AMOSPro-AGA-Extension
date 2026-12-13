@@ -110,7 +110,7 @@ def g4_capture(code:bytearray,legacy:bytes,old_labels:dict,
                labels:dict,active_group:bytes):
     old,ob=emit_get_bob()
     new,nb=emit_g4_p0a_get_bob()
-    if len(old)!=len(new)!=4550 or ob!=nb:
+    if len(old)!=4550 or len(new)!=4550 or ob!=nb:
         raise ValueError('G4 capture source/ABI drift')
     # Verify ALL 8 source-authenticated 68020 bounds, no opcode scans.
     diff=[i for i,(a,b) in enumerate(zip(old,new)) if a!=b]
@@ -294,7 +294,11 @@ def build_candidate(vasm:Path):
                               bob[full:full+8].hex(),new_bob[new_full:new_full+8].hex()))
         updated[i]=stub[:4]+pack('>H',new_offset)+stub[6:]
         if updated[i]!=stub:affected.append((i,offset,new_offset))
-    if len(affected)!=19 or len(service)!=6 or len(unaffected)!=2:
+    all_bob_stubs=[i for i,stub in enumerate(parts)
+                   if stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==BOB_GROUP]
+    unchanged_stubs=[i for i in all_bob_stubs if updated[i]==parts[i]]
+    if (len(all_bob_stubs)!=27 or len(affected)!=19 or
+        len(service)!=6 or len(unaffected)!=2 or len(unchanged_stubs)!=8):
         raise ValueError(('AP20 expected 19 retarget/6 getters/2 prefix stubs drift',
                           affected,service,unaffected))
 
@@ -335,7 +339,7 @@ def build_candidate(vasm:Path):
        'active_parent_sha256':ALPHA25_SHA,
        'native_new_bytes':len(native),'wide_g5_source_sha256':geometry['wide_geometry_sha256'],
        'bob_unit_bytes':len(new_bob),'bob_remaining':MAX_UNIT_BYTES-len(new_bob),
-       'public_BOBS_rbsr':len(affected)+len(unaffected)+len(service),
+       'public_BOBS_rbsr':len(all_bob_stubs),'public_unchanged_stubs':unchanged_stubs,
        'public_remapped_stubs':len(affected),'service_stubs':service,
        'unchanged_prefix_stubs':unaffected,
        'embedded_sprite_bob_rbsr_relinked':True,
