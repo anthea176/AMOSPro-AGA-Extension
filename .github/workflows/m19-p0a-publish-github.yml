@@ -23,6 +23,7 @@ on:
       - 'tools/amos_preflight.py'
       - 'tools/test_amos_preflight.py'
       - 'tools/test_current_ram_log.py'
+      - 'tools/test_amos_log_modes.py'
       - 'tools/test_current_amos_blocks.py'
       - '.github/workflows/m19-p0a-publish-github.yml'
   pull_request:
