@@ -232,7 +232,9 @@ def registry_aba_case(binary: bytes, fixed: bytes, labels: dict,
     assert m.call("registry_close_entry") == 1
     assert m.call("registry_close_entry") == 1
     assert m.metadata_allocs == m.metadata_frees
-    assert m.chip_allocs == m.chip_frees
+    # The mock counts the deliberately failed AllocVec ATTEMPT in chip_allocs;
+    # it never acquired a buffer, hence no matching FreeVec is expected.
+    assert m.chip_allocs == m.chip_frees + 1 and not m.chip_live
     print("G5_P0C_FREE_AFTER_ERASE_PASS", layout,
           "failed Gfx preserved; WaitBlit before Free; idempotent",
           flush=True)
