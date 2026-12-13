@@ -763,7 +763,18 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
         assert all(m.uc.reg_read(reg)==old for reg,old in saved.items())
         return m.d(3)
 
-    assert copper('clear')==1
+    clear_rc=copper('clear')
+    assert clear_rc==1,(
+        layout,'G6 Copper Clear refused in merged CPU fixture',
+        clear_rc,m.g6_os_calls,
+        {'amos_state':hex(m.get(AMOS+456)),
+         'real_state':hex(m.real_state),
+         'state_screen':hex(m.get(m.real_state)),
+         'screen':hex(m.screen),
+         'screen_userdata':hex(m.get(m.screen+342)),
+         'screen_ucopins':hex(m.get(m.screen+64)),
+         'state_gfx':hex(m.get(m.real_state+8)),
+         'g6_list':hex(m.g6_list)})
     assert copper('wait',10,0)==1
     assert copper('move',0xdff180,0xabc)==1
     assert copper('end')==1
