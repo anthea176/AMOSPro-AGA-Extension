@@ -35,6 +35,7 @@ jobs:
           grep 'G5_P2E_ACTIVE_ALPHA25_AP20_PROVENANCE' "$RUNNER_TEMP/p2e_inventory.log"
           grep 'G5_P2E_SOURCE_DELTA' "$RUNNER_TEMP/p2e_inventory.log"
           grep 'G5_P2E_STUB_SOURCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_L2_SOURCE_REFERENCE' "$RUNNER_TEMP/p2e_inventory.log"
           grep 'G5_P2E_SOURCE_TAIL_RELINK_REQUIRED' "$RUNNER_TEMP/p2e_inventory.log"
       - name: Check protected library and AMOS test paths unchanged
         if: always()
