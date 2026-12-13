@@ -1,5 +1,10 @@
 # G5 — Audit AGBO, registre de banques et budgets mémoire (13/12/2026)
 
+## Qualification complémentaire — images, 16 Mio et B8
+
+**Gate A ciblée PASS** : [rapport détaillé G5 — frontières AGBO et mémoire](G5_AGBO_PAYLOAD_MEMORY_BOUNDS_2026-12-13.md), [CI 49136502271](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49136502271) et [CI complète B8 49136626024](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49136626024). **39 groupes d'assertions hôte + 94 groupes CPU P0c + 70 groupes CPU B8**, avec régressions historiques P0c **120 cas** et B8 **52 cas**, tous PASS dans leurs exécutions respectives. 4096 images, last-entry corruption, 4194304 pixels et rollback Chip sont vérifiés en CPU modélisé ; la banque **16 Mio exacte** est vérifiée **au format hôte**, sans preuve de stage réel 16 Mio. Les **2 Mio/page B8** correspondent à deux snapshots CPU, non à une réservation de Chip. Aucun nouveau WinUAE ou Compiler.
+
+**Limite résiduelle à investiguer** : certains anciens producteurs/validateurs et le modèle hôte gardent **4096 pixels par axe**, alors que les routes G5 géométrie ont été qualifiées jusqu'à 32767 sous leurs contrats. Ne pas supprimer un garde sans vérifier ses chemins et les budgets ; ne pas assimiler cette campagne à une généralisation complète. Binaire alpha.25 et `LAST_GOOD` inchangés.
 ## Qualification obtenue — 13 décembre 2026
 
 **G5 : Gate A MC68020 ciblée PASS** sur [la CI 49135776236](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49135776236), revision [4b2962c](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/4b2962cefbb00228cd3b4da02c697c8390158b22). **64 scénarios P0c historiques + 46 contrôles P0j historiques + 90 nouveaux contrôles ciblés** sur deux placements mémoire de véritables instructions MC68020 ; AMOS/Exec/graphics et mémoire Chip simulés. Les placements « interpreted »/« compiled » ne sont pas des Gates B/C AMOS.
@@ -90,7 +95,7 @@ Le modèle `TypeOfMem` sur les bornes d'une plage **ne prouve pas** à lui seul 
 ## 5. Suite du chantier après la correction source
 
 1. **G5 — registre plein (P1) : source et Gate A ciblée PASS.** Correctif non activé ; coût en cycles MC68020 à mesurer, aucune évolution de capacité.
-2. **G5 — frontières des payloads (P1/P2)** : rejouer les cas AGBO de 4096 images, 4 Mi-pixels, 16 Mio, stage Chip et 2 Mio/page. Corriger uniquement les écarts prouvés ; coût mémoire nul si seuls des tests sont ajoutés.
+2. **G5 — frontières des payloads (P1/P2), Gate A ciblée PASS** : 4096 images et 4 Mi-pixels vérifiés en CPU, 16 Mio exact accepté en format hôte, 2 Mio/page B8 et allocation transactionnelle CPU vérifiés. **Stage Chip natif d'une banque 16 Mio non exécuté**. Écart de géométrie AGBO historique 4096 par axe à cartographier ; aucun changement de capacité.
 3. **G5 — identité et cycle de vie (P2)** : investiguer ABA, Bank Free/Close/End et transaction des fonds sur deux pages. Ne pas introduire silencieusement une nouvelle architecture ou un registre supplémentaire.
 
 **Stop avant installation :** l'accord « ok go » porte sur cette correction source et ses tests. Toute nouvelle Lib, promotion ou extension de périmètre exige une décision distincte. L'alpha.25 installable et `LAST_GOOD` restent inchangées.
