@@ -1,0 +1,43 @@
+name: G5 P2e alpha25 AP20 source re-link Gate A (PRIVATE)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_aba_p2e_alpha25_link_inventory.py'
+      - 'tools/m19_g5_aba_p2e_source_link.py'
+      - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
+      - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
+      - '.github/workflows/m19-g5-aba-p2e-ap20-link.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ap20-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Pinned alpha25 builder/provenance and MC68020 policy
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/build_aga_current.py --verify
+      - name: Source linked P2d/G5 vs active alpha25 L2/G4/S2k AP20 inventory
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_alpha25_link_inventory.py
+          python -B tools/m19_g5_aba_p2e_alpha25_link_inventory.py > "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_ACTIVE_ALPHA25_AP20_PROVENANCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_DELTA' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_STUB_SOURCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_TAIL_RELINK_REQUIRED' "$RUNNER_TEMP/p2e_inventory.log"
+      - name: Check protected library and AMOS test paths unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
