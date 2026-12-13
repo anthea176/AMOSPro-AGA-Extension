@@ -1,6 +1,6 @@
 # G6 alpha.21 — test simultané sous WinUAE
 
-**13/12/2026 — G6 0.15.0-alpha.21, bascule de test autorisée après [CI corrigée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49085416738).** Unique Lib active `dist/AMOSPro_AGA.Lib`, 196656 octets, SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. Copper RGB4 et Sprites simultanés avec Bob et Swap. Gate A ciblée MC68020 14/14, AP20/ABI/PC16 PASS. Aucun résultat WinUAE B, Compiler C, matériel D ou visuel sur ce SHA. LAST_GOOD P2d-L2b protégée. Ne pas promouvoir. Les mentions antérieures de l’alpha.20 active ou de l’alpha.21 privée sont historiques.
+**13/12/2026 — G6 0.15.0-alpha.21, bascule de test autorisée après [CI corrigée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49085416738).** Unique Lib active `dist/AMOSPro_AGA.Lib`, 196656 octets, SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. Copper RGB4 et Sprites simultanés avec Bob et Swap. Gate A ciblée MC68020 14/14, AP20/ABI/PC16 PASS. **[Gate B Runtime FAIL](../../docs/evidence/M19_G6_ALPHA21_RUNTIME_2026-12-13.TXT)** au premier Sprite (320×256, STAGE 311, RC −115, ERR 52) après Copper On RC 1. Aucun Swap. Suspendre le Compiler jusqu’au diagnostic. C et D non testées, visuel inconnu. LAST_GOOD P2d-L2b protégée. Ne pas promouvoir. Les mentions antérieures de l’alpha.20 active ou de l’alpha.21 privée sont historiques.
 
 ## Préparation
 
