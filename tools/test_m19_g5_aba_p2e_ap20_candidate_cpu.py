@@ -41,6 +41,7 @@ RECEIPT_FILE='G5_P2E_SOURCE_CPU_RECEIPT.json'
 G6_CORE_FILE='G5_P2E_VERIFIED_G6_CORE_NATIVE_MC68020.bin'
 G6_SPRITE_FILE='G5_P2E_VERIFIED_G6_SPRITE_NATIVE_MC68020.bin'
 G6_RGB24_FILE='G5_P2E_VERIFIED_G6_RGB24_NATIVE_MC68020.bin'
+BOBS_FULL_FILE='G5_P2E_VERIFIED_BOBS_AP20_UNIT_MC68020.bin'
 
 
 def prepare(vasm:Path,out:Path):
@@ -83,6 +84,15 @@ def prepare(vasm:Path,out:Path):
     assert g6_sprite_group!=g6_group
     g6_core=parts[g6_group]
     g6_sprite=parts[g6_sprite_group]
+    # The rich G6/AGSP OS model requires ALL exact relinked public BOBS
+    # stubs, not only the 55,858-byte P2d native core. Never write a Lib.
+    parent_parts=unpack_ap20((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes())[1]
+    public_changes={i:part.hex() for i,(before,part) in
+                    enumerate(zip(parent_parts,parts))
+                    if part!=before and i not in (BOB_GROUP,g6_sprite_group)}
+    assert len(public_changes)==19 and len(parts[BOB_GROUP])==65310
+    assert all(parts[i][:2]==RBSR and parent_parts[i][:2]==RBSR
+               for i in public_changes)
     rgb_row,=[r for r in rows if r['name']=='aga copper rgb'
              and r['signature']=='00,0']
     rgb_stub=parts[rgb_row['function']]
@@ -97,7 +107,11 @@ def prepare(vasm:Path,out:Path):
     (out/G6_CORE_FILE).write_bytes(g6_core)
     (out/G6_SPRITE_FILE).write_bytes(g6_sprite)
     (out/G6_RGB24_FILE).write_bytes(g6_rgb)
-    receipt=dict(g6_rgb_group=g6_rgb_group,
+    (out/BOBS_FULL_FILE).write_bytes(parts[BOB_GROUP])
+    receipt=dict(bobs_unit_sha256=sha256(parts[BOB_GROUP]).hexdigest(),
+         bobs_unit_size=len(parts[BOB_GROUP]),
+         relinked_public_bobs_stubs=public_changes,
+         g6_rgb_group=g6_rgb_group,
          g6_rgb_offset=len(DISPATCH_V2)+g6_rgb_off,
          g6_rgb_size=len(g6_rgb),
          g6_rgb_sha256=sha256(g6_rgb).hexdigest(),
