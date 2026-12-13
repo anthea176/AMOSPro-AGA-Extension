@@ -1,0 +1,23 @@
+name: Signal AGA hero static preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "tests/proto/signal_aga/SIGNAL_AGA.asc"
+      - "tools/build_signal_hwarf_assets.py"
+      - ".github/workflows/signal-aga-hero-preflight.yml"
+  workflow_dispatch:
+
+jobs:
+  signal-hero-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout current main
+        uses: actions/checkout@v4
+      - name: Check AMOS source syntax (static only)
+        run: python -B tools/amos_preflight.py --strict-target tests/proto/signal_aga/SIGNAL_AGA.asc
+      - name: Check Python generator syntax
+        run: python -m py_compile tools/build_signal_hwarf_assets.py
+      - name: Preserve AMOS preflight regression behavior
+        run: python -B tools/test_amos_preflight.py
