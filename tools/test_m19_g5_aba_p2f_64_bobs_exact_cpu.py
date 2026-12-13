@@ -29,6 +29,7 @@ from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
 from test_m5_generic import AMOS, EXEC, GFX, AR, DR, STACK, STOP
 from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
     NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
+    G6_CORE_FILE,G6_SPRITE_FILE,
 )
 
 TOTAL=64
@@ -695,41 +696,31 @@ def test_p2d_auto_update_64_bobs(native,labels,layout):
     return checks
 
 
-def test_g5_g6_copper_same_vm(native,labels,layout):
-    """Run exact active G6 Copper clear/wait/move/end with 64 exact G5 Bobs.
+def test_g5_g6_copper_same_vm(native,labels,layout,out):
+    """Run exact P2e G6 Copper clear/wait/move/end with 64 exact G5 Bobs.
 
-    One Unicorn MC68020 address space. G6 native CORE is proven byte-identical
-    between protected alpha25 and source-linked P2e. G6 OS/Copper is MOCKED,
-    and Sprite body is memory-preserved only (NOT executed here).
+    The isolated R88 fixture carries an older Lib by design. Only extracted
+    source-linked G6 CORE/Sprite groups are handed over from alpha25 P2e
+    PREPARE, with their SHA256 receipt. No Lib is copied or installed.
     """
-    from struct import pack,unpack_from
+    from struct import pack
     from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
-    from audit_ap20 import walk_tokens
-    from compiler_bridge_v2_probe import DISPATCH_V2
-    from compiler_relocation import RBSR,unpack_ap20
 
-    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
-    assert sha256(active).hexdigest()==ALPHA25_SHA
-    tokens,parts,_=unpack_ap20(active)
-    rows=list(walk_tokens(tokens))
-    g6_entries={}
-    for key in ('clear','wait','move','end'):
-        named='aga copper '+key
-        row,=[r for r in rows if r['name']==named and r['signature']]
-        stub=parts[row['function']]
-        assert stub[:2]==RBSR and stub[6:]==bytes.fromhex('4e75')
-        group,offset=unpack_from('>HH',stub,2)
-        assert parts[group].startswith(DISPATCH_V2)
-        if g6_entries:
-            assert group==next(iter(g6_entries.values()))[0]
-        g6_entries[key]=(group,len(DISPATCH_V2)+offset)
-    core=parts[g6_entries['clear'][0]]
-    sprite_row,=[r for r in rows if r['name']=='aga sprite'
-                 and r['signature']=='00,0,0,0']
-    sprite_stub=parts[sprite_row['function']]
-    sprite_group=unpack_from('>H',sprite_stub,2)[0]
-    assert sprite_group!=g6_entries['clear'][0]
-    sprite_unit=parts[sprite_group]
+    receipt=json.loads((out/RECEIPT_FILE).read_text('ascii'))
+    assert receipt['candidate_sha256']==EXPECTED_IMAGE_SHA
+    core=(out/G6_CORE_FILE).read_bytes()
+    sprite_unit=(out/G6_SPRITE_FILE).read_bytes()
+    assert len(core)==receipt['g6_core_size']
+    assert len(sprite_unit)==receipt['g6_sprite_size']
+    assert sha256(core).hexdigest()==receipt['g6_core_sha256']
+    assert sha256(sprite_unit).hexdigest()==receipt['g6_sprite_sha256']
+    sprite_group=receipt['g6_sprite_group']
+    core_group=receipt['g6_copper_group']
+    assert sprite_group!=core_group
+    assert set(receipt['g6_copper_routes'])=={'clear','wait','move','end'}
+    g6_entries={name:(core_group,offset)
+                for name,offset in receipt['g6_copper_routes'].items()}
+    assert all(0<=at<len(core) for _,at in g6_entries.values())
 
     m=machine(native,labels,layout,variant_support=True,
               g6_copper_support=True)
@@ -836,7 +827,7 @@ def run(out:Path):
     if auto_checks!=28:
         raise AssertionError(('P2f P2d 64 Bob auto-update coverage drift',
                               auto_checks))
-    g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout)
+    g6_checks=sum(test_g5_g6_copper_same_vm(native,labels,layout,out)
                   for layout in ('interpreted','compiled'))
     if g6_checks!=28:
         raise AssertionError(('P2g G5 Bobs/G6 Copper coexistence drift',
