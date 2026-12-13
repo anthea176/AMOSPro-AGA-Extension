@@ -78,7 +78,8 @@ def main(vasm:Path):
             continue
         if i==202 and before[:-8]==after[:-8]:
             if (before[-8:-6]!=RBSR or after[-8:-6]!=RBSR or
-                before[-4:]!=after[-4:] or
+                before[-2:]!=after[-2:] or
+                before[-4:-2]==after[-4:-2] or
                 unpack_from('>H',before,-6)[0]!=BOB_GROUP or
                 unpack_from('>H',after,-6)[0]!=BOB_GROUP):
                 raise ValueError('Sprite Bob inner link ABI drift')
