@@ -1,0 +1,67 @@
+# G5-ABA P2f — Gate A étendue, 64 Bobs, routes publiques et alpha.26 en RAM
+
+**13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
+
+## Complément P2f : P1c + P2c sur le code natif exact (13/12/2026)
+
+**426 contrôles CPU ciblés PASS** = 266 contrôles P2f initiaux + **16 P1c priorité** + **144 P2c Plans**. Les deux placements MC68020 simulés utilisent le **même candidat AP20 P2e en RAM** : 201184 octets, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`, extrait natif P2d 55858 octets SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`. Aucun changement de source native, de Lib active ou de table AP20.
+
+| Complément Gate A | PASS | Portée |
+| --- | ---: | --- |
+| P1c priorité | 16 | Quatre ordres de 64 Bobs pixel-exacts par placement, refus de modes invalides et propriétaire étranger, Close |
+| P2c sélection des plans | 144 | 64 Bobs par placement, masques 255/0x81/0x24/0x42/0, oracle pixel-exact par plan, 5 refus par placement, FRONT intact et Close |
+
+- [CI P1c 49154076705 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154076705), [politique CPU 49154076698 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154076698), [commit dca2510](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/dca25105e0c2137948331e62d99ce2af6b5bb755).
+- [CI P2c 49154315261 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154315261), [politique CPU 49154315263 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154315263), [commit b61c821](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/b61c8214f26855218a11c6354d9d9b1f592abd05).
+- [Banc P2f exact étendu](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py), sans changer les 98 vérifications précédentes.
+
+**Limites** : entrées P1c/P2c natives exécutées avec ABI de registres/GetP modélisée ; champ propriétaire initialisé par la fixture, sans vrai `Aga Screen Open`. AMOS/Exec/Gfx/Blitter mockés ; deux placements CPU ne valent pas le vrai AMOS Compiler. Pas encore de test unique de P2a collision, P2b Flip, P2d auto-update et G6 par tous les stubs AP20 dans une VM commune. Gate A **ciblée, non exhaustive** ; Gates B/C/D de l'alpha.26 **NON TESTÉES**. Ne pas installer alpha.26, ni modifier LAST_GOOD. Prochaine étape : consolider les chemins publics P2a/P2b/P2d/G6, puis demander séparément l'autorisation de bascule et la qualification WinUAE.
+
+## Sources et identités gelées
+
+| Élément | Octets | SHA256 |
+| --- | ---: | --- |
+| Lib active et tests existants, **alpha.25 inchangée** | 199 216 | `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12` |
+| `LAST_GOOD`, protégée | 136 708 | `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc` |
+| Source P2e **AP20 complète en mémoire**, titre encore alpha.25 | 201 184 | `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe` |
+| **Prévisualisation alpha.26 en mémoire** : mêmes unités, tokens et appels, titre `$VER` uniquement modifié | **201 184** | `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be` |
+| P2d natif exécuté, extrait de la candidate P2e AP20 exacte | **55 858** | `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2` |
+
+La version alpha.26 n'est **ni distribuée, ni inscrite dans `dist/`, ni installée, ni qualifiée WinUAE**. C'est uniquement une preuve de l'identité versionnée d'une candidate future. Le **groupe BOBS AP20 index 248** comporte **65 310 octets**, sous le plafond Compiler V2 **65 534** (**224 octets de réserve**). 260 unités AP20 et 120 signatures publiques sont conservées.
+
+## Résultat CI exact
+
+**[GitHub Actions 49153276827 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49153276827)**, autorité du résultat P2f. [Politique CPU et livraison 49153276863 — SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49153276863). Outils : vasm Motorola MC68020 commit épinglé `8b85ef6eb7d257bf29a56ddc63cf2be20a317256`, Unicorn **2.1.4**, Capstone **5.0.9**, machine68k **0.4.0**. Les deux placements « interpreted »/« compiled » sont des **modèles de relocalisation** (pas les véritables exécutables AMOS).
+
+| Sous-campagne Gate A ciblée | Résultat CPU | Couverture réelle |
+| --- | ---: | --- |
+| P2e code natif extrait de l'AP20 exact | **80 PASS** | ABA pixels, AllocVec fail-closed, B7 Swap, Close/End/Safe/Disp |
+| P2f dispatchs BOBS | **54 PASS** | 27 stubs × 2 placements, dont **26 routes exposées** et **1 stub Close hérité sans token public (index 204)** |
+| P2f dispatchs G6 | **34 PASS** | 17 routes RGB24/Copper/Sprite × 2 placements ; dispatch seulement |
+| P2f rendu BOBS | **98 PASS** | 64 Bobs, 2 banques, pixels exacts, ABA à adresse identique, échec de préflight et réouverture |
+| **Total des contrôles ciblés** | **266 PASS** | Ne constitue pas une Gate A exhaustive de 120 signatures |
+
+L'émetteur P2e est [`m19_g5_aba_p2e_source_link.py`](../tools/m19_g5_aba_p2e_source_link.py), la validation de toutes les routes [`test_m19_g5_aba_p2f_public_routes_gate_a.py`](../tools/test_m19_g5_aba_p2f_public_routes_gate_a.py), le banc des 64 Bobs [`test_m19_g5_aba_p2f_64_bobs_exact_cpu.py`](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py), et le banc P2e natif [`test_m19_g5_aba_p2e_ap20_candidate_cpu.py`](../tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py).
+
+### Concordance des AP20 et G6
+
+- **239 unités AP20 non concernées inchangées octet pour octet**, **19 RBSR publics BOBS relocalisés** et une liaison RBSR Sprite→Bob interne relocalisée ; les anciennes unités G6/Copper et autres fonctions demeurent identiques. Les 27 stubs BOBS comprennent 8 offsets restés inchangés.
+- Les **26 routes BOBS actuellement exposées** sont identifiées depuis le token réel, en distinguant instruction et fonction. Le dernier stub, **index 204**, est une ancienne entrée Close conservée mais **ne correspond plus à une commande exposée**. Ne pas annoncer 27 commandes publiques.
+- Chaque dispatcher a été réellement exécuté en **deux placements CPU 68020 simulés**, avec résolution de la cible. **Cela ne teste pas toutes les sémantiques des services visés.**
+- Les 17 routes G6 couvertes et les unités G6 restantes sont conservées. Aucune nouvelle preuve d'affichage Copper RGB24/sprites sous le runtime ou le Compiler pour alpha.26 n'est déduite des tests de dispatch.
+
+### Banc 64 Bobs / deux banques / remplacement ABA
+
+- **64 Bobs persistants**, pas 128 : Bob 1..32 depuis banque 10, un masque 1 bit réel; Bob 33..64 depuis banque 11, opaque. Géométrie oracle à plusieurs positions, deux images/banques réelles dans le banc CPU.
+- **Rendu pixel-exact comparé** à un oracle indépendant, 32 `BltMask` + 32 `BltOpaque` par frame. Images Chip mises en cache pour deux banques. Plusieurs frames sans nouvelles allocations inutiles.
+- **ABA contrôlé au même pointeur** pour la banque 11 (même génération, longueur et tête AMOS) avec bit source modifié ; la banque 10 conserve son pointeur/list chain. Notification du callback, nouveau dessin pixel-exact des 64 objets, pas de réutilisation de l'ancien Chip. Le simulateur construit l'ABA : **ne pas le présenter comme événement observé sur AmigaOS**.
+- **Préflight invalide** (ID Bob64 hors banque, longueur de masque altérée) : aucun Blitter, aucun contenu BACK modifié, aucun callback/Chip engagé. Le garde B5/B7 verrouille le statut **`DIRTY`** avant préflight : même si la banque est réparée, **un deuxième Draw sur le même Screen reste refusé**, et `Aga Swap` est refusé pour éviter de présenter une page incomplète. Le retour fonctionnel vérifié exige **Close puis nouvelle ouverture**, après quoi les 64 Bobs se redessinent correctement. Un ancien banc P0j pré-B7 autorisait le retry immédiat : **cette règle n'est plus applicable à la candidate actuelle**.
+- Close après dessin réussi et Close après refus libèrent les allocations privées, détachent le callback et réinitialisent le verrou ; aucune hypothèse de vraie répartition mémoire OS.
+
+## Limites / suite
+
+**Ce qui est démontré :** construction AP20 source-vérifiée à octets exacts, routes publiques BOBS vérifiées au niveau du dispatcher, absence de dérive des autres unités, 64 Bobs pixel-exact sous modèle de services, ABA à deux banques, contrôles B7/Safe/Disp/End existants.
+
+**Ce qui n'est pas démontré :** tous les comportements publics P1c/P1e/P2a/P2b/P2c/P2d et G6 appelés à travers leurs **vrais stubs dans une même VM** ; interaction native entière Sprite/Bob/Copper sous vraie AMOS, Blitter/DMA asynchrone ou OS; interruptions matérielles, performance réelle; mutation silencieuse d'une banque sans notification et sans variation de taille; vraie **Gate B WinUAE Runtime**, **Gate C AMOS Compiler**, **Gate D Amiga physique**.
+
+La prochaine qualification automatisable consiste à exécuter davantage de chemins publics réels de la candidate, P1c priorité, collision Sprite–Bob, Flip/Plans, auto-update et banque, avec le même SHA, sans saturer le budget BOBS. **Toute conversion de la prévisualisation alpha.26 en Lib de test active, changement d'ASC ou installation doit recevoir un accord distinct**, avec identité/version/chemin et plan B/C. `LAST_GOOD` et les preuves historiques restent intangibles.

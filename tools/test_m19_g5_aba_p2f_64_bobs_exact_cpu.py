@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""P2f exact AP20 64-Bob ABA/PIXELS MC68020 Gate A (ISOLATED R88 fixture).
+
+Uses the REAL P2d native bytes extracted from the P2e AP20 image on alpha25,
+not a new emitter or historical CPU code. Two independent 68020 placements.
+AMOS Main/Exec/Gfx/Blitter/notifications are MOCKED; B/C/D NOT RUN.
+All 64 persistent Bob slots, masked/unmasked two AGBO source banks, epoch ABA,
+preflight no-DMA refusal, full Close/End and resource liveness are exercised.
+No changes to dist/, last good, current ASC/ABK or source emitters.
+"""
+from __future__ import annotations
+
+import argparse,json
+from hashlib import sha256
+from pathlib import Path
+
+from amos_link_test_support import relocate
+from build_m19_p0c_screen_close_in_memory import build as build_p0c
+from m19_g5_aba_p2d_full_layout_probe import source_native_probe
+from m19_p0a_multi_bob_abk import parse_payload
+from m19_g5_agbo_registry_full_source import ROOT,ALPHA25_SHA
+from test_m19_g5_aba_p2d_single_pass_cpu import EpochB7
+from test_m19_g5_agbo_aba_lifecycle_cpu import BOBS_NAME
+from test_m19_p0a_r88_bank_gate_a import HEAD
+from test_m19_p0d_safe_bank_blit_native import oracle,SIZE
+from test_m19_p0j_pending_close_end_gate_a import DB,SAFE,DISP
+from test_m19_p0j_swap_barrier_gate_a import READY,DIRTY
+from test_m5_generic import AMOS
+from test_m19_g5_aba_p2e_ap20_candidate_cpu import (
+    NATIVE_FILE,RECEIPT_FILE,EXPECTED_IMAGE_SHA,EXPECTED_NATIVE_LEN,
+)
+
+TOTAL=64
+HALF=32
+PIXELS=320
+IMAGE=1
+
+
+def fixture(out:Path):
+    receipt=json.loads((out/RECEIPT_FILE).read_text('ascii'))
+    native=(out/NATIVE_FILE).read_bytes()
+    source,labels,service,oldlen=source_native_probe()
+    if not (receipt['candidate_sha256']==EXPECTED_IMAGE_SHA and
+            receipt['source_labels']==labels and
+            receipt['source_sha256']==sha256(source).hexdigest() and
+            receipt['native_len']==len(native)==EXPECTED_NATIVE_LEN and
+            receipt['native_sha256']==sha256(native).hexdigest()):
+        raise ValueError('STOP: exact P2e candidate/native/source fixture differs')
+    return native,labels
+
+
+def machine(native,labels,layout):
+    src,_=build_p0c()
+    class Exact64(EpochB7):
+        def __init__(self,source,placement):
+            super().__init__(source,placement)
+            self.native=native
+            self.labels=dict(labels)
+            self.uc.mem_write(self.entry,relocate(native,self.entry,{},self.uc))
+            self.labels['routed_paint_all_entry']=self.labels['b7_multiframe_draw_entry']
+    m=Exact64(src,layout)
+    assert m.run_select(10)==1 and m.run_get(1,4,5,20,8)==1
+    assert m.mask(True,1,0)==1
+    assert m.run_select(11)==1 and m.run_get(1,7,8,16,15)==1
+    m.activate_aga_state()
+    m.configure_real_state()
+    m.put(DB+12,SAFE)
+    m.put(DB+16,DISP)
+    m.put(DB+20,0)
+    m.safe=True
+    # Keep 64 source-captures split by bank, as in the verified P0j harness.
+    for ident in range(1,TOTAL+1):
+        bank=10 if ident<=HALF else 11
+        if ident in (1,HALF+1):
+            assert m.run_select(bank)==1
+        assert m.public('bob',ident=ident,image=IMAGE,
+                        x=(ident*7)%65,y=(ident*11)%45)==1
+    assert m.run_select(11)==1
+    return m
+
+
+def images(m):
+    return {bank:parse_payload(m.bank_payload(bank)).image(IMAGE)
+            for bank in (10,11)}
+
+
+def picture(base,bank_images):
+    expected=base
+    for ident in range(1,TOTAL+1):
+        image=bank_images[10 if ident<=HALF else 11]
+        expected=oracle(expected,image,(ident*7)%65,(ident*11)%45)
+    return expected
+
+
+def paint_events(m):
+    return [event[0] for event in m.paint_blits
+            if event[0] in ('BltOpaque','BltMask')]
+
+
+def reincarnate_head_of_two(m):
+    """Forced ABA in the second bank, preserving the FIRST bank's list node.
+
+    The historical 1-bank fixture relinks its resurrected node with next=0,
+    which correctly tests a SOLE bank but would silently unlink bank 10
+    here. This source-only MC68020 mock retains the original Cur_Banks
+    sibling and proves that both banks are still lookup-able afterwards.
+    No OS allocator behavior is presumed.
+    """
+    bank=11
+    node=m.find(bank)
+    sibling=m.find(10)
+    assert node!=0 and sibling!=0 and m.get(HEAD)==node
+    assert m.get(node)==sibling
+    old=m.bank_payload(bank)
+    size=m.get(node+4)
+    generation=m.get(node+24+24)
+    assert size==16+len(old)
+    data_at=m.get(node+24+16)
+    assert 32<=data_at<len(old)
+    mutated=bytearray(old)
+    mutated[data_at]^=0x80
+    fresh=bytes(mutated)
+    assert fresh!=old
+    assert parse_payload(fresh).generation==generation
+    assert parse_payload(fresh).images!=parse_payload(old).images
+    # Modeled Erase: only the head bank is unlinked; bank 10 survives.
+    m.put(HEAD,sibling)
+    assert m.find(bank)==0 and m.find(10)==sibling
+    assert node in m.alive
+    m.alive.remove(node)
+    # Modeled Reserve/Load: same address, length, generation, NEXT pointer.
+    m.uc.mem_write(node,bytes(24+len(old)))
+    m.put(node,sibling)
+    m.put(node+4,size)
+    m.put(node+8,bank)
+    m.uc.mem_write(node+12,b"\x00\x01\x00\x00")
+    m.uc.mem_write(node+16,BOBS_NAME)
+    m.uc.mem_write(node+24,fresh)
+    m.alive.add(node)
+    m.put(HEAD,node)
+    assert m.find(bank)==node and m.find(10)==sibling
+    assert m.get(node+24+24)==generation
+    assert m.get(node+4)==size and m.get(HEAD)==node
+    assert parse_payload(m.bank_payload(bank)).images!=parse_payload(old).images
+    return node,old
+
+
+def test_64_pixels_and_aba(native,labels,layout):
+    m=machine(native,labels,layout)
+    selected=m.selected_triple()
+    original_head=m.find(11)
+    assert original_head==m.get(HEAD)
+    before=m.read_back()
+    front=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    original=images(m)
+    expected=picture(before,original)
+    assert m.frame()==1, (layout,'first 64 Bob frame',m.status())
+    assert m.read_back()==expected
+    assert paint_events(m).count('BltMask')==HALF
+    assert paint_events(m).count('BltOpaque')==HALF
+    assert m.selected_triple()==selected and m.status()==READY
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==front
+    assert m.event()!=0 and len(m.chip_live)==2 and len(m.metadata)==2
+    assert m.chip_allocs==2
+    checks=10
+    allocations=m.chip_allocs
+    # B7 second frame after an acknowledged Swap keeps BOTH live caches.
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    expected2=picture(m.read_back(),original)
+    assert m.frame()==1
+    assert m.read_back()==expected2 and m.chip_allocs==allocations
+    assert len(m.chip_live)==2 and m.status()==READY
+    checks+=5
+
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    old_payload=m.bank_payload(11)
+    node,unused=reincarnate_head_of_two(m)
+    assert unused==old_payload and m.find(11)==node
+    assert m.selected_triple()==selected
+    m.notify()
+    mutated=images(m)
+    assert mutated[11]!=original[11] and mutated[10]==original[10]
+    # Every active source bank will be restaged once, not 64 times.
+    before_aba=m.read_back()
+    exact=picture(before_aba,mutated)
+    paints=len(paint_events(m))
+    assert m.frame()==1,(layout,'ABA redraw frame',m.status(),m.root())
+    assert m.read_back()==exact and len(paint_events(m))-paints==TOTAL
+    assert len(m.chip_live)==2 and m.chip_allocs<=allocations+2
+    assert m.status()==READY and m.event()!=0
+    assert m.selected_triple()==selected and m.find(11)==node
+    checks+=10
+    assert m.invoke_guard('swap')==1
+    m.put(DB+20,0)
+    assert m.invoke_guard('close')==1
+    assert not m.chip_live and not m.metadata
+    assert m.event()==0
+    checks+=4
+    print('G5_P2F_64_BOBS_ABA_PIXEL_EXACT_PASS',layout,{
+        'checks':checks,'slots':64,'mask_bobs':32,'opaque_bobs':32,
+        'staged_banks':2,'cache_allocs_total':m.chip_allocs,
+        'pixel_exact_after_same_address_aba':True,'Close_released':True},flush=True)
+    return checks
+
+
+def test_preflight_guards(native,labels,layout):
+    m=machine(native,labels,layout)
+    selected=m.selected_triple()
+    begin=m.read_back()
+    fronts=tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)
+    assert m.public('bob',ident=64,image=4096,x=5,y=5)==1
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.event()==0
+    assert not paint_events(m) and not m.chip_live and not m.metadata
+    assert m.read_back()==begin and m.selected_triple()==selected
+    assert tuple(bytes(m.uc.mem_read(ptr,SIZE)) for ptr in m.screen_planes)==fronts
+    assert m.invoke_guard('swap')==0  # Dirty never permits partial exposure.
+    checks=7
+    m=machine(native,labels,layout)
+    masked_entry=m.find(10)+24+32
+    mask_len=m.get(masked_entry+24)
+    assert mask_len>1
+    m.put(masked_entry+24,mask_len-1)
+    begin=m.read_back()
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.event()==0
+    assert not paint_events(m) and not m.chip_live and not m.metadata
+    assert m.read_back()==begin
+    m.put(masked_entry+24,mask_len)
+    # B5/B7 writes DIRTY *before* preflight. Even after repairing the
+    # source bank, retrying on the same screen MUST fail closed; unlike
+    # the historical pre-B7 P0j harness, this is intentional protection.
+    assert m.frame()==0
+    assert m.status()==DIRTY and m.invoke_guard('swap')==0
+    assert not paint_events(m) and not m.chip_live
+    assert m.invoke_guard('close')==1
+    assert m.status()==0 and m.event()==0
+    assert not m.chip_live and not m.metadata
+    # Fresh screen lifetime recovers the complete 64-slot frame.
+    fresh=machine(native,labels,layout)
+    assert fresh.frame()==1 and fresh.status()==READY
+    assert paint_events(fresh).count('BltMask')==HALF
+    assert paint_events(fresh).count('BltOpaque')==HALF
+    assert fresh.invoke_guard('close')==1
+    checks+=13
+    print('G5_P2F_64_BOBS_FAIL_CLOSED_PREFLIGHT_PASS',layout,checks,
+          'invalid last slot, malformed mask, DIRTY latch blocks retry/swap,',
+          'Close+new Screen restores 64 Bobs',flush=True)
+    return checks
+
+
+
+def test_priority_64_bobs(native, labels, layout):
+    """P1c entry on the exact P2e native image: mode, owner and pixels.
+
+    This is native-entry CPU coverage, not an AMOS token-to-entry call.
+    The AP20 token/dispatch route is checked separately by the P2f gate.
+    Simulate the priority-open owner field without claiming real Screen Open.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p1c_bob_priority_gate_a import invoke
+
+    m = machine(native, labels, layout)
+    context = m.real_state + P2D_CONTEXT_DELTA
+    entry = m.entry + labels['p1c_priority_entry']
+    assert m.get(context) == 0
+    m.put(context, AMOS)
+    m.put(context+4, 0)
+    original = images(m)
+    selection = m.selected_triple()
+    mode_frames = 0
+    for mode in (0, 1, 2, 3):
+        assert invoke(m, entry, mode) == 1, (layout, mode, 'P1c rejected')
+        assert m.get(context+4) == mode
+        before = m.read_back()
+        order = sorted(range(1, TOTAL+1),
+                       key=(lambda ident: ((ident*11)%45, ident))
+                       if mode & 1 else (lambda ident: ident),
+                       reverse=bool(mode & 2))
+        expect = before
+        for ident in order:
+            image = original[10 if ident <= HALF else 11]
+            expect = oracle(expect, image, (ident*7)%65, (ident*11)%45)
+        blits = len(paint_events(m))
+        assert m.frame() == 1, (layout, mode, 'P1c frame', m.status())
+        assert m.read_back() == expect, (layout, mode, 'P1c pixel order')
+        assert len(paint_events(m)) - blits == TOTAL
+        assert m.status() == READY and m.selected_triple() == selection
+        mode_frames += 1
+        if mode != 3:
+            assert m.invoke_guard('swap') == 1
+            m.put(DB+20, 0)
+    assert invoke(m, entry, 4) == 0
+    assert invoke(m, entry, -1) == 0
+    assert invoke(m, entry, 0, owner=AMOS+0x1000) == 0
+    assert m.get(context+4) == 3
+    assert m.invoke_guard('close') == 1
+    assert m.event() == 0 and not m.chip_live and not m.metadata
+    print('G5_P2F_P1C_NATIVE_PRIORITY_64_BOBS_PASS', layout, {
+        'four_modes_pixel_exact': mode_frames,
+        'invalid_or_foreign_setter_refused': 3,
+        'native_entry_in_P2e_exact_image': True,
+        'AMOS_screen_open_and_OS': 'MOCKED',
+        'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
+    return mode_frames + 4
+
+
+def test_planes_64_bobs(native, labels, layout):
+    """P2c planes public native entry, all 64 Bobs, same exact P2e image.
+
+    This invokes the native entry with the verified AMOS GetP register ABI;
+    it does not pretend to run the genuine AMOS tokenizer/Compiler.
+    """
+    from m19_g5_agbo_registry_full_source import P2D_CONTEXT_DELTA
+    from test_m19_p2b_bob_flip_gate_a import FlipMachine
+
+    m = machine(native, labels, layout)
+    context = m.real_state + P2D_CONTEXT_DELTA
+    assert m.get(context) == 0
+    m.put(context, AMOS)
+    m.put(context+4, 0)
+    selection = m.selected_triple()
+
+    def set_planes(ident, mask, *, owner=AMOS):
+        return FlipMachine.token(m, 'p2c_public_planes', mask, (ident,),
+                                 owner=owner)
+
+    pattern = (0xff, 0x81, 0x24, 0x42, 0x00)
+    selected = {}
+    for ident in range(1, TOTAL+1):
+        mask = pattern[(ident-1) % len(pattern)]
+        assert set_planes(ident, mask) == 1, (layout, ident, mask)
+        selected[ident] = mask
+    for ident, mask in ((0, 1), (65, 1), (1, -1), (1, 256)):
+        assert set_planes(ident, mask) == 0, (layout, ident, mask)
+    assert set_planes(1, 0, owner=AMOS+0x1000) == 0
+
+    begin = m.read_back()
+    front = tuple(bytes(m.uc.mem_read(ptr, SIZE)) for ptr in m.screen_planes)
+    bank_images = images(m)
+    expected = begin
+    for ident in range(1, TOTAL+1):
+        image = bank_images[10 if ident <= HALF else 11]
+        updated = oracle(expected, image, (ident*7)%65, (ident*11)%45)
+        mask = selected[ident]
+        expected = [new if mask & (1 << plane) else old
+                    for plane, (old, new) in enumerate(zip(expected, updated))]
+    assert m.frame() == 1, (layout, 'P2c frame refused', m.status())
+    assert m.read_back() == expected, (layout, 'P2c per-plane oracle differs')
+    assert tuple(bytes(m.uc.mem_read(ptr, SIZE)) for ptr in m.screen_planes) == front
+    assert m.selected_triple() == selection and m.status() == READY
+    assert m.invoke_guard('close') == 1
+    assert m.event() == 0 and not m.chip_live and not m.metadata
+    print('G5_P2F_P2C_NATIVE_PLANES_64_BOBS_PASS', layout, {
+        'bob_plane_masks': len(selected),
+        'negative_setters': 5,
+        'source_native_sha256': sha256(native).hexdigest(),
+        'real_Gates_B_C_D': 'NOT RUN'}, flush=True)
+    return len(selected) + 5 + 3
+
+def run(out:Path):
+    native,labels=fixture(out)
+    checks=0
+    for layout in ('interpreted','compiled'):
+        checks+=test_64_pixels_and_aba(native,labels,layout)
+        checks+=test_preflight_guards(native,labels,layout)
+    if checks!=98:
+        raise AssertionError(('P2f exact public frame Gate A coverage drift',checks))
+    priority_checks=sum(test_priority_64_bobs(native,labels,layout)
+                        for layout in ('interpreted','compiled'))
+    if priority_checks!=16:
+        raise AssertionError(('P2f P1c 64 Bob priority coverage drift',
+                              priority_checks))
+    plane_checks=sum(test_planes_64_bobs(native,labels,layout)
+                     for layout in ('interpreted','compiled'))
+    if plane_checks!=144:
+        raise AssertionError(('P2f P2c 64 Bob planes coverage drift',
+                              plane_checks))
+    print('G5_P2F_EXACT_AP20_64_BOBS_MC68020_CPU_GATE_A_PASS',{
+        'checks':checks,'p1c_priority_checks':priority_checks,
+        'p2c_planes_checks':plane_checks,'layouts':2,'bob_slots':64,
+        'candidate_sha256':EXPECTED_IMAGE_SHA,
+        'native_sha256':sha256(native).hexdigest(),
+        'AMOS_Exec_Gfx_Blit':'MOCKED','real_Gates_B_C_D':'NOT RUN'},flush=True)
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--fixture-dir',type=Path,required=True)
+    args=p.parse_args()
+    run(args.fixture_dir)
