@@ -95,7 +95,7 @@ def source_native_probe()->tuple[bytes,dict[str,int],int,int]:
     assert afterservice==pristine_service
     keys=('registry_find_next','registry_find_broken','p2b_resolve_entry',
           'p2b_lookup_entry','b7_multiframe_draw_entry','p2d_public_auto_update',
-          'p2d_public_swap','p1b_image_hotspot_join','p1c_public_priority')
+          'p2d_public_swap','p1b_image_hotspot_join','p1c_priority_entry')
     assert all(x in labels for x in keys),('missing reachable private labels',
                                            [x for x in keys if x not in labels])
     _,fixed,lb=extended_p0j_pair()
@@ -123,7 +123,7 @@ def layout_check(source,labels,oldlen):
          'hypothetical_ap20_group':size,'remaining_budget':remaining,
          'max_group':MAX_UNIT_BYTES,
          'candidate_sha256':sha256(source).hexdigest(),
-         'priority_draw':labels['p1c_public_priority'],
+         'priority_draw':labels['p1c_priority_entry'],
          'draw_b7m1':labels['b7_multiframe_draw_entry'],
          'p2d_update':labels['p2d_public_auto_update'],
          'service_offset':labels['p2d_service_root'] if 'p2d_service_root' in labels else 'not labelled'},flush=True)
