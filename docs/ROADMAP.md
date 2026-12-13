@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25** : RGB24 B/C historiques PASS. **G5 ABA P2f** : [Gate A CPU ciblée](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) **556 PASS ciblés** (266 base +290 P1c/P2a/P2b/P2c/P2d). [Preview alpha.26 en RAM](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) : **201184 o**, BOBS **224 o libres** ; Lib alpha.25/LAST_GOOD inchangées. Routes publiques complètes et vraies Gates B/C/D encore à qualifier ; bascule soumise à accord séparé.
+**G6 alpha.25** : RGB24 B/C historiques PASS. **G5 ABA P2f** : [Gate A CPU ciblée](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) **584 PASS ciblés** (556 G5 +28 Copper/G5 même VM). [Preview alpha.26 en RAM](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) : **201184 o**, BOBS **224 o libres** ; Lib alpha.25/LAST_GOOD inchangées. Routes publiques complètes et vraies Gates B/C/D encore à qualifier ; bascule soumise à accord séparé.
 
 ## 1. État actuel et objectif
 
