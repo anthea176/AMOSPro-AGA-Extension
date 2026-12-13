@@ -7,7 +7,12 @@ on:
       - '.github/workflows/m19-g6-ucopins-palette-oracle.yml'
       - 'tools/m19_g6_ucopins_palette_oracle.py'
       - 'tools/test_m19_g6_ucopins_palette_oracle.py'
-      - 'tests/proto/g6_rgb24/*.py'
+      # The integrated G6 workflow owns linked images and the AMOS bench.
+      # This independent model must still reject any delivery-path change.
+      - 'tests/proto/g6_rgb24/rgb24*.py'
+      - 'tests/proto/g6_rgb24/test_rgb24.py'
+      - 'tests/proto/g6_rgb24/test_native.py'
+      - 'tools/m68k_emit.py'
       - 'docs/evidence/M19_S3A3_P9D_COPPER.BIN'
   workflow_dispatch:
 
