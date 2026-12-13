@@ -63,7 +63,7 @@ def prepare(vasm:Path,out:Path):
     rows=list(walk_tokens(tokens))
     g6_routes={}
     g6_group=None
-    for name in ('clear','wait','move','end'):
+    for name in ('clear','wait','move','end','on','off'):
         row,=[r for r in rows if r['name']=='aga copper '+name
               and r['signature']]
         stub=parts[row['function']]
