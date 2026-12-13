@@ -13,12 +13,14 @@ from __future__ import annotations
 import argparse
 import json
 from hashlib import sha256
+from struct import unpack_from
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from compiler_relocation import RBSR, repack_ap20, unpack_ap20
-from m19_g5_agbo_registry_full_source import BOB_GROUP
+from build_m19_s2k_mixed_in_memory import CALLBACKS
+from m19_g5_agbo_registry_full_source import BOB_GROUP, P2D_BASE, P2D_CONTEXT_DELTA
 from test_m19_g4_sprite_bob_active_cpu import BobView, painted
 from test_m19_g6_rgb4_relative_cpu import PIN
 import test_m19_g6_rgb4_shared_cpu as shared
@@ -138,8 +140,24 @@ def main():
             args.alpha20.read_bytes(), args.alpha22.read_bytes(),
             args.alpha23.read_bytes(), args.alpha24.read_bytes(),
             Path(folder))
-    p2e = candidate(base, receipt, args.bobs_unit.read_bytes(),
-                    args.sprite_unit.read_bytes())
+    bobs, sprite = args.bobs_unit.read_bytes(), args.sprite_unit.read_bytes()
+    p2e = candidate(base, receipt, bobs, sprite)
+    # P2e moves all MC68020 BOBS callbacks and the embedded Sprite/Bob
+    # bridge by +1968 bytes, while the independent CORE/AGSP metadata
+    # remains unchanged. Never reuse stale alpha.25 callback addresses.
+    info = dict(info)
+    source_labels = receipt['source_labels']
+    assert info['bob_context_delta'] == P2D_CONTEXT_DELTA == 61192
+    assert info['bob_prefix'] == P2D_BASE == 7038
+    info['bob_callbacks'] = {
+        key: P2D_BASE + source_labels[label]
+        for key,label in CALLBACKS.items()
+    }
+    assert len(info['bob_callbacks']) == 5
+    info['bob_at'] = unpack_from('>H',sprite,len(sprite)-4)[0]
+    assert info['bob_at'] + 34 == 62976
+    info['bob_tail_start'] = 62976
+    info['bob_unit_bytes'] = len(bobs)
     print('G5_P2H_P2E_SOURCE_EXACT_AP20_IN_RAM_PASS',
           {'sha256':sha256(p2e).hexdigest(),'units':260,
            'no_installable_lib':True},flush=True)
