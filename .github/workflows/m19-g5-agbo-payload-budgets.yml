@@ -6,6 +6,7 @@ on:
     paths:
       - 'tools/test_m19_g5_agbo_payload_limits_host.py'
       - 'tools/test_m19_g5_agbo_memory_bounds_cpu.py'
+      - 'tools/test_m19_g5_b8_page_budget_cpu.py'
       - '.github/workflows/m19-g5-agbo-payload-budgets.yml'
   workflow_dispatch:
 
@@ -26,7 +27,7 @@ jobs:
           python-version: '3.12'
       - name: Syntax, native target, protected assets and active alpha25
         run: |
-          python -B -m py_compile tools/test_m19_g5_agbo_payload_limits_host.py tools/test_m19_g5_agbo_memory_bounds_cpu.py
+          python -B -m py_compile tools/test_m19_g5_agbo_payload_limits_host.py tools/test_m19_g5_agbo_memory_bounds_cpu.py tools/test_m19_g5_b8_page_budget_cpu.py
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/test_m19_classic_binary.py
@@ -54,6 +55,8 @@ jobs:
           cd "$RUNNER_TEMP/g5-payload-sandbox"
           python -B tools/test_m19_p0c_checked_bank_stage_native.py
           python -B tools/test_m19_g5_agbo_memory_bounds_cpu.py
+          python -B tools/test_m19_b8_snapshot_pool_gate_a.py
+          python -B tools/test_m19_g5_b8_page_budget_cpu.py
       - name: Confirm no canonical or protected artifacts changed
         if: always()
         run: |
