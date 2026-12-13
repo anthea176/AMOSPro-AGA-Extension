@@ -100,6 +100,10 @@ def machine(native,labels,layout,*,variant_support=False,g6_copper_support=False
                         for p in self.variants:
                             self.chip_live.pop(p,None)
             if g6_copper_support:
+                if address==EXEC-534 and GFX<=self.a(1)<GFX+0x200:
+                    # TypeOfMem must recognize graphics.library data,
+                    # including its private palette/Views fields.
+                    return self._os_return(1)
                 if address==EXEC-534 and (self.g6_lof<=self.a(1)<
                                           self.g6_lof+0x10000):
                     return self._os_return(3)  # Mock CHIP LOF address span.
