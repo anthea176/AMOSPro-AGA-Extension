@@ -158,6 +158,7 @@ def main() -> None:
     assert len(per_source) == len(SPECS) == 13
     assert sum(per_source.values()) == EXPECTED_EDITS
     assert statuses["LEGACY_4096"]+statuses["GENERALIZED_G5"] == EXPECTED_EDITS
+    assert statuses["LEGACY_4096"] == 0 and statuses["GENERALIZED_G5"] == EXPECTED_EDITS, "active alpha25 G5 geometry regression"
     assert sum(x["why"].startswith("CMP ") for x in rows) == EXPECTED_CMPS
     for name, *_ in SPECS:
         source_name = name + ".py"
