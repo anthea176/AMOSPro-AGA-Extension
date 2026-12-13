@@ -52,11 +52,23 @@ jobs:
         run: |
           python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py
           python -B tools/m19_g5_aba_p2e_source_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-      - name: Emulate EXACT 201184-byte AP20 native MC68020 candidate in two layouts (MOCK OS)
+      - name: Extract exact active alpha25 AP20 P2e native in ephemeral runner fixture
+        run: |
+          python -B -m py_compile tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: Emulate exact candidate MC68020 in isolated R88 fixture (AMOS/OS MOCK)
         run: |
           python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
-          python -B -m py_compile tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py
-          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          mkdir -p "$RUNNER_TEMP/g5-p2e-r88"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5-p2e-r88"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$RUNNER_TEMP/g5-p2e-r88/tests/current/SPRITE_PUBLIC.asc"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$RUNNER_TEMP/g5-p2e-r88/tests/current/AGSP_HOTSPOT_TEST.ABK"
+          rm -f "$RUNNER_TEMP/g5-p2e-r88/tests/current/G6_TRANSVERSAL.asc"
+          test "$(git hash-object "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-p2e-r88"
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
       - name: Check protected library and AMOS test paths unchanged
         if: always()
         run: |
