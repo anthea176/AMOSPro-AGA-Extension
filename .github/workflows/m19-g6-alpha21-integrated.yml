@@ -56,19 +56,7 @@ jobs:
           export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
           export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
-          PYTHONPATH=tools python -B tools/test_m19_g6_alpha21_integrated_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate-alpha20 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" --export-preview "$RUNNER_TEMP/G6_ALPHA21_TEST_ONLY.Lib"
-          test -s "$RUNNER_TEMP/G6_ALPHA21_TEST_ONLY.Lib"
-          sha256sum "$RUNNER_TEMP/G6_ALPHA21_TEST_ONLY.Lib"
-
-      - name: Archive candidate ONLY after complete CPU pass (never commit to dist)
-        uses: actions/upload-artifact@v4
-        with:
-          name: G6-alpha21-test-only-not-promoted
-          path: |
-            ${{ runner.temp }}/G6_ALPHA21_TEST_ONLY.Lib
-            ${{ runner.temp }}/G6_ALPHA21_TEST_ONLY.sha256.txt
-          if-no-files-found: error
-          retention-days: 7
+          PYTHONPATH=tools python -B tools/test_m19_g6_alpha21_integrated_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --reference-alpha14 "$RUNNER_TEMP/alpha14-reference.bin" --candidate-alpha20 "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib"
 
       - name: Confirm installed Lib, active AMOS tests and production source untouched
         if: always()
