@@ -1,16 +1,6 @@
 name: G6 alpha.22 integrated AP20 MC68020 candidate - one test campaign
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-g6-alpha21-integrated.yml'
-      - 'tools/m19_g6_alpha21_integrated_source.py'
-      - 'tools/test_m19_g6_alpha21_integrated_cpu.py'
-      - 'docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT'
-      - 'tools/m19_g6_alpha21_ucopins_native_source.py'
-      - 'tools/m19_g6_alpha21_on_span_source.py'
-      - 'tools/m19_g6_rgb4_relative_source.py'
   workflow_dispatch:
 
 permissions:
