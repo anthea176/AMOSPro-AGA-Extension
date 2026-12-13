@@ -19,7 +19,8 @@ ENTRY = Struct(">6H4I2h2I")  # 40 bytes
 ABK = Struct(">4sHHI8s")  # 20-byte native AMOS DATA-file envelope
 MAX_BANK_BYTES = 16 * 1024 * 1024
 MAX_PIXELS = 4 * 1024 * 1024
-MAX_SIDE = 4096
+MAX_SIDE = 4096  # Legacy native emitters import this exact historical limit.
+HOST_MAX_SIDE = 32767  # AGBO host payload geometry; not a native emitter constant.
 MAX_IMAGE_ID = 4096
 assert HEADER.size == 32 and ENTRY.size == 40 and ABK.size == 20
 
@@ -30,8 +31,8 @@ def _int_range(value: int, low: int, high: int, name: str) -> None:
 
 
 def _geometry(width: int, height: int, depth: int) -> tuple[int, int]:
-    _int_range(width, 1, MAX_SIDE, "width")
-    _int_range(height, 1, MAX_SIDE, "height")
+    _int_range(width, 1, HOST_MAX_SIDE, "width")
+    _int_range(height, 1, HOST_MAX_SIDE, "height")
     _int_range(depth, 1, 8, "depth")
     if width * height > MAX_PIXELS:
         raise ValueError("too many source pixels")
