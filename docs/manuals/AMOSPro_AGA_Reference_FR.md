@@ -423,7 +423,7 @@ _OK=Aga Iff Load(_FILE$)
 _OK=Aga Bank Image Draw(Bank,X,Y,Mode)
 ```
 
-**Rôle et comportement —** Dessine une image AGAPIC v1/v2 RLE stockée dans une banque DATA vivante, résolue par numéro. Destination dans le back buffer ; retour 1/0.
+**Rôle et comportement —** Dessine une image AGAPIC v1/v2 RLE depuis une banque DATA vivante par numéro ; axes chargés 1..65535, aire ≤4 194 304 pixels et payload ≤16 Mio, profondeur 1..8 compatible. Destination Safe inactive, clipping. Mode 0 opaque, 1 masque indépendant ; retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -448,7 +448,7 @@ _OK=Aga Bank Image Draw(10,32,32,0)
 _OK=Aga Image Region(Bank,SrcX,SrcY,Width,Height,X,Y,Mode)
 ```
 
-**Rôle et comportement —** Dessine une région source de dimensions Width/Height dans une image AGAPIC d'une banque DATA. Source SrcX/SrcY et destination X/Y sont distinctes ; retour 1/0.
+**Rôle et comportement —** Dessine une région source entièrement contenue dans une image AGAPIC v1/v2, avec les mêmes limites d'axes/aire/payload/profondeur que Bank Image Draw. Destination distincte, clipping quatre bords, mode 0 opaque/1 masqué ; retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -477,7 +477,7 @@ _OK=Aga Image Region(10,0,0,16,16,64,32,0)
 _VALEUR=Aga Bank Image Info(Bank,Champ)
 ```
 
-**Rôle et comportement —** Lit des métadonnées d'une banque DATA AGAPIC sans modifier pixels ni banque. Champs documentés : 1 largeur, 2 hauteur, 3 profondeur, 4 nombre de couleurs ; autres champs selon le format.
+**Rôle et comportement —** Lit les métadonnées sans modifier banque ni pixels. Champs 1 largeur, 2 hauteur, 3 profondeur, 4 nombre de couleurs embarquées, 5 DisplayModeID ; 4/5 valent 0 en v1. Retour -1 si refus.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -500,7 +500,7 @@ _W=Aga Bank Image Info(10,1)
 _OK=Aga Bank Image Capture(Bank,X,Y,Width,Height,TransparentIndex,Version)
 ```
 
-**Rôle et comportement —** Capture un rectangle du back buffer dans une nouvelle banque AGAPIC libre. Version 1 ou 2 ; v2 embarque une palette RGB24 et le ModeID. Retour 1/0.
+**Rôle et comportement —** Capture une région entièrement incluse de la page Safe dans une banque DATA libre AGAPIC v1/v2. Axes de capture 1..32767, budgets d'aire/payload conservés ; v2 ajoute RGB24 et ModeID. Retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -508,7 +508,7 @@ _OK=Aga Bank Image Capture(Bank,X,Y,Width,Height,TransparentIndex,Version)
 - `Y` — coordonnée en pixels (rôle source/destination selon son nom).
 - `Width` — largeur positive en pixels.
 - `Height` — hauteur positive en pixels.
-- `TransparentIndex` — paramètre entier ou adresse selon la description ci-dessous.
+- `TransparentIndex` — -1 opaque ; sinon index 0..2^Depth-1 pour créer le masque indépendant.
 - `Version` — paramètre entier ou adresse selon la description ci-dessous.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
@@ -554,7 +554,7 @@ _OK=Aga Image Draw(Start(10),Length(10),32,32,0)
 _OK=Aga Image Capture(Bank,X,Y,Width,Height,TransparentIndex)
 ```
 
-**Rôle et comportement —** Crée une banque AGAPIC v1 libre par capture d'un rectangle entièrement contenu dans le back buffer inactif, avec index de transparence. Retour 1/0.
+**Rôle et comportement —** Crée une banque AGAPIC v1 libre par capture d'un rectangle entièrement contenu dans le back buffer Safe. Axes 1..32767, budgets d'aire/payload conservés. Retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -562,7 +562,7 @@ _OK=Aga Image Capture(Bank,X,Y,Width,Height,TransparentIndex)
 - `Y` — coordonnée en pixels (rôle source/destination selon son nom).
 - `Width` — largeur positive en pixels.
 - `Height` — hauteur positive en pixels.
-- `TransparentIndex` — paramètre entier ou adresse selon la description ci-dessous.
+- `TransparentIndex` — -1 opaque ; sinon index 0..2^Depth-1 pour créer le masque indépendant.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1170,7 +1170,7 @@ Deux API raster distinctes coexistent : **RGB4 (Aga Copper Move)** historique et
 _OK=Aga Copper Clear
 ```
 
-**Rôle et comportement —** Crée une liste Copper vide pour l'écran privé. À appeler avant d'insérer WAIT ou MOVE. Retour 1/0.
+**Rôle et comportement —** Crée une liste Copper privée vide terminée, 1 024 entrées dont 1 022 utiles. Avant Wait/Move/RGB, aucune réallocation automatique. Retour 1/0.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1189,10 +1189,10 @@ _OK=Aga Copper Clear
 _OK=Aga Copper Wait(v,h)
 ```
 
-**Rôle et comportement —** Insère un WAIT aux coordonnées raster v (0–255) et h (0–222). Les positions WAIT successives doivent être strictement croissantes ; retour 1/0.
+**Rôle et comportement —** Insère un WAIT à V relatif au ViewPort (0..DHeight-1), H 0..222, ordre strictement croissant. Pour RGB24, H=0 et une seule transition par WAIT, ligne physique ≤511. Retour 1/0.
 
 **Paramètres :**
-- `v` — ligne verticale du raster 0..255.
+- `v` — ligne verticale relative au ViewPort, 0..DHeight-1.
 - `h` — position horizontale 0..222.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
@@ -1235,7 +1235,7 @@ Valeur utilisée dans la campagne G6 alpha.25. À appeler après Clear et Wait(V
 _OK=Aga Copper Move(registre,rgb4)
 ```
 
-**Rôle et comportement —** Insère une écriture de registre couleur : offset pair $180 à $1BE pour COLOR00–COLOR31, et valeur RGB4 12 bits $000 à $FFF. Ce n'est pas un index de palette ; retour 1/0.
+**Rôle et comportement —** Insère une écriture RGB4 de registre couleur : offset pair $180..$1BE pour COLOR00–COLOR31 et valeur 12 bits $000..$FFF. Ce n'est pas un index palette ; retour 1/0.
 
 **Paramètres :**
 - `registre` — registre couleur pair de `$180` à `$1BE`.
@@ -1243,7 +1243,7 @@ _OK=Aga Copper Move(registre,rgb4)
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
-**Point de vigilance —** `$180` désigne COLOR00 ; `$F00` est RGB4 rouge.
+**Point de vigilance —** `$180` désigne COLOR00 ; `$F00` = rouge RGB4. Pour une valeur RGB24 et un index palette, employer Aga Copper RGB dans une autre liste.
 
 **Exemple d’appel :**
 ```amos
@@ -1277,7 +1277,7 @@ _OK=Aga Copper End
 _OK=Aga Copper On
 ```
 
-**Rôle et comportement —** Installe la liste Copper préparée et finalisée dans l'affichage Intuition du ViewPort privé ; retour 1/0.
+**Rôle et comportement —** Installe la liste finalisée via Intuition et vérifie le contexte/fusion RGB24 ; un écart provoque un refus et retrait. Tester 1 avant de créer ou déplacer les sprites. Retour 1/0.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1295,7 +1295,7 @@ _OK=Aga Copper On
 _OK=Aga Copper Off
 ```
 
-**Rôle et comportement —** Retire la liste Copper et restaure l'affichage en libérant les ressources de l'extension. Appel répété autorisé ; retour 1/0.
+**Rôle et comportement —** Retire la liste et restaure l'affichage en libérant les ressources propres. Si des sprites sont actifs sous coexistence G6, retour 0 attendu : retirer les sprites puis recommencer. Retour 1/0 ; Off répété accepté hors blocage.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1657,7 +1657,7 @@ _OK=Aga Font Bank Select(Start(10),Length(10))
 _OK=Aga F Icon(Bank,IconID,X,Y,Mode)
 ```
 
-**Rôle et comportement —** Dessine au CPU une icône FICON8 de 16×16 pixels et 8 plans, identifiant à partir de 1, depuis la banque DATA vers le back buffer ; retour 1/0.
+**Rôle et comportement —** Dessine au CPU une icône FICON8 16×16 à huit plans de stockage vers un écran indexé de 1 à 8 plans. Refuse avant dessin les indices couleur non représentables ; mode 0 opaque, 1 transparence pen 0. Retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -1683,7 +1683,7 @@ _OK=Aga F Icon(11,1,32,32,1)
 _OK=Aga F Blit(CacheBank,IconID,X,Y,Mode)
 ```
 
-**Rôle et comportement —** Dessine au Blitter une icône 16×16×8 depuis un cache FICHIP8 physiquement en Chip RAM. Mode 0 opaque, mode 1 transparent ; retour 1/0.
+**Rôle et comportement —** Dessine par Blitter une icône FICHIP8 16×16 préparée en Chip RAM vers un écran indexé 1 à 8 plans si indices représentables. Mode 0 opaque, 1 transparent pen 0 ; retour 1/0.
 
 **Paramètres :**
 - `CacheBank` — numéro de banque AMOS selon le format attendu.
@@ -1709,11 +1709,11 @@ _OK=Aga F Blit(12,1,32,32,1)
 _OK=Aga F Icon Bank Create(Bank,Count)
 ```
 
-**Rôle et comportement —** Crée une banque DATA FICON8 d'icônes 16×16×8 avec 4 à 4096 emplacements vides. Banque libre 5 à 65535 ; priorité Fast RAM ; retour 1/0.
+**Rôle et comportement —** Crée une banque DATA FICON8 16×16×8 de 1 à 4096 slots vides. Banque libre 5..65535 ; priorité Fast RAM ; retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
-- `Count` — nombre d’éléments, borné par le format.
+- `Count` — nombre d'emplacements, 1..4096.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1757,11 +1757,11 @@ _OK=Aga F Icon Bank Put(11,1,13,0)
 _OK=Aga F Chip Bank Create(CacheBank,Count)
 ```
 
-**Rôle et comportement —** Crée une banque cache FICHIP8 de 4 à 4096 icônes 16×16×8 en vraie Chip RAM, destinée aux transferts Blitter. Retour 1/0.
+**Rôle et comportement —** Crée une banque cache FICHIP8 de 1 à 4096 icônes 16×16×8 en vraie Chip RAM. Retour 1/0.
 
 **Paramètres :**
 - `CacheBank` — numéro de banque AMOS selon le format attendu.
-- `Count` — nombre d’éléments, borné par le format.
+- `Count` — nombre d'emplacements, 1..4096.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -1804,7 +1804,7 @@ _OK=Aga F Chip Stage(11,12,1)
 _OK=Aga F Icon Capture(Bank,IconID,X,Y)
 ```
 
-**Rôle et comportement —** Capture un carré 16×16 du back buffer à huit plans dans un emplacement FICON8 existant ; rectangle entièrement à l'écran. Retour 1/0.
+**Rôle et comportement —** Capture un rectangle 16×16 entièrement inclus dans le back buffer Safe à 1..8 plans dans un slot FICON8 existant ; plans hauts inutilisés mis à zéro. Retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
@@ -2476,11 +2476,11 @@ _I=Aga I Bob(1)
 _OK=Aga Bob Batch(DescriptorBank,Count)
 ```
 
-**Rôle et comportement —** Dessine 1 à 256 descriptions BOB1 de banque DATA dans l'ordre, dans le back buffer inactif et Safe. Pas un gestionnaire de Bobs persistants ; retour 1/0.
+**Rôle et comportement —** Dessine 1..65535 descripteurs BOB1 dans l'ordre depuis une banque DATA, vers la page inactive Safe ; taille exacte 16+20×Count, backends AGAPIC/FICON. Indépendant des Bobs persistants ; retour 1/0.
 
 **Paramètres :**
 - `DescriptorBank` — banque DATA contenant des descripteurs BOB1.
-- `Count` — nombre de Bobs dans le lot, au plus 256.
+- `Count` — nombre de descripteurs, 1..65535 ; longueur exacte de la banque requise.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
@@ -2856,7 +2856,7 @@ _OK=Aga Sprite Bank Free(29)
 _OK=Aga Iff To Chunky(File$,Bank)
 ```
 
-**Rôle et comportement —** Décode un IFF/ILBM indexé 320×256 à 4–8 plans, RAW ou ByteRun1, dans une banque DATA/WORK existante ≥81 920 octets. Refuse HAM/EHB, dual playfield et masque ; retour 1/0.
+**Rôle et comportement —** Décode un ILBM indexé RAW/ByteRun1 selon BMHD W×H et 1..8 plans dans une DATA/WORK existante d'au moins W×H octets. Refuse débordement, fichier invalide, HAM/EHB/dual playfield et masquage non géré ; retour 1/0.
 
 **Paramètres :**
 - `File$` — chemin AmigaDOS de l’image ILBM.
@@ -2864,7 +2864,7 @@ _OK=Aga Iff To Chunky(File$,Bank)
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
-**Point de vigilance —** Décodage ILBM indexé 320×256 de 4 à 8 plans RAW/ByteRun1 ; ne requiert pas `c2p.library` utilisé seul.
+**Point de vigilance —** Décodeur indépendant de l'écran et de `c2p.library` ; taille de la banque calculée sur BMHD réel.
 
 **Exemple d’appel :**
 ```amos
@@ -2881,14 +2881,14 @@ _OK=Aga Iff To Chunky(_FILE$,10)
 _OK=Aga C2P Open(Bank)
 ```
 
-**Rôle et comportement —** Associe une banque chunky DATA/WORK ≥81 920 octets et alloue le contexte C2P/bitmap Chip. Requiert c2p.library dans LIBS:, écran privé 320×256, double buffer. Un second Open échoue ; retour 1/0.
+**Rôle et comportement —** Associe une banque chunky DATA/WORK d'au moins W×H octets, dimensions réelles et profondeur 1..8 plans, alloue le bitmap SDK Chip. Aire ≤2 097 152 pixels ; c2p.library et double buffer requis, second Open refusé. Retour 1/0.
 
 **Paramètres :**
 - `Bank` — numéro de banque AMOS vivante, sauf forme pointeur explicitée.
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
-**Point de vigilance —** Nécessite `LIBS:c2p.library`, banque chunky DATA/WORK de 81 920 octets au moins, écran compatible et double buffer.
+**Point de vigilance —** `LIBS:c2p.library`, banque W×H octets minimum, écran et double buffer compatibles ; Convert n'applique ni palette ni Swap.
 
 **Exemple d’appel :**
 ```amos

@@ -1,4 +1,4 @@
-name: AGA 0.15 alpha.25 manual PDF conversion (one-time)
+name: AGA 0.15 alpha.25 final manual PDF conversion (one-time)
 on:
   push:
     branches: [main]
