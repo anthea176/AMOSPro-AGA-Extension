@@ -300,9 +300,11 @@ def build_candidate(vasm:Path):
         new_offset=new_full-len(DISPATCH_V2)
         if not 0<=new_offset<65536:
             raise ValueError(('AP20 unsigned offset out of range',i,new_offset))
-        if (new_bob[new_full:new_full+2]!=bob[full:full+2] or
-            new_bob[new_full:new_full+2] not in (
-                bytes.fromhex('48e7'),bytes.fromhex('48e7'))):
+        # Entrypoints do not all use MOVEM prologues: public Bob Off
+        # deliberately starts with MOVE.L D0,-(SP). Require the exact
+        # source-linked first instruction bytes instead of guessing an ABI
+        # signature shared by all functions.
+        if new_bob[new_full:new_full+4]!=bob[full:full+4]:
             raise ValueError(('AP20 target entry prologue differs',i,full,new_full,
                               bob[full:full+8].hex(),new_bob[new_full:new_full+8].hex()))
         updated[i]=stub[:4]+pack('>H',new_offset)+stub[6:]
