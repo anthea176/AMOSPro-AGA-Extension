@@ -99,21 +99,29 @@ def main(vasm:Path):
 
     source_rows=list(walk_tokens(tok))
     names={}
-    public_checks=[]
+    public_map={}
+    # A token may expose BOTH its instruction and function entry. For
+    # example Aga Screen Close has two distinct BOBS RBSR stubs (204,228).
+    # Iterate source-declared roles, never infer a unique role from only
+    # the signature's first character.
     for row in source_rows:
         if not row['signature']:continue
-        role=('instruction' if row['signature'].startswith('I') else 'function')
-        i=row[role]
-        stub=parts[i]
-        if stub[:2]!=RBSR:continue
-        group,offset=unpack_from('>HH',stub,2)
-        if (not 0<=group<len(parts) or
-            not parts[group].startswith(DISPATCH_V2) or
-            offset&1 or len(DISPATCH_V2)+offset>=len(parts[group])):
-            raise ValueError(('Public source AP20 route invalid',row['name'],i))
-        names[i]=row['name']
-        if group==BOB_GROUP:
-            public_checks.append((i,group,offset,row['name']))
+        for role in ('instruction','function'):
+            i=row[role]
+            if not isinstance(i,int) or not 2<=i<len(parts):
+                continue
+            stub=parts[i]
+            if stub[:2]!=RBSR:continue
+            group,offset=unpack_from('>HH',stub,2)
+            if (not 0<=group<len(parts) or
+                not parts[group].startswith(DISPATCH_V2) or
+                offset&1 or len(DISPATCH_V2)+offset>=len(parts[group])):
+                raise ValueError(('Public source AP20 route invalid',
+                                  row['name'],role,i))
+            names.setdefault(i,row['name'])
+            if group==BOB_GROUP:
+                public_map[i]=(i,group,offset,row['name'])
+    public_checks=list(public_map.values())
     all_bobs=[i for i,stub in enumerate(parts)
               if stub[:2]==RBSR and unpack_from('>H',stub,2)[0]==BOB_GROUP]
     if len(all_bobs)!=BOBS_PUBLIC or sorted(i for i,_,_,_ in public_checks)!=all_bobs:
@@ -121,30 +129,31 @@ def main(vasm:Path):
                           all_bobs,public_checks))
     if set(source_stubs)-set(all_bobs):
         raise ValueError('Public moved stub leaves BOBS')
-    if len(names)!=len(set(names)):
-        raise ValueError('Duplicate AP20 public function entry')
     counts={}
     for i,group,offset,name in public_checks:
         count=dispatch_models(parts,group,offset,i)
         if count!=2:
             raise ValueError(('Runtime/Compiler model route failure',name,i))
-        counts[name]=count
+        counts[i]=count
     if sum(counts.values())!=2*BOBS_PUBLIC:
         raise ValueError('Public Bob AP20 route coverage short')
 
     # G6 public routes were byte preserved, but still re-check the code
     # handoff at the current COMPLETE AP20 layout (both memory models).
-    g6_routes=[]
+    g6_routes_by_index={}
     for row in source_rows:
         if not row['signature'] or not row['name'].startswith(G6_PREFIX):
             continue
-        role='instruction' if row['signature'].startswith('I') else 'function'
-        i=row[role]
-        stub=parts[i]
-        if stub[:2]!=RBSR:continue
-        group,off=unpack_from('>HH',stub,2)
-        if group==BOB_GROUP:continue
-        g6_routes.append((i,group,off,row['name']))
+        for role in ('instruction','function'):
+            i=row[role]
+            if not isinstance(i,int) or not 2<=i<len(parts):
+                continue
+            stub=parts[i]
+            if stub[:2]!=RBSR:continue
+            group,off=unpack_from('>HH',stub,2)
+            if group==BOB_GROUP:continue
+            g6_routes_by_index[i]=(i,group,off,row['name'])
+    g6_routes=list(g6_routes_by_index.values())
     if len(g6_routes)<4:
         raise ValueError(('Missing G6 public native route smoke coverage',g6_routes))
     for i,group,off,name in g6_routes:
