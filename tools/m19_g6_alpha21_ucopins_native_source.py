@@ -170,7 +170,7 @@ g6_uc_next:
     move.l d3,d0
     mulu.w #6,d0
     add.l 12(a6),d0
-    cmp.l a2,d0
+    cmpa.l d0,a2
     bne.w g6_revoke
     ifne G6_SIMULATED_PALETTE_PROFILE
     ; Positive result is ONLY for the explicitly mocked OS profile.
