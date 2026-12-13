@@ -9,8 +9,11 @@ on:
       - 'dist/AMOSPro_AGA.Lib'
       - 'tests/current/G6_TRANSVERSAL.asc'
       - 'tests/proto/g6_rgb24/test_alpha25.py'
+      - 'tests/proto/g6_rgb24/check_g6_alpha25_field_evidence.py'
       - 'tests/proto/g6_rgb24/trace25.py'
       - 'docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT'
+      - 'docs/evidence/M19_G6_ALPHA25_RUNTIME_2026-12-13.TXT'
+      - 'docs/evidence/M19_G6_ALPHA25_COMPILED_2026-12-13.TXT'
       - '.github/workflows/m19-g6-alpha25-integrated.yml'
       - 'tests/proto/g6_rgb24/*.s'
       - 'tests/proto/g6_rgb24/alpha24.py'
@@ -44,6 +47,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
+      - name: Recheck observed real WinUAE B/C and Copper RGB24 logs (not a new WinUAE run)
+        run: python -B tests/proto/g6_rgb24/check_g6_alpha25_field_evidence.py
 
       - name: Static MC68020 source, pinned alpha.23 and Python syntax
         run: |

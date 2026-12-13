@@ -1,6 +1,6 @@
 # G6 alpha.25 V1 — Copper RGB24 sous WinUAE
 
-[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. La validation WinUAE et le rendu restent à faire. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
+[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). Les étapes ci-dessous restent le protocole de reproduction sur la même Lib. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
 
 Vérifier en priorité le STAGE 305 (Aga Copper On, RC 1) puis le STAGE 311. Le [relevé alpha.24](../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) s’arrêtait à 305. La copie privée D24 a été retirée. Le banc D25 conserve les lectures des listes actives.
 

@@ -4,6 +4,8 @@ Ce modèle Python prépare un changement de palette par position raster dans un 
 
 ## Alpha.25 en test sous WinUAE
 
+**13/12/2026 — B/C fonctionnelles et visuel confirmés.** [Journaux WinUAE normalisés, analyse des six listes Copper, résultat des Gates et limites de preuve](../../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md). [CI de vérification des preuves](check_g6_alpha25_field_evidence.py) : six champs D25, quatre WAIT $FFD9FFFE à l'index 582, groupes RGB24 complets et deux refus négatifs injectés. [Endurance mémoire préparée](../../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md), non exécutée ; Gate D non testée.
+
 [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur `6ff1aab27231eb12f613de82ae5dd5d10c4fb665`. Image de 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. CORE 65376/65534, marge 158. [Banc actif](../../current/README.md).
 
 Le [relevé Runtime alpha.24](../../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) contient 596 LONG jusqu’à CEND pour 608 emplacements. Code 38, curseur 2332 après comparaison du LONG 582. Le [lecteur](trace25.py) reconstruit le flux depuis la phase 0 et les six couleurs. Le seul écart est $FFD9FFFE à la place du WAIT $FFDFFFFE. Les douze emplacements après CEND ne sont pas connus.

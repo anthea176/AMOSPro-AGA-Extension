@@ -1,10 +1,12 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**13/12/2026 — G6 0.15.0-alpha.25 active sur main pour WinUAE.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [Banc Runtime](../tests/current/README.md) G6_ALPHA25_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. Runtime, Compiler, visuel et matériel restent à qualifier.
+**13/12/2026 — G6 alpha.25 : Gates B/C fonctionnelles PASS et relevés Copper RGB24 validés.** [Compte rendu](M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) · [contrôle CI des journaux](../tests/proto/g6_rgb24/check_g6_alpha25_field_evidence.py) · [protocole d'endurance mémoire](M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). Runtime PRG_STATE 1 et véritable exécutable Compiler PRG_STATE -1 : deux géométries, 6 Swaps, RESULT 1 / ERR 0 / CLEAN_ERR 0. Les quatre listes actives contiennent le WAIT $FFD9FFFE au LONG 582 et leurs groupes RGB24 6/7 exacts. Confirmation visuelle de l'auteur (bandes, deux Sprites, Bob blanc). Chip Δ0. Fast −90704 Runtime avec journal RAM: et −5448 Compiler, fuite non démontrée. Gate D non testée ; aucune promotion. Les journaux sont des transcriptions LF, le SHA imprimé de la Lib est attendu, non mesuré en RAM.
+
+**13/12/2026 — G6 0.15.0-alpha.25 active sur main pour WinUAE.** [Lib de test](../dist/AMOSPro_AGA.Lib) de 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [Banc Runtime](../tests/current/README.md) G6_ALPHA25_RGB24_V1. 119 noms, 120 signatures, 260 unités AP20. LAST_GOOD P2d-L2b préservée. B/C fonctionnelles et capture visuelle qualifiées au 13/12/2026 ; matériel D et endurance mémoire non testés.
 
 Le [relevé alpha.24](../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) explique le refus de On au STAGE 305. Le WAIT de franchissement vaut $FFD9FFFE au LONG 582. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) à `6ff1aab27231eb12f613de82ae5dd5d10c4fb665` avec le [constructeur](../tests/proto/g6_rgb24/alpha25.py). Le rejeu reproduit le code 38 sur l’alpha.24 et passe sur l’alpha.25 avec les services OS simulés. [Détails](../tests/proto/g6_rgb24/README.md). Marge CORE 158 octets. Vérifier avec `python -B tools/build_aga_current.py --verify`.
 
-Sauvegarder `RAM:G6_A25_RUNTIME.TXT` même en cas d’échec. Attendre le PASS complet et le contrôle visuel avant de compiler.
+Les journaux Runtime/Compiler alpha.25 sont désormais archivés en version texte normalisée et vérifiés par la CI. Conserver les originaux WinUAE séparément, sans inférer de fuite Fast de ce seul relevé.
 
 ## Historique avant correction alpha.25
 

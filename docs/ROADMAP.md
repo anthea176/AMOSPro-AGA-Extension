@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25 active** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459). WAIT $FFD9FFFE rejoué. [Test WinUAE](../tests/current/README.md) à faire. CORE libre 158 octets.
+**G6 alpha.25 active** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) ; [B/C WinUAE PASS et Copper RGB24 confirmé](M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md). WAIT $FFD9FFFE mesuré au LONG 582 dans les deux géométries, avant/après Swaps. CORE libre 158 octets. [Endurance mémoire](M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md) à exécuter ; D physique non testé.
 
 ## 1. État actuel et objectif
 
@@ -8,7 +8,7 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.25](../dist/AMOSPro_AGA.Lib), 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`, 119 noms/120 signatures/260 AP20. B/C/D et visuel à qualifier. |
+| Lib de test | [alpha.25](../dist/AMOSPro_AGA.Lib), 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`, 119 noms/120 signatures/260 AP20. B/C fonctionnelles PASS, capture RGB24/Sprites/Bob confirmée ; D physique non testé et Fast à surveiller. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
 | ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.25 V1, Compiler après Runtime et visuel conformes. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
