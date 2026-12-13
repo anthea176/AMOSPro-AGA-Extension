@@ -38,6 +38,7 @@ SOURCES={
     'm19_p0j_end_lifecycle_emit.py':'361d1029850c20b461c89f3bcc82a54b49f74da7',
 }
 B3_SHA='ac4252e15ec04467d6789869f0f247c49249c5799276bfc07099811529d51437'
+_PRIVATE_SOURCE_LAYERS={}
 
 
 def source(path:str)->str:
@@ -162,7 +163,22 @@ def emit_g5_single_pass_b7() -> tuple[bytes,dict[str,int]]:
     assert labels['explicit_frame_draw_entry']<labels['b7_guarded_draw_entry']
     assert labels['b7_end_entry']<labels['b7_multiframe_draw_entry']<len(candidate)
     assert len(candidate)<32766 and not len(candidate)&1
+    _PRIVATE_SOURCE_LAYERS.update({
+        'emit_explicit_bank_image_resolve':n3['emit_explicit_bank_image_resolve'],
+        'emit_explicit_bob_draw':n4['emit_explicit_bob_draw'],
+        'emit_frame_draw':n4['emit_frame_draw'],
+        'emit_swap_barrier':n5['emit_swap_barrier'],
+        'emit_end_lifecycle':n7['emit_end_lifecycle'],
+        'emit_end_lifecycle_multiframe':n7['emit_end_lifecycle_multiframe'],
+    })
     return candidate,labels
+
+
+def private_source_layers():
+    """Return verified source re-emitter functions for a read-only P2d probe."""
+    emit_g5_single_pass_b7()
+    assert len(_PRIVATE_SOURCE_LAYERS)==6
+    return dict(_PRIVATE_SOURCE_LAYERS)
 
 
 if __name__=='__main__':
