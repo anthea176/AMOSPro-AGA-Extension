@@ -1,5 +1,18 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**13/12/2026 — G6 alpha.21 V2, Gate B Runtime FAIL, deux incompatibilités reproduites.** [Journal V2](evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT), 2747 octets, SHA256 `26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089`. Banc 59f38fe0, Prg State 1, 68030, graphics.library 40.24, JIT non consigné, SHA Lib attendu et non mesuré en RAM. Mode 320×256×8, Copper On 1 puis premier Sprite STAGE 311 RC −115 ERR 52. READY 1, PIN avant = VP 1078257140, après = 0. Modes $5000 inchangés, géométrie conforme, miroir et liste identiques (9×6 octets), STOP 20. Un Close revenu, CLEAN_ERR 0, aucun Swap. Chip stable 1790760, Fast −3344 avec journal ouvert. Ni seconde géométrie ni C/D. Aucun PASS visuel.
+
+Rejeu local Unicorn 2.1.4 MC68020 sur les octets de l’unité AP20 202 de la Lib 9d38f38e…, de $3014 à $309C (refus) ou $305C (phase suivante). Pointeurs remappés, TypeOfMem positif simulé, données ITEM/COPY reprises du journal. Les structures sont relevées après retour, pas une trace PC WinUAE.
+
+| CopPtr moins CopIns | Destination des quatre MOVE dans la liste et le miroir | Résultat du rejeu |
+| --- | --- | --- |
+| 48 (observé) | $F180 (observé) | $8252 vers $8420, PIN révoqué |
+| 54 | $F180 | $8384 vers $8420, PIN révoqué |
+| 48 | $0180 | $8252 vers $8420, PIN révoqué |
+| 54 (modèle CI) | $0180 (modèle CI) | $305C, phase suivante, PIN conservé |
+
+CopPtr 1078524472 − CopIns 1078524424 = 48, début du CEND final, contre 54 attendus. La garde de tools/m19_g6_alpha21_ucopins_native_source.py compare ensuite les destinations à $0180..$01BE. Le modèle tools/test_m19_g6_rgb4_shared_cpu.py avance le curseur après CBump et soustrait $DFF000 pour CMove. Conserver cette fixture et intégrer le profil V2 comme régression avant correction. Distinguer les représentations exactes, vérifier CEND et les bornes, conserver le miroir brut et les refus des mutations. Ne pas généraliser à toutes les versions OS. Pas de nouvelle demande V2, de Compiler ou de bascule avant correction autorisée. Lib, ASC, ABK et LAST_GOOD inchangés.
+
 **13/12/2026 — G6 alpha.21, diagnostic V2 prêt, non exécuté sous WinUAE.** Le [V1](evidence/M19_G6_ALPHA21_RUNTIME_2026-12-13.TXT) a échoué au premier Sprite. Même Lib 9d38f38e…, même ABK. ASC actif G6_ALPHA21_CONCURRENT_V2, 14266 octets, SHA256 `34504b84a2ebc3d1fad0ce4d6f0e6e4312d2ce2a5fe8980f57ae7b2b61f3fb40`. Une exécution Runtime 68030, même JIT, journal `RAM:G6_D21_RUNTIME.TXT`. Compiler suspendu. Aucune modification native.
 
 Contrôle local sur l’unité AP20 202 exacte avec Unicorn 2.1.4 MC68020, entrée $3014, arrêt $305C (passage à la phase suivante) ou $309C (refus), TypeOfMem simulé positif. Référence 320×256, Modes $5000, quatre bandes du V1 et miroir identique acceptée à cette étape. Dix anomalies injectées séparément ont reproduit la phase −115. Largeur, hauteur, Modes $1000 et $5040 conservent le pointeur PIN (branches $3028/$3034/$3044/$3050). PIN initial nul ($81BC), curseur −6 ($8252), MaxCount 1023 ($821A), premier VP différent ($82B0), registre MOVE $F180 ($8384) et copie $F01 au lieu de $F00 ($840C) aboutissent à PIN nul. Cas synthétiques, aucune attribution de la panne réelle.

@@ -2,6 +2,10 @@
 
 **13/12/2026 — G6 0.15.0-alpha.21, bascule de test autorisée après [CI corrigée PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49085416738).** Unique Lib active `dist/AMOSPro_AGA.Lib`, 196656 octets, SHA256 `9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b`. Copper RGB4 et Sprites simultanés avec Bob et Swap. Gate A ciblée MC68020 14/14, AP20/ABI/PC16 PASS. **[Gate B Runtime FAIL](../../docs/evidence/M19_G6_ALPHA21_RUNTIME_2026-12-13.TXT)** au premier Sprite (320×256, STAGE 311, RC −115, ERR 52) après Copper On RC 1. Aucun Swap. Suspendre le Compiler jusqu’au diagnostic. C et D non testées, visuel inconnu. LAST_GOOD P2d-L2b protégée. Ne pas promouvoir. Les mentions antérieures de l’alpha.20 active ou de l’alpha.21 privée sont historiques.
 
+## Résultat V2 — Runtime FAIL
+
+[Journal V2](../../docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT) et [rejeu MC68020](../../docs/NEXT_SESSION.md). Le premier Sprite renvoie −115. Le curseur pointe sur CEND (+48) et les quatre MOVE contiennent $F180. Le miroir est identique. Le diagnostic est terminé. Suspendre les essais V2 et Compiler. Le protocole ci-dessous documente la campagne exécutée.
+
 ## Diagnostic V2 du refus −115
 
 Un seul passage Runtime sur la même alpha.21. Conserver la configuration du V1 et son journal. La V2 relève le pointeur de validation du Copper et les modes du ViewPort avant et après le premier Sprite. En cas de −115, transmettre tout le fichier, même si la lecture de diagnostic indique READY 0 ou s’arrête avant STOP 20. Aucun délai VBL ajouté entre On et Sprite. Les contrôles de mémoire ne verrouillent pas les structures Intuition. Les valeurs sont des observations, pas une trace des branches CPU.
