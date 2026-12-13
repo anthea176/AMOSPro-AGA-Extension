@@ -1,0 +1,115 @@
+name: G6 alpha.25 RGB24 wrap AP20 MC68020 verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tests/proto/g6_rgb24/alpha25.py'
+      - 'tests/proto/g6_rgb24/test_alpha25.py'
+      - 'tests/proto/g6_rgb24/trace25.py'
+      - 'docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT'
+      - '.github/workflows/m19-g6-alpha25-integrated.yml'
+      - 'tests/proto/g6_rgb24/*.s'
+      - 'tests/proto/g6_rgb24/alpha24.py'
+      - 'tests/proto/g6_rgb24/bench24.py'
+      - 'tests/proto/g6_rgb24/test_alpha24.py'
+      - 'docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT'
+      - 'tests/proto/g6_rgb24/alpha23.py'
+      - 'tests/proto/g6_rgb24/test_alpha23.py'
+      - 'tests/proto/g6_rgb24/rgb24*.py'
+      - 'tools/m19_g6_alpha21_integrated_source.py'
+      - 'tools/test_m19_g6_alpha21_integrated_cpu.py'
+      - 'docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT'
+      - 'tools/m19_g6_alpha21_ucopins_native_source.py'
+      - 'tools/m19_g6_alpha21_on_span_source.py'
+      - 'tools/m19_g6_rgb4_relative_source.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  alpha25-integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Static MC68020 source, pinned alpha.23 and Python syntax
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          PYTHONPATH=tools python -B - <<'PY'
+          import ast
+          from pathlib import Path
+          from native_cpu_policy import policy_errors
+          for p in Path("tests/proto/g6_rgb24").glob("*"):
+              if p.suffix in (".s", ".py"):
+                  source = p.read_text()
+                  if p.suffix == ".py":
+                      ast.parse(source, filename=str(p))
+                  errors = policy_errors("tools/" + p.name, source)
+                  assert not errors, (p, errors)
+          PY
+          python -B tools/test_m19_classic_binary.py
+          echo "ef8600ae2475fc6433084aa150355f9613a25960d49d17cd2b65b4ae7a39f460  dist/AMOSPro_AGA.Lib" | sha256sum -c -
+          PYTHONPATH=tools python -B tests/proto/g6_rgb24/bench24.py
+          PYTHONPATH=tools python -B tests/proto/g6_rgb24/trace25.py
+          git show 9e90e94cdf929b291e4fab966dfadf16ae57d622:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha23-reference.bin"
+          echo "755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e  $RUNNER_TEMP/alpha23-reference.bin" | sha256sum -c -
+          echo "26fdc0aed88aa9bef1879c3c984283d75a43ae948e5d9fe1d92966ca57584089  docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" | sha256sum -c -
+          python -B -c "import ast,pathlib; [ast.parse(pathlib.Path(f).read_text()) for f in ('tools/m19_g6_alpha21_integrated_source.py','tools/test_m19_g6_alpha21_integrated_cpu.py')]"
+
+      - name: Prepare pinned VASM and focused CPU emulator
+        run: |
+          git clone --quiet https://github.com/rhargreaves/vasm.git "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" checkout --detach 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+
+      - name: Rebuild exact alpha.22 then test linked alpha.25 with modeled OS
+        run: |
+          mkdir -p "$RUNNER_TEMP/g6-source"
+          git archive d98c73d785f6c7266b9cc91914d6eb1008fe5059 | tar -x -C "$RUNNER_TEMP/g6-source"
+          cp tools/test_m19_g6_rgb4_shared_cpu.py tools/m19_g6_rgb4_relative_source.py tools/test_m19_g6_rgb4_relative_cpu.py tools/m19_g6_bob_blit_end_source.py tools/m19_g6_alpha21_on_span_source.py tools/test_m19_g6_alpha21_merge_topology_cpu.py tools/m19_g6_alpha21_ucopins_native_source.py tools/m19_g6_alpha21_integrated_source.py tools/test_m19_g6_alpha21_integrated_cpu.py "$RUNNER_TEMP/g6-source/tools/"
+          cp tools/m19_g6_ucopins_palette_oracle.py "$RUNNER_TEMP/g6-source/tools/"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g6-source"
+          git show d98c73d785f6c7266b9cc91914d6eb1008fe5059:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha14-reference.bin"
+          echo "e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7  $RUNNER_TEMP/alpha14-reference.bin" | sha256sum -c -
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet -o "$RUNNER_TEMP/p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/p1h.bin"
+          git show 99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha20-reference.bin"
+          git show 9589e71b098d9114bb8c518c91f3b2ed9af43894:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha21-reference.bin"
+          echo "9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b  $RUNNER_TEMP/alpha21-reference.bin" | sha256sum -c -
+          git show e27eb787241337acf44683978cf33836d1fad66e:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha22-reference.bin"
+          echo "30a0588a20c3f4c947134e5e4d231fcc6b86bcf22927eacb32acd87f1bc10f9b  $RUNNER_TEMP/alpha22-reference.bin" | sha256sum -c -
+          set -o pipefail
+          PYTHONPATH=tools python -B "$GITHUB_WORKSPACE/tests/proto/g6_rgb24/test_alpha25.py" \
+            "$RUNNER_TEMP/vasm/vasmm68k_mot" "$RUNNER_TEMP/alpha14-reference.bin" \
+            "$RUNNER_TEMP/alpha20-reference.bin" "$RUNNER_TEMP/alpha22-reference.bin" \
+            "$RUNNER_TEMP/alpha21-reference.bin" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT" \
+            "$RUNNER_TEMP/alpha23-reference.bin" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT" \
+            "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT" | tee "$RUNNER_TEMP/g6-check.log"
+          grep -F "G6_ALPHA23_IMAGE 199196 $(sha256sum "$RUNNER_TEMP/alpha23-reference.bin" | cut -d' ' -f1) " "$RUNNER_TEMP/g6-check.log"
+
+          grep -F "G6_ALPHA24_IMAGE 199336 $(sha256sum "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" | cut -d' ' -f1)" "$RUNNER_TEMP/g6-check.log"
+          grep -F "G6_ALPHA25_PASS" "$RUNNER_TEMP/g6-check.log"
+
+      - name: Protect LAST_GOOD, ABK, archives and sources and check for CI mutations
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/

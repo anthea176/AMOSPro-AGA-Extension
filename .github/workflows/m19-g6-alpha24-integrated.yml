@@ -1,24 +1,6 @@
 name: G6 alpha.24 RGB24 diagnostic active AP20 MC68020 verification
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/m19-g6-alpha24-integrated.yml'
-      - 'tests/proto/g6_rgb24/*.s'
-      - 'tests/proto/g6_rgb24/alpha24.py'
-      - 'tests/proto/g6_rgb24/bench24.py'
-      - 'tests/proto/g6_rgb24/test_alpha24.py'
-      - 'docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT'
-      - 'tests/proto/g6_rgb24/alpha23.py'
-      - 'tests/proto/g6_rgb24/test_alpha23.py'
-      - 'tests/proto/g6_rgb24/rgb24*.py'
-      - 'tools/m19_g6_alpha21_integrated_source.py'
-      - 'tools/test_m19_g6_alpha21_integrated_cpu.py'
-      - 'docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT'
-      - 'tools/m19_g6_alpha21_ucopins_native_source.py'
-      - 'tools/m19_g6_alpha21_on_span_source.py'
-      - 'tools/m19_g6_rgb4_relative_source.py'
   workflow_dispatch:
 
 permissions:
