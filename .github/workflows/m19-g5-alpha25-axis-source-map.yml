@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/m19_p0a_multi_bob_abk.py'
       - 'tools/test_m19_g5_alpha25_axis_source_map.py'
       - '.github/workflows/m19-g5-alpha25-axis-source-map.yml'
   workflow_dispatch:
