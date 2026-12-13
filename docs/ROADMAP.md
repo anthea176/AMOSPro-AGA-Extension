@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.22 active en test** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) 43 contrôles et 16 scénarios PASS. [Reprise](NEXT_SESSION.md). Coexistence RGB4 validée fonctionnellement sous WinUAE. [RGB24 hors ligne](../tests/proto/g6_rgb24/README.md).
+**G6 alpha.22 active en test** — [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49088288214) 43 contrôles et 16 scénarios PASS. [Reprise](NEXT_SESSION.md). Coexistence RGB4 validée fonctionnellement sous WinUAE. [Prototype RGB24 MC68020 en RAM](../tests/proto/g6_rgb24/README.md).
 
 ## 1. État actuel et objectif
 

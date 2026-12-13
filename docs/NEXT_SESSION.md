@@ -8,7 +8,7 @@
 
 La capture montre simultanément les quatre bandes, deux Sprites et le Bob blanc. Reste à confirmer en mouvement sur les deux géométries, notamment scintillement, traînées et restauration du pointeur. Aucune promotion ni modification de tests/passed/.
 
-**13/12/2026 · G6 Copper RGB24 commencé hors ligne.** [Modèle et limites](../tests/proto/g6_rgb24/README.md), [CI ciblée](../.github/workflows/m19-g6-ucopins-palette-oracle.yml). Séquence explicite de cinq MOVE après WAIT, état complet BPLCON3 restauré. Les quatre champs P9D servent de référence pour les registres, les insertions sont synthétiques. Aucune commande AMOS supplémentaire. Avant intégration, qualifier séparément l’émetteur MC68020, la provenance du contexte à chaque reconstruction et la continuité sur les listes réelles. Préserver la version active et sa garde RGB4.
+**13/12/2026 · G6 Copper RGB24, prototype natif privé MC68020 en mémoire.** [Émetteur et contrat](../tests/proto/g6_rgb24/README.md), [CI ciblée](../.github/workflows/m19-g6-ucopins-palette-oracle.yml). Base 97dd8f32, 386 octets, SHA256 `e622fd320228608ba073a916d84fe39f003b40e2c8e6b3670ac85b90b5e3017b`. Banc local PASS sur deux placements, 7154 succès et 2494 refus sans écriture dans le tampon. Cinq MOVE après WAIT avec restauration complète de BPLCON3. Contexte fourni par l’appelant et suffixes simulés sur les quatre champs P9D. Aucune liaison AP20, commande AMOS ou modification de la Lib. Prochaine étape proposée, établir la provenance du contexte à chaque reconstruction et contrôler la continuité sur les listes réelles. Préserver la garde RGB4 de l’alpha.22.
 
 ## Historique avant bascule
 

@@ -1,4 +1,4 @@
-name: G6 UCopIns and AGA palette - source-only design oracle
+name: G6 UCopIns and AGA palette - RGB24 model and private MC68020
 
 on:
   push:
@@ -40,6 +40,12 @@ jobs:
 
       - name: Check G6 RGB24 model and replay four historical fields
         run: PYTHONPATH=tools python -B tests/proto/g6_rgb24/test_rgb24.py
+
+      - name: Execute isolated G6 RGB24 emitter on MC68020 in RAM
+        run: |
+          python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+          test "$(git hash-object tools/m68k_emit.py)" = 47bb3783d494ade5ada69075e24b740318965d88
+          PYTHONPATH=tools python -B tests/proto/g6_rgb24/test_native.py
 
       - name: Verify protected artifacts unchanged
         if: always()
