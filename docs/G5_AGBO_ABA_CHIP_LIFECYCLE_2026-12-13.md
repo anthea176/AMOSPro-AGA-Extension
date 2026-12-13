@@ -18,6 +18,8 @@ Le [banc ciblé](../tools/test_m19_g5_agbo_aba_lifecycle_cpu.py) reproduit **vol
 
 ## Résultats CPU — interprétations strictes
 
+**CI ciblée [49141172079](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49141172079) : SUCCESS, 128 groupes d'assertions nouveaux** pour deux placements MC68020, après 50 cas de référence P0f stamp, 44 de l'identité objet et 64 du registre P0c ; le cycle historique End passe séparément 88+793 contrôles. Ces groupes comprennent volontairement des assertions de **défaut reproduit** et ne constituent pas une qualification de sécurité ABA.
+
 | Cas discriminant | Résultat MC68020 / état |
 | --- | --- |
 | `Get AGA Bob` remplace normalement la banque par une **nouvelle adresse** | **PASS sécurité** : ancien stamp refusé et cache P0c non réutilisé. |
