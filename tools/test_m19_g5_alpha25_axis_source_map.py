@@ -15,6 +15,8 @@ from hashlib import sha256
 
 from compiler_relocation import unpack_ap20
 from m19_p2d_bob_auto_update_emit import emit_bob_auto_update
+from m19_p0a_get_bob_emit import emit_get_bob
+from m19_g4_p0a_get_bob_emit import emit_g4_p0a_get_bob
 from m19_g5_bob_geometry_source import (
     ROOT, MAX_SIDE, PINS, P2D_NATIVE_SHA, SPECS, emit_source, painter_marks, variant,
 )
@@ -99,6 +101,43 @@ def source_windows(active_bob: bytes) -> list[dict]:
     return rows
 
 
+def capture_get_status(active_bob: bytes) -> str:
+    """Verify the 8 G4 high-axis guards from source, not a binary disassembly."""
+    original, old_labels = emit_get_bob()
+    generalized, new_labels = emit_g4_p0a_get_bob()
+    assert len(original) == len(generalized) == 4550
+    assert old_labels == new_labels
+    diffs = [i for i,(before,after) in enumerate(zip(original,generalized))
+             if before != after]
+    assert len(diffs) == 16
+    assert all(original[i-2:i+2] == bytes.fromhex("00001000") and
+               generalized[i-2:i+2] == bytes.fromhex("00007fff")
+               for i in diffs[::2])
+    assert diffs == sum(([at,at+1] for at in diffs[::2]),[])
+    native, labels, _ = emit_bob_auto_update(P2D_CONTEXT_DELTA)
+    group_base = P2D_BASE + labels["get_entry"] - old_labels["get_entry"]
+    assert native[labels["get_entry"]:labels["get_entry"]+8] == original[
+        old_labels["get_entry"]:old_labels["get_entry"]+8]
+    results = []
+    for pos in diffs[::2]:
+        off = group_base + pos
+        assert native[off-P2D_BASE:off-P2D_BASE+2] == original[pos:pos+2]
+        seen = active_bob[off:off+2]
+        if seen == generalized[pos:pos+2]:
+            state = "GENERALIZED_G4"
+        elif seen == original[pos:pos+2]:
+            state = "LEGACY_4096"
+        else:
+            raise AssertionError(("unknown P0a Get guard", off, seen.hex()))
+        results.append(state)
+    status = Counter(results)
+    assert sum(status.values()) == 8
+    print("G5_ALPHA25_GET_P0A_CAPTURE", "g4_32767_guards",
+          status["GENERALIZED_G4"], "legacy_4096_guards",
+          status["LEGACY_4096"],flush=True)
+    return "G4_COMPLETE" if status["GENERALIZED_G4"] == 8 else "INCOMPLETE"
+
+
 def main() -> None:
     parent = (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()
     protected = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
@@ -112,6 +151,8 @@ def main() -> None:
         4096, 4194304, 16777216)
 
     rows = source_windows(groups[BOB_GROUP])
+    get_status = capture_get_status(groups[BOB_GROUP])
+    assert get_status == 'G4_COMPLETE', 'active alpha25 capture guard incomplete'
     statuses = Counter(x["status"] for x in rows)
     per_source = Counter(x["source"] for x in rows)
     assert len(per_source) == len(SPECS) == 13
@@ -146,7 +187,7 @@ def main() -> None:
           statuses["GENERALIZED_G5"],"G5-generalized native windows,",
           EXPECTED_CHANGED,"possible changed bytes across",
           EXPECTED_EDITS,"source windows;",
-          "host 4096 axis vs G5 32767;",
+          "capture Get P0a G4 8/8; host 4096 axis vs G5 32767;",
           "active Lib and LAST_GOOD unchanged; NO B/C/D",flush=True)
 
 
