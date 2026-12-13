@@ -1,0 +1,48 @@
+name: G5 AGBO registry full-capacity MC68020 Gate A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_agbo_registry_full_source.py'
+      - 'tools/test_m19_g5_agbo_registry_capacity_cpu.py'
+      - 'tools/verify_g6_test_delivery.py'
+      - '.github/workflows/m19-g5-agbo-registry-capacity.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agbo-full-capacity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Syntax, CPU020 policy and protected delivery policies
+        run: |
+          python -B -m py_compile tools/m19_g5_agbo_registry_full_source.py tools/test_m19_g5_agbo_registry_capacity_cpu.py
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/test_m19_classic_binary.py
+      - name: Install pinned MC68020 CPU emulator dependencies
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Recheck historical P0c and P0j native baselines (source unmodified)
+        run: |
+          python -B tools/test_m19_p0c_bank_registry_native.py
+          python -B tools/test_m19_p0j_explicit_bank_stage_gate_a.py
+      - name: Relink exact alpha.25 candidate in RAM from pinned source
+        run: python -B tools/m19_g5_agbo_registry_full_source.py
+      - name: Run 255 / 256 / 257 banks and P0j native regression
+        run: python -B tools/test_m19_g5_agbo_registry_capacity_cpu.py
+      - name: Verify installed alpha.25 source closure and protected files
+        run: |
+          python -B tools/build_aga_current.py --verify
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
