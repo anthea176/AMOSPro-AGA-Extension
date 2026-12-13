@@ -2,6 +2,18 @@
 
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
+## Complément G5/G6 : Copper natif et 64 Bobs dans une seule VM MC68020 (13/12/2026)
+
+**584 contrôles CPU ciblés PASS** = 556 P2f/G5 antérieurs + **28 contrôles G5/G6** (14 par placement `interpreted` et `compiled` simulés). [CI 49162317149 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49162317149), [politique CPU 49162317168 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49162317168), [commit 86c2a14](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/86c2a14a8721e76dce04482b605c2e7921ab2fd5).
+
+La préparation dans le checkout alpha.25 recompose la candidate AP20 P2e **en mémoire** (201184 o, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`) et extrait séparément les groupes natifs **CORE Copper (AP20 index 145)** et **Sprite (index 202)**, avec leurs SHA256, tailles et offsets `Copper Clear/Wait/Move/End` authentifiés. Seuls ces groupes et le natif P2d exact sont transmis au banc R88 isolé ; **aucune Lib installable alpha.25/alpha.26 n'y est copiée**. Le banc exécute dans **la même VM Unicorn MC68020**, avec les mêmes structures OS mockées :
+
+- **G6 :** les vrais corps natifs `Aga Copper Clear`, `Wait`, `Move` et `End` passent. La liste Copper créée contient 3 entrées après Clear + Wait + Move, terminées par End. Le registre de Move utilise le **décalage public `$180`**, pas l'adresse matérielle `$DFF180`.
+- **G5 :** les 64 Bobs sont dessinés par le code natif exact avec oracle pixel-exact, puis le Swap natif passe ; les buffers Copper, le code CORE/Sprite et la sélection de banque restent inchangés pendant le dessin et le Swap.
+- **Mémoire du banc :** après détection de deux chevauchements de fixtures, CORE/Sprite et buffers Copper sont séparés de l'état G5, du scratch R88 et de la plage de surveillance des bitplanes `$600000-$9fffff`. Cela valide les adresses **du banc**, pas le placement réel dans l'AMOS Compiler.
+
+**Limites à conserver :** G6 **Sprite natif est SHA-vérifié et préservé en mémoire, mais pas exécuté**. G6 `Copper On/Off`, programmation **RGB24** et affichage réel non exécutés. Les appels OS (`AllocMem`, CInit, CWait, CMove, etc.), AMOS, Blitter, Copper DMA et deux « placements Compiler » sont simulés ; les vraies Gates **B Runtime WinUAE**, **C AMOS Compiler**, **D Amiga physique** de l'alpha.26 restent **NON TESTÉES**. Les chemins publics AMOS/AP20 complets ne sont pas démontrés en exécution intégrée. Suite : Sprite + On/Off/RGB24 combinés en Gate A CPU, puis demander **accord distinct** pour toute bascule Lib et qualification B/C.
+
 ## Complément P2f : collisions P2a, Flip P2b et Auto-update P2d (13/12/2026)
 
 **556 contrôles MC68020 ciblés PASS** sur les mêmes octets natifs P2e extraits de la candidate AP20 en RAM : **201184 octets**, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe` ; extrait P2d **55858 octets**, SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`. Total = 266 contrôles P2f initiaux + 16 P1c + 144 P2c + **66 P2a** + **36 P2b** + **28 P2d**.
