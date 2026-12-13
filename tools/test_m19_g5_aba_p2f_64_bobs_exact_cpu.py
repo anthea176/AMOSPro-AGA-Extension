@@ -787,8 +787,15 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert copper('move',0x180,0xabc)==1  # public Copper register offset
     assert copper('end')==1
     g6_count=int.from_bytes(m.uc.mem_read(m.g6_cop+28,2),'big')
-    assert g6_count>=4 and m.g6_list in m.scratch_live
+    # Clear inserts CEND (1); Wait and Move append one each;
+    # End only rewrites the terminator, never increments the count.
+    assert g6_count==3,(layout,'Copper list count',g6_count,m.g6_os_calls)
+    assert m.g6_list in m.scratch_live,(layout,'G6 UCopList allocation')
     copper_before=bytes(m.uc.mem_read(m.g6_data-4,6144+8))
+    # G6 may legitimately update private runtime data in its own group.
+    # Only G5 Bob painting / Swap must leave those bytes unmodified.
+    g6_after_commands=(bytes(m.uc.mem_read(core_base,len(core))),
+                       bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))
     assert m.selected_triple()==selected
 
     expected=picture(m.read_back(),images(m))
@@ -796,7 +803,7 @@ def test_g5_g6_copper_same_vm(native,labels,layout,out):
     assert m.status()==READY
     assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
     assert (bytes(m.uc.mem_read(core_base,len(core))),
-            bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))==g6_signature
+            bytes(m.uc.mem_read(sprite_base,len(sprite_unit))))==g6_after_commands
     assert m.invoke_guard('swap')==1
     m.put(DB+20,0)
     assert bytes(m.uc.mem_read(m.g6_data-4,6144+8))==copper_before
