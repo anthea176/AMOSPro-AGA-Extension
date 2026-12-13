@@ -2,6 +2,21 @@
 
 **13 décembre 2026 — RÉSULTATS P2f CI PASS, SANS BINAIRE INSTALLÉ.** Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**, CPU **MC68020/68EC020 minimum**. Le « ok go » autorise ici l'extension du banc CPU et une prévisualisation privée de version : **aucun remplacement de `dist/AMOSPro_AGA.Lib`, aucune promotion `LAST_GOOD`, aucun nouveau test manuel demandé**.
 
+## Complément P2f : P1c + P2c sur le code natif exact (13/12/2026)
+
+**426 contrôles CPU ciblés PASS** = 266 contrôles P2f initiaux + **16 P1c priorité** + **144 P2c Plans**. Les deux placements MC68020 simulés utilisent le **même candidat AP20 P2e en RAM** : 201184 octets, SHA256 `0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe`, extrait natif P2d 55858 octets SHA256 `a52932b48cf94eabeb0fd9912832aacff22840ec19951903aab396f17e23dec2`. Aucun changement de source native, de Lib active ou de table AP20.
+
+| Complément Gate A | PASS | Portée |
+| --- | ---: | --- |
+| P1c priorité | 16 | Quatre ordres de 64 Bobs pixel-exacts par placement, refus de modes invalides et propriétaire étranger, Close |
+| P2c sélection des plans | 144 | 64 Bobs par placement, masques 255/0x81/0x24/0x42/0, oracle pixel-exact par plan, 5 refus par placement, FRONT intact et Close |
+
+- [CI P1c 49154076705 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154076705), [politique CPU 49154076698 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154076698), [commit dca2510](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/dca25105e0c2137948331e62d99ce2af6b5bb755).
+- [CI P2c 49154315261 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154315261), [politique CPU 49154315263 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49154315263), [commit b61c821](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/b61c8214f26855218a11c6354d9d9b1f592abd05).
+- [Banc P2f exact étendu](../tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py), sans changer les 98 vérifications précédentes.
+
+**Limites** : entrées P1c/P2c natives exécutées avec ABI de registres/GetP modélisée ; champ propriétaire initialisé par la fixture, sans vrai `Aga Screen Open`. AMOS/Exec/Gfx/Blitter mockés ; deux placements CPU ne valent pas le vrai AMOS Compiler. Pas encore de test unique de P2a collision, P2b Flip, P2d auto-update et G6 par tous les stubs AP20 dans une VM commune. Gate A **ciblée, non exhaustive** ; Gates B/C/D de l'alpha.26 **NON TESTÉES**. Ne pas installer alpha.26, ni modifier LAST_GOOD. Prochaine étape : consolider les chemins publics P2a/P2b/P2d/G6, puis demander séparément l'autorisation de bascule et la qualification WinUAE.
+
 ## Sources et identités gelées
 
 | Élément | Octets | SHA256 |
