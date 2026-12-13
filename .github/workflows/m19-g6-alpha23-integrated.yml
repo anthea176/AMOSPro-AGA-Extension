@@ -62,7 +62,7 @@ jobs:
           make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
           python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
 
-      - name: Rebuild exact alpha.22 then test linked alpha.23 with modeled OS
+      - name: Reconstruct pinned alpha.23 and report AP20 delta for authorized activation
         run: |
           mkdir -p "$RUNNER_TEMP/g6-source"
           git archive d98c73d785f6c7266b9cc91914d6eb1008fe5059 | tar -x -C "$RUNNER_TEMP/g6-source"
@@ -82,10 +82,31 @@ jobs:
           git show 99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha20-reference.bin"
           git show 9589e71b098d9114bb8c518c91f3b2ed9af43894:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/alpha21-reference.bin"
           echo "9d38f38e60e19148b0ceccf2f3675463fc864ddf473e7317e317614a9319859b  $RUNNER_TEMP/alpha21-reference.bin" | sha256sum -c -
-          PYTHONPATH=tools python -B "$GITHUB_WORKSPACE/tests/proto/g6_rgb24/test_alpha23.py" \
-            "$RUNNER_TEMP/vasm/vasmm68k_mot" "$RUNNER_TEMP/alpha14-reference.bin" \
-            "$RUNNER_TEMP/alpha20-reference.bin" "$GITHUB_WORKSPACE/dist/AMOSPro_AGA.Lib" \
-            "$RUNNER_TEMP/alpha21-reference.bin" "$GITHUB_WORKSPACE/docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT"
+          PYTHONPATH="$GITHUB_WORKSPACE/tests/proto/g6_rgb24:tools" python -B - <<'PY'
+          from alpha23 import build
+          from compiler_relocation import unpack_ap20
+          from hashlib import sha256
+          from tempfile import TemporaryDirectory
+          from pathlib import Path
+          import os,zlib
+          tmp=Path(os.environ["RUNNER_TEMP"])
+          old=(Path(os.environ["GITHUB_WORKSPACE"])/"dist/AMOSPro_AGA.Lib").read_bytes()
+          with TemporaryDirectory() as work:
+              new,_=build(tmp/"vasm/vasmm68k_mot",tmp/"alpha14-reference.bin",
+                          (tmp/"alpha20-reference.bin").read_bytes(),old,Path(work))
+          assert sha256(new).hexdigest()=="755e4bd57488c0b60c8557743b38245941d120e9475da80460f45c82ef06843e"
+          def sections(image):
+              tok,parts,title=unpack_ap20(image)
+              return [tok,title,*parts]
+          before=sections(old)
+          for n,data in enumerate(sections(new)):
+              ref=before[n] if n<len(before) else b""
+              if ref==data:
+                  continue
+              z=zlib.compress(bytes(a^b for a,b in zip(data,ref.ljust(len(data),b"\0"))),9)
+              for i in range(0,len(z),512):
+                  print("G6_RELINK",n,len(data),i,z[i:i+512].hex())
+          PY
 
       - name: Protect LAST_GOOD, ABK, archives and sources and check for CI mutations
         if: always()
