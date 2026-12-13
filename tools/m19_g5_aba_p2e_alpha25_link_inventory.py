@@ -115,6 +115,21 @@ def inventory():
         print('G5_P2E_STUB_SOURCE',d,flush=True)
     # The 19 after-P0j AP20 stubs include both source entries and later S2k
     # public paths. Their exact indices, old/new names, ABI get the witness.
+    # Original L2 source references were identified from its VASM labels
+    # (not inferred by disassembling current .Lib). A future linker must
+    # regenerate their relative branches for the relocated P2d unit.
+    for source_target in (0xDA10,0xC07A):
+        absolute=source_target-P2D_BASE
+        exact=[name for name,position in old_labels.items() if position==absolute]
+        named=source_location(absolute,old_labels)
+        new_target=labels.get(exact[0]) if len(exact)==1 else None
+        print('G5_P2E_L2_SOURCE_REFERENCE',
+              {'historical_group_offset':source_target,
+               'historical_native_offset':absolute,'exact_source_labels':exact,
+               'nearest_source':named,
+               'new_native_offset':new_target,
+               'new_group_offset':None if new_target is None else P2D_BASE+new_target},
+              flush=True)
     print('G5_P2E_SOURCE_TAIL_RELINK_REQUIRED',
           'L2 local PC-relative target; G4/S2k callback PC32; embedded Sprite'
           ' RBSR to Bob; public AP20 BOBS stubs. Never splice old suffix.')
