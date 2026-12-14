@@ -8,6 +8,7 @@ on:
       - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
       - 'tools/test_m19_g5_p4b_agbo_alpha26.py'
       - 'tools/test_m19_g5_aba_alpha26_amos_events_cpu.py'
+      - 'tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py'
       - 'tools/test_m19_g5_agbo_registry_capacity_cpu.py'
       - 'docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md'
       - 'tools/m19_p0a_multi_bob_abk.py'
@@ -48,7 +49,7 @@ jobs:
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/build_aga_current.py --verify
           python -B tools/verify_g5_g6_alpha26_delivery.py
-          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py tools/test_m19_g5_aba_alpha26_amos_events_cpu.py
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py tools/test_m19_g5_aba_alpha26_amos_events_cpu.py tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py
 
       - name: AGBO host deep geometry, depth and safety matrix; frozen capacity regression
         run: |
@@ -96,6 +97,7 @@ jobs:
             # Run the discriminating BankChange tests first to report an
             # unsafe public frame before lengthy historical 64-Bob suites.
             python -B tools/test_m19_g5_aba_alpha26_amos_events_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+            python -B tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
             python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
           # The 255/256/257 registry limit is an independent legacy-source
           # CPU suite. Use an exact alpha25 Git parent for the historical
