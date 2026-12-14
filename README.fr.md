@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.26 — G5/G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 201184 octets · SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`. 119 commandes / 120 signatures / 260 entrées AP20 ; BOBS 64 (224 octets de marge). **Gate A ciblée 610 PASS**, vraies B/C alpha.26 à tester. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b inchangée.
+**0.15.0-alpha.27 — G0–G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 201184 octets · SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`. 119 commandes / 120 signatures / 260 AP20 ; 64 Bobs (224 octets de marge). [Gate A CPU ciblée 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), correction End/police ; B/C/D réelles alpha.27 en attente. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b protégée.
 
-[G5_G6_ALPHA26.asc](tests/current/G5_G6_ALPHA26.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE et protocole B/C](tests/current/README.md) · 64 Bobs, RGB24 et Sprites. Journaux persistants `SYS:G5G6_A26_RUNTIME.TXT` puis `SYS:G5G6_A26_COMPILED.TXT`. Nouvelle importation ASCII indispensable.
+[G015_ALPHA27_TRANSVERSAL.asc](tests/current/G015_ALPHA27_TRANSVERSAL.asc) + [Sprite ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) + [BankFont](tests/current/Hwarf1252S.abk) · [protocole WinUAE B/C](tests/current/README.md) · journaux `SYS:G015_A27_RUNTIME.TXT` et `SYS:G015_A27_COMPILED.TXT`. Verdict avant End : READY_FOR_END, retour à constater.
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.26** — **119 commandes / 120 signatures / 260 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.27** — **119 commandes / 120 signatures / 260 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |

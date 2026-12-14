@@ -50,7 +50,14 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith("G5/G6 0.15.0-alpha.26"):
+    if active.startswith("G015 0.15.0-alpha.27"):
+        from verify_g015_alpha27_delivery import verify_library, verify_asc, ASC_NAME
+        verify_library(current, LAST_GOOD.read_bytes(), ROOT)
+        path=ROOT/"tests/current"
+        verify_asc((path/ASC_NAME).read_bytes(),(path/"AGSP_HOTSPOT_TEST.ABK").read_bytes(),
+                   (path/"Hwarf1252S.abk").read_bytes())
+        print("CURRENT:",active,"; 119 names / 120 signatures / 260 AP20")
+    elif active.startswith("G5/G6 0.15.0-alpha.26"):
         from verify_g5_g6_alpha26_delivery import verify_library
         verify_library(current, LAST_GOOD.read_bytes(), ROOT)
         print("CURRENT:",active,"; 119 names / 120 signatures / 260 AP20")

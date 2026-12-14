@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 from hashlib import sha1, sha256
 from pathlib import Path
+from subprocess import check_output
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -118,10 +119,19 @@ def verify_archive(evidence: Path, repo_root: Path | None = None) -> list[dict]:
         path=evidence/f"G5G6_A26_{mode}_{DATE}.TXT"
         records.append(verify_one(path.read_bytes(),mode))
     if repo_root is not None:
-        lib=(repo_root/"dist/AMOSPro_AGA.Lib").read_bytes()
+        active=(repo_root/"dist/AMOSPro_AGA.Lib").read_bytes()
+        if sha256(active).hexdigest()==LIB_SHA:
+            lib=active
+            asc=(repo_root/"tests/current/G5_G6_ALPHA26.asc").read_bytes()
+        else:
+            # A later candidate does not change the evidence-bearing alpha26.
+            # Verify the authorized successor, then pin the original Git bytes.
+            from verify_g015_alpha27_delivery import verify_library, PARENT_REF
+            verify_library(active,(repo_root/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes(),repo_root)
+            lib=check_output(["git","show",PARENT_REF+":dist/AMOSPro_AGA.Lib"],cwd=repo_root)
+            asc=check_output(["git","show",PARENT_REF+":tests/current/G5_G6_ALPHA26.asc"],cwd=repo_root)
         require(len(lib)==201184 and sha256(lib).hexdigest()==LIB_SHA,
-                "canonical alpha26 GitHub Lib changed")
-        asc=(repo_root/"tests/current/G5_G6_ALPHA26.asc").read_bytes()
+                "historical alpha26 GitHub Lib changed")
         require(sha1(f"blob {len(asc)}\0".encode()+asc).hexdigest()==ASC_BLOB,
                 "current ASC binary changed")
         abk=(repo_root/"tests/current/AGSP_HOTSPOT_TEST.ABK").read_bytes()

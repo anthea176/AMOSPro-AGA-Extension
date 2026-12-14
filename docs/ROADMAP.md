@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Alpha.26** : [B/C G5–G6 PASS](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) ; [AGBO CPU PASS](G5_P4B_AGBO_ALPHA26_SOURCE_AUDIT_2026-12-14.md) ; [BANK SWAP : rebind 64 Bobs CPU PASS](G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md). **G0 : 119 commandes, 120 signatures, 28 référencées dans l'ASC B/C ; G2/G3 fenêtres source inchangées** [audit + plan B/C groupé](G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). D non testée, LAST_GOOD protégé.
+**Alpha.27 active** : End/police corrigé, [8/8 jobs CPU PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) et [préflight ASC PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074). B/C/D réelles à établir. Alpha.26 : [B/C G5–G6 historiques](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), [AGBO/rebind CPU](G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md), [audit G0](G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). LAST_GOOD protégée.
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.26](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, 119 noms/120 signatures/260 AP20. Gate A CPU ciblée PASS ; [B/C fonctionnelles PASS](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), D non testée. |
+| Lib de test | [alpha.27](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 noms/120 signatures/260 AP20. Gate A CPU ciblée 8/8 PASS ; B/C/D non exécutées. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [G5_G6_ALPHA26.asc](../tests/current/G5_G6_ALPHA26.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Preuves réelles B/C archivées](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) : Runtime/Compiler et rendu OK. |
+| ASC unique | [G015_ALPHA27_TRANSVERSAL.asc](../tests/current/G015_ALPHA27_TRANSVERSAL.asc) + [Sprite ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) + [BankFont](../tests/current/Hwarf1252S.abk) inchangées. Préflight strict PASS ; [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
