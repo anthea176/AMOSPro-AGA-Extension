@@ -86,7 +86,24 @@ def prepare(vasm:Path,out:Path):
     g6_sprite=parts[g6_sprite_group]
     # The rich G6/AGSP OS model requires ALL exact relinked public BOBS
     # stubs, not only the 55,858-byte P2d native core. Never write a Lib.
-    parent_parts=unpack_ap20((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes())[1]
+    # The canonical test slot now contains alpha.26, while the P2e source
+    # delta must still be compared with the exact alpha.25 parent in Git.
+    # Do not mistake already-relinked alpha.26 public stubs for old entries.
+    from subprocess import check_output
+    from verify_g5_g6_alpha26_delivery import ALPHA26_SHA, BASE_REF
+    from m19_g5_agbo_registry_full_source import ALPHA25_SHA
+    canonical=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    canonical_sha=sha256(canonical).hexdigest()
+    if canonical_sha==ALPHA26_SHA:
+        historical=check_output(
+            ['git','show',BASE_REF+':dist/AMOSPro_AGA.Lib'],cwd=ROOT)
+    elif canonical_sha==ALPHA25_SHA:
+        historical=canonical
+    else:
+        raise ValueError('Unknown active library SHA in P2e CPU fixture')
+    if sha256(historical).hexdigest()!=ALPHA25_SHA:
+        raise ValueError('Historical alpha.25 source parent SHA changed')
+    parent_parts=unpack_ap20(historical)[1]
     public_changes={i:part.hex() for i,(before,part) in
                     enumerate(zip(parent_parts,parts))
                     if part!=before and i not in (BOB_GROUP,g6_sprite_group)}
