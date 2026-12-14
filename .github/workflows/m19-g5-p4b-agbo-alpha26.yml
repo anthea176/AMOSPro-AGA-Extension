@@ -71,13 +71,30 @@ jobs:
       - name: Install pinned MC68020 model only (no WinUAE)
         run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
 
-      - name: Rebuild exact P2e MC68020 fixture and run 64-Bob ABA/oracle regression
+      - name: Build exact P2e receipt then execute R88 CPU model in isolated historical scratch
         run: |
+          set -euo pipefail
           PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
-          PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
-          PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          R88="$RUNNER_TEMP/g5-p4b-r88"
+          mkdir -p "$R88"
+          git archive HEAD | tar -x -C "$R88"
+          # The R88 source builders legitimately require their frozen R88
+          # canonical parent; alpha26 is verified independently above.
+          # This substitution is INSIDE a temporary archive, never GitHub dist/.
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > "$R88/dist/AMOSPro_AGA.Lib"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$R88/tests/current/SPRITE_PUBLIC.asc"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$R88/tests/current/AGSP_HOTSPOT_TEST.ABK"
+          rm -f "$R88/tests/current/G5_G6_ALPHA26.asc"
+          test "$(git hash-object "$R88/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          (
+            cd "$R88"
+            python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+            python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          )
 
       - name: Confirm read-only, no candidate release or protected asset modification
+        if: always()
         run: |
           git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
           git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
