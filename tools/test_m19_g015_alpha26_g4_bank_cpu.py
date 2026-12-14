@@ -33,9 +33,9 @@ def new(image, info, layout, width, version=40):
     return m
 
 
-def bank_transactions(image, info):
+def bank_transactions(image, info, layouts=("runtime","compiled"), widths=(16,32,64)):
     counts = dict(rgb=0,edit=0,hotspot=0,refusal=0,rollback=0,live=0)
-    for layout,width,version in product(("runtime","compiled"),(16,32,64),(39,40)):
+    for layout,width,version in product(layouts,widths,(39,40)):
         m = new(image,info,layout,width,version)
         pointer = m.os_pointer()
         raw = m.bank_bytes()
@@ -146,9 +146,10 @@ def bank_transactions(image, info):
             del m
             gc.collect()
         print("G4_BANK_WIDTH_PASS",layout,width,version,counts,flush=True)
-    assert counts["edit"]==84 and counts["hotspot"]==48
-    assert counts["rollback"]==48 and counts["live"]==24
-    assert counts["refusal"]==240
+    cases = len(layouts)*len(widths)*2
+    assert counts == dict(rgb=192*cases, edit=7*cases, hotspot=4*cases,
+                          refusal=20*cases, rollback=4*cases, live=2*cases)
+    print("G4_ALPHA26_BANK_SHARD_PASS",layouts,widths,cases,sum(counts.values()),flush=True)
     print("G4_ALPHA26_BANK_TRANSACTIONS_PASS",counts,
           "exact AGSP bytes, unchanged peers, rollback, OS modeled",flush=True)
 
@@ -212,5 +213,10 @@ def wide_capacity(image,info):
 
 
 if __name__=="__main__":
-    g14.main({"bank":bank_transactions,"capture":capture_transactions,
-              "wide":wide_capacity})
+    from functools import partial
+    suites={"bank":bank_transactions,"capture":capture_transactions,
+            "wide":wide_capacity}
+    for layout,width in product(("runtime","compiled"),(16,32,64)):
+        suites[f"bank-{layout}-{width}"]=partial(bank_transactions,
+                                                 layouts=(layout,),widths=(width,))
+    g14.main(suites)

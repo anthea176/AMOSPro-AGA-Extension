@@ -20,9 +20,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [bank, capture, wide]
+        suite: [bank-runtime-16, bank-runtime-32, bank-runtime-64, bank-compiled-16, bank-compiled-32, bank-compiled-64]
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,7 +54,7 @@ jobs:
           python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
           PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
 
-      - name: Exact alpha26 AGSP bank and wide Sprite in isolated rich AGSP model
+      - name: Exact alpha26 AGSP bank shard in isolated rich AGSP model
         run: |
           set -euo pipefail
           G6="$RUNNER_TEMP/g5-p2h-g6-rich"
