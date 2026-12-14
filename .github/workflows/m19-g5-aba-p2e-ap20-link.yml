@@ -70,6 +70,28 @@ jobs:
         run: |
           python -B -m py_compile tools/test_m19_g5_aba_p2f_public_routes_gate_a.py
           python -B tools/test_m19_g5_aba_p2f_public_routes_gate_a.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Author-approved alpha26 named AP20 in-memory transport (no CI artifact or repository write)
+        run: |
+          PYTHONPATH=tools python -B - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          from os import environ
+          from base64 import b64encode
+          from m19_g5_aba_p2e_source_link import build_candidate
+          from test_m19_g5_aba_p2f_public_routes_gate_a import named_preview, SOURCE_CANDIDATE_SHA, NAMED_CANDIDATE_SHA
+          from compiler_relocation import unpack_ap20
+          raw, provenance = build_candidate(Path(environ['RUNNER_TEMP'])/'vasm'/'vasmm68k_mot')
+          assert sha256(raw).hexdigest()==SOURCE_CANDIDATE_SHA
+          named=named_preview(raw)
+          tok,units,title=unpack_ap20(named)
+          assert len(named)==201184 and len(units)==260 and sha256(named).hexdigest()==NAMED_CANDIDATE_SHA
+          assert title.count(b'0.15.0-alpha.26')==2
+          encoded=b64encode(named).decode('ascii')
+          print('G5_ALPHA26_TRANSPORT_BEGIN size=201184 sha256='+NAMED_CANDIDATE_SHA,flush=True)
+          for start in range(0,len(encoded),120):
+              print('G5_ALPHA26_TRANSPORT_CHUNK '+encoded[start:start+120],flush=True)
+          print('G5_ALPHA26_TRANSPORT_END parts='+str((len(encoded)+119)//120),flush=True)
+          PY
       - name: Emulate exact candidate MC68020 in isolated R88 fixture (AMOS/OS MOCK)
         run: |
           mkdir -p "$RUNNER_TEMP/g5-p2e-r88"
