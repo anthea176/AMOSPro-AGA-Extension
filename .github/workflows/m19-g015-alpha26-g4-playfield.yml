@@ -1,0 +1,45 @@
+name: G0 alpha26 G4 Playfield exact MC68020 Gate A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/test_m19_g015_alpha26_g4_playfield_cpu.py'
+      - '.github/workflows/m19-g015-alpha26-g4-playfield.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m19-g4-playfield-alpha26-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  exact-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Exact active SHA, source policy, syntax and delivery
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_g5_g6_alpha26_delivery.py
+          python -B -m py_compile tools/test_m19_g015_alpha26_g4_playfield_cpu.py
+      - name: Install existing pinned CPU-only model
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Execute exact alpha26 Playfield guard and rollback
+        run: PYTHONPATH=tools python -B tools/test_m19_g015_alpha26_g4_playfield_cpu.py
+      - name: Verify protected paths remain unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
+          python -B tools/verify_g5_g6_alpha26_delivery.py
