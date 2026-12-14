@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/G6 alpha.26** : [Gates B Runtime et C vrai Compiler PASS (14/12)](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), rendu OK confirmé par l'auteur, 64 Bobs + RGB24 + Sprites, 2 géométries, Δ Chip/Fast 0. [Gate A CPU ciblée 610 PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md). **D physique NON TESTÉE ; pas de promotion.** Suite : G5-P4b, géométries/AGBO/ABA. LAST_GOOD intacte.
+**G5/G6 alpha.26** : [Gates B Runtime et C vrai Compiler PASS (14/12)](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), rendu OK confirmé par l'auteur, 64 Bobs + RGB24 + Sprites, 2 géométries, Δ Chip/Fast 0. [Gate A CPU ciblée 610 PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md). **D physique NON TESTÉE ; pas de promotion.** Audit AGBO : [source/CPU alpha.26 PASS](G5_P4B_AGBO_ALPHA26_SOURCE_AUDIT_2026-12-14.md). Prochain : ABA AMOS. LAST_GOOD intacte.
 
 ## 1. État actuel et objectif
 
