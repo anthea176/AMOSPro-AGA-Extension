@@ -29,6 +29,7 @@ from m19_g5_agbo_registry_full_source import ROOT,ALPHA25_SHA,BOB_GROUP
 ORIGINAL='0.15.0-alpha.25'
 NAMED='0.15.0-alpha.26'
 SOURCE_CANDIDATE_SHA='0afc118308c5f47cb9fd15c94b1dbfa3ee6bbd1435600f045544553f2653fafe'
+NAMED_CANDIDATE_SHA='3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be'
 BOBS_PUBLIC=27
 RELINKED=19
 G6_PREFIX=('aga copper ', 'aga sprite ')
@@ -42,14 +43,19 @@ def named_preview(candidate:bytes):
     if title.count(OLD_TITLE)!=2 or NEW_TITLE in title:
         raise ValueError('alpha25 title/version occurrence count drift')
     new_title=title.replace(OLD_TITLE,NEW_TITLE)
+    if (new_title.count(NEW_TITLE)!=2 or
+        b'$VER: AMOSPro_AGA '+NEW_TITLE+b'\x00' not in new_title or
+        OLD_TITLE in new_title):
+        raise ValueError('alpha26 title / $VER identity is not exact')
     named=repack_ap20(candidate,tok,parts,new_title)
     if (len(named)!=len(candidate) or
         unpack_ap20(named)!=(tok,parts,new_title)):
         raise ValueError('alpha26 title-only AP20 round-trip changed')
     if inspect(parse(named))['issues']:
         raise ValueError('alpha26 AP20 official audit rejects named preview')
-    if not named!=candidate:
-        raise ValueError('Preview version was not changed')
+    if (named==candidate or len(named)!=201184 or
+        sha256(named).hexdigest()!=NAMED_CANDIDATE_SHA):
+        raise ValueError('STOP: source-only alpha26 preview size/SHA drift')
     return named
 
 
@@ -187,8 +193,8 @@ def main(vasm:Path):
     if nt!=tok or np!=parts:
         raise ValueError('alpha.26 preview changed executable native source')
     named_sha=sha256(named).hexdigest()
-    if not named_sha or named_sha==SOURCE_CANDIDATE_SHA:
-        raise ValueError('alpha.26 title-only identity missing')
+    if named_sha!=NAMED_CANDIDATE_SHA or named_sha==SOURCE_CANDIDATE_SHA:
+        raise ValueError('STOP: alpha26 SHA does not match approved RAM receipt')
     print('G5_P2F_ALPHA26_IN_RAM_PREVIEW_PASS',{
         'version':NAMED,'bytes':len(named),'sha256':named_sha,
         'parent_p2e_sha256':SOURCE_CANDIDATE_SHA,
