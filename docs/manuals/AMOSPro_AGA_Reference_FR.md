@@ -1,8 +1,8 @@
 ---
 title: "AMOSPro AGA Extension — Manuel des 119 commandes — version 0.15"
-subtitle: "Référence AMOS Professional • G6 / 0.15.0-alpha.25 • 68020+"
+subtitle: "Référence AMOS Professional • G0–G6 / 0.15.0-alpha.27 • 68020+"
 author: "AMOSPro-AGA-Extension — documentation API"
-date: "13 décembre 2026"
+date: "14 décembre 2026"
 lang: fr-FR
 colorlinks: true
 linkcolor: NavyBlue
@@ -10,24 +10,32 @@ urlcolor: NavyBlue
 toc-title: "Sommaire"
 ---
 
-> **Révision documentaire :** 2026-12-13 • **Bibliothèque :** `0.15.0-alpha.25 (G6 TEST)` • **API :** `119` commandes / `120` signatures / `260` entrées AP20 • **CPU minimum :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
+> **Révision documentaire :** 2026-12-14 • **Bibliothèque :** `0.15.0-alpha.27 (G0–G6)` • **API :** `119` commandes / `120` signatures / `260` entrées AP20 • **CPU minimum :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
 > **Empreinte de la bibliothèque :**  
-> `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`  
-> **Révision du dépôt vérifiée :** [`64c2be714571`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/64c2be71457130c91ef529fe1768ef94feab76b4) (`main`).
+> `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`  
+> **Révision du dépôt vérifiée :** [`d364b5347074`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/d364b5347074601fc27ddaa016fbaad2f6c65826) (`main`).
 
-Ce manuel décrit l’**API réellement exposée par la bibliothèque de test 0.15.0-alpha.25**, sans ajouter de commandes projetées. Il ne s’agit pas du manuel d’AMOS Professional lui-même : les appels `Aga` pilotent un écran Intuition privé et ne sont pas des synonymes des commandes AMOS natives.
+Ce manuel décrit l’**API réellement exposée par la bibliothèque de référence 0.15.0-alpha.27**, sans ajouter de commandes projetées. Il ne s’agit pas du manuel d’AMOS Professional lui-même : les appels `Aga` pilotent un écran Intuition privé et ne sont pas des synonymes des commandes AMOS natives.
 
 ## Comment utiliser ce manuel
 Chaque fiche donne **le nom exact du token**, **la forme AMOS** (fonction ou instruction), **les paramètres**, **le comportement et les limites**, **un fragment d’appel** et **les prérequis**. Les fragments individuels supposent que l’écran, les banques et les ressources ont été préparés. Seuls les exemples complets de l’annexe sont des programmes autonomes.
 Le code est en syntaxe **AMOS Professional**, pas en pseudo-BASIC : blocs `If … End If` sans `Then`, et `End Proc[...]` pour les résultats des procédures. Importer des sources `.asc` par `Project → Merge ASCII` dans un programme vierge.
 
 ### Portée de validation
-La version P2d a été **promue LAST_GOOD** après tests du programme intégré Bob P2a–P2e sous WinUAE en **Runtime (Gate B)** et avec le **véritable AMOS Compiler (Gate C)**. Le banc a connu **121 refus initiaux de `Aga Swap`, tous récupérés après attente VBL**, dans les deux modes. Ces preuves concernent ce scénario ; elles ne constituent **pas** 119 tests individuels de toute l’API. L’interpréteur strict (Prg State 0) et un Amiga physique (Gate D) ne sont pas testés pour ce banc. Les fiches ci-dessous ne prétendent pas avoir été réexécutées pour cette édition.
-[Rapport de promotion P2d](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/docs/M19_P2D_LAST_GOOD_PROMOTION_2026-11-21.md) · [Essai intégré Bob](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/examples/bob_p2_all_in_one/README.md).
 
-**Préparation 0.15.0 — alpha.25 (13/12/2026).** La seule Lib de test active pèse 199 216 octets (SHA256 ci-dessus). Les corrections G2–G6 de géométrie, profondeur, capacité Batch et Copper sont intégrées. Les preuves historiques alpha.14 S3a.2 (septième canal, attachés, largeurs) et alpha.20 (parcours transversal B/C et visuel, trois modes) restent distinctes du binaire actuel. Alpha.25 : Gate A CPU ciblée, B Runtime (Prg State 1), C vrai Compiler (Prg State -1) et visuel PASS sur le parcours RGB24 + deux sprites simples + Bob + Swap en 320×256 et 352×288, 256 couleurs ; 6 Swaps, RESULT 1, ERR 0, CLEAN_ERR 0. Les quatre listes fusionnées confirment le franchissement physique 255/256 et les groupes RGB24. [G6 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) · [S3a.2 B/C (historical)](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [G2–G6](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/GENERALISATION_API_0_15.md).
+La bibliothèque de référence de cette édition est **0.15.0-alpha.27**, 201 184 octets, identifiée par le SHA256 ci-dessus. L'API reste à **119 commandes et 120 signatures**. La présente édition couvre la généralisation des dimensions et profondeurs, les 64 Bobs persistants, la sécurisation AGBO, les sprites matériels et le Copper RGB24 ; elle n'est pas une annonce de release finale 0.15.0.
 
-**Périmètre et limites de preuve.** Les tableaux décrivent le contrat de la candidate alpha.25, pas une release finale 0.15.0 ni une validation exhaustive de tous les modes et plafonds. Le chantier 128 Bobs est abandonné : 64 persistants restent le plafond. D physique, interpréteur strict 0 et cadence 68020 non qualifiés sur cette candidate. L'audit du 13/12 rapporte le Runtime V2 mémoire PASS sans baisse Chip/Fast entre les deux mesures de référence après clôture du journal ; nouveau Compiler V2 et endurance non demandés. Une mesure isolée ne démontre pas l'absence de fuite. [Audit AGBO 13/12](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md) · [État de reprise](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/NEXT_SESSION.md). LAST_GOOD et releases distinctes ; aucun nouveau test AMOS exécuté par cette édition.
+| Qualification | Résultat et portée |
+|---|---|
+| CPU/source alpha.26 | 118/120 signatures (117/119 noms) avec preuves ciblées A/S ; 2 diagnostics historiques distincts. 13 630 cas/cycles comptabilisés PASS. Services AMOS/OS/DMA modélisés, non une qualification exhaustive. |
+| WinUAE alpha.26 | Runtime B et vrai Compiler C : PASS, rendu confirmé, 64 Bobs + deux sprites simples + RGB24, 320×256 et 352×288 en 256 couleurs ; six Swaps, Chip/Fast stables aux points de mesure. |
+| CPU/source alpha.27 | CI ciblée 8/8 PASS : correctif de libération des polices à End, seize cycles de nettoyage modélisés, quatre cycles de coexistence avec 64 Bobs, régressions écran/Sprite/mixte et 2 504 cas Copper. Préflight strict PASS. |
+| Campagne native alpha.27 | Essais terminés selon l'auteur. Dernier retour communiqué avant publication du compte rendu : parcours fonctionnel/rendu OK ; End seul a laissé l'écran ouvert en Runtime, fermeture normale en Compiler. Ne pas assimiler le verdict READY_FOR_END à une fermeture vérifiée. Suivre le compte rendu final officiel pour la décision de promotion. |
+| Matériel physique | Gate D, interpréteur strict Prg State 0, performances 68020 et endurance générale : pas de qualification établie par ces preuves. |
+
+[API matrix alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_API_MATRIX_2026-12-14.md) · [G0–G6 source coverage](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md) · [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) · [CI alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) · [Preflight alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074) · [G0–G6 alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/tests/current/README.md).
+
+**LAST_GOOD et version publique.** La promotion 0.15 est annoncée en cours par l'auteur ; à la révision vérifiée ci-dessus, LAST_GOOD désigne encore P2d-L2b. Vérifier l'identité de la bibliothèque et la décision de promotion dans [NEXT_SESSION.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/NEXT_SESSION.md). Une promotion est distincte d'une release publique et ne vaut pas qualification de tous les modes. Ce manuel ne modifie ni ne promeut de bibliothèque. Pour les preuves historiques antérieures, voir [G6 B/C alpha.25](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) et [promotion P2d](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/a2b4a8a9a5a86a789817bab92e49f1a480b1e816/docs/M19_P2D_LAST_GOOD_PROMOTION_2026-11-21.md).
 
 ## Installation et environnement
 1. Utiliser un **Amiga AGA A1200/A4000** ou WinUAE configuré avec chipset AGA et CPU **68020/68EC020 minimum**. AMOS Professional doit déjà être installé. Vérifier la RAM Chip disponible.
@@ -199,7 +207,7 @@ Numéros de fiches 001–119 et ancres d'origine conservés ; ordre de lecture t
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Écrans / pages | Un écran Intuition privé ; deux pages en double buffering. |
 | Dimensions | Garde Screen Open : 1..32767 px par axe ; ModeID, dimensions et mémoire réelles validés par l'OS. Ce n'est pas une garantie de mode 32767×32767. |
@@ -256,7 +264,7 @@ _OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)
 _OK=Aga Screen Open(320,256,256,$00021000)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 003. Aga Screen Close {#cmd-003}
 
@@ -266,7 +274,7 @@ _OK=Aga Screen Open(320,256,256,$00021000)
 Aga Screen Close
 ```
 
-**Rôle et comportement —** Ferme l'écran AGA privé après gestion des messages Safe/Disp. Instruction sans retour ; ne pas la confondre avec Screen Close natif.
+**Rôle et comportement —** Ferme l'écran AGA privé après acquittement des messages Safe/Disp ; libère les ressources dont la fin d'utilisation est confirmée, dont les polices sélectionnées. Instruction sans retour ; ne pas la confondre avec Screen Close natif. Prévoir une fermeture explicite sur tous les chemins de sortie, avant `End` et `Amos To Front`. Ne pas compter sur End seul pour restituer l'écran en Runtime.
 
 **Retour / effet —** Instruction sans valeur de retour ; ne pas écrire une affectation.
 
@@ -292,7 +300,7 @@ _DB=Aga Double Buffer
 _DB=Aga Double Buffer
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 005. Aga Swap {#cmd-005}
 
@@ -311,7 +319,7 @@ _SW=Aga Swap
 _SW=Aga Swap
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 021. Aga Wait Vbl {#cmd-021}
 
@@ -354,7 +362,7 @@ Aga Back Fill 0
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | IFF | FORM ILBM indexé compatible ; BMHD/CMAP/BODY, RAW ou ByteRun1 selon le décodeur. Pic Info : champs 0..7. |
 | AGAPIC v1/v2 | Une image par banque DATA 5..65535. Axes d'image chargée 1..65535 px ; capture/écran 1..32767. Aire ≤4 194 304 pixels et payload ≤16 Mio ; limites cumulatives. |
@@ -413,7 +421,7 @@ _OK=Aga Iff Load(fichier$)
 _OK=Aga Iff Load(_FILE$)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 046. Aga Bank Image Draw {#cmd-046}
 
@@ -438,7 +446,7 @@ _OK=Aga Bank Image Draw(Bank,X,Y,Mode)
 _OK=Aga Bank Image Draw(10,32,32,0)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 047. Aga Image Region {#cmd-047}
 
@@ -467,7 +475,7 @@ _OK=Aga Image Region(Bank,SrcX,SrcY,Width,Height,X,Y,Mode)
 _OK=Aga Image Region(10,0,0,16,16,64,32,0)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 058. Aga Bank Image Info {#cmd-058}
 
@@ -490,7 +498,7 @@ _VALEUR=Aga Bank Image Info(Bank,Champ)
 _W=Aga Bank Image Info(10,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 059. Aga Bank Image Capture {#cmd-059}
 
@@ -518,7 +526,7 @@ _OK=Aga Bank Image Capture(Bank,X,Y,Width,Height,TransparentIndex,Version)
 _OK=Aga Bank Image Capture(10,0,0,32,32,0,2)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 098. Aga Image Draw {#cmd-098}
 
@@ -544,7 +552,7 @@ _OK=Aga Image Draw(Start(_B),Length(_B),_X,_Y,_MODE)
 _OK=Aga Image Draw(Start(10),Length(10),32,32,0)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 099. Aga Image Capture {#cmd-099}
 
@@ -578,7 +586,7 @@ _OK=Aga Image Capture(10,0,0,32,32,0)
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Pens / RGB | 0..2^Depth-1 (max 255), limité par ColorMap ; R/G/B 0..255. Get : $00RRGGBB, -1 erreur. |
 | AGAPAL v1 | DATA 5..65535, 1..256 slots, index 0..N-1. Taille exacte 16+776×N octets (max 198 672 octets). |
@@ -589,7 +597,7 @@ _OK=Aga Image Capture(10,0,0,32,32,0)
 
 **Conseils d'utilisation —** Distinguer numéro de banque, index de slot et pen. Les formes à pointeur sont regroupées ici avec les formes Bank ; dimensionner AGAPAL avant Init.
 
-**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
 
 **Fiches de commandes (15)**
 
@@ -749,7 +757,7 @@ _OK=Aga Bank Palette Apply(_B,_INDEX)
 _OK=Aga Bank Palette Apply(10,0)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 015. Aga Bank Palette Fade {#cmd-015}
 
@@ -862,7 +870,7 @@ _OK=Aga Palette Bank Init(Start(_B),_N)
 _OK=Aga Palette Bank Init(Start(10),2)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 095. Aga Palette Bank Capture {#cmd-095}
 
@@ -935,7 +943,7 @@ _OK=Aga Fade To Bank(Start(10),0,32)
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Blit Copy/Fill/Clear | X/Y et W/H en pixels, W/H positifs ; rectangles source/destination dans la page. Ne pas supposer de clipping implicite. |
 | Plot | X=0..W-1, Y=0..H-1 ; aucun clipping hors écran. |
@@ -945,7 +953,7 @@ _OK=Aga Fade To Bank(Start(10),0,32)
 
 **Conseils d'utilisation —** W/H pour Blit, deux coins inclusifs pour Box. Vérifier le retour avant présentation ; 0 peut signifier refus ou aucun pixel peint selon la fonction.
 
-**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
 
 **Fiches de commandes (7)**
 
@@ -976,7 +984,7 @@ _OK=Aga Blit Copy(sourceX,sourceY,destX,destY,largeur,hauteur)
 _OK=Aga Blit Copy(16,24,152,24,104,68)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 023. Aga Blit Fill {#cmd-023}
 
@@ -1004,7 +1012,7 @@ _OK=Aga Blit Fill(x,y,largeur,hauteur,indexCouleur)
 _OK=Aga Blit Fill(16,24,104,68,63)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 024. Aga Blit Clear {#cmd-024}
 
@@ -1031,7 +1039,7 @@ _OK=Aga Blit Clear(x,y,largeur,hauteur)
 _OK=Aga Blit Clear(32,40,72,36)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 041. Aga Plot {#cmd-041}
 
@@ -1138,7 +1146,7 @@ _OK=Aga Circle(80,80,24,4)
 
 Deux API raster distinctes coexistent : **RGB4 (Aga Copper Move)** historique et **RGB24 (Aga Copper RGB)**, nouvelle fonction expérimentale intégrée depuis alpha.23 et qualifiée dans le parcours alpha.25. Le RGB24 ne transforme pas l'écran indexé en framebuffer true colour : il change une entrée de palette AGA pendant le balayage.
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Liste | Une liste privée, 1 024 entrées : 1 022 utiles + CEND + une réserve. Pas de réallocation automatique. |
 | WAIT | V=0..DHeight-1 du ViewPort effectif, H=0..222 ; positions strictement croissantes. |
@@ -1156,7 +1164,7 @@ Deux API raster distinctes coexistent : **RGB4 (Aga Copper Move)** historique et
 - La coexistence suppose une liste possédée et vérifiée ; le contrôle est effectué après fusion Intuition, pas une preuve de sûreté DMA absolue. Un changement de contexte/listes peut révoquer le témoin. Ne pas modifier les listes ou registres depuis un autre code. En cas de refus arrêter la séquence, retirer les sprites, désactiver Copper et fermer proprement.
 - `Aga Copper Off` avec des sprites actifs sous le profil de coexistence renvoie 0 ; ce refus est attendu. Retirer les sprites d'abord, puis Copper Off, puis fermer l'écran. Ne jamais présenter une frame échouée.
 
-**Qualification actuelle :** alpha.25 B/C et visuel PASS avec six transitions RGB24 en 320×256, sept en 352×288 (ligne locale 256 supplémentaire), toutes sur l'index 0, deux sprites simples, un Bob et trois Swaps par écran. Les index 32/255 et les gardes ont aussi des preuves CPU ciblées ; les 170 transitions théoriques, toutes les ROM/modes et le matériel physique ne sont pas qualifiés. Le WAIT de franchissement observé dans les listes fusionnées est $FFD9FFFE ; l'extension le vérifie, ne demande pas à AMOS de l'insérer manuellement.
+**Qualification —** Alpha.25 B/C et visuel PASS pour six transitions RGB24 en 320×256, sept en 352×288 (ligne locale 256 supplémentaire), toutes sur l'index 0, deux sprites simples, un Bob et trois Swaps par écran. Alpha.26 B/C et visuel PASS sur les mêmes géométries avec **64 Bobs persistants** et Chip/Fast stables aux points de mesure. Les index 32/255 et les gardes ont aussi des preuves CPU ciblées ; les 170 transitions théoriques, toutes les ROM/modes et le matériel physique ne sont pas qualifiés. Le WAIT de franchissement observé dans les listes fusionnées est $FFD9FFFE ; l'extension le vérifie sans insertion manuelle. [G6 B/C alpha.25](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) · [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md).
 
 **Sources des limites :** [Contrat G6 RGB24 / G6 RGB24 contract](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/tests/proto/g6_rgb24/README.md) · [G6 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) · [G2–G6](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/GENERALISATION_API_0_15.md).
 
@@ -1179,7 +1187,7 @@ _OK=Aga Copper Clear
 _OK=Aga Copper Clear
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 026. Aga Copper Wait {#cmd-026}
 
@@ -1304,13 +1312,13 @@ _OK=Aga Copper Off
 _OK=Aga Copper Off
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 6. Clavier, souris, zones et collisions géométriques {#ch-06}
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Clavier | FIFO RAWKEY 16 entrées, partagé avec IDCMP ; RAWKEY non ASCII, rétention non illimitée. |
 | Souris | X/Y dans 0..W-1 / 0..H-1, -1 hors écran/indisponible. Masque 0..7 : 1 gauche, 2 droite, 4 milieu. |
@@ -1320,7 +1328,7 @@ _OK=Aga Copper Off
 
 **Conseils d'utilisation —** Distinguer état maintenu (Buttons) et événements consommés (Pressed/Released). Les zones sont des tests à effectuer par le programme, pas des objets réservés.
 
-**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
+**Sources des limites :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
 
 **Fiches de commandes (10)**
 
@@ -1520,16 +1528,16 @@ _OK=Aga Mouse Cursor(0)
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Texte | 1..128 caractères par appel ; une ligne JAM1, fond transparent, Y = ligne de base. |
 | Police disque | Nom .font 1..127 caractères, hauteur demandée 1..255 ; nom vide et 0 = défaut. Toutes les tailles ne sont pas garanties. |
 | BankFont | DATA vivante 5..65535 au format AMCAF BankFont ; forme adresse+longueur possible, copie privée Chip, capacité liée au format et à la mémoire. |
 | Rendu | Une police sélectionnée à la fois ; pen 0..2^Depth-1, page Safe. Pas d'éditeur de police ni de texte multiligne automatique. |
 
-**Conseils d'utilisation —** Contrôler la sélection et fractionner les longues chaînes. Le format BankFont peut être lu sans installer toute l'extension AMCAF.
+**Conseils d'utilisation —** Contrôler la sélection et fractionner les longues chaînes. Le format BankFont peut être lu sans installer toute l'extension AMCAF. Après sélection réussie, la copie privée en Chip est indépendante de la banque source ; l'effacement de cette banque est permis. Une police disque est libérée au remplacement/reset/Screen Close. Fermer explicitement l'écran avant End, notamment si BankFont/police disque ou curseur privé sont actifs.
 
-**Sources des limites :** [M11_TEXT_R26.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M11_TEXT_R26.md) · [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.md)
+**Sources des limites :** [M11_TEXT_R26.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M11_TEXT_R26.md) · [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.md)
 
 **Fiches de commandes (4)**
 
@@ -1601,7 +1609,7 @@ _OK=Aga Bank Font Select(Bank)
 _OK=Aga Bank Font Select(10)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 100. Aga Font Bank Select {#cmd-100}
 
@@ -1626,13 +1634,13 @@ _OK=Aga Font Bank Select(_START,_LENGTH)
 _OK=Aga Font Bank Select(Start(10),Length(10))
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 8. Fast Icons, caches FICON/FICHIP et AGPC {#ch-08}
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Format | 16×16 px, 8 plans de stockage FICON8/FICHIP8 ; écran indexé 1..8 plans si indices représentables. AGPC Cache Blit spécialisé 16×16×8 reste distinct. |
 | Banques / slots | DATA 5..65535, 1..4096 slots par banque ; IconID 1..Count, jamais 0. Cache : slot correspondant. |
@@ -1673,7 +1681,7 @@ _OK=Aga F Icon(Bank,IconID,X,Y,Mode)
 _OK=Aga F Icon(11,1,32,32,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 049. Aga F Blit {#cmd-049}
 
@@ -1699,7 +1707,7 @@ _OK=Aga F Blit(CacheBank,IconID,X,Y,Mode)
 _OK=Aga F Blit(12,1,32,32,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 050. Aga F Icon Bank Create {#cmd-050}
 
@@ -1722,7 +1730,7 @@ _OK=Aga F Icon Bank Create(Bank,Count)
 _OK=Aga F Icon Bank Create(11,16)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 051. Aga F Icon Bank Put {#cmd-051}
 
@@ -1747,7 +1755,7 @@ _OK=Aga F Icon Bank Put(DestBank,IconID,PixelBank,ByteOffset)
 _OK=Aga F Icon Bank Put(11,1,13,0)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 052. Aga F Chip Bank Create {#cmd-052}
 
@@ -1770,7 +1778,7 @@ _OK=Aga F Chip Bank Create(CacheBank,Count)
 _OK=Aga F Chip Bank Create(12,16)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 053. Aga F Chip Stage {#cmd-053}
 
@@ -1794,7 +1802,7 @@ _OK=Aga F Chip Stage(SourceBank,CacheBank,IconID)
 _OK=Aga F Chip Stage(11,12,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 054. Aga F Icon Capture {#cmd-054}
 
@@ -1819,7 +1827,7 @@ _OK=Aga F Icon Capture(Bank,IconID,X,Y)
 _OK=Aga F Icon Capture(11,1,32,32)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 061. Aga Cache Blit {#cmd-061}
 
@@ -1844,13 +1852,13 @@ _OK=Aga Cache Blit(CacheBank,X,Y,Mode)
 _OK=Aga Cache Blit(16,32,32,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 9. CBlocks et restauration de décors {#ch-09}
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Banque | DATA libre 5..65535, un bloc AGACBLK v1 par banque, réellement Chip. Recapture même taille/profondeur possible ; banque étrangère refusée. |
 | Géométrie | Axes et coordonnées contrôlés jusqu'à 32767 ; rectangle entièrement dans écran, sans clipping. Le budget 1 Mio reste. |
@@ -1893,7 +1901,7 @@ _OK=Aga C Block Capture(Bank,X,Y,Width,Height,Method)
 _OK=Aga C Block Capture(14,32,32,16,16,2)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 056. Aga C Block Draw {#cmd-056}
 
@@ -1918,7 +1926,7 @@ _OK=Aga C Block Draw(Bank,X,Y,Method)
 _OK=Aga C Block Draw(14,64,64,2)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 057. Aga C Block Restore {#cmd-057}
 
@@ -1941,16 +1949,16 @@ _OK=Aga C Block Restore(Bank,Method)
 _OK=Aga C Block Restore(14,2)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 10. Bobs logiciels AGA et dessin Batch {#ch-10}
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Bobs persistants | 64 objets simultanés maximum, IDs 1..64 ; N=0 réservé à la limite globale. Plafond maintenu à 64 pour 0.15 ; chantier 128 Bobs annulé le 12/12/2026. |
-| Banques préparées | 256 banques AGBO maximum dans le registre Chip, limite retenue le 12/12. Ne pas dépasser 256 ; le refus de la 257e reste à sécuriser (audit statique, pas de fuite démontrée). |
+| Banques préparées | 256 banques AGBO maximum dans le registre Chip. Refus de la 257e avant allocation ; correctif intégré depuis alpha.26, vérifié en CPU (255/256/257, libération/réinsertion). Plafond réel également dépendant de la mémoire. |
 | AGBO v1 | DATA 5..65535, 0..4096 images par banque, IDs stables 1..4096. Pas de renumérotation après Del, ni écrasement par Ins. |
 | Géométrie | Axes 1..32767 px, aire max 4 194 304 pixels par image, 1..8 plans ; profondeur identique à destination pour dessin AGBO. Capture à coins inclusifs dans la page Safe. |
 | Positions / limites | Bob X/Y signés -32768..32767 ; X/Y/I=-32769 absent. Limit Bob N=0 global ou 1..64, X/Y signés, W/H positifs ; quatre zéros annulent. Intersection avec écran, bords exclus. |
@@ -1961,7 +1969,18 @@ _OK=Aga C Block Restore(14,2)
 
 **Conseils d'utilisation —** Sélectionner AGBO, capturer/éditer hors frame engagée, créer les Bobs, choisir manuel ou Auto Update. Bob Bank Free libère le cache propriétaire et désactive les Bobs concernés sans effacer AGBO. Ne pas présenter une frame DIRTY. Batch et Bob Blit ne remplacent ni Update ni les sauvegardes par page ; un échec Batch ne prouve pas un rollback intégral.
 
-**Qualification —** G5-P1/P4b intégrés, axes 32767 et Count Batch 65535 sous contrainte MULU.W et longueur réelle (513/1024 rendus CPU, pas 65535 dessins réussis). Parcours B/C alpha.20 et Bob+Swap alpha.25. Plafonds 64 Bobs, 256 banques préparées, 4096 images, 16 Mio/banque, 4 194 304 pixels/image, 2 Mio/page maintenus. [Audit AGBO 13/12](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md) : 257e banque, garde à sécuriser ; pas de fuite démontrée.
+**Qualification —** G5-P1/P4b intégrés : axes 32767 et Count Batch 65535 sous contrainte MULU.W et longueur réelle (513/1024 rendus CPU, pas 65535 dessins réussis). Alpha.26 B/C et visuel PASS sur deux géométries, 64 Bobs + deux sprites simples + Copper RGB24 et six Swaps ; Chip/Fast stables aux points de mesure. Les limites 64 Bobs, 256 banques préparées, 4096 images, 16 Mio/banque, 4 194 304 pixels/image, 2 Mio/page restent inchangées. Refus du 65e Bob, 257e banque et cas ABA couverts en CPU ; pas d'essai natif à 256 banques. [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) · [AGBO bank events](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md).
+
+### Changements de banque et Bobs déjà enregistrés
+
+Un Bob persistant conserve l'identité de sa banque source : numéro logique, cachet de la charge utile et génération. Sélectionner une autre banque avec `Aga Bob Bank` ne réaffecte pas les Bobs déjà créés. Les notifications AMOS de changement de banque invalident les caches ; la longueur réelle est également contrôlée (par exemple Bank Shrink sans notification). Ne pas modifier par Poke une banque utilisée ni contourner les contrôles de génération.
+
+Après un `Bank Swap` touchant des sources AGBO actives, **réenregistrer explicitement les Bobs concernés avant le prochain Draw/Update** (avant Swap également si Auto Update actif) :
+
+- Pour suivre les numéros de banque, sélectionner les mêmes numéros, puis rappeler `Aga Bob` pour chaque objet concerné.
+- Pour conserver les images physiques d'origine, sélectionner les nouveaux numéros correspondants et rappeler `Aga Bob` avec leurs IDs, positions et images.
+
+Faire ces changements hors transaction de frame, sur un état CLEAN. Aucun rebinding automatique : une ancienne identité peut provoquer Draw/Update=0, état DIRTY et refus de Swap. Dans ce cas, arrêter la frame et fermer/réouvrir l'écran ; ne pas tenter de réparer après le refus en forçant Swap. Les mêmes règles de prudence valent pour Erase, remplacement/chargement de banque et réduction de taille. Le cachet protège l'identité ; la sécurité d'écritures directes ou de notifications tierces n'est pas garantie. Les deux politiques Bank Swap ont des preuves CPU alpha.26 et font partie du parcours G0–G6 alpha.27. [Bank Swap/rebinding](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md) · [AGBO bank events](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md) · [G0–G6 alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/tests/current/README.md).
 
 **Sources des limites :** [M19_P0A_ABK_FORMAT_2026-11-15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P0A_ABK_FORMAT_2026-11-15.md) · [M19_P2C_BOB_PLANES_MODEL.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P2C_BOB_PLANES_MODEL.md) · [G5_BOB_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BOB_GEOMETRY_2026-12-07.md) · [G5_BATCH_WORD_CAPACITY_2026-12-08.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BATCH_WORD_CAPACITY_2026-12-08.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
 
@@ -1982,11 +2001,13 @@ Aga Bob Bank _BANK
 
 **Retour / effet —** Instruction sans valeur de retour ; ne pas écrire une affectation.
 
+**Point de vigilance —** Une banque non vide peut nécessiter un staging Chip immédiat ; un refus conserve la sélection précédente. Ne pas dépasser 256 banques préparées. La sélection seule ne réaffecte pas les Bobs existants.
+
 **Exemple d’appel :**
 ```amos
 Aga Bob Bank 24
 ```
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 063. Aga Bob Bank Free {#cmd-063}
 
@@ -2033,7 +2054,7 @@ Get AGA Bob _I,_X1,_Y1,_X2,_Y2
 ```amos
 Get AGA Bob 1,0,0,31,31
 ```
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 065. Make AGA Bob Mask {#cmd-065}
 
@@ -2100,7 +2121,7 @@ _OK=Aga Bob Blit(_I,_X,_Y)
 _OK=Aga Bob Blit(1,32,32)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 068. Aga Bob {#cmd-068}
 
@@ -2120,11 +2141,13 @@ Aga Bob _N,_X,_Y,_I
 
 **Retour / effet —** Instruction sans valeur de retour ; ne pas écrire une affectation.
 
+**Point de vigilance —** Réenregistrer après changement de numéro/identité de banque (notamment Bank Swap) avant Draw/Update. ID 1..64 ; pas de 65e Bob persistant.
+
 **Exemple d’appel :**
 ```amos
 Aga Bob 1,32,32,1
 ```
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 069. Aga Bob Off {#cmd-069}
 
@@ -2158,12 +2181,14 @@ _OK=Aga Bob Draw
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
+**Point de vigilance —** Une identité AGBO périmée provoque un refus de préflight avant dessin. Après échec et DIRTY, Swap est interdit jusqu'à une fermeture effective ; le rebinding doit précéder le premier Draw.
+
 **Exemple d’appel :**
 ```amos
 _OK=Aga Bob Draw
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 071. Aga Bob Clear {#cmd-071}
 
@@ -2182,7 +2207,7 @@ _OK=Aga Bob Clear
 _OK=Aga Bob Clear
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 072. Aga Bob Update {#cmd-072}
 
@@ -2196,12 +2221,14 @@ _OK=Aga Bob Update
 
 **Retour / effet —** Fonction numérique. Pour les commandes de statut, `1` indique la réussite et `0` un refus/échec ; consulter la description pour les lectures de données et les cas particuliers.
 
+**Point de vigilance —** Contrôle des sources avant préparation de la frame. Après une erreur DIRTY, ne pas présenter la page ni relancer Update pour masquer le défaut : fermer et réouvrir.
+
 **Exemple d’appel :**
 ```amos
 _OK=Aga Bob Update
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 073. Aga Bob Priority {#cmd-073}
 
@@ -2225,7 +2252,7 @@ _OK=Aga Bob Priority(Mode)
 _OK=Aga Bob Priority(1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 074. Aga Limit Bob {#cmd-074}
 
@@ -2253,7 +2280,7 @@ _OK=Aga Limit Bob(N,X,Y,W,H)
 _OK=Aga Limit Bob(0,0,0,320,256)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 075. Aga Del Bob {#cmd-075}
 
@@ -2277,7 +2304,7 @@ _OK=Aga Del Bob(Bank,First,Last)
 _OK=Aga Del Bob(24,2,4)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 076. Aga Ins Bob {#cmd-076}
 
@@ -2303,7 +2330,7 @@ _OK=Aga Ins Bob(Bank,Image,W,H,Depth)
 _OK=Aga Ins Bob(24,2,16,16,8)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 077. Aga Bob Col {#cmd-077}
 
@@ -2329,7 +2356,7 @@ _C=Aga Bob Col(_A,_B,_MODE)
 _C=Aga Bob Col(1,2,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 078. Aga Bob Flip {#cmd-078}
 
@@ -2354,7 +2381,7 @@ _OK=Aga Bob Flip(_N,_MODE)
 _OK=Aga Bob Flip(1,1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 079. Aga Bob Planes {#cmd-079}
 
@@ -2379,7 +2406,7 @@ _OK=Aga Bob Planes(_N,_MASK)
 _OK=Aga Bob Planes(1,255)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 080. Aga Bob Auto Update {#cmd-080}
 
@@ -2403,7 +2430,7 @@ _OK=Aga Bob Auto Update(_MODE)
 _OK=Aga Bob Auto Update(1)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 081. Aga X Bob {#cmd-081}
 
@@ -2489,7 +2516,7 @@ _OK=Aga Bob Batch(DescriptorBank,Count)
 _OK=Aga Bob Batch(15,4)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 11. Sprites matériels AGA {#ch-11}
 
@@ -2531,7 +2558,7 @@ Un attaché utilise les pens **17..31** quelle que soit sa paire ; deux simples 
 
 **Banques et positions :** DATA AGSP v1 5..65535, 0..4096 images par banque, IDs images 1..4096, payload 32 octets..16 Mio. IDs objets 1..64 indépendants du canal ; N=0 réservé à la limite globale. X/Y d'ancre LONG signés ; hotspot signé -32768..32767 ; débordements refusés.
 
-**Avec Copper :** les maxima du tableau concernent le mode classique sans Copper utilisateur. La coexistence G6 contrôlée est limitée aux simples, avec protection des couleurs du pointeur et des sprites. Deux simples + Bob + Copper RGB24 ont été validés B/C et visuellement sur alpha.25 ; ne pas en déduire sept simples simultanés avec Copper. [G6 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md).
+**Avec Copper :** les maxima du tableau concernent le mode classique sans Copper utilisateur. La coexistence G6 contrôlée reste limitée aux simples, avec protection des couleurs du pointeur et des sprites. Deux simples + 64 Bobs + Copper RGB24 ont été validés B/C et visuellement sur alpha.26 ; ne pas en déduire sept simples simultanés avec Copper. [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md).
 
 ### Préparer une planche et une banque AGSP
 
@@ -2550,7 +2577,7 @@ Nettoyer avec `Aga Sprite Off` ou `Aga Sprite Bank Free` (vérifier les retours)
 
 **Référence historique qualifiée B/C (campagne close, ne pas relancer) :** [SPRITE_PUBLIC.asc](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/SPRITE_PUBLIC.asc) et [AGSP_HOTSPOT_TEST.ABK](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/AGSP_HOTSPOT_TEST.ABK) dans le même dossier ; [protocole](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/tests/current/README.md), import Merge ASCII et compilation réelle. Les banques 24 et 29 et une banque scratch 100..255 doivent être libres. Ce banc couvre sept simples conditionnels, mélanges, trois attachés, les trois largeurs, animation, clipping, collisions et nettoyage. Il ne prouve ni le matériel physique ni une cadence mesurée.
 
-**Qualification —** G4 dynamique intégré, preuves CPU ciblées et parcours alpha.20. G6 alpha.25 qualifie deux sprites simples + Copper RGB24 et Bob ; les preuves S3a.2 du septième canal restent historiques. Contraintes 16/32/64, hauteur 1..256, 6+1 canaux et protection OS inchangées. Aucun S3c à relancer.
+**Qualification —** G4 dynamique intégré, preuves CPU ciblées et parcours alpha.20. G5/G6 alpha.26 qualifie deux sprites simples + Copper RGB24 + 64 Bobs ; les preuves S3a.2 du septième canal restent historiques. Contraintes 16/32/64, hauteur 1..256, 6+1 canaux et protection OS inchangées. [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md).
 
 **Sources des limites :** [M19_SPRITES_CLASSIC_ONLY_2026-12-06.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [M19_S3A2_POINTER_CHANNEL.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_POINTER_CHANNEL.md) · [M19_S1_AGSP_V1_FORMAT_2026-11-22.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G4_SPRITE_BOB_COPPER_VARIABLE_GEOMETRY_2026-12-07.md)
 
@@ -2831,7 +2858,7 @@ _OK=Aga Sprite Bank Free(29)
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Contexte | Un contexte C2P ; écran privé indexé 1..8 plans, W/H réels 1..32767, aire ≤2 097 152 pixels (SDK), double buffer requis. |
 | Banque liée | DATA/WORK 5..65535, ≥W×H octets ; pitch destination W octets. Indices compatibles avec profondeur ; bitmap intermédiaire SDK Chip. |
@@ -2871,7 +2898,7 @@ _OK=Aga Iff To Chunky(File$,Bank)
 _OK=Aga Iff To Chunky(_FILE$,10)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 085. Aga C2P Open {#cmd-085}
 
@@ -2895,7 +2922,7 @@ _OK=Aga C2P Open(Bank)
 _OK=Aga C2P Open(10)
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 086. Aga C2P Blit {#cmd-086}
 
@@ -2974,7 +3001,7 @@ _OK=Aga C2P Convert
 _OK=Aga C2P Convert
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ### 089. Aga C2P Close {#cmd-089}
 
@@ -2993,13 +3020,13 @@ _OK=Aga C2P Close
 _OK=Aga C2P Close
 ```
 *Fragment isolé : prévoir la création de l’écran/banque et contrôler le retour avant d’enchaîner.*
-[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md).
+[Contrat public et autres détails](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md).
 
 ## 13. Diagnostics et essais visuels {#ch-13}
 
 ### Capacités et limites
 
-| Domaine | Capacité / limite de l'alpha.25 de test |
+| Domaine | Capacité / limite de l'API 0.15 |
 |---|---|
 | Probe / Demo | Pas de contrat stable d'application ; réservés aux essais désignés. |
 | Screen Pattern | Écran privé et page écrivable nécessaires ; diagnostic, pas une primitive de jeu ou un benchmark garanti. |
@@ -3237,14 +3264,17 @@ Détection AGA -> Open -> Double Buffer
 - Vérifier les dépendances : `LIBS:c2p.library`, banques libres et leur taille, IFF/ABK visibles par AmigaOS, RAM Chip suffisante.
 - Vérifier les bornes des rectangles, le masque de transparence et l’index couleur ; tester les retours à chaque dessin et Swap.
 - Capturer séparément les résultats WinUAE Runtime et ceux du véritable AMOS Compiler ; ne pas annoncer Gate C sur une simulation.
-- Vérifier `Aga Screen Close`, le retour à `Amos To Front`, Ctrl+C, la seconde exécution sans fuite, et documenter ce qui reste non testé.
+- Réenregistrer les Bobs concernés avant Draw/Update après Bank Swap ; ne jamais présenter une page DIRTY.
+- Fermer explicitement avec `Aga Screen Close` avant End, revenir à `Amos To Front`, vérifier le retour réel et la libération des ressources. READY_FOR_END ne prouve pas le retour. Tester séparément les interruptions et les exécutions répétées.
 
 ## Sources et références
+- [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) · [API matrix alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_API_MATRIX_2026-12-14.md) · [G0–G6 source coverage](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md) · [CI alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) · [Preflight alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074) · [G0–G6 alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/tests/current/README.md)
+- [AGBO bank events](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md) · [Bank Swap/rebinding](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md) · [NEXT_SESSION.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/NEXT_SESSION.md)
 - [G6 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) · [Contrat G6 RGB24 / G6 RGB24 contract](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/tests/proto/g6_rgb24/README.md) · [Audit AGBO 13/12](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/G5_AGBO_BANK_REGISTRY_AUDIT_2026-12-13.md) · [G2–G6](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/docs/GENERALISATION_API_0_15.md)
 - [S3a.2 B/C](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_NATIVE_BC_2026-12-02.md) · [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46763087944) · [Classic only](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_SPRITES_CLASSIC_ONLY_2026-12-06.md) · [Channel 1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S3A2_POINTER_CHANNEL.md).
 - [AGSP v1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S1_AGSP_V1_FORMAT_2026-11-22.md) · [Geometry](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S2J_GEOMETRY_0_15_0.md) · [Collisions](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_S2K_COLLISIONS_0_15_0.md)
-- [README API FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.fr.md)
-- [README API EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/64c2be71457130c91ef529fe1768ef94feab76b4/README.md)
+- [README API FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.fr.md)
+- [README API EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/README.md)
 - [EXTENSION_SOURCE_RULES](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/EXTENSION_SOURCE_RULES.md)
 - [INSTALL FR](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/INSTALL.fr.md)
 - [INSTALL EN](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/INSTALL.md)
