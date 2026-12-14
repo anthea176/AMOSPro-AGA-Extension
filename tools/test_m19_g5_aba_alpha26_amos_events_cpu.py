@@ -86,7 +86,7 @@ def pload_notifies_before_copy(native: bytes, labels: dict, layout: str):
         addr: bytes(m.uc.mem_read(addr, size))
         for addr, size in m.chip_live.items()
     }
-    assert m.read_back() == drawn and len(m.paint_blits) == before_calls
+    assert m.read_back() == drawn and len(paint_events(m)) == before_calls
     assert m.selected_triple() == old_software_bobs == selected
 
     # Complete the modeled PLOAD; only the subsequent public frame may
