@@ -17,6 +17,10 @@ on:
       - 'tools/test_readme_api_coverage.py'
       - 'tools/test_examples.py'
       - 'tools/test_amos_log_modes.py'
+      - 'tools/test_g5g6_alpha26_bc_evidence.py'
+      - 'docs/evidence/G5G6_A26_*_2026-12-14.TXT'
+      - 'docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md'
+      - 'tests/current/README.md'
       - 'tools/prepare_g6_test_campaign.py'
       - 'tools/verify_g6_test_delivery.py'
       - 'tools/test_m19_p2_all_in_one_source.py'
@@ -58,6 +62,8 @@ jobs:
               python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$asc"
             fi
           done
+      - name: Verify author-provided alpha26 Runtime and Compiler evidence (no new WinUAE run)
+        run: python3 -B tools/test_g5g6_alpha26_bc_evidence.py --check-repo
       - name: Preflight the single G6 alpha.20 campaign in memory
         run: python3 -B tools/prepare_g6_test_campaign.py --candidate-sha256 24905aa5b62a9468d91ec6f46a674c3b11b8253f820599361595ceaadc68a33d
       - name: Verify the exact pre-activation G6 receipt and source closure

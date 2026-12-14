@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G5/G6 alpha.26 active** : [Gate A CPU ciblée 610 PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) ([CI source/AP20](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49237120894)). 64 Bobs + RGB24 + Sprites, 2 géométries/pages ; BOBS 224 o libres. **Gates B/C/D alpha.26 non testées.** LAST_GOOD intacte ; aucun transfert des PASS WinUAE alpha.25.
+**G5/G6 alpha.26** : [Gates B Runtime et C vrai Compiler PASS (14/12)](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), rendu OK confirmé par l'auteur, 64 Bobs + RGB24 + Sprites, 2 géométries, Δ Chip/Fast 0. [Gate A CPU ciblée 610 PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md). **D physique NON TESTÉE ; pas de promotion.** Suite : G5-P4b, géométries/AGBO/ABA. LAST_GOOD intacte.
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.26](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, 119 noms/120 signatures/260 AP20. Gate A ciblée PASS ; vraie qualification B/C attendue, D non testé. Les B/C alpha.25 étaient historiques. |
+| Lib de test | [alpha.26](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, 119 noms/120 signatures/260 AP20. Gate A CPU ciblée PASS ; [B/C fonctionnelles PASS](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md), D non testée. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [G5_G6_ALPHA26.asc](../tests/current/G5_G6_ALPHA26.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole B/C](../tests/current/README.md), journaux distincts SYS: ; visuel/Runtime/Compiler non exécutés. |
+| ASC unique | [G5_G6_ALPHA26.asc](../tests/current/G5_G6_ALPHA26.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Preuves réelles B/C archivées](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) : Runtime/Compiler et rendu OK. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
