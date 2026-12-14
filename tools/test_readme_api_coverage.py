@@ -178,14 +178,15 @@ def main() -> None:
     b8 = re.search(r"\$VER:\s*AMOSPro_AGA\s+(M19\s+B8)\b", title, re.IGNORECASE)
     agsp = re.search(r"\$VER:\s*AGSP\s+(S1-P1e)\b", title, re.IGNORECASE)
     if any(b"$VER: AMOSPro_AGA "+v in library.title
-           for v in (b"0.15.0-alpha.19",b"0.15.0-alpha.20",b"0.15.0-alpha.21",b"0.15.0-alpha.22",b"0.15.0-alpha.23",b"0.15.0-alpha.24",b"0.15.0-alpha.25")):
+           for v in (b"0.15.0-alpha.19",b"0.15.0-alpha.20",b"0.15.0-alpha.21",b"0.15.0-alpha.22",b"0.15.0-alpha.23",b"0.15.0-alpha.24",b"0.15.0-alpha.25",b"0.15.0-alpha.26")):
         from verify_g6_test_delivery import G6_ALPHA19_SHA,G6_ALPHA20_SHA,G6_ALPHA21_SHA,G6_ALPHA22_SHA,G6_ALPHA23_SHA,G6_ALPHA24_SHA,G6_ALPHA25_SHA
         from audit_ap20 import token_role_issues
-        versions={"0.15.0-alpha.19":G6_ALPHA19_SHA,"0.15.0-alpha.20":G6_ALPHA20_SHA,"0.15.0-alpha.21":G6_ALPHA21_SHA,"0.15.0-alpha.22":G6_ALPHA22_SHA,"0.15.0-alpha.23":G6_ALPHA23_SHA,"0.15.0-alpha.24":G6_ALPHA24_SHA,"0.15.0-alpha.25":G6_ALPHA25_SHA}
+        from verify_g5_g6_alpha26_delivery import ALPHA26_SHA
+        versions={"0.15.0-alpha.19":G6_ALPHA19_SHA,"0.15.0-alpha.20":G6_ALPHA20_SHA,"0.15.0-alpha.21":G6_ALPHA21_SHA,"0.15.0-alpha.22":G6_ALPHA22_SHA,"0.15.0-alpha.23":G6_ALPHA23_SHA,"0.15.0-alpha.24":G6_ALPHA24_SHA,"0.15.0-alpha.25":G6_ALPHA25_SHA,"0.15.0-alpha.26":ALPHA26_SHA}
         release=next(v for v in versions if b"$VER: AMOSPro_AGA "+v.encode("ascii") in library.title)
         assert sha256(LIB.read_bytes()).hexdigest()==versions[release]
         assert not token_role_issues(audit["tokens"])
-        rgb=release in ("0.15.0-alpha.23","0.15.0-alpha.24","0.15.0-alpha.25")
+        rgb=release in ("0.15.0-alpha.23","0.15.0-alpha.24","0.15.0-alpha.25","0.15.0-alpha.26")
         assert len(exported)==(119 if rgb else 118)
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga copper rgb"]==(["00,0"] if rgb else [])
         assert [r["signature"] for r in audit["tokens"] if r["name"]=="aga sprite"]==["00,0,0,0","00,0,0,0,0"]

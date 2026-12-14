@@ -60,9 +60,16 @@ def named_preview(candidate:bytes):
 
 
 def main(vasm:Path):
-    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    canonical=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    current_sha=sha256(canonical).hexdigest()
+    if current_sha==NAMED_CANDIDATE_SHA:
+        from subprocess import check_output
+        from verify_g5_g6_alpha26_delivery import BASE_REF
+        active=check_output(['git','show',BASE_REF+':dist/AMOSPro_AGA.Lib'],cwd=ROOT)
+    else:
+        active=canonical
     if sha256(active).hexdigest()!=ALPHA25_SHA:
-        raise ValueError('STOP: source alpha.25 changed')
+        raise ValueError('STOP: source alpha.25 historical base changed')
     candidate,report=build_candidate(vasm)
     if sha256(candidate).hexdigest()!=SOURCE_CANDIDATE_SHA:
         raise ValueError('STOP: P2e candidate identity changed')
@@ -195,6 +202,8 @@ def main(vasm:Path):
     named_sha=sha256(named).hexdigest()
     if named_sha!=NAMED_CANDIDATE_SHA or named_sha==SOURCE_CANDIDATE_SHA:
         raise ValueError('STOP: alpha26 SHA does not match approved RAM receipt')
+    if current_sha==NAMED_CANDIDATE_SHA and named!=canonical:
+        raise ValueError('STOP: installed alpha26 differs from exact named source build')
     print('G5_P2F_ALPHA26_IN_RAM_PREVIEW_PASS',{
         'version':NAMED,'bytes':len(named),'sha256':named_sha,
         'parent_p2e_sha256':SOURCE_CANDIDATE_SHA,
@@ -202,10 +211,10 @@ def main(vasm:Path):
         'public_signature_count':sum(bool(row['signature']) for row in source_rows),
         'native_and_public_stubs_byte_exact':True,
         'installable':False,'dist_written':False,
-        'current_alpha25_protected':True,'LAST_GOOD_protected':True},
+        'canonical_binary_unchanged':True,'LAST_GOOD_protected':True},
         flush=True)
-    if (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()!=active:
-        raise ValueError('Active alpha.25 changed by private preview')
+    if (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()!=canonical:
+        raise ValueError('Current canonical Lib changed by private CPU preview')
 
 
 if __name__=='__main__':

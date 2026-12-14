@@ -1,48 +1,26 @@
-# G6 alpha.25 V2 — témoin mémoire corrigé sous WinUAE
+# G5/G6 0.15.0-alpha.26 — campagne WinUAE Runtime B / AMOS Compiler C
 
-[AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) · 199216 octets · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. [CI MC68020](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49127475459) sur fusion simulée. [Gates B/C fonctionnelles de V1 PASS et relevés Copper validés le 13/12/2026](../../docs/M19_G6_ALPHA25_NATIVE_BC_2026-12-13.md) ; [endurance mémoire préparée, non exécutée](../../docs/M19_G6_ALPHA25_MEMORY_ENDURANCE_2026-12-13.md). **V2 Runtime sous WinUAE PASS** le 13/12/2026 : deux modes, 6 Swaps, `RESULT 1 ERR 0 CLEAN_ERR 0`, variation Chip/Fast **0 octet** après fermeture du journal. **Le Compiler V2 et l'endurance ne sont pas demandés** ; V1 B/C restent historiquement PASS. La Lib alpha.25 et les tests graphiques restent inchangés. Les anciens journaux V1 et leur validation historique sont préservés. Gate D physique non testée. Les [résultats alpha.22](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/cc49de61251023e3e3d961caf7fe603ee39efda2/tests/current/README.md) concernent le RGB4.
-
-Vérifier en priorité le STAGE 305 (Aga Copper On, RC 1) puis le STAGE 311. Le [relevé alpha.24](../../docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT) s’arrêtait à 305. La copie privée D24 a été retirée. Le banc D25 conserve les lectures des listes actives.
-
-## Mesures V2 et journal persistant
-
-Le banc écrit sur `SYS:` par défaut, **volume disque accessible en écriture et NON adossé à `RAM:`**. Si `SYS:` est protégé ou est un disque RAM, modifier uniquement `_LOGROOT$="SYS:"` en tête du source pour viser un volume persistant accessible (`DH0:`, `WORK:`, etc.). L'échec `LOG OPEN FAILED` est bloquant. Les fichiers sont écrasés au prochain passage du même mode.
-
-Quatre points séparés : `MEM PRE_LOG_OPEN` (P0 : avant le journal), `MEM PRE_AGA LOG_OPEN` (P1 : après contrôles et ouverture du journal, avant le premier écran AGA), `MEM POST_AGA LOG_OPEN` (P2 : après les deux Close et le nettoyage AGA, journal toujours ouvert) et `MEM POST_LOG_CLOSE` (P3 : journal fermé, avant sa réouverture `Append` pour enregistrer la valeur capturée). `MEM TOTAL_DELTA` = P3-P0 ; `MEM AGA_WINDOW_DELTA` = P2-P1 uniquement si `MEM AGA_WINDOW_VALID 1`. Une valeur négative indique moins de mémoire libre. L'observation P3 est prise **avant** `Append`, pas après la fermeture finale de l'appendice. Ces écarts incluent encore les allocations éventuelles d'AMOS et du système de fichiers : une exécution n'établit pas une fuite.
+**Lib de test active après bascule explicitement autorisée le 14/12/2026, jamais LAST_GOOD.**
+- [dist/AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) — **201184 octets**, SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, 119 commandes, 120 signatures, 260 unités AP20, **64 Bobs** ; BOBS = 65310/65534 (224 octets de marge).
+- [G5_G6_ALPHA26.asc](G5_G6_ALPHA26.asc) : `G5G6_ALPHA26_BC_V1`, **11562 octets ASCII LF**, Git blob `04bc675c15ffbebb130bc625d65e0dba9918971f`. Un seul ASC courant. [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) **inchangée**, 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`.
+- **Gate A CPU ciblée : 610 contrôles/scénarios PASS** ([CI source/AP20, Sprites et 64 Bobs](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49237120894)). **Gate A intégrale : non établie ; Gates B/C/D alpha.26 : NON TESTÉES**. Les PASS WinUAE de l'alpha.25 sont historiques et ne se transfèrent pas.
 
 ## Préparation
 
-1. Installer la Lib dans le répertoire des extensions de la configuration AMOS Pro habituelle et relancer AMOS. Le SHA imprimé par le banc indique la version attendue. Il ne mesure pas la Lib chargée.
-2. WinUAE AGA PAL, 68030, cycle exact, JIT désactivé. Démarrer avec un programme vide, banques 24 et 29 libres. Placer [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) dans le répertoire courant du programme et du futur exécutable.
-3. Project → Merge ASCII → [G6_TRANSVERSAL.asc](G6_TRANSVERSAL.asc). Lancer en Runtime (Prg State 1). Relever `SYS:G6_A25M_RUNTIME.TXT` (ou le volume choisi) et le retour console. Ne pas le confondre avec l'archive V1 `RAM:G6_A25_RUNTIME.TXT`. Conserver une capture de chaque mode, bas de l’écran inclus.
-4. **Campagne V2 terminée au Runtime.** Sur décision de l'auteur, ne demander ni nouvel essai AMOS Compiler V2 ni les 50 cycles d'endurance. Conserver la campagne V1 B/C et le journal Runtime V2 comme preuves distinctes. Si la qualification est rouverte ultérieurement, le mode compilé nécessitera sa propre exécution ; il n'est pas couvert par le Runtime V2.
+1. Copier la seule bibliothèque `dist/AMOSPro_AGA.Lib` dans le même emplacement/slot `APSystem` de la configuration AMOS Professional. Sauvegarder d'abord l'ancienne Lib installée et la configuration de l'interpréteur. Vérifier **le SHA256 de la copie installée**, pas seulement celui du dépôt. Quitter et relancer complètement AMOS/WinUAE après remplacement ; ne pas réutiliser de save state ni un ancien programme tokenisé.
+2. Configurer WinUAE : **AGA PAL, 68030, cycle exact, JIT désactivé** ; consigner Chip/Fast RAM, version AMOS/Compiler et éventuels écarts. Banques **24 et 29 libres** au début ; `AGSP_HOTSPOT_TEST.ABK` doit être dans le même répertoire AmigaDOS que le programme ASC et le futur exécutable.
+3. Sur l'Amiga, partir d'un programme vide : **Project → Merge ASCII → `G5_G6_ALPHA26.asc`**. Vérifier que `SYS:` est un volume **persistant accessible en écriture**. Si `SYS:` est en lecture seule ou sur RAM:, adapter `_LOGROOT$` avant import/compilation et utiliser ce même chemin pour les deux modes.
+4. **Gate B Runtime réelle** : lancer le programme, photographier les deux résolutions et conserver `SYS:G5G6_A26_RUNTIME.TXT` (`PRG_STATE=1`). En cas de retour non PASS, Guru ou freeze, arrêter, relever dernière étape/RC et garder la trace.
+5. **Uniquement après Gate B fonctionnelle : Gate C**. Compiler **un nouvel exécutable** avec le vrai AMOS Compiler à partir de ce même ASC importé pour l'alpha.26, l'exécuter sous WinUAE, relever `SYS:G5G6_A26_COMPILED.TXT` (`PRG_STATE=-1`) et conserver des captures distinctes. Aucun Runtime ne prouve le Compiler. Le mode strict `PRG_STATE=0` écrit `G5G6_A26_INTERPRETED.TXT` mais n'est pas exigé.
 
-## Ce qui doit apparaître
+## Contenu et résultats attendus
 
-Deux ouvertures successives en 256 couleurs, 320×256 puis 352×288. Deux Sprites classiques 17 et 18 et un Bob blanc 16×16 se déplacent en trois étapes de 60 VBL. Contrôler les couleurs des Sprites, les traînées, le scintillement, la restauration du pointeur et le retour à AMOS. Les lignes sont relatives au ViewPort.
+Enchaînement automatique des deux modes **320×256×256 couleurs** et **352×288×256 couleurs**, ouverture privée AGA + Double Buffer, capture d'un Bob blanc 16×16 dans AGBO 24, chargement de la banque Sprite 29, Copper RGB24 avec bandes locales 20, 80, 140, 200, 230, 255 et (seulement en 352×288) 256, puis Sprites classiques 17 et 18, refus attendu de `Aga Copper Off` (RC 0) tant qu'ils sont actifs, **64 Bobs persistants**, trois frames avec déplacements, `Aga Bob Update`, `Aga Swap`, arrêt et libérations, `Aga Screen Close`, retour à AMOS. Les vues des deux pages physiques doivent être examinées : couleurs correctes, pas de traînées, clignotements, pertes du pointeur ni corruptions du Copper à la traversée 255→256. Aucun Swap après un Update refusé.
 
-| Première ligne | COLOR00 | Couleur |
-|---:|---|---|
-| 20 | $E72539 | Rouge |
-| 80 | $36D872 | Vert |
-| 140 | $274BEB | Bleu |
-| 200 | $FF9A27 | Orange |
-| 230 | $9835D2 | Violet |
-| 255 | $FEFCEA | Blanc cassé sur une ligne |
-| 256 | $16CADE | Turquoise en 352×288 uniquement |
+**Pour une seule exécution complète de l'ASC** : `MODE_OK 2`, `OPENED 2`, `CLOSED 2`, `CLOSE_RETURNED 2`, `SWAPS 6`, `OFF_REFUSED 2`, `BOBS_CREATED 128` (64 × deux ouvertures), `BOB_MOVES 384` (64 × 3 × deux modes), `UPDATES 6`, `RESULT 1`, `ERR 0`, `CLEAN_ERR 0`, `VERDICT PASS`. Ce sont **des valeurs attendues**, pas des résultats WinUAE déjà obtenus. Captures/contrôles visuels séparés obligatoires pour la Gate B/C.
 
-La ligne locale 256 est distincte du passage physique 255 → 256. Avec une origine de 44, celui-ci survient entre les lignes locales 211 et 212, dans la zone orange. Vérifier la transition suivante vers le violet et l’absence de retour prématuré de couleur en haut. Le cadrage WinUAE peut masquer les dernières lignes.
+`MEM TOTAL_DELTA` et `MEM AGA_WINDOW_DELTA` sont mesurés après fermeture/avant réouverture du journal. Leur interprétation dépend des allocations AMOS/OS ; une différence n'est pas à elle seule une preuve de fuite. Le texte `EXPECTED LIB SHA256` est une constante dans l'ASC, **pas** une mesure de la bibliothèque réellement chargée.
 
-## Relevés
+**Limites** : Le banc actuel ne teste pas volontairement l'ABA destructif des banques en Runtime, ni une 65e instruction Bob avec oracle de retour fiable ; ces deux cas restent ciblés en Gate A CPU seulement. La vraie fusion Copper par AmigaOS, le DMA/Blitter et le fonctionnement Compiler doivent être observés dans WinUAE. Le matériel physique reste Gate D non testée. Aucun ancien test `OS_COPPER_REBUILD` n'est demandé.
 
-En Runtime, rechercher `D25 LOCATE 1` et les trois blocs `D25 FIELD MODE` par géométrie. Phase 0 avant ajout, 1 après On, 2 après le troisième Swap. Les valeurs `D25 LOF` sont des LONG signés en décimal, à relire sur 32 bits. Le diagnostic s’arrête à CEND et vérifie les pointeurs avant et après lecture. La prise de vue n’est pas atomique. Un bloc incomplet ou absent rend le relevé insuffisant même si le scénario affiche PASS. Le Compiler ne lit pas les structures Runtime.
-
-Le premier Sprite doit rendre 1 au STAGE 311. Curseur stable attendu à 216 ou 222 octets pour 37 entrées, puis 252 ou 258 octets pour 43 entrées. Le refus de Copper Off avec les Sprites actifs (RC 0) est voulu. Après retrait, Off doit rendre 1. Par exécution, attendre deux MODE PASS, OPENED 2, CLOSED 2, CLOSE_RETURNED 2, SWAPS 6, OFF_REFUSED 2, RESULT 1, ERR 0, CLEAN_ERR 0, VERDICT PASS.
-
-En cas d’erreur, suspendre la campagne. Conserver le journal même partiel, le dernier STAGE/RC, la capture et la configuration WinUAE. En particulier, un refus de On au STAGE 305 peut retirer immédiatement la liste. La phase 0 ne prouve alors pas la séquence fusionnée. Éviter toute conclusion sur le rendu à partir du seul verdict automatique.
-
-## Identités
-
-- **Banc actif V2** : `G6_ALPHA25_RGB24_V2`, 16929 octets ASCII/LF, SHA256 `bad72da5dc8ac53c69c13e6b594bf41df4505d9e73554816ae77d867d89b2f7f`. Runtime V2 PASS ; Compiler V2 et endurance non demandés.
-- **Référence V1 B/C PASS** : `G6_ALPHA25_RGB24_V1`, 15740 octets, SHA256 `0a7ddebd346c982fe619f6622a506134bb66a5e490ad99dbe520e4b97abeca3c` ([commit V1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d281c8d5da41870752109589ad6252dbc54cc17d/tests/current/G6_TRANSVERSAL.asc)).
-- ABK inchangée, 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`.
+**En cas de FAIL**, conserver le journal même partiel, dernière étape, capture, Guru/ERR, version et SHA de la Lib installée, configuration WinUAE ; **aucun rollback automatique**, aucun déplacement vers `tests/passed/`. [Plan de qualification](../../docs/G5_G6_ALPHA26_GATE_BC_PREPARATION_2026-12-13.md) · [Builder source/P2e](../../tools/m19_g5_aba_p2e_source_link.py) · [Vérificateur alpha.26](../../tools/verify_g5_g6_alpha26_delivery.py).

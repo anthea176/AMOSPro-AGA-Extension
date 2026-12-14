@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**G6 alpha.25** : RGB24 B/C historiques PASS. **G5/G6 P2h** : [610 scénarios/contrôles CPU ciblés PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md), [CI 49170121892 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49170121892) (64 Bobs, Sprite, RGB24, 2 géométries/pages). Preview alpha.26 RAM 201184 o ; BOBS 224 o libres. Lib alpha.25/LAST_GOOD intactes ; Gates B/C/D alpha.26 non testées, bascule sous accord distinct.
+**G5/G6 alpha.26 active** : [Gate A CPU ciblée 610 PASS](G5_AGBO_ABA_P2F_PUBLIC_64_BOBS_ALPHA26_2026-12-13.md) ([CI source/AP20](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49237120894)). 64 Bobs + RGB24 + Sprites, 2 géométries/pages ; BOBS 224 o libres. **Gates B/C/D alpha.26 non testées.** LAST_GOOD intacte ; aucun transfert des PASS WinUAE alpha.25.
 
 ## 1. État actuel et objectif
 
@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib de test | [alpha.25](../dist/AMOSPro_AGA.Lib), 199216 octets, SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`, 119 noms/120 signatures/260 AP20. B/C fonctionnelles V1 PASS, Runtime mémoire V2 PASS (Chip/Fast Δ0) ; Compiler V2 et endurance non demandés, D physique non testé. |
+| Lib de test | [alpha.26](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, 119 noms/120 signatures/260 AP20. Gate A ciblée PASS ; vraie qualification B/C attendue, D non testé. Les B/C alpha.25 étaient historiques. |
 | LAST_GOOD | [P2d-L2b](../dist/AMOSPro_AGA_LAST_GOOD.Lib), 136708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, protégée, distincte de S3a.2 ; promotion auteur le 24/11. [Rapport](M19_P2DL2B_LAST_GOOD_PROMOTION_2026-11-24.md). |
-| ASC unique | [G6_TRANSVERSAL.asc](../tests/current/G6_TRANSVERSAL.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole](../tests/current/README.md) : alpha.25 V2 Runtime PASS ; pas de demande Compiler V2. |
+| ASC unique | [G5_G6_ALPHA26.asc](../tests/current/G5_G6_ALPHA26.asc) + [ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) inchangée. [Protocole B/C](../tests/current/README.md), journaux distincts SYS: ; visuel/Runtime/Compiler non exécutés. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [L2](AGA_L2_WINUAE_RESULTS_2026-11-24.md) · [L2b](AGA_L2B_PATTERN_SOURCE_GATE_A_2026-11-24.md) · [T10A](../tests/proto/l3_banks/README.md) · [T11A](../tests/proto/l3_cache/README.md) · [T14A](../tests/proto/l3_resources/README.md) · [L3 groupé](../tests/proto/l3_integrated/README.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.

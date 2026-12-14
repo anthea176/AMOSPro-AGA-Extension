@@ -519,6 +519,11 @@ def verify_active(root: Path):
     assert sha256(good).hexdigest()==LAST_GOOD_SHA,"LAST_GOOD protected hash mismatch"
     cur=(root/"dist/AMOSPro_AGA.Lib").read_bytes()
     current_sha=sha256(cur).hexdigest()
+    from verify_g5_g6_alpha26_delivery import ALPHA26_SHA
+    if current_sha==ALPHA26_SHA:
+        from verify_g5_g6_alpha26_delivery import verify_library
+        verify_library(cur, good, root)
+        return cur,good,"G5/G6 0.15.0-alpha.26 TEST candidate; 610 targeted MC68020 Gate A PASS, real B/C/D pending; LAST_GOOD protected"
     from verify_g6_test_delivery import G6_ALPHA21_SHA,G6_ALPHA22_SHA,G6_ALPHA23_SHA,G6_ALPHA24_SHA,G6_ALPHA25_SHA
     if current_sha==G6_ALPHA25_SHA:
         from verify_g6_test_delivery import verify_library

@@ -1,6 +1,6 @@
 # G5/G6 alpha.26 : banc transversal de preparation (NON ACTIF)
 
-**Statut : PREPARE, preflight statique a qualifier en CI, Gates B/C/D NON EXECUTEES.** Ce sous-dossier contient **un seul ASC** de conception : [G5_G6_ALPHA26.asc](G5_G6_ALPHA26.asc). Ne pas l'utiliser avec l'alpha.25. Il n'est pas le test `tests/current/` ; aucun binaire installable alpha.26 n'a ete livre.
+**14/12/2026 : document historique de préparation (NON ACTIF).** Le [banc de campagne actif alpha.26](../../current/G5_G6_ALPHA26.asc) et [son README](../../current/README.md) remplacent ce brouillon. La Lib alpha.26 a été activée après autorisation expresse ; ce dossier conserve la préparation, les attendus et les limites, sans deuxième ASC de test actif ni Lib alternative. **Gates B/C/D alpha.26 NON EXÉCUTÉES.**
 
 ## Origine et identites
 

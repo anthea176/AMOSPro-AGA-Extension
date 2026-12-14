@@ -43,7 +43,9 @@ def verify(source):
         "mode field (RUN_MODE or PRG_STATE)":r"\b(?:RUN_MODE|PRG_STATE)\b",
         "result field":r"\bRESULT\b",
     }
-    memory_v2 = "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source
+    memory_v2 = any(tag in source for tag in (
+        "SOURCE_TAG G6_ALPHA25_RGB24_V2", "SOURCE_TAG G5G6_ALPHA26_BC_V1"
+    ))
     if memory_v2:
         del required["RAM filename"]
         required["persistent SYS log"] = r'(?m)^\s*_LOGROOT\$\s*=\s*"SYS:"'
@@ -164,7 +166,8 @@ def main():
                 assert exc.args[0]==("missing AMOS RAM log","close field")
             else:
                 raise AssertionError("P2m invalid closure witness accepted")
-    if "SOURCE_TAG G6_ALPHA25_RGB24_V2" in source:
+    if ("SOURCE_TAG G6_ALPHA25_RGB24_V2" in source or
+            "SOURCE_TAG G5G6_ALPHA26_BC_V1" in source):
         for old, new in (
             ('_LOGROOT$="SYS:"', '_LOGROOT$="RAM:"'),
             ("_CHIP3=Chip Free : _FAST3=Fast Free", "_CHIP3=0 : _FAST3=0"),

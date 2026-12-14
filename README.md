@@ -19,15 +19,15 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.25 — G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 199216 bytes · SHA256 `20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12`. 119 commands / 120 signatures / 260 AP20 entries. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b.
+**0.15.0-alpha.26 — G5/G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 201184 bytes · SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`. 119 commands / 120 signatures / 260 AP20 entries; 64 Bobs (224 spare bytes). **Targeted CPU Gate A 610 PASS**, real alpha.26 Runtime B / Compiler C pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b protected.
 
-[G6_TRANSVERSAL.asc](tests/current/G6_TRANSVERSAL.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE](tests/current/README.md) · RGB24 test. Save RAM:G6_A25_RUNTIME.TXT and check the display before compiling.
+[G5_G6_ALPHA26.asc](tests/current/G5_G6_ALPHA26.asc) + [AGSP_HOTSPOT_TEST.ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) · [WinUAE B/C protocol](tests/current/README.md) · 64 Bobs, RGB24 and classic Sprites. Persistent logs `SYS:G5G6_A26_RUNTIME.TXT` and `SYS:G5G6_A26_COMPILED.TXT`. Re-import the ASCII program.
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.25** — **119 commands / 120 signatures / 260 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.26** — **119 commands / 120 signatures / 260 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from hashlib import sha1,sha256
 from pathlib import Path
+from subprocess import check_output
 from struct import pack,pack_into,unpack_from
 from tempfile import TemporaryDirectory
 from collections import Counter
@@ -187,6 +188,13 @@ def build_candidate(vasm:Path):
     if not vasm.is_file():
         raise ValueError('Cannot find project-pinned vasm executable')
     active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    from verify_g5_g6_alpha26_delivery import ALPHA26_SHA, BASE_REF
+    if sha256(active).hexdigest()==ALPHA26_SHA:
+        # After the author-approved alpha.26 activation the SOURCE parent
+        # remains the exact alpha.25 bytes at a frozen Git ref, never a
+        # second installable library or a disassembly.
+        active=check_output(
+            ['git','show',BASE_REF+':dist/AMOSPro_AGA.Lib'],cwd=ROOT)
     good=(ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes()
     if (len(active)!=199216 or sha256(active).hexdigest()!=ALPHA25_SHA
         or len(good)!=136708 or sha256(good).hexdigest()!=LAST_GOOD_SHA):
