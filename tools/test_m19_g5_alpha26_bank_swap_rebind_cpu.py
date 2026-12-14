@@ -14,7 +14,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from m19_g5_aba_p2f_64_bobs_exact_cpu import (
+from test_m19_g5_aba_p2f_64_bobs_exact_cpu import (
     fixture, machine, images, picture, paint_events, TOTAL, HALF,
 )
 from test_m19_p0a_r88_bank_gate_a import HEAD
