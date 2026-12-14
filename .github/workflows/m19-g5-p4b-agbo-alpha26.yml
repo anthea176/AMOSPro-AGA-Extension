@@ -7,6 +7,9 @@ on:
       - 'tools/m19_g5_aba_p2e_source_link.py'
       - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
       - 'tools/test_m19_g5_p4b_agbo_alpha26.py'
+      - 'tools/test_m19_g5_aba_alpha26_amos_events_cpu.py'
+      - 'tools/test_m19_g5_agbo_registry_capacity_cpu.py'
+      - 'docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md'
       - 'tools/m19_p0a_multi_bob_abk.py'
       - 'tools/m19_g5_bob_geometry_source.py'
       - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
@@ -45,7 +48,7 @@ jobs:
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/build_aga_current.py --verify
           python -B tools/verify_g5_g6_alpha26_delivery.py
-          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py tools/test_m19_g5_aba_alpha26_amos_events_cpu.py
 
       - name: AGBO host deep geometry, depth and safety matrix; frozen capacity regression
         run: |
@@ -91,6 +94,20 @@ jobs:
             cd "$R88"
             python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
             python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+            python -B tools/test_m19_g5_aba_alpha26_amos_events_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          # The 255/256/257 registry limit is an independent legacy-source
+          # CPU suite. Use an exact alpha25 Git parent for the historical
+          # AP20 link, and verify in the prior step that its fixed registry
+          # code is present byte-for-byte in the installed alpha26.
+          ALPHA25="$RUNNER_TEMP/g5-p4b-a25"
+          mkdir -p "$ALPHA25/dist"
+          git show 8e89d55b31d3b9eba9aa915c86d2f6a031ad4a5b:dist/AMOSPro_AGA.Lib > "$ALPHA25/dist/AMOSPro_AGA.Lib"
+          cp dist/AMOSPro_AGA_LAST_GOOD.Lib "$ALPHA25/dist/AMOSPro_AGA_LAST_GOOD.Lib"
+          echo "20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12  $ALPHA25/dist/AMOSPro_AGA.Lib" | sha256sum -c -
+          (
+            cd "$R88"
+            G5_ALPHA25_ROOT="$ALPHA25" python -B tools/test_m19_g5_agbo_registry_capacity_cpu.py
+          )
           )
 
       - name: Confirm read-only, no candidate release or protected asset modification
