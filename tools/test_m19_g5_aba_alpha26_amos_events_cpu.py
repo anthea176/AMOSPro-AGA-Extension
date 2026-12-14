@@ -163,7 +163,25 @@ def erase_absent_then_bank_swap(native: bytes, labels: dict, layout: str):
     m.notify()
     before_blits = len(paint_events(m))
     exact = picture(m.read_back(), swapped)
-    assert m.frame() == 1 and m.read_back() == exact
+    swap_rc = m.frame()
+    actual = m.read_back()
+    if swap_rc != 1 or actual != exact:
+        mismatch = next((i for i, (x, y) in enumerate(zip(actual, exact))
+                         if x != y), -1)
+        print("G5_ALPHA26_BANK_SWAP_DIAGNOSTIC", layout, {
+            "frame_rc": swap_rc,
+            "status": m.status(),
+            "pixels_equal": actual == exact,
+            "first_pixel_byte_mismatch": mismatch,
+            "paint_delta": len(paint_events(m)) - before_blits,
+            "chip_alloc_delta": m.chip_allocs - before_allocs,
+            "bank10": m.find(10), "bank11": m.find(11),
+            "owner_head": m.get(HEAD),
+            "bob_selector_unchanged": m.selected_triple() == selected,
+            "chip_live": len(m.chip_live),
+            "metadata": len(m.metadata),
+        }, flush=True)
+    assert swap_rc == 1 and actual == exact, "bank_swap public frame must be pixel-exact"
     assert len(paint_events(m)) - before_blits == TOTAL
     assert m.chip_allocs == before_allocs + 4
     assert len(m.chip_live) == 2 and len(m.metadata) == 2
