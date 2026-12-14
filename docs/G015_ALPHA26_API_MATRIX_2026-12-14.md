@@ -16,12 +16,12 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 | G1 | 48 | 48 | 43 | 0 | 0 | 3 | 2 |
 | G2 | 8 | 8 | 1 | 7 | 0 | 0 | 0 |
 | G3 | 7 | 7 | 1 | 6 | 0 | 0 | 0 |
-| G4 | 19 | 20 | 13 | 1 | 5 | 1 | 0 |
+| G4 | 19 | 20 | 18 | 1 | 0 | 1 | 0 |
 | G5 | 30 | 30 | 21 | 4 | 0 | 5 | 0 |
 | G6 | 7 | 7 | 7 | 0 | 0 | 0 | 0 |
-| Total | 119 | 120 | 86 | 18 | 5 | 9 | 2 |
+| Total | 119 | 120 | 91 | 18 | 0 | 9 | 2 |
 
-**104/120 signatures** ont une preuve CPU ciblée recensée (A/S) ; **103/119 noms** avec toutes leurs signatures A/S. Les autres ne sont pas déclarées en échec.
+**109/120 signatures** ont une preuve CPU ciblée recensée (A/S) ; **108/119 noms** avec toutes leurs signatures A/S. Les autres ne sont pas déclarées en échec.
 
 ## Références de preuve
 
@@ -129,16 +129,16 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 | Aga Sprite | `00,0,0,0` | 171 | 202+0x1902 | **A** | SPR | oui | Forme 4 arguments. |
 | Aga Sprite | `00,0,0,0,0` | 177 | 202+0x190e | **R** | — | oui | Forme 5 arguments : preuve publique exacte à isoler, sans déduire du stub privé historique. |
 | Aga Sprite Off | `00` | 173 | 202+0x1906 | **A** | SPR | oui |  |
-| Aga Sprite Bank Free | `00` | 175 | 202+0x190a | **P** | BANK | oui | Édition, lecture RGB, rollback et références vivantes ; matrice six jobs. |
+| Aga Sprite Bank Free | `00` | 175 | 202+0x190a | **A** | BANK | oui | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
 | Aga Sprite Playfield | `00` | 255 | 256+0x22 | **A** | PLAY | — |  |
 | Aga X Sprite | `00` | 179 | 202+0x1912 | **A** | SPR | oui |  |
 | Aga Y Sprite | `00` | 181 | 202+0x1916 | **A** | SPR | — |  |
 | Aga I Sprite | `00` | 183 | 202+0x191a | **A** | SPR | — |  |
 | Aga Sprite Layer | `00` | 185 | 202+0x191e | **A** | SPR | — |  |
-| Aga Sprite Hotspot | `00,0,0` | 187 | 202+0x1922 | **P** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; matrice six jobs. |
-| Aga Del Sprite | `00,0` | 189 | 202+0x705a | **P** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; matrice six jobs. |
-| Aga Ins Sprite | `00,0,0,0` | 191 | 202+0x705e | **P** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; matrice six jobs. |
-| Aga Sprite Palette | `00,0` | 193 | 202+0x7062 | **P** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; matrice six jobs. |
+| Aga Sprite Hotspot | `00,0,0` | 187 | 202+0x1922 | **A** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
+| Aga Del Sprite | `00,0` | 189 | 202+0x705a | **A** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
+| Aga Ins Sprite | `00,0,0,0` | 191 | 202+0x705e | **A** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
+| Aga Sprite Palette | `00,0` | 193 | 202+0x7062 | **A** | BANK | — | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
 | Aga Sprite Flip | `00,0` | 195 | 202+0x78ea | **A** | SPR | — |  |
 | Aga Limit Sprite | `00,0,0,0,0` | 197 | 202+0x78ee | **A** | SPR | — |  |
 | Aga Sprite Col | `00,0,0` | 199 | 202+0x78f2 | **A** | SPR | — |  |
@@ -193,7 +193,7 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 
 ## Dernières voies avant campagne groupée
 
-- Matrices à terminer : aga sprite bank free, aga sprite hotspot, aga del sprite, aga ins sprite, aga sprite palette.
+- Matrice AGSP terminée : six jobs PASS, 2748 contrôles, voir checkpoint §10 du rapport. Aucune nouvelle preuve B/C.
 - Replay résiduel ciblé : aga detect, aga wait vbl, aga pic info, no aga bob mask, aga bob blit, aga bob bank free, aga del bob, aga ins bob, aga sprite (5 arguments).
 - Probe/Demo : ne pas introduire artificiellement un diagnostic sans contrat stable dans une démo utilisateur.
 - Consolider le cycle public Close/End avec curseur/police actifs et la portée des appels privés avant de déclarer la qualification complète. Ensuite seulement préparer le programme transversal unique G1–G6 en `tests/design/` ; aucun remplacement de l'ASC actif sans accord.
