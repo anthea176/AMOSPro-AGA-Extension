@@ -56,7 +56,7 @@ class VariablePlayfield(Playfield):
 
 def run(image):
     tok,parts,_=unpack_ap20(image)
-    rows=list(walk_tokens(tok))
+    rows={r["name"]:r for r in walk_tokens(tok) if r["signature"]}
     # Reuse every former strict guard / rollback scenario against new route.
     with patch.object(old,"Playfield",VariablePlayfield):
         old.run(image,parts,rows)
@@ -116,4 +116,6 @@ if __name__=="__main__":
     args=p.parse_args();parent=active();image,receipt=build(parent,args.vasm.resolve())
     with patch.object(generic,"UC_CPU_M68K_M68000",UC_CPU_M68K_M68020):
         run(image)
+        from test_m19_g015_agpc_multiplane_cpu import run as agpc_run
+        agpc_run(image)
     assert active()==parent
