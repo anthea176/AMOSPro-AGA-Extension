@@ -32,8 +32,22 @@ def source_parent(root=ROOT):
     assert len(raw)==201184 and digest(raw)==ALPHA26_SHA
     return raw
 
+def historical_l2b(root=ROOT):
+    """The alpha26/27 source-chain witness is fixed, not the moving slot."""
+    raw = check_output(["git","show",PARENT_REF+":dist/AMOSPro_AGA_LAST_GOOD.Lib"],cwd=root)
+    assert len(raw) == 136708 and digest(raw) == LAST_GOOD_SHA
+    assert blob_id(raw) == "2809b4b409eea9e234df1b96bf2b08bd393d8c85"
+    return raw
+
 def candidate_from_receipt(parent, protected, root=ROOT):
-    verify_parent(parent,protected,root)
+    # The only authorized successor of L2b is this exact alpha27.
+    # Preserve the old parent's byte/hash checks against immutable Git data.
+    old_good = historical_l2b(root)
+    if digest(protected) == ALPHA27_SHA:
+        assert len(protected) == 201184
+    else:
+        assert protected == old_good, "unknown protected slot"
+    verify_parent(parent,old_good,root)
     tok,parts,title=unpack_ap20(parent)
     assert len(parts)==260 and len(parts[CORE])==65376
     core=parts[CORE]
@@ -44,6 +58,8 @@ def candidate_from_receipt(parent, protected, root=ROOT):
     newtitle=title.replace(b"alpha.26",b"alpha.27")
     raw=repack_ap20(parent,tok,revised,newtitle)
     assert len(raw)==201184 and digest(raw)==ALPHA27_SHA
+    if digest(protected) == ALPHA27_SHA:
+        assert protected == raw, "promoted slot differs from exact candidate"
     assert unpack_ap20(raw)==(tok,revised,newtitle)
     assert pc16_displacements(parts)==pc16_displacements(revised)
     assert sum(a!=b for a,b in zip(raw,parent))==6

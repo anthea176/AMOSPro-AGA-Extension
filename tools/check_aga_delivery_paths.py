@@ -23,6 +23,7 @@ PROMOTION_P0_BLOB = '6e23a1dc783145adb41f1a9b02fc6fc8f3b80ff2'
 PROMOTION_P1E_BLOB = '5bb0c476c2b286495a1d0cf7d4415dbbc4eec369'  # P1e native A PASS, Runtime B PASS x2; C/D untested
 PROMOTION_P2D_BLOB = '8a849b89aae57c2cda0b4db8771034a0978d3e78'  # P2d 136020 bytes, B/C integrated PASS, exact existing active Lib
 PROMOTION_P2DL2B_BLOB = '2809b4b409eea9e234df1b96bf2b08bd393d8c85'  # Exact L2b, explicit author promotion 24/11/2026
+PROMOTION_ALPHA27_BLOB = '5260bb38bc85bfdb89969fc65dbfa73d83fdb934'  # Exact alpha27, author-approved internal baseline 14/12/2026; Runtime End caveat
 SPRITE_PROBE_DESIGN = 'tests/design/sprites_aga/SPRITE_PROBE.asc'  # one approved S0b work source
 PROTOTYPE_ROOT = 'tests/proto/'  # never packaged with the library
 LEGACY_PROTOTYPES_IN_EXAMPLES = ('examples/sprite_s0_viewport/',
@@ -164,10 +165,30 @@ def exact_p2dl2b_promotion(base: str, head: str) -> bool:
     return True
 
 
+def exact_alpha27_promotion(base: str, head: str) -> bool:
+    """Only L2b LAST_GOOD -> unchanged active alpha27; explicit approval.
+
+    Runtime End exception accepted by author on 14/12/2026.
+    No generic bypass, no other binary or future promotion authorized.
+    """
+    pins = (
+        (f'{base}:{PROTECTED_LIB}', PROMOTION_P2DL2B_BLOB),
+        (f'{base}:{CANONICAL_LIB}', PROMOTION_ALPHA27_BLOB),
+        (f'{head}:{PROTECTED_LIB}', PROMOTION_ALPHA27_BLOB),
+        (f'{head}:{CANONICAL_LIB}', PROMOTION_ALPHA27_BLOB),
+    )
+    for obj, expected in pins:
+        proc = subprocess.run(['git', 'rev-parse', '--verify', obj],
+                              capture_output=True, text=True, check=False)
+        if proc.returncode or proc.stdout.strip() != expected:
+            return False
+    return True
+
+
 def run_check(base: str, head: str) -> int:
     issues = []
     paths=changed_files(base, head)
-    approved=PROTECTED_LIB in paths and (exact_p0_promotion(base, head) or exact_p1e_promotion(base, head) or exact_p2d_promotion(base, head) or exact_p2dl2b_promotion(base, head))
+    approved=PROTECTED_LIB in paths and (exact_p0_promotion(base, head) or exact_p1e_promotion(base, head) or exact_p2d_promotion(base, head) or exact_p2dl2b_promotion(base, head) or exact_alpha27_promotion(base, head))
     for path in paths:
         issues.extend((path, msg) for msg in path_errors(
             path, deleted=not Path(path).exists(),
@@ -211,6 +232,26 @@ class DeliveryPolicyTests(unittest.TestCase):
         self.assertNotEqual(PROMOTION_P2D_BLOB, PROMOTION_P2DL2B_BLOB)
         self.assertNotEqual(PROMOTION_P1E_BLOB, PROMOTION_P2D_BLOB)
         self.assertNotEqual(PROMOTION_P0_BLOB, PROMOTION_P2D_BLOB)
+
+    def test_exact_alpha27_promotion_only(self):
+        from unittest.mock import patch
+        pins = {
+            'old:'+PROTECTED_LIB: PROMOTION_P2DL2B_BLOB,
+            'old:'+CANONICAL_LIB: PROMOTION_ALPHA27_BLOB,
+            'new:'+PROTECTED_LIB: PROMOTION_ALPHA27_BLOB,
+            'new:'+CANONICAL_LIB: PROMOTION_ALPHA27_BLOB,
+        }
+        def invoke(cmd, **kwargs):
+            result = pins.get(cmd[-1])
+            return subprocess.CompletedProcess(cmd, 0 if result else 1,
+                                               (result or '')+'\n', '')
+        with patch.object(subprocess, 'run', side_effect=invoke):
+            self.assertTrue(exact_alpha27_promotion('old', 'new'))
+            for key, original in list(pins.items()):
+                pins[key] = '0'*40
+                self.assertFalse(exact_alpha27_promotion('old', 'new'), key)
+                pins[key] = original
+            self.assertFalse(exact_alpha27_promotion('new', 'old'))
 
     def test_protect_last_good(self):
         self.assertTrue(path_errors(PROTECTED_LIB))

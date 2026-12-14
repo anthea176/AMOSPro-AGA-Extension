@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.27 — G0–G6 TEST (MC68020+).** [AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) · 201184 bytes · SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`. 119 commands / 120 signatures / 260 AP20 entries; 64 Bobs (224 spare bytes). [Targeted CPU Gate A 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), End/font fix; actual alpha.27 B/C/D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) P2d-L2b protected.
+**0.15.0-alpha.27 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) byte-identical: 201184 bytes SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 commands/120 signatures/260 AP20, 64 Bobs. [Targeted A 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), functional B with End exception, C and visual PASS, D untested. [Promotion and limitations](docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Call `Aga Screen Close`, then `Amos To Front` before `End`. No public 0.15 release.
 
 [G015_ALPHA27_TRANSVERSAL.asc](tests/current/G015_ALPHA27_TRANSVERSAL.asc) + [Sprite ABK](tests/current/AGSP_HOTSPOT_TEST.ABK) + [BankFont](tests/current/Hwarf1252S.abk) · [WinUAE B/C protocol](tests/current/README.md) · logs `SYS:G015_A27_RUNTIME.TXT` and `SYS:G015_A27_COMPILED.TXT`. READY_FOR_END is a pre-End verdict; observe return.
 

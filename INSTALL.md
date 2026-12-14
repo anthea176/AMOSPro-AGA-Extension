@@ -1,7 +1,7 @@
 # Installing AMOSPro AGA Extension
 
 
-**Active TEST candidate 0.15.0-alpha.27 (MC68020+):** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib), 201184 bytes, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 commands / 120 signatures / 260 AP20. [Targeted CPU Gate A 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493); actual B/C/D pending. [Current campaign](tests/current/README.md). LAST_GOOD protected; no promotion or release.
+**0.15.0-alpha.27 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) byte-identical: 201184 bytes SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 commands/120 signatures/260 AP20, 64 Bobs. [Targeted A 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), functional B with End exception, C and visual PASS, D untested. [Promotion and limitations](docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Call `Aga Screen Close`, then `Amos To Front` before `End`. No public 0.15 release.
 
 **English** | [Français](INSTALL.fr.md) · [Examples](examples/README.md)
 

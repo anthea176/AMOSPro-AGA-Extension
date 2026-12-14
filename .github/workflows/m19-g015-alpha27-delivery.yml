@@ -7,6 +7,7 @@ on:
       - 'tests/proto/g015_alpha27/**'
       - 'tests/current/G015_ALPHA27_TRANSVERSAL.asc'
       - 'dist/AMOSPro_AGA.Lib'
+      - 'dist/AMOSPro_AGA_LAST_GOOD.Lib'
       - '.github/workflows/m19-g015-alpha27-delivery.yml'
   workflow_dispatch:
 permissions:

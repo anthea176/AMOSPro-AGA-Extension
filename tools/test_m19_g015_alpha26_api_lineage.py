@@ -212,15 +212,16 @@ def self_test() -> None:
 def check_repo() -> None:
     installed=(ROOT/"dist/AMOSPro_AGA.Lib").read_bytes()
     protected=(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
-    assert sha256(protected).hexdigest()==LAST_GOOD_SHA
     if sha256(installed).hexdigest()==ALPHA26_SHA:
+        assert sha256(protected).hexdigest()==LAST_GOOD_SHA
         current=installed
         current_asc=list((ROOT/"tests/current").glob("*.asc"))
         assert [p.name for p in current_asc]==["G5_G6_ALPHA26.asc"]
         asc=current_asc[0].read_bytes()
     else:
-        from verify_g015_alpha27_delivery import verify_library as verify_successor, PARENT_REF
+        from verify_g015_alpha27_delivery import verify_library as verify_successor, PARENT_REF, historical_l2b
         verify_successor(installed,protected,ROOT)
+        protected=historical_l2b(ROOT)
         current=check_output(["git","show",PARENT_REF+":dist/AMOSPro_AGA.Lib"],cwd=ROOT)
         asc=check_output(["git","show",PARENT_REF+":tests/current/G5_G6_ALPHA26.asc"],cwd=ROOT)
     assert len(current)==ALPHA26_SIZE and sha256(current).hexdigest()==ALPHA26_SHA
