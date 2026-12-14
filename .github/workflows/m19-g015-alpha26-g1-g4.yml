@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [screen, sprite]
+        suite: [screen, sprite, cleanup-runtime, cleanup-direct]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

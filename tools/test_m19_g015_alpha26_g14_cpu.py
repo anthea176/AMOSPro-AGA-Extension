@@ -307,11 +307,197 @@ def sprite_tests(image,info):
           " Close/End, OS pointer protected; OS/DMA MOCK",flush=True)
 
 
+
+class ResourceLifecycle(Lifecycle):
+    """Use actual public font/cursor entries, then actual Close or End.
+    
+    The mock owns only OS resources; never repairs private native state.
+    """
+    DISK = 0x1001000
+    FONT = 0x1002000
+    CURSOR = 0x1003000
+    COPY = 0x1004000
+    NAME = 0x1006000
+
+    def __init__(self,image,info,placement):
+        self.resource_ready = False
+        super().__init__(image,info,placement)
+        self.uc.mem_map(0x1000000,0x10000)
+        self.font_live = self.disk_live = self.cursor_live = False
+        self.hidden = self.copy_live = self.stripped = False
+        self.resource_trace = []
+        from amcaf_font_r38_layout import synthetic_abk, read_abk
+        abk = synthetic_abk()
+        number, _ = read_abk(abk)
+        self.font_payload = abk[20:]
+        assert self.bynum(number) == 0
+        self.font_bank = self.make_bank(number,b"BankFont",self.font_payload,flags=0)
+        self.put32(WINDOW+46,SCREEN)  # OS-owned Window.WScreen
+        for address in (EXEC-198,EXEC-210,EXEC-552,EXEC-414,EXEC-534,
+                        EXEC-684,EXEC-690,EXEC-624,self.DISK-30,
+                        GFX-78,GFX-822,INTUI-270,INTUI-60):
+            self.uc.mem_write(address,b"\x4e\x75")
+        from audit_ap20 import walk_tokens
+        from compiler_relocation import RBSR
+        from compiler_bridge_v2_probe import DISPATCH_V2
+        from test_m19_s1p2i_gate_a import GROUP
+        from test_m19_g4_sprite_bob_active_cpu import STUBS
+        tok,parts,_ = unpack_ap20(image)
+        rows = list(walk_tokens(tok))
+        self.resource_entries = {}
+        self.core = GROUP
+        group = info["core_group"]
+        assert group == 145
+        for n,(name,entry,at) in enumerate((
+                ("aga font select",87,0x5150),
+                ("aga font bank select",89,0x530e),
+                ("aga mouse cursor",99,0x652c))):
+            row, = [r for r in rows if r["name"]==name]
+            assert row["function"]==entry
+            stub=parts[entry]
+            assert stub[:2]==RBSR and stub[6:]==b"\x4e\x75"
+            g,offset=unpack_from(">HH",stub,2)
+            assert (g,offset+len(DISPATCH_V2))==(group,at)
+            if placement=="runtime":
+                pc=GROUP-sum(map(len,parts[entry:group]))
+                raw=pack(">Hh",0x6100,GROUP-pc-2)+stub[4:]
+            else:
+                pc=STUBS+0x900+n*0x20
+                raw=pack(">HIH",0x4eb9,GROUP,offset)+b"\x4e\x75"
+            self.uc.mem_write(pc,raw)
+            self.resource_entries[name]=pc
+        self.uc.ctl_remove_cache(0,0x400000)
+        self.resource_ready=True
+
+    def select_font(self,kind):
+        if kind=="disk":
+            name=b"topaz.font"
+            self.uc.mem_write(self.NAME,pack(">H",len(name))+name)
+            assert self.native_call(self.resource_entries["aga font select"],
+                                    8,(self.NAME,))==1
+            pointer=self.FONT
+            assert self.font_live and not self.disk_live
+        else:
+            assert self.native_call(self.resource_entries["aga font bank select"],
+                                    len(self.font_payload),(self.font_bank+24,))==1
+            pointer=self.COPY+24
+            assert self.copy_live and self.read(self.core+0x56fa,8)==pack(">II",pointer,self.COPY)
+        assert self.read(self.core+0x5302,8)==pack(">II",SCREEN,pointer)
+
+    def cursor(self,value):
+        assert self.native_call(self.resource_entries["aga mouse cursor"],value)==1
+        assert self.hidden==(value==0)
+
+    def on_code(self,uc,address,size,user):
+        if not self.resource_ready:
+            return super().on_code(uc,address,size,user)
+        result=0
+        event=None
+        if address==EXEC-552 and self.read(self.a(1),17)==b"diskfont.library\0":
+            assert self.d(0)==0 and not self.disk_live
+            self.disk_live=True;result=self.DISK;event="disk_open"
+        elif address==self.DISK-30:
+            assert self.disk_live and not self.font_live
+            attr=self.a(0)
+            assert self.read(self.get(attr),11)==b"topaz.font\0"
+            assert self.read(attr+4,4)==pack(">HBB",8,0,0)
+            self.font_live=True;result=self.FONT;event="font_open"
+        elif address==EXEC-414 and self.a(1)==self.DISK:
+            assert self.disk_live
+            self.disk_live=False;event="disk_close"
+        elif address==GFX-78:
+            assert self.font_live and self.a(1)==self.FONT
+            self.font_live=False;event="font_close"
+        elif address==EXEC-534 and self.a(1) in (
+                self.font_bank,self.font_bank+23+len(self.font_payload)):
+            result=4;event="font_type"
+        elif address==EXEC-684 and self.d(1)==0x10003:
+            assert not self.copy_live and self.d(0)==len(self.font_payload)
+            self.copy_live=True;self.stripped=False
+            uc.mem_write(self.COPY,bytes(len(self.font_payload)))
+            result=self.COPY;event="font_alloc"
+        elif address==EXEC-624 and self.a(1)==self.COPY:
+            assert self.copy_live and self.a(0)==self.font_bank+24
+            assert self.d(0)==len(self.font_payload)
+            uc.mem_write(self.COPY,self.read(self.a(0),self.d(0)))
+            event="font_copy"
+        elif address==GFX-822:
+            assert self.copy_live and not self.stripped and self.a(0)==self.COPY+24
+            self.stripped=True;self.put32(self.a(0)+14,0);event="font_strip"
+        elif address==EXEC-690 and self.a(1)==self.COPY:
+            assert self.copy_live and self.stripped
+            self.copy_live=False;event="font_free"
+        elif address==EXEC-198 and self.d(1)==0x10002:
+            assert self.d(0)==72 and not self.cursor_live
+            self.cursor_live=True;uc.mem_write(self.CURSOR,bytes(72))
+            result=self.CURSOR;event="cursor_alloc"
+        elif address==INTUI-270:
+            assert self.cursor_live and self.a(0)==WINDOW and self.a(1)==self.CURSOR
+            assert tuple(self.d(i) for i in range(4))==(16,16,0,0)
+            self.hidden=True;event="cursor_hide"
+        elif address==INTUI-60:
+            assert self.a(0)==WINDOW
+            self.hidden=False;event="cursor_show"
+        elif address==EXEC-210 and self.a(1)==self.CURSOR:
+            assert self.cursor_live and not self.hidden and self.d(0)==72
+            assert "window_close" in self.resource_trace
+            self.cursor_live=False;event="cursor_free"
+        else:
+            if address==INTUI-72:
+                assert not self.hidden
+                self.resource_trace.append("window_close")
+            elif address==INTUI-66:
+                assert not any((self.font_live,self.disk_live,self.copy_live,self.cursor_live))
+                self.resource_trace.append("screen_close")
+            return super().on_code(uc,address,size,user)
+        self.resource_trace.append(event)
+        self.volatile(uc,result)
+
+
+def resource_tests(image,info,placement):
+    count=0
+    for kind in ("disk","bank"):
+        for end in (False,True):
+            for show in (False,True):
+                m=ResourceLifecycle(image,info,placement)
+                m.select_font(kind)
+                m.cursor(0)
+                if show:
+                    m.cursor(1)
+                before=m.read(m.font_bank,24+len(m.font_payload))
+                m.close_once(end=end)
+                assert not any((m.font_live,m.disk_live,m.copy_live,m.cursor_live,m.hidden))
+                for off in (0x5302,0x56fa,0x666c):
+                    assert m.read(m.core+off,8)==bytes(8)
+                assert m.read(m.font_bank,24+len(m.font_payload))==before
+                trace=m.resource_trace
+                for event in ("cursor_alloc","cursor_hide","cursor_free","window_close","screen_close"):
+                    assert trace.count(event)==1,(event,trace)
+                assert trace.index("cursor_free")>trace.index("window_close")
+                expected=("font_close",) if kind=="disk" else ("font_strip","font_free")
+                for event in expected:
+                    assert trace.count(event)==1 and trace.index(event)<trace.index("screen_close")
+                if kind=="bank":
+                    assert trace.index("font_strip")<trace.index("font_free")
+                    assert "font_close" not in trace
+                else:
+                    assert "font_free" not in trace
+                count+=1
+                print("G14_RESOURCE_CASE_PASS",placement,kind,end,show,trace,flush=True)
+                del m
+                gc.collect()
+    assert count==8
+    print("G14_ALPHA26_RESOURCE_LIFECYCLE_PASS",placement,count,
+          "actual public Close/End; OS font/cursor resources mocked",flush=True)
+
+
 def main(suites=None):
     # Other exact-alpha26 suites may reuse the same authenticated source
     # fixture without duplicating or weakening the provenance checks.
     if suites is None:
-        suites = {"screen": screen_tests, "sprite": sprite_tests}
+        suites = {"screen": screen_tests, "sprite": sprite_tests,
+                  "cleanup-runtime": lambda image,info: resource_tests(image,info,"runtime"),
+                  "cleanup-direct": lambda image,info: resource_tests(image,info,"direct")}
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("vasm","alpha14","alpha20","alpha22","alpha23","alpha24",
                  "receipt","bobs_unit","sprite_unit","active"):
