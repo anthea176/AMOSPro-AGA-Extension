@@ -69,7 +69,7 @@ def pload_notifies_before_copy(native: bytes, labels: dict, layout: str):
     }
     old_meta = dict(m.metadata)
     drawn = m.read_back()
-    before_calls = len(m.paint_blits)
+    before_calls = len(paint_events(m))  # compare filtered paint events only
 
     # Model a reserved-but-incomplete PLOAD bank. The AMOS dispatcher
     # notifies BEFORE reading the payload; our exact native callback
