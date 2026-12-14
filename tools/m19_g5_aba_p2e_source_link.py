@@ -187,9 +187,10 @@ def build_candidate(vasm:Path):
     vasm=Path(vasm).resolve()
     if not vasm.is_file():
         raise ValueError('Cannot find project-pinned vasm executable')
-    active=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    canonical=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    active=canonical
     from verify_g5_g6_alpha26_delivery import ALPHA26_SHA, BASE_REF
-    if sha256(active).hexdigest()==ALPHA26_SHA:
+    if sha256(canonical).hexdigest()==ALPHA26_SHA:
         # After the author-approved alpha.26 activation the SOURCE parent
         # remains the exact alpha.25 bytes at a frozen Git ref, never a
         # second installable library or a disassembly.
@@ -362,9 +363,14 @@ def build_candidate(vasm:Path):
         raise ValueError(('AP20 official audit found issues',audit['issues']))
     if sum(bool(r['signature']) for r in walk_tokens(tokens))!=120:
         raise ValueError('Alpha25 public token signatures changed')
-    if ((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()!=active or
+    # After alpha.26 activation the source reference is the historical
+    # alpha.25 parent, but the canonical installed test Lib is alpha.26.
+    # Comparing the current file against the *historical parent* would
+    # always fail even if the build touched nothing. Guard canonical and
+    # LAST_GOOD independently, without granting any write permission.
+    if ((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()!=canonical or
         (ROOT/'dist/AMOSPro_AGA_LAST_GOOD.Lib').read_bytes()!=good):
-        raise ValueError('Protected library files changed during in-memory link')
+        raise ValueError('Canonical or LAST_GOOD changed during in-memory link')
 
     report={
        'candidate_bytes':len(candidate),
