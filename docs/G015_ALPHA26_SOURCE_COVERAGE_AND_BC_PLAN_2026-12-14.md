@@ -141,3 +141,22 @@ Reste : routes palette par numéro de banque, chargement/sauvegarde palette, tex
 Suite : finir les jobs G4 (sharder banque si timeout), dresser la matrice précise des commandes et traiter les derniers chemins non couverts de G1 (notamment AGAPIC palette et cycle curseur/police Close), G5 AGBO/AGAPIC et G6, puis préparer la seule campagne B/C transversale en design. Aucun changement de Lib, LAST_GOOD, ASC/ABK actifs, source native, archive, contrat API, branche ou promotion. Services OS/AMOS/DMA simulés ; pas de nouveau B/C/D.
 
 Playfield : **124 cas PASS** (28 modes, 76 gardes, 20 rollback), job 152007723202, logs vérifiés, CI 49388998161 SUCCESS. **6354 cas comptabilisés PASS** = 6230 + 124, hors compteurs spécifiques antérieurs. Banque AGSP et mixte natif encore sans résultat final au relevé.
+
+
+## 9. G4 mixte, fin G5/G6 et matrice des signatures
+
+**14/12/2026 — alpha.26 exacte, MC68020, toujours main.** Mixte Sprite/Bob [CI 49388998147 SUCCESS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49388998147), job 152007721990 : 2 cycles 352x288x4 et 640x480x8, deux placements, masques, clipping, collisions, restauration des buffers, Close/End. Banc banque AGSP initial 49384115555 / 151990625283 arrêté à la limite 30 min après 7/12 configurations terminées sans assertion moteur ; les 1603 contrôles partiels ne sont pas ajoutés au total (éviter doublons). Nouveau découpage 6 jobs (largeur x placement, V39/V40 dans chaque job), commit `1eed3d0c0105a2b82764e30b5356299538dd7e47`, 458 contrôles par job.
+
+G5 : [script images](../tools/test_m19_g015_alpha26_g5_images_cpu.py), commit `b0b8b0e5cdc3bfb98ea974041c88797cbf76de44` ; palette AGAPIC v2 68, Batch 122 (256 descripteurs, préflight et sémantique d'écriture partielle si erreur tardive de source), CBlock 270 (54 chacun capture/recapture/draw/restore/refus, 1..8 plans, 3 méthodes, >4096, FRONT intact). G6 : [script capacité](../tools/test_m19_g015_alpha26_g6_capacity_cpu.py), commit `68633bf7e7c88e0fcf625400ba9c2dbd9ef1f5cc` : 2504 PASS, 1022 entrées RGB4 utiles et 170 groupes RGB24 complets par placement, CEND, refus de mixage et libération, franchissement ligne physique 255, OS merge modélisé.
+
+bank: [CI 49390977149](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49390977149) ; images: [CI 49391567353](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49391567353) ; copper: [CI 49391922771](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49391922771)
+
+- bank : exact-cpu (bank-compiled-16) success (job 152014788513, 458 PASS) ; exact-cpu (bank-compiled-32) success (job 152014789056, 458 PASS) ; exact-cpu (bank-runtime-64) in_progress (job 152014789089) ; exact-cpu (bank-compiled-64) in_progress (job 152014789101) ; exact-cpu (bank-runtime-32) in_progress (job 152014789337) ; exact-cpu (bank-runtime-16) success (job 152014789375, 458 PASS).
+- images : exact-cpu (palette) success (job 152016898422, 68 PASS) ; exact-cpu (batch) success (job 152016899113, 122 PASS) ; exact-cpu (images) success (job 152016899122, 656 PASS) ; exact-cpu (cblock) success (job 152016899270, 270 PASS).
+- copper : exact-cpu (capacity) success (job 152018139978, 2504 PASS).
+
+**11350 cas comptabilisés PASS**, soit 6354 historiques de ce suivi + 2 mixtes + 4994 contrôles de jobs verts de cette étape ; pas de doublon avec les 7 configurations interrompues. Les compteurs des anciens bancs P2F et G14 Sprite restent séparés.
+
+[Matrice API exhaustive alpha.26](G015_ALPHA26_API_MATRIX_2026-12-14.md) : 86 signatures A (public exact), 18 S (corps source identique), 5 P (matrice incomplète), 9 R (replay résiduel), 2 D (diagnostic). 104/120 preuves CPU ciblées recensées, 103/119 noms avec toutes signatures A/S ; aucun taux B/C n'en est déduit. Inventaire exact des 120 signatures et AP20, 28 noms présents lexicalement dans l'ASC. Choix conservateur : la forme Sprite 5 arguments reste R tant que son relais public exact n'est pas isolé dans une preuve, même si le stub privé historique a été testé.
+
+Prochaine action : relever les jobs ouverts, puis terminer les voies R et les cycles de cleanup résiduels (curseur/police), mettre à jour la matrice. Aucun changement de Lib active, LAST_GOOD, ASC/ABK, source native ou archive. Pas de nouveau B/C/D et aucune promotion.
