@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 from pathlib import Path
+from hashlib import sha256
 
 from test_m19_g5_aba_p2f_64_bobs_exact_cpu import (
     fixture, machine, images, picture, paint_events, TOTAL, HALF,
@@ -110,7 +111,7 @@ def one(native: bytes, labels: dict, layout: str, mode: str):
         "rebound": TOTAL,
         "painted": TOTAL,
         "cache_alloc_delta": m.chip_allocs - old_allocs,
-        "pixel_preview": rendered[:8],
+        "pixel_sha256": sha256(b"".join(rendered)).hexdigest(),
         "native_alpha26": True,
         "AMOS_OS": "MOCKED",
         "B_C_D": "NOT EXECUTED",
