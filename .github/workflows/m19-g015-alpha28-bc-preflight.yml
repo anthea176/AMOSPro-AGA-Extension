@@ -1,0 +1,37 @@
+name: G015 alpha28 focused B C preparation
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/prepare_g015_alpha28_bc.py'
+      - '.github/workflows/m19-g015-alpha28-bc-preflight.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify source and delivery
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/test_amos_preflight.py
+          python -B tools/verify_g015_alpha27_delivery.py
+      - name: Deterministic ASC and bank preparation, strict preflight
+        run: |
+          python -B -m py_compile tools/prepare_g015_alpha28_bc.py
+          python -B tools/prepare_g015_alpha28_bc.py
+      - name: Protected active pair unchanged
+        if: always()
+        run: |
+          git diff --exit-code 27e6b98156c0e542837e7bde1df159578b8925f5 HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/
