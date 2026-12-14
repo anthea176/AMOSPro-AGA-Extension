@@ -1,0 +1,36 @@
+name: G015 alpha27 exact delivery and single AMOS campaign preflight
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/verify_g015_alpha27_delivery.py'
+      - 'tests/proto/g015_alpha27/**'
+      - 'tests/current/G015_ALPHA27_TRANSVERSAL.asc'
+      - 'dist/AMOSPro_AGA.Lib'
+      - '.github/workflows/m19-g015-alpha27-delivery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exact source-tested receipt and protected paths
+        run: |
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/check_aga_delivery_paths.py --self-test
+          python3 -B tools/verify_g015_alpha27_delivery.py
+      - name: Strict AMOS source preflight
+        run: |
+          ASC=tests/proto/g015_alpha27/G015_ALPHA27_TRANSVERSAL.asc
+          if [ -f tests/current/G015_ALPHA27_TRANSVERSAL.asc ]; then
+            ASC=tests/current/G015_ALPHA27_TRANSVERSAL.asc
+          fi
+          python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$ASC"
+      - name: No automatic changes to protected files
+        run: git diff --exit-code -- dist/ tests/current/ tests/passed/ docs/evidence/
