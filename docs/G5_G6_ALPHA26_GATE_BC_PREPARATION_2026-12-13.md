@@ -2,6 +2,8 @@
 
 **13 décembre 2026 — PREPARE, NON EXECUTE.** Périmètre `anthea176/AMOSPro-AGA-Extension`, branche `main` uniquement. Cette fiche n'autorise **aucune installation**, substitution de bibliothèque, modification de `LAST_GOOD`, archive ou changement de l'ASC actif.
 
+**14 décembre 2026 — ASC de qualification préparé, NON ACTIF** : [`tests/design/g5_g6_alpha26/G5_G6_ALPHA26.asc`](../tests/design/g5_g6_alpha26/G5_G6_ALPHA26.asc) (11 555 octets, ASCII, 458 lignes), [mode d'emploi](../tests/design/g5_g6_alpha26/README.md). Dérivé du banc alpha.25 V2 : RGB24 / deux modes / Sprites 17-18 / 64 Bobs persistants / 3 Updates + Swaps par mode / journal disque par mode. Les diagnostics privés D25 sont supprimés pour éviter tout offset non vérifié de l'alpha.26. **Préflight AMOS statique PASS** dans le job [`49237120894`](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49237120894), distinct de la CI CPU complète et des Gates B/C. Ni l'ASC courant, ni le binaire alpha.25, ni l'ABK ne changent.
+
 ## 1. Identités à ne pas confondre
 
 | Objet | Statut | Taille | SHA256 |
