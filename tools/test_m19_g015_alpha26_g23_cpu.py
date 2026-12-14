@@ -90,6 +90,8 @@ def integrated(out):
         RECEIPT_FILE, G6_CORE_FILE, EXPECTED_IMAGE_SHA,
     )
     from test_m19_p0j_swap_barrier_gate_a import READY, DB
+    import m18_ficon16_model as model
+    import m18_ficon_chip_cache as cache
     from m18_ficon16_model import build_bank
     from m18_ficon_chip_cache import empty_payload, stage
     from unicorn import UC_HOOK_CODE
@@ -199,7 +201,8 @@ def integrated(out):
                 assert m.uc.reg_read(r) == value, ("ABI", r)
 
     with patch.object(SelectMachine, "service", service), \
-         patch.object(CaptureMachine, "os_call", os_call):
+         patch.object(CaptureMachine, "os_call", os_call), \
+         patch.object(model, "MIN_COUNT", 1), patch.object(cache, "MIN_COUNT", 1):
         for layout in ("interpreted", "compiled"):
             m, selected = ready_frame(native, labels, layout)
             m.g23_active = False
@@ -299,7 +302,8 @@ def source_cpu():
                         n += blit.case(binary, layout=layout, depth=depth,
                                        cache=cached, source_pixels=icons,
                                        index=4, x=x, y=y, mode=mode)
-            n += capture.case(grab, depth=depth, icon=4)
+            capture.case(grab, depth=depth, icon=4)
+            n += 1
         print("G23_ALPHA26_FICON_FICHIP_MULTIPLANE_PASS", n,
               "additional cases; 1..8 planes, MOCK OS", flush=True)
 
@@ -310,6 +314,52 @@ def source_cpu():
         import test_m19_g3_iff_to_chunky_dynamic as chunky
         for suite in (copen, convert, cblit, zoom, chunky):
             suite.main()
+
+        # Exact explicit C2P Close body with the dynamic Open model.
+        from machine68k import Register
+        close_body = emit_close()[0]
+        close_address = copen.CODE + 0x5000
+        for depth in range(1, 9):
+            h = copen.Harness(depth=depth, width=320, height=200)
+            try:
+                h.mem.w_block(close_address, close_body)
+
+                def close():
+                    h.calls = []
+                    h.cpu.w_sp(copen.STACK)
+                    h.mem.w32(copen.STACK, copen.STOP)
+                    for reg, value in copen.SAVED.items():
+                        h.cpu.w_reg(reg, value)
+                    h.cpu.w_reg(Register.A3, copen.ARGS)
+                    h.cpu.w_reg(Register.D3, 0x87654321)
+                    h.cpu.w_pc(close_address)
+                    result = h.m.execute(2000000)
+                    assert result.result is h.end
+                    assert h.cpu.r_sp() == copen.STACK+4
+                    assert h.cpu.r_reg(Register.A3) == copen.ARGS
+                    assert h.cpu.r_reg(Register.D2) == 0
+                    for reg, value in copen.SAVED.items():
+                        assert h.cpu.r_reg(reg) == value
+                    assert h.mem.r_block(copen.DB+48, 9) == b"DB_CANARY"
+                    return h.cpu.r_reg(Register.D3)
+
+                assert close() == 0 and not h.calls
+                assert h.run() == 1
+                state = h.mem.r_block(copen.STATE, 40)
+                db = h.mem.r_block(copen.DB, 24)
+                assert close() == 1
+                assert h.calls == ["waitblit", "destroy", "closelib"]
+                assert h.mem.r_block(copen.DB+24, 20) == bytes(20)
+                assert h.mem.r_block(copen.STATE, 40) == state
+                assert h.mem.r_block(copen.DB, 24) == db
+                assert close() == 0 and not h.calls
+                assert h.run() == 1
+                assert close() == 1
+                assert h.calls == ["waitblit", "destroy", "closelib"]
+            finally:
+                h.cleanup()
+        print("G23_ALPHA26_C2P_OPEN_CLOSE_1_TO_8_PLANES_PASS", 8,
+              "explicit Close, double Close, reopen; SDK MOCK", flush=True)
 
     # Reuse the L1 IFF CPU oracle, adapting only its historic hardcoded
     # CORE group number to the actual alpha.26 group. Execute exact AP20
