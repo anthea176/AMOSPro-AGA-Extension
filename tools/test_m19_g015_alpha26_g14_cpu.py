@@ -319,9 +319,9 @@ class ResourceLifecycle(Lifecycle):
     COPY = 0x1004000
     NAME = 0x1006000
 
-    def __init__(self,image,info,placement):
+    def __init__(self,image,info,placement,geometry=(320,256)):
         self.resource_ready = False
-        super().__init__(image,info,placement)
+        super().__init__(image,info,placement,geometry=geometry)
         self.uc.mem_map(0x1000000,0x10000)
         self.font_live = self.disk_live = self.cursor_live = False
         self.hidden = self.copy_live = self.stripped = False
@@ -447,7 +447,9 @@ class ResourceLifecycle(Lifecycle):
                 assert not self.hidden
                 self.resource_trace.append("window_close")
             elif address==INTUI-66:
-                assert not any((self.font_live,self.disk_live,self.copy_live,self.cursor_live))
+                assert not any((self.font_live,self.disk_live,self.copy_live,self.cursor_live)), (\
+                    "live font/cursor at CloseScreen",self.font_live,self.disk_live,\
+                    self.copy_live,self.cursor_live,self.resource_trace)
                 self.resource_trace.append("screen_close")
             return super().on_code(uc,address,size,user)
         self.resource_trace.append(event)
@@ -491,18 +493,85 @@ def resource_tests(image,info,placement):
           "actual public Close/End; OS font/cursor resources mocked",flush=True)
 
 
+
+def coexist_tests(image,info,placement):
+    """Regression: 64 real Bob entries, Sprite, RGB24 and font/cursor
+    remain owned until the real public Close or AMOS End callback."""
+    from test_m19_g4_sprite_bob_active_cpu import BobView, painted, BOB_BANK
+    for kind,end,geometry in (("disk",False,(320,256)),("bank",True,(352,288))):
+        m=ResourceLifecycle(image,info,placement,geometry)
+        m.select_font(kind)
+        m.cursor(0)
+        font_before=m.read(m.font_bank,24+len(m.font_payload))
+        pointer=m.os_pointer()
+        sprite_bank=m.bank(29)
+        assert m.bynum(BOB_BANK)==0
+        assert m.bob_token("aga bob bank",BOB_BANK)==1
+        assert m.bob_token("get aga bob",17,(20,9,4,1))==1
+        assert m.bob_token("make aga bob mask",0,(1,))==1
+        im=m.bank_image(BOB_BANK)
+        views=[]
+        before=m.page(0),m.page(1)
+        for n in range(1,65):
+            x,y=9+(n*17)%260,12+(n*11)%225
+            assert m.set_bob(n,x,y)==1
+            views.append(BobView(im,x,y))
+        assert m.set_bob(65,150,128)==0
+        bob_bank=m.bank(BOB_BANK)
+        m.bands=list(m.bands)+[(230,0,0x9835d2)]
+        if geometry[1]>256:
+            m.bands.append((256,0,0x16cade))
+        m.prepare_rgb()
+        assert m.copper_call("on")==["make","rethink"]
+        m.mirror_verified()
+        m.check_merge()
+        assert m.sprite(n=17,image=1,x=96,y=80)==1
+        m.published(2,1,96,80)
+        m.copper_call("off",want=0)
+        for page in (1,0):
+            assert m.bob_token("aga bob update")==1
+            assert m.page(page)==painted(before[page],views,m.stride,m.screen)
+            assert m.bob_token("aga swap")==1
+            m.mirror_verified()
+        m.check_merge()
+        # Do not manually release any of these resources first.
+        m.close_once(end=end)
+        assert not any((m.font_live,m.disk_live,m.copy_live,m.cursor_live,m.hidden))
+        assert all(m.read(m.core+off,8)==bytes(8) for off in (0x5302,0x56fa,0x666c))
+        assert m.os_pointer()==pointer and m.bank(29)==sprite_bank and m.bank(BOB_BANK)==bob_bank
+        assert m.read(m.font_bank,24+len(m.font_payload))==font_before
+        print("G14_FONT_END_COEXIST_PASS",placement,kind,end,geometry,
+              "64 Bobs, two pixel-exact pages, live Sprite/RGB24/font/cursor, cleanup",flush=True)
+        del m
+        gc.collect()
+
+
+def mixed_regression(image,info):
+    import test_m19_g015_alpha26_g4_mixed_cpu as mixed
+    mixed.run(image,info)
+
+
+def copper_regression(image,info):
+    import test_m19_g015_alpha26_g6_capacity_cpu as copper
+    copper.run(image,info)
+
+
 def main(suites=None):
     # Other exact-alpha26 suites may reuse the same authenticated source
     # fixture without duplicating or weakening the provenance checks.
     if suites is None:
         suites = {"screen": screen_tests, "sprite": sprite_tests,
                   "cleanup-runtime": lambda image,info: resource_tests(image,info,"runtime"),
-                  "cleanup-direct": lambda image,info: resource_tests(image,info,"direct")}
+                  "cleanup-direct": lambda image,info: resource_tests(image,info,"direct"),
+                  "coexist-runtime": lambda image,info: coexist_tests(image,info,"runtime"),
+                  "coexist-direct": lambda image,info: coexist_tests(image,info,"direct"),
+                  "mixed": mixed_regression, "copper": copper_regression}
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("vasm","alpha14","alpha20","alpha22","alpha23","alpha24",
                  "receipt","bobs_unit","sprite_unit","active"):
         p.add_argument("--"+name.replace("_","-"),type=Path,required=True)
     p.add_argument("--suite",choices=tuple(suites),required=True)
+    p.add_argument("--font-end-candidate",action="store_true")
     a = p.parse_args()
     receipt = json.loads(a.receipt.read_text("ascii"))
     with TemporaryDirectory(prefix="g14_alpha26_") as folder:
@@ -532,16 +601,23 @@ def main(suites=None):
     assert len(info["bob_callbacks"]) == 5 and len(parts) == 260
     print("G14_ALPHA26_SOURCE_EXACT_AP20_PASS",ALPHA26,
           "all 260 units and token bytes; only title changed from P2e",flush=True)
-    # P2h's source receipt is pinned to P2e's title; all native units above
-    # were proved equal to alpha.26 before running the exact active image.
+    target = raw
+    if a.font_end_candidate:
+        from m19_g015_alpha27_font_end_source import link
+        target = link(raw,p2e,a.alpha14.read_bytes(),a.vasm)
+        assert target == link(raw,p2e,a.alpha14.read_bytes(),a.vasm)
+    # P2h's source receipt is pinned to P2e; the candidate overlay proves
+    # all BOBS/Sprite code, stubs and callback metadata remain unchanged.
     def close_receipt(image,metadata):
-        assert image == raw
+        assert image == target
         positive_entry_receipt(p2e,metadata,receipt)
     with patch.object(shared,"PIN",PIN), \
          patch.object(active_bobs,"entry_receipt",close_receipt):
-        suites[a.suite](raw,info)
+        suites[a.suite](target,info)
     assert a.active.read_bytes() == raw
-    print("G14_ALPHA26_TARGETED_CPU_PASS",a.suite,flush=True)
+    print("G14_ALPHA27_TARGETED_CPU_PASS" if a.font_end_candidate
+          else "G14_ALPHA26_TARGETED_CPU_PASS",a.suite,
+          sha256(target).hexdigest(),flush=True)
 
 
 if __name__ == "__main__":

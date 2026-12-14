@@ -1,6 +1,6 @@
 # Projet de campagne G0–G6 / 0.15 — un seul ASC B/C (PREPARE)
 
-**Statut 14/12/2026 : protocole et matrice préparés, ASC non généré, aucune nouvelle Gate B/C exécutée.** [Audit vérifié G0](../../../docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). La seule bibliothèque de test reste `dist/AMOSPro_AGA.Lib` **0.15.0-alpha.26** SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be` ; le seul ASC actif reste `tests/current/G5_G6_ALPHA26.asc`. `LAST_GOOD` et les banques de test historiques ne sont pas modifiées.
+**Statut 14/12/2026 : protocole et matrice préparés, ASC non généré, aucune nouvelle Gate B/C exécutée.** Bloqué par le FAIL End/police alpha.26 ; overlay alpha.27 en RAM en cours de qualification, voir [rapport §12](../../../docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md#12-fail-endpolice-alpha26-et-correctif-alpha27-en-mémoire). Ne pas figer le prochain ASC sur un candidat non qualifié. [Audit vérifié G0](../../../docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). La seule bibliothèque de test reste `dist/AMOSPro_AGA.Lib` **0.15.0-alpha.26** SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be` ; le seul ASC actif reste `tests/current/G5_G6_ALPHA26.asc`. `LAST_GOOD` et les banques de test historiques ne sont pas modifiées.
 
 ## Construction du futur ASC unique
 
