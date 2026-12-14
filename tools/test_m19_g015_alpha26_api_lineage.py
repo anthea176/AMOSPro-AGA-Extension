@@ -21,6 +21,7 @@ from subprocess import check_output
 
 from audit_ap20 import inspect, parse, token_role_issues
 from compiler_relocation import RBSR, unpack_ap20
+from compiler_bridge_v2_probe import DISPATCH_V2
 from verify_g5_g6_alpha26_delivery import (
     ROOT, ALPHA26_SHA, LAST_GOOD_SHA, ABK_SHA, verify_asc,
     verify_library,
@@ -120,6 +121,36 @@ def executable_route(raw: bytes, parts: list[bytes], name: str) -> dict:
     return result
 
 
+def bounded_public_window(parts: list[bytes], route: dict) -> tuple[int,str]:
+    """AP20 entry to next RBSR target. Same bytes => local window same only.
+
+    Private cross-calls may still point elsewhere and are NOT certified by
+    this limited window. The ownership/ABI of each group remains separate.
+    """
+    if not route["relayed"]:
+        data=parts[route["entry"]]
+        return len(data),sha256(data).hexdigest()
+    group=route["group"]
+    native=parts[group]
+    assert native.startswith(DISPATCH_V2),("not a Compiler V2 unit",group)
+    start=len(DISPATCH_V2)+route["offset"]
+    assert start<len(native)
+    boundaries=[]
+    for part in parts:
+        if not part.startswith(RBSR):
+            continue
+        target,off=unpack_from(">HH",part,2)
+        if target==group:
+            pos=len(DISPATCH_V2)+off
+            assert pos<len(native),("invalid relay target",group,off)
+            if pos>start:
+                boundaries.append(pos)
+    end=min(boundaries,default=len(native))
+    assert end>start,("empty native route window",group,start)
+    data=native[start:end]
+    return len(data),sha256(data).hexdigest()
+
+
 def group_lineage(old: bytes, older: list[bytes], new: bytes,
                   newer: list[bytes]) -> dict:
     report={}
@@ -129,6 +160,9 @@ def group_lineage(old: bytes, older: list[bytes], new: bytes,
         for name in command_names:
             a=executable_route(old,older,name)
             b=executable_route(new,newer,name)
+            alen,adigest=bounded_public_window(older,a)
+            blen,bdigest=bounded_public_window(newer,b)
+            local_equal=alen==blen and adigest==bdigest
             if (a["entry_sha256"]==b["entry_sha256"] and
                 a["target_sha256"]==b["target_sha256"] and
                 a["offset"]==b["offset"]):
@@ -142,7 +176,9 @@ def group_lineage(old: bytes, older: list[bytes], new: bytes,
                                 "same_target_bytes":a["target_sha256"]
                                                     ==b["target_sha256"],
                                 "same_entry_bytes":a["entry_sha256"]
-                                                   ==b["entry_sha256"]})
+                                                   ==b["entry_sha256"],
+                                "same_bounded_public_window_bytes":local_equal,
+                                "bounded_window_length_old_new":[alen,blen]})
         report[family]={"total":len(command_names),
                         "entry_and_group_byte_identical":len(matched),
                         "potentially_changed":changed}
