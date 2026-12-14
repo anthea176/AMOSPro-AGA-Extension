@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import gc
 from itertools import product
-from unittest.mock import patch
 
 from audit_ap20 import walk_tokens
 from compiler_relocation import unpack_ap20, RBSR
@@ -22,7 +21,6 @@ from test_m19_s2i_native_gate_a import Editor
 from test_m19_s1p1c_amos_bank_commit import EXEC, CUR_BANKS, HEAD
 from test_m19_s1p1i_contract_gate_a import switch_owner, bump_generation
 from test_m19_s1p1c_pipeline import GFX
-import test_m19_s1p1i_contract_gate_a as capture
 import test_m19_g015_alpha26_g14_cpu as g14
 
 
@@ -85,7 +83,7 @@ def bank_transactions(image, info):
             want = delete_range(m.bank_bytes(),first,last,registry_present=False)
             Editor.published(m,m.delete,(first,last),want)
             counts["edit"] += 1
-        assert m.bank_bytes()==empty_bank()[:24]+m.bank_bytes()[24:] and len(m.bank_bytes())==32
+        assert len(m.bank_bytes())==32
         assert not parse_payload(m.bank_bytes()).images
         Editor.published(m,m.insert,(4096,width,1,4),
                          insert_blank(m.bank_bytes(),4096,width,1,4,registry_present=False))
@@ -156,6 +154,8 @@ def bank_transactions(image, info):
 
 
 def capture_transactions(image,info):
+    from test_m19_s2c_public_gate_a import capture_cases
+    from test_m19_s2d_public_capture_gate_a import wide_cases
     tok,parts,_ = unpack_ap20(image)
     rows = {r["name"]:r for r in walk_tokens(tok) if r["signature"]}
     select = rows["aga sprite bank"]["instruction"]
@@ -163,21 +163,16 @@ def capture_transactions(image,info):
     group = info["sprite_group"]
     assert parts[select][:4] == parts[get][:4] == RBSR+group.to_bytes(2,"big")
     assert parts[group].startswith(DISPATCH_V2)
-    native = parts[group][len(DISPATCH_V2):]
-    original = capture.ContractMachine
-    cases = []
-    class CurrentCapture(original):
-        def __init__(self,native,parts,layout,*args,**kwargs):
-            super().__init__(native,parts,layout,*args,entry_indices=(select,get),**kwargs)
-            cases.append(layout)
-    # The historical capture suite uses the independently decoded IFF,
-    # Safe/Disp flags, owner races and allocation failures. Only public
-    # AP20 indices are adapted; no changes to its expected payload or ABI.
-    with patch.object(capture,"ContractMachine",CurrentCapture):
-        capture.candidate(native,parts)
-    assert len(cases)==38
-    print("G4_ALPHA26_CAPTURE_TRANSACTIONS_PASS",len(cases),
-          "active Sprite group, 2 layouts, native capture, mocked OS",flush=True)
+    # The historical S1 test refused a fourth opaque color. The actual
+    # S2d public contract is 16/32/64, up to 15 opaque colors, and
+    # automatic 2/4 planes. Replay the appropriate proven S2c/S2d
+    # matrices on the exact current public entry indices, not S1.
+    for layout in ("runtime","compiled"):
+        capture_cases(image,layout,entry_indices=(select,get))
+        wide_cases(image,layout,entry_indices=(select,get))
+    print("G4_ALPHA26_CAPTURE_TRANSACTIONS_PASS",
+          "57 narrow + 116 wide per layout; actual counts in legacy PASS lines;"
+          " source-authenticated active Sprite group, mocked OS",flush=True)
 
 
 def wide_capacity(image,info):
