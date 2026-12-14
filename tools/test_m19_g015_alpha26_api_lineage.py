@@ -14,12 +14,13 @@ import argparse
 from collections import Counter, defaultdict
 from hashlib import sha1, sha256
 from pathlib import Path
+from struct import unpack_from
 import json
 import re
 from subprocess import check_output
 
 from audit_ap20 import inspect, parse, token_role_issues
-from compiler_relocation import unpack_ap20
+from compiler_relocation import RBSR, unpack_ap20
 from verify_g5_g6_alpha26_delivery import (
     ROOT, ALPHA26_SHA, LAST_GOOD_SHA, ABK_SHA, verify_asc,
     verify_library,
@@ -34,6 +35,18 @@ ALPHA26_UNITS = 260
 NEW_SIGNATURE = ("aga copper rgb", "00,0")
 PUBLIC_PREFIXES = ("aga ", "get aga ", "make aga ", "no aga ")
 MODES_IN_BC = ((320, 256, 8), (352, 288, 8))
+SOURCE_FAMILIES = {
+    "G2": (
+        "aga cache blit", "aga f blit", "aga f chip bank create",
+        "aga f chip stage", "aga f icon", "aga f icon bank create",
+        "aga f icon bank put", "aga f icon capture",
+    ),
+    "G3": (
+        "aga c2p blit", "aga c2p close", "aga c2p convert",
+        "aga c2p open", "aga c2p zoom", "aga iff load",
+        "aga iff to chunky",
+    ),
+}
 
 
 def get_public(raw: bytes) -> tuple[Counter, set[str]]:
@@ -78,6 +91,62 @@ def family(name: str) -> str:
     if any(w in n for w in ("bob", "c block", "bank image", "image region", "image capture")):
         return "G5 AGBO / images / Bobs"
     return "G1 Screen / primitives / input / palette"
+
+
+def executable_route(raw: bytes, parts: list[bytes], name: str) -> dict:
+    tokens = inspect(parse(raw))["tokens"]
+    rows=[row for row in tokens if row["name"].casefold()==name]
+    assert len(rows)==1, ("missing or overloaded target",name,rows)
+    row=rows[0]
+    active=[v for v in (row["instruction"],row["function"]) if v>1]
+    assert len(active)==1, ("ambiguous API token role",name,active)
+    idx=active[0]
+    assert 2<=idx<len(parts),(name,idx,len(parts))
+    entry=parts[idx]
+    assert entry,("empty native route",name,idx)
+    result={"entry":idx,"entry_sha256":sha256(entry).hexdigest(),
+            "relayed":entry.startswith(RBSR)}
+    if entry.startswith(RBSR):
+        assert len(entry)>=8,("truncated relay",name)
+        group,offset=unpack_from(">HH",entry,2)
+        assert 2<=group<len(parts),("bad target group",name,group)
+        assert offset%2==0 and offset<len(parts[group]),(
+            "bad target offset",name,offset)
+        result.update({"group":group,"offset":offset,
+                       "target_sha256":sha256(parts[group]).hexdigest()})
+    else:
+        result.update({"group":idx,"offset":0,
+                       "target_sha256":sha256(entry).hexdigest()})
+    return result
+
+
+def group_lineage(old: bytes, older: list[bytes], new: bytes,
+                  newer: list[bytes]) -> dict:
+    report={}
+    for family,command_names in sorted(SOURCE_FAMILIES.items()):
+        changed=[]
+        matched=[]
+        for name in command_names:
+            a=executable_route(old,older,name)
+            b=executable_route(new,newer,name)
+            if (a["entry_sha256"]==b["entry_sha256"] and
+                a["target_sha256"]==b["target_sha256"] and
+                a["offset"]==b["offset"]):
+                matched.append(name)
+            else:
+                changed.append({"name":name,
+                                "old_entry":a["entry"],
+                                "new_entry":b["entry"],
+                                "old_group":a["group"],
+                                "new_group":b["group"],
+                                "same_target_bytes":a["target_sha256"]
+                                                    ==b["target_sha256"],
+                                "same_entry_bytes":a["entry_sha256"]
+                                                   ==b["entry_sha256"]})
+        report[family]={"total":len(command_names),
+                        "entry_and_group_byte_identical":len(matched),
+                        "potentially_changed":changed}
+    return report
 
 
 def self_test() -> None:
@@ -140,6 +209,7 @@ def check_repo() -> None:
     common_changed=[i for i in range(shared) if oldparts[i]!=parts[i]]
     assert common_unchanged and common_changed, "unexpected empty source lineage"
     assert oldtok!=tok, "new RGB24 token not seen in AP20"
+    native_lineage=group_lineage(historical,oldparts,current,parts)
     evidence=verify_archive(ROOT/"docs/evidence",ROOT)
     assert len(evidence)==2, "two different real B/C logs required"
 
@@ -172,6 +242,7 @@ def check_repo() -> None:
         "same_index_native_units_unchanged":len(common_unchanged),
         "same_index_native_units_changed":len(common_changed),
         "three_extra_units":len(parts)-len(oldparts),
+        "g2_g3_native_route_lineage":native_lineage,
         "source_differences_not_functional_coverage":True,
     },sort_keys=True),flush=True)
     print("G015_ALPHA26_BC_SCOPE_PASS",json.dumps({
