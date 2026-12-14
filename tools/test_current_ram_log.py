@@ -46,7 +46,8 @@ def verify(source):
     memory_v2 = any(tag in source for tag in (
         "SOURCE_TAG G6_ALPHA25_RGB24_V2", "SOURCE_TAG G5G6_ALPHA26_BC_V1"
     ))
-    if memory_v2:
+    end_v1 = "SOURCE_TAG G015_ALPHA27_TRANSVERSAL_V1" in source
+    if memory_v2 or end_v1:
         del required["RAM filename"]
         required["persistent SYS log"] = r'(?m)^\s*_LOGROOT\$\s*=\s*"SYS:"'
     for label,pattern in required.items():
@@ -72,6 +73,51 @@ def verify(source):
         assert "MEM POST_LOG_CLOSE CHIP " in source, "missing post-close memory log"
         assert "MEM AGA_WINDOW_VALID " in source, "missing valid-window flag"
         assert 'Print #1,"MEM POST_LOG_CLOSE CHIP "' in source, "post-close witness not persisted"
+    if end_v1:
+        # The sixth screen intentionally survives until the actual AMOS End.
+        # Preserve evidence of all five explicit closes, and never pretend
+        # that a journal closed before End can certify the final callback.
+        markers = (
+            "_CHIP0=Chip Free : _FAST0=Fast Free",
+            "Trap Open Out 1,_LOG$",
+            "_CHIP1=Chip Free : _FAST1=Fast Free : _MEM_OK=1",
+            '_OPENED=5 and _CLOSED=5',
+            'Print #1,"EXPLICIT_PASS ";_EXPLICIT_PASS;" OPENED ";_OPENED;" CLOSED ";_CLOSED',
+            "_CHIP2=Chip Free : _FAST2=Fast Free",
+            'If _EXPLICIT_PASS=0 or _ERR<>0 or _CLEAN_ERR<>0',
+            '_STAGE=600',
+            '_RC=Aga Bank Font Select(25)',
+            '_END_READY=1',
+            'Print #1,"END_READY ";_END_READY;" OPENED ";_OPENED;" CLOSED ";_CLOSED',
+            'Print #1,"RESULT 0 ERR ";_ERR;" CLEAN_ERR ";_CLEAN_ERR',
+            'Print #1,"VERDICT READY_FOR_END"',
+        )
+        offsets = []
+        for marker in markers:
+            assert marker in source, ("missing alpha27 pre-End witness", marker)
+            offsets.append(source.index(marker))
+        assert offsets == sorted(offsets), "alpha27 witness order"
+        assert len(re.findall(r"(?im)^\s*_OPEN=0\s*:\s*_CLOSED=_CLOSED\+1\s*$", source)) == 6
+        assert source.count("Trap Close 1") == 2
+        tail = source[offsets[-1]:]
+        expected = (
+            'Print #1,"VERDICT READY_FOR_END"\n'
+            'Trap Close 1\n'
+            '_IO=Errtrap\n'
+            'If _IO<>0\n'
+            '   Aga Screen Close\n'
+            '   Amos To Front\n'
+            '   Print "FINAL LOG CLOSE FAILED ";_IO\n'
+            '   End\n'
+            'End If\n'
+        )
+        assert tail.startswith(expected), "alpha27 close journal before End"
+        executable = [
+            line.strip() for line in tail[len(expected):].splitlines()
+            if line.strip() and not line.lstrip().startswith("'")
+        ]
+        assert executable == ["End"], "alpha27 must reach End with live resources"
+        return
     # Older benches use CLOSE_RETURNED; P0c records three Close results.
     # P0d logs its actual _CLOSED status as the explicit "CLOSE " field.
     close_markers=("CLOSE_FIRST","CLOSE_WITH_DB","CLOSE_REOPEN")
@@ -180,6 +226,20 @@ def main():
                 pass
             else:
                 raise AssertionError("G6 memory mutation was not rejected: " + old)
+    if "SOURCE_TAG G015_ALPHA27_TRANSVERSAL_V1" in source:
+        for old, new in (
+            ('_LOGROOT$="SYS:"', '_LOGROOT$="RAM:"'),
+            ('_OPENED=5 and _CLOSED=5', '_OPENED=5 and _CLOSED=4'),
+            ('_END_READY=1', '_END_READY=0'),
+            ('Print #1,"VERDICT READY_FOR_END"', 'Print #1,"VERDICT PASS"'),
+        ):
+            assert old in source
+            try:
+                verify(source.replace(old, new, 1))
+            except AssertionError:
+                pass
+            else:
+                raise AssertionError("alpha27 pre-End mutation not rejected: " + old)
     print("CURRENT RAM LOG STATIC PASS:",scripts[0])
 
 if __name__=="__main__":
