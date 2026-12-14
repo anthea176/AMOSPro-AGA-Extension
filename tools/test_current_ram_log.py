@@ -89,7 +89,7 @@ def verify(source):
             '_RC=Aga Bank Font Select(25)',
             '_END_READY=1',
             'Print #1,"END_READY ";_END_READY;" OPENED ";_OPENED;" CLOSED ";_CLOSED',
-            'Print #1,"RESULT 0 ERR ";_ERR;" CLEAN_ERR ";_CLEAN_ERR',
+            'Print #1,"RESULT 0 ERR ";_ERR;" CLEAN_ERR ";_CLEAN_ERR\n',
             'Print #1,"VERDICT READY_FOR_END"',
         )
         offsets = []
