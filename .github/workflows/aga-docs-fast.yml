@@ -20,6 +20,7 @@ on:
       - 'tools/test_g5g6_alpha26_bc_evidence.py'
       - 'tools/test_m19_g015_alpha26_api_lineage.py'
       - 'docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md'
+      - 'tests/design/g015_alpha26/README.md'
       - 'docs/evidence/G5G6_A26_*_2026-12-14.TXT'
       - 'docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md'
       - 'tests/current/README.md'

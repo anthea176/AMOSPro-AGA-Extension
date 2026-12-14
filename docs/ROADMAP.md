@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Alpha.26** : [B/C PASS](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) ; [AGBO CPU PASS](G5_P4B_AGBO_ALPHA26_SOURCE_AUDIT_2026-12-14.md) ; [notifications AMOS CPU PASS](G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md). **BANK SWAP : refus sûr sans rebind ; 64 Bobs réenregistrés PASS en deux politiques CPU** [rapport](G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md). B/C spécifiques non testées, D non testée ; LAST_GOOD intacte, aucune promotion.
+**Alpha.26** : [B/C G5–G6 PASS](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) ; [AGBO CPU PASS](G5_P4B_AGBO_ALPHA26_SOURCE_AUDIT_2026-12-14.md) ; [BANK SWAP : rebind 64 Bobs CPU PASS](G5_AGBO_ALPHA26_BANK_SWAP_REBIND_2026-12-14.md). **G0 : 119 commandes, 120 signatures, 28 référencées dans l'ASC B/C ; G2/G3 fenêtres source inchangées** [audit + plan B/C groupé](G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). D non testée, LAST_GOOD protégé.
 
 ## 1. État actuel et objectif
 

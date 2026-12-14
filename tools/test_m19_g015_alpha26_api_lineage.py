@@ -246,6 +246,11 @@ def check_repo() -> None:
     assert common_unchanged and common_changed, "unexpected empty source lineage"
     assert oldtok!=tok, "new RGB24 token not seen in AP20"
     native_lineage=group_lineage(historical,oldparts,current,parts)
+    assert all(detail["same_bounded_public_window_bytes"]
+               for family_report in native_lineage.values()
+               for detail in family_report["potentially_changed"]), (
+                   "G2/G3 local public native route diverged: isolate source",
+                   native_lineage)
     evidence=verify_archive(ROOT/"docs/evidence",ROOT)
     assert len(evidence)==2, "two different real B/C logs required"
 

@@ -1,0 +1,83 @@
+# 0.15 — G0 sur alpha.26, filiation des routines et préparation B/C groupée
+
+**14 décembre 2026 — audit de périmètre, pas une nouvelle qualification du moteur.** Projet `anthea176/AMOSPro-AGA-Extension`, **branche `main` uniquement**, cible native **MC68020/68EC020 minimum**. Lib active `0.15.0-alpha.26` SHA256 `3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be`, **201184 octets**, 260 unités AP20. `LAST_GOOD` et l'ASC actif sont protégés.
+
+[**Banc G0 reproductible**](../tools/test_m19_g015_alpha26_api_lineage.py) · [**CI documentation/API 49366750132 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49366750132) · [**CI précédente du même banc 49366443670 — PASS**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49366443670). La CI vérifie les empreintes exactes de l'alpha.20 historique, de l'alpha.26, de la Lib protégée, du seul ASC actif et des deux journaux originaux Runtime/Compiler ; aucun binaire n'est construit, installé ou modifié par ce rapport.
+
+## 1. G0 — export et étendue exacte du test B/C courant
+
+| Observable G0 | Mesure |
+| --- | ---: |
+| Alpha.20 historique, source du [source et tests historiques](GENERALISATION_API_0_15.md) | 118 commandes nommées, 119 signatures, 257 unités AP20 |
+| Alpha.26 active | **119 commandes nommées, 120 signatures**, 260 unités AP20 |
+| Nouveau nom/signature entre alpha.20 et alpha.26 | **`Aga Copper RGB` / `00,0` seulement** |
+| Unités AP20 communes, *même index et mêmes octets* | **232 / 257** |
+| Unités AP20 communes différentes | **25 / 257** |
+| Unités AP20 supplémentaires sur alpha.26 | **3** |
+| Commandes de l'API *référencées lexicalement* dans le seul [ASC actif](../tests/current/G5_G6_ALPHA26.asc) | **28 / 119** |
+| Commandes non référencées dans cet ASC | **91 / 119** |
+
+**Attention aux déductions :** « référence dans l'ASC » ne prouve pas qu'un chemin a été exécuté, ni son résultat pixel. Inversement, les **91 commandes absentes** de ce test particulier peuvent disposer de bancs historiques, de CI CPU ou de qualifications d'autres versions ; ce ne sont **pas 91 régressions**. Les unités AP20 inchangées prouvent l'identité de leurs octets, **pas** la compatibilité Intuition/DMA ni l'identité de leur environnement/runtime.
+
+Le [test G5/G6 B/C du 14/12](M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) a exécuté exactement **320×256×8 et 352×288×8** sous **WinUAE Runtime B et véritable AMOS Compiler C**, avec le rendu déclaré OK et les journaux originaux archivés. **Ni 1–7 plans, ni les autres commandes ne bénéficient d'une nouvelle preuve B/C alpha.26** par le seul journal actuel. Le SHA imprimé dans l'ASC est un libellé attendu, **pas une mesure de la Lib réellement installée**.
+
+### Périmètre statique par famille (classification de travail G0)
+
+| Famille | Noms exportés | Référencés dans ASC actif | Absents de cet ASC | Lecture du résultat |
+| --- | ---: | ---: | ---: | --- |
+| G1 : Screen, primitives, entrée, palette | 48 | 10 | 38 | Beaucoup de fonctions historiques non rejouées en B/C alpha.26 |
+| G2 : Fast Icons, cache Chip | 8 | **0** | **8** | Première priorité de couverture multi-plans |
+| G3 : C2P et IFF | 7 | **0** | **7** | Deuxième priorité, dépend de `c2p.library` réelle |
+| G4 : Sprites, collisions | 19 | 5 | 14 | Priorité géométrie, limite et collision |
+| G5 : AGBO/Bobs, CBlock, images | 30 | 7 | 23 | CPU étendu PASS, B/C actuelle limitée aux opérations du banc |
+| G6 : Copper | 7 | 6 | 1 | `Aga Copper Move` RGB4 absent de l'ASC RGB24 alpha.26 |
+
+Cette répartition est un **classement pratique par nom** et non une prétention de tester tous les comportements de chaque groupe.
+
+## 2. Filiation binaire ciblée : G2 et G3
+
+Le banc G0 suit pour **chaque nom G2/G3** la signature AMOS, l'index d'entrée AP20, les octets du relais et l'intégralité du groupe natif visé. Il sépare :
+
+| Sources alpha.20 → alpha.26 | Entrée + groupe cible identiques octet pour octet | Relais public identique, groupe cible modifié ailleurs |
+| --- | ---: | --- |
+| **G2 : Fast Icons** | **3 / 8** | **5 / 8** |
+| **G3 : C2P / IFF** | **6 / 7** | **1 / 7** |
+
+Les routes G2 dont le groupe cible diffère sont : `Aga Cache Blit` (**BOBS 248**), `Aga F Chip Bank Create`, `Aga F Chip Stage`, `Aga F Icon Bank Create` et `Aga F Icon Bank Put` (**CORE 145**). La route G3 concernée est `Aga Iff Load` (**CORE 145**). Leur **entrée publique est identique**. Le nouveau contrôle de fenêtre native compare, pour chacune des six routes, le code depuis la destination du relais AP20 jusqu'au prochain point d'entrée AP20 : les six fenêtres sont **octet pour octet identiques** entre alpha.20 et alpha.26, de longueurs respectives **3178, 366, 2520, 316, 972 et 2204 octets**. Le groupe partagé est modifié **en dehors** de ces fenêtres. Cela réduit le soupçon de régression locale ; **ce n'est pas une analyse complète du graphe des appels privés** ni une preuve B/C, car une routine inchangée peut appeler un helper qui a évolué.
+
+Les **trois autres G2** et **six autres G3** conservent **l'entrée et le groupe complet** identiques entre alpha.20 et alpha.26. Les [CI historiques G2](GENERALISATION_API_0_15.md#7-g2-p3--fast-icons-groupés-gate-a-ciblée-pass-07122026) et [G3](GENERALISATION_API_0_15.md#8-g3-p4--c2p-dimensions-dynamiques-gate-a-cpu-ciblée-pass-07122026) expliquent les correctifs 1–8 plans / dimensions dynamiques, mais restent des preuves de **leur candidate source et de leur modèle CPU**, pas un PASS B/C alpha.26 transféré.
+
+**Décision immédiate :** conserver les **15** routes et leurs fenêtres, auditer les **appels vers les helpers privés** des six routes partagées avant de conclure à l'absence de changement de comportement. Concentrer ensuite les oracles pixel/ABI sur les scénarios utiles. Ne pas réécrire G2/G3 uniquement parce que CORE145 ou BOBS248 évolue ailleurs.
+
+## 3. Prochaine campagne groupée B/C — un seul programme, deux exécutions
+
+**Statut : spécification PREPARE uniquement. Aucun nouvel ASC actif ni exécutable Compiler créé.** Ne préparer l'unique ASC transversal qu'après validation automatique de ses ressources et du code source exact. L'ASC demeure sous `tests/design/` pendant sa préparation ; ne remplacer **`tests/current/G5_G6_ALPHA26.asc`** que sur accord distinct et après préflight complet, sans modifier la Lib ni la banque ABK actuelle.
+
+| Bloc d'essai | Cas groupés utiles | Oracle et refus à observer | Préconditions |
+| --- | --- | --- | --- |
+| G1 : écran et palette | 320×200×**1** plan, 320×256×**4** plans, puis 352×288×**8** plans ; Double Buffer, Blit Fill/Copy/Clear, Plot/Draw/Box, Palette Set/Get, boucle Open/Close. | Pixels à bords/coins, couleur indexée `0..2^Depth−1`, RC, Safe/Disp, nettoyage Chip/Fast par cycle. | ModeID PAL adapté vérifié, dimensions réellement acceptées ; ne pas coder un mode non documenté. |
+| G2 : Fast Icons | Icônes historiques **16×16** avec destination 1/4/8 plans ; F Icon, F Blit, capture, Create/Put/Stage, masque et couleur haute non représentable. | Identité pixel opaque/transparence, zéro opaque, haute couleur refusée **avant** dessin/Swap, staging Chip renouvelé après modification. | Formats FICON8/FICHIP8 compatibles, banques libres, ressources d'essai certifiées ; pas de format compact inventé. |
+| G3 : C2P/IFF | Petit ILBM réel (largeur non alignée), images 1/4/8 plans, résolution non 320×256, C2P Open/Blit/Zoom/Convert/Close, Iff To Chunky. | BMHD/stride/Rows, limites W×H, palette, conversion pixel réelle, refus/déallocation sur mauvais format et absence de ressource. | Version réelle `c2p.library` + interface Autodoc compatibles ; tests 640×256 uniquement après choix d'un ModeID OS validé. |
+| G4 : Sprites | Sprite simple + attaché si canaux réellement libres, déplacement/clipping à quatre bords, limites, Getters, Flip, collisions. | Contrôle visuel, pas de dégradation curseur OS, pas de clignotement lié au Copper, absence de DMA hors champ. | Conserver **sept classiques conditionnels / trois attachés**, aucun S3a.3/S3c. |
+| G5 : Bobs / banque | AGBO 1/4/8 plans, masques, 64 objets max, collision/Flip/Update, Get/Bank/Free, puis deux banques 10/11 et `BANK SWAP` avec **réenregistrement avant Draw** selon la politique choisie. | Pixel oracle sur front/back, 65e refusée, priorité, invalidation de banque, `DIRTY` implique Swap refusé, Close réparateur. | Éviter les destructions de banques à chaud dans la même frame ; revenir à un écran neuf après échec DIRTY. |
+| G6 : Copper | RGB24 déjà connu et **RGB4 `Aga Copper Move`** en séquences séparées, Wait dépendant de hauteur réelle, coexistence contrôlée avec Sprite classique. | Couleurs/raster observés, RC Off refusé tant que Sprite actif, ressources UCopList rendues. | **Ne jamais relancer `OS_COPPER_REBUILD`**, ni S3c, ni commande exclusive abandonnée. |
+
+**Réduire le temps manuel :** les combinaisons supplémentaires de stride, axes 4096/4097/32767, rejets de troncatures, 255/256/257 banques, 16 Mio et l'essentiel des oracles 1–8 plans restent **en CI source/CPU**, pas dans une longue démonstration WinUAE. Le programme B/C doit privilégier **les transitions entre familles et le retour propre**. Ajouter un écran HiRes seulement après contrôle de la compatibilité mode/profondeur ; ne pas supposer que toutes les combinaisons sont possibles.
+
+### Contrat des deux journaux réels
+
+- **Même ASC exact et même Lib alpha.26 SHA vérifié sur l'installation WinUAE**, démarrage AMOS frais, Chip/Fast/OS/JIT consignés. `SOURCE_TAG` nouveau unique et vérifié par CI, identique dans les deux journaux ; le SHA attendu imprimé n'est jamais présenté comme mesuré.
+- **Gate B :** programme fusionné depuis ASCII sous AMOS Professional, `PRG_STATE=1` ; un journal distinct, observable par famille et par mode, `RESULT 1 ERR 0 CLEAN_ERR 0`, transitions sans Guru ni freeze.
+- **Gate C :** nouveau véritable exécutable AMOS Compiler créé **depuis exactement cet ASC**, `PRG_STATE=-1` ; même matrice de résultats, journal distinct et retour Workbench/AMOS propre.
+- **Compteurs :** nombre de modes valides, appels réussis/refus attendus, Swaps réussis, corrections, Open/Close/Close_Returned et identification de la première étape défaillante. Mesures `MEM PRE_AGA`, `MEM POST_CLOSE` et delta Chip/Fast, en séparant le coût du fichier journal ; une différence non nulle déclenche une analyse, **pas** une preuve de fuite automatique.
+- **Périmètre exclu :** `PRG_STATE=0` strict, WinUAE sans JIT ni cycle exact si non observés, toutes les profondeurs non réellement ouvertes, Amiga physique D, endurance longue et publication de la 0.15.
+
+## 4. Conditions de passage G7 / prochaine action automatisée
+
+La [matrice de généralisation générale](GENERALISATION_API_0_15.md) impose une preuve propre à la **candidate exacte**, non des déductions depuis des ancêtres. Ordre de travail recommandé :
+
+1. **G0/G2/G3 :** les six fenêtres sont authentifiées ; identifier leurs appels sortants et leur dépendance aux helpers CORE145/BOBS248, puis reprendre les régressions CPU ciblées qui servent réellement l'API active.
+2. **G1/G4/G5/G6 :** compléter les cas d'échec à profondeur basse, clipping, callbacks et ownership par CPU. Aucune augmentation des 64 Bobs, des capacités acceptées ni modification d'architecture sans accord préalable sur coûts et risques.
+3. **G7 :** ensuite seulement figer **un ASC unique** en design, passer le préflight AMOS, confirmer les signatures sur la Lib exacte, regrouper dans **deux passages B/C**. Ne pas changer le `dist/` ou promouvoir `LAST_GOOD` sans autorisation expresse.
+
+**Contraintes de conservation :** 64 Bobs persistants, 256 banques préparées, 4096 images par banque, 16 Mio par banque, 4 194 304 pixels par image et 2 Mio par fond B8 restent les budgets acceptés ; **224 octets de marge BOBS**. Le rapport G0 n'autorise aucun élargissement de capacité, nouvelle Lib, nouveau token, nouvelle branche, release ni modification de tests déjà passés.
