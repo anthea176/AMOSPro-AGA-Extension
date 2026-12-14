@@ -9,6 +9,8 @@ on:
       - 'tools/test_m19_g5_aba_p2f_public_routes_gate_a.py'
       - 'tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py'
       - 'tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py'
+      - 'tests/design/g5_g6_alpha26/G5_G6_ALPHA26.asc'
+      - 'tests/design/g5_g6_alpha26/README.md'
       - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
       - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
       - '.github/workflows/m19-g5-aba-p2e-ap20-link.yml'
@@ -32,6 +34,121 @@ jobs:
           python -B tools/native_cpu_policy.py --self-test
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/build_aga_current.py --verify
+      - name: Preflight single alpha26 design ASC without activating a library
+        run: |
+          python -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/design/g5_g6_alpha26/G5_G6_ALPHA26.asc
+          python -B tools/test_amos_log_modes.py
+          python - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          p=Path('tests/design/g5_g6_alpha26/G5_G6_ALPHA26.asc')
+          src=p.read_bytes()
+          assert src.isascii() and src.endswith(b'End\\n'), 'ASC must be ASCII and complete'
+          s=src.decode('ascii')
+          assert 'SOURCE_TAG G5G6_ALPHA26_BC_V1' in s
+          assert 'EXPECTED LIB SHA256 3763de0cb67d5a998595eec945bf8c53c3f9a5e77f4dcb16e3e51dfcd8e858be' in s
+          assert 'D25' not in s and '_DLOCATE' not in s, 'stale alpha25 OS offsets'
+          assert 'For _N=1 To 64' in s and 'BOBS_CREATED' in s
+          assert '_CREATED=128 and _MOVES=384 and _UPDATES=6' in s
+          for name in ('UNKNOWN','INTERPRETED','RUNTIME','COMPILED'):
+              expected='G5G6_A26_'+name+'.TXT'
+              assert len(expected)<=30 and expected in s
+          assert s.count('Trap Close 1')==2 and 'Trap Append 1,_LOG        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_alpha25_link_inventory.py
+          python -B tools/m19_g5_aba_p2e_alpha25_link_inventory.py > "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_ACTIVE_ALPHA25_AP20_PROVENANCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_DELTA' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_STUB_SOURCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_L2_SOURCE_REFERENCE' "$RUNNER_TEMP/p2e_inventory.log"
+          grep 'G5_P2E_SOURCE_TAIL_RELINK_REQUIRED' "$RUNNER_TEMP/p2e_inventory.log"
+      - name: Build pre-existing project-pinned vasm MC68020 in runner temp
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = "8b85ef6eb7d257bf29a56ddc63cf2be20a317256"
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          test -x "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Source-relink BOBS + L2/G4/S2k + 19 AP20 and embedded Sprite RBSR (PRIVATE)
+        run: |
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py
+          python -B tools/m19_g5_aba_p2e_source_link.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Extract exact active alpha25 AP20 P2e native in ephemeral runner fixture
+        run: |
+          python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+          python -B -m py_compile tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: P2f all 27 public BOBS AP20 CPU dispatches, preserved G6 and alpha26 RAM title
+        run: |
+          python -B -m py_compile tools/test_m19_g5_aba_p2f_public_routes_gate_a.py
+          python -B tools/test_m19_g5_aba_p2f_public_routes_gate_a.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+      - name: Emulate exact candidate MC68020 in isolated R88 fixture (AMOS/OS MOCK)
+        run: |
+          mkdir -p "$RUNNER_TEMP/g5-p2e-r88"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/g5-p2e-r88"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > "$RUNNER_TEMP/g5-p2e-r88/tests/current/SPRITE_PUBLIC.asc"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > "$RUNNER_TEMP/g5-p2e-r88/tests/current/AGSP_HOTSPOT_TEST.ABK"
+          rm -f "$RUNNER_TEMP/g5-p2e-r88/tests/current/G6_TRANSVERSAL.asc"
+          test "$(git hash-object "$RUNNER_TEMP/g5-p2e-r88/dist/AMOSPro_AGA.Lib")" = 3cad03fe397d4ee3be7cdd6c386d847a03dee18c
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$RUNNER_TEMP/g5-p2e-r88"
+          python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+          python -B -m py_compile tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py
+          python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p2e-native"
+      - name: P2h exact G5 BOBS + G6 RGB24 POSITIVE Sprite in one richer AGSP model (PRIVATE)
+        run: |
+          set -euo pipefail
+          G6="$RUNNER_TEMP/g5-p2h-g6-rich"
+          mkdir -p "$G6"
+          git archive d98c73d785f6c7266b9cc91914d6eb1008fe5059 | tar -x -C "$G6"
+          cp tools/test_m19_g6_rgb4_shared_cpu.py tools/m19_g6_rgb4_relative_source.py \
+             tools/test_m19_g6_rgb4_relative_cpu.py tools/m19_g6_bob_blit_end_source.py \
+             tools/m19_g6_alpha21_on_span_source.py tools/test_m19_g6_alpha21_merge_topology_cpu.py \
+             tools/m19_g6_alpha21_ucopins_native_source.py tools/m19_g6_alpha21_integrated_source.py \
+             tools/test_m19_g6_alpha21_integrated_cpu.py tools/m19_g6_ucopins_palette_oracle.py \
+             "$G6/tools/"
+          export GIT_DIR="$GITHUB_WORKSPACE/.git"
+          cd "$G6"
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:dist/AMOSPro_AGA.Lib > dist/AMOSPro_AGA.Lib
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/SPRITE_PUBLIC.asc > tests/current/SPRITE_PUBLIC.asc
+          git show 77923dce0fc6f30b1fcc70a4afad53d1a70b5672:tests/current/AGSP_HOTSPOT_TEST.ABK > tests/current/AGSP_HOTSPOT_TEST.ABK
+          "$RUNNER_TEMP/vasm/vasmm68k_mot" -I src/native/m19_s1 -Fbin -m68020 -no-opt -quiet \
+            -o "$RUNNER_TEMP/g5-p2h-p1h.bin" src/native/m19_s1/M19_S1P1H_BANK_PUBLIC_MC68020.s
+          export AGSP_GET_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          export AGSP_PUBLISH_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          export AGSP_PIPELINE_BIN="$RUNNER_TEMP/g5-p2h-p1h.bin"
+          git show d98c73d785f6c7266b9cc91914d6eb1008fe5059:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha14.bin"
+          echo "e968c76abc32a5aca4822e4c448948d4c6bdae070e3b046b0815e9eac944b3a7  $RUNNER_TEMP/g5-p2h-alpha14.bin" | sha256sum -c -
+          git show 99812327c2d2765a05ee74f4da9ce1c5e1f0c5fb:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha20.bin"
+          git show e27eb787241337acf44683978cf33836d1fad66e:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha22.bin"
+          git show 9e90e94cdf929b291e4fab966dfadf16ae57d622:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha23.bin"
+          git show 6ff1aab27231eb12f613de82ae5dd5d10c4fb665:dist/AMOSPro_AGA.Lib > "$RUNNER_TEMP/g5-p2h-alpha24.bin"
+          python -B -m py_compile "$GITHUB_WORKSPACE/tools/test_m19_g5_g6_p2h_positive_sprite_cpu.py"
+          PYTHONPATH="tools:$GITHUB_WORKSPACE/tools:$GITHUB_WORKSPACE/tests/proto/g6_rgb24" \
+            python -B -m test_m19_g5_g6_p2h_positive_sprite_cpu \
+              --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" \
+              --alpha14 "$RUNNER_TEMP/g5-p2h-alpha14.bin" \
+              --alpha20 "$RUNNER_TEMP/g5-p2h-alpha20.bin" \
+              --alpha22 "$RUNNER_TEMP/g5-p2h-alpha22.bin" \
+              --alpha23 "$RUNNER_TEMP/g5-p2h-alpha23.bin" \
+              --alpha24 "$RUNNER_TEMP/g5-p2h-alpha24.bin" \
+              --receipt "$RUNNER_TEMP/g5-p2e-native/G5_P2E_SOURCE_CPU_RECEIPT.json" \
+              --bobs-unit "$RUNNER_TEMP/g5-p2e-native/G5_P2E_VERIFIED_BOBS_AP20_UNIT_MC68020.bin" \
+              --sprite-unit "$RUNNER_TEMP/g5-p2e-native/G5_P2E_VERIFIED_G6_SPRITE_NATIVE_MC68020.bin"
+      - name: Check protected library and AMOS test paths unchanged
+        if: always()
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ src/native/
+ in s
+          assert sha256(Path('dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest()=='20ba7330a281884f5022d6f3bd87ae84e88c52578f3153814c858a85eee47e12'
+          assert sha256(Path('tests/current/AGSP_HOTSPOT_TEST.ABK').read_bytes()).hexdigest()=='b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0'
+          assert sorted(p.name for p in Path('tests/current').glob('*.asc'))==['G6_TRANSVERSAL.asc']
+          print('G5_G6_ALPHA26_ASC_DESIGN_PREFLIGHT_PASS',len(src),sha256(src).hexdigest())
+          PY
       - name: Source linked P2d/G5 vs active alpha25 L2/G4/S2k AP20 inventory
         run: |
           python -B -m py_compile tools/m19_g5_aba_p2e_alpha25_link_inventory.py
