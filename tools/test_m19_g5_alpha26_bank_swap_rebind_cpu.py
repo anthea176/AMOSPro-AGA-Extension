@@ -110,7 +110,7 @@ def one(native: bytes, labels: dict, layout: str, mode: str):
         "rebound": TOTAL,
         "painted": TOTAL,
         "cache_alloc_delta": m.chip_allocs - old_allocs,
-        "checksum_sample": rendered[:16].hex(),
+        "pixel_preview": rendered[:8],
         "native_alpha26": True,
         "AMOS_OS": "MOCKED",
         "B_C_D": "NOT EXECUTED",
