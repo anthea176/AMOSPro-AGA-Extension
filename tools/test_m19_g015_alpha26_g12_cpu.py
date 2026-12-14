@@ -24,7 +24,7 @@ from compiler_bridge_v2_probe import DISPATCH_V2
 from verify_g5_g6_alpha26_delivery import ROOT, ALPHA26_SHA, LAST_GOOD_SHA
 from amos_link_test_support import relocate
 import test_m5_generic as generic
-from test_m5_generic import AR, DR, AMOS, STATE, DB, BITMAP, STACK, STOP
+from test_m5_generic import AR, DR, AMOS, STATE, DB, BITMAP, STACK, STOP, GFX
 from unicorn.m68k_const import (
     UC_CPU_M68K_M68020, UC_M68K_REG_PC, UC_M68K_REG_SR,
 )
@@ -60,19 +60,22 @@ def install(m, parts, rows, name, layout, *, source_body=None):
     entry, group, offset = route(parts, rows, name)
     unit = parts[group]
     assert len(unit) <= 65534
-    m.uc.mem_write(BASE, unit)
+    base = BASE if layout == "runtime" else BASE+0x20000
+    m.uc.mem_write(base, unit)
     if source_body is not None:
         start = len(DISPATCH_V2)+offset
         assert unit[start:start+len(source_body)] == source_body
         # Resolve ONLY the source-authenticated body's AMOS main marker.
         # Other exact group bytes remain untouched and are not executed.
-        m.uc.mem_write(BASE+start, relocate(source_body, BASE+start, {}, m.uc))
-    pc = BASE-(8 if layout == "runtime" else 16)
+        m.uc.mem_write(base+start, relocate(source_body, base+start, {}, m.uc))
+    # Distinct public caller per route also avoids stale translated code
+    # when Set/Get are repeatedly invoked within the same Unicorn VM.
+    pc = base-0x4000+entry*0x20
     if layout == "runtime":
-        stub = pack(">HhHH", 0x6100, BASE-pc-2, offset, 0x4e75)
+        stub = pack(">HhHH", 0x6100, base-pc-2, offset, 0x4e75)
     else:
         assert layout == "direct"
-        stub = pack(">HIHH", 0x4eb9, BASE, offset, 0x4e75)
+        stub = pack(">HIHH", 0x4eb9, base, offset, 0x4e75)
     m.uc.mem_write(pc, stub)
     return pc
 
@@ -106,13 +109,16 @@ def call(m, pc, args):
 def cache_tests(raw, parts, rows):
     from test_m19_p28_r88_gate_a import (
         AgpcMachine, oracle, CACHES, MODE_ID, WIDTH, HEIGHT, PIXELS, ALPHA,
-        BANK, pack_image, cache_from_agapic, build,
+        BANK, pack_image, cache_from_agapic,
     )
     from m19_p28_agpc_ap20_emit import emit_agpc_ap20
-    # The preserved R88 builder supplies only the OS fixture. The executed
-    # cache body and dispatch offset are from the EXACT current alpha.26.
-    historical, report = build()
-    assert report["entries"] == 88
+    from test_m19_g2_ficon_chip_ap20 import build as fixture_build
+    # The already-qualified G23 historical FICON fixture supplies the
+    # inherited CaptureMachine's OS hooks only. Its legacy builder accepts
+    # alpha.26; R88's historical R82 builder does not. No native Cache
+    # instruction comes from this fixture.
+    historical, _ = fixture_build()
+    assert len(unpack_ap20(historical)[1]) == 63
     body, labels = emit_agpc_ap20()
     entry, group, offset = route(parts, rows, "aga cache blit")
     assert (entry, group, offset+len(DISPATCH_V2), len(body)) == (
@@ -225,16 +231,79 @@ def primitive_tests(raw, parts, rows):
     from test_m15_plot_r40 import PlotMachine
     from test_m15_draw_r41 import DrawMachine, raster
     from test_m15_box_r42 import BoxMachine, reference_box, verify_bitmap
-    from test_m12_blit_safe_r27 import SafeCopyMachine, SafeFillMachine, SafeClearMachine
+    from test_m12_blit_safe_r27 import SafeCopyMachine
     from test_m6_blit_fill_r14 import expected_fill
+
+    class RasterFill(PlotMachine):
+        """Current Fill/Clear route: stack RastPort + RectFill/SetRast.
+
+        The R14 per-plane BltBitMap mock is not the current OS ABI.
+        Model actual inclusive RectFill coordinates and delayed writes.
+        """
+        def __init__(self, binary, **kwargs):
+            super().__init__(binary, **kwargs)
+            self.rect = None
+            self.raster_pen = None
+            self.jam1 = False
+            for lvo in (-306, -234):
+                self.uc.mem_write(GFX+lvo, b"\x4e\x75")
+
+        def os_call(self, uc, address, size, user):
+            if address == GFX-342:
+                assert self.a(1) == self.rp
+                assert self.get(self.rp+4) == self.expected_bitmap
+                self.raster_pen = self.d(0)
+                assert 0 <= self.raster_pen < (1 << self.meta["depth"])
+                self.calls.append(address)
+                return self._ret()
+            if address == GFX-354:
+                assert self.a(1) == self.rp and self.d(0) == 0
+                self.jam1 = True
+                self.calls.append(address)
+                return self._ret()
+            if address in (GFX-306, GFX-234):
+                assert self.a(1) == self.rp
+                assert self.get(self.rp+4) == self.expected_bitmap
+                assert not (self.get(DB+20) & 1)
+                assert self.rect is None
+                if address == GFX-306:
+                    assert self.jam1 and self.raster_pen is not None
+                    x1, y1, x2, y2 = (self.d(i) for i in range(4))
+                    assert 0 <= x1 <= x2 < self.meta["width"]
+                    assert 0 <= y1 <= y2 < self.meta["height"]
+                    self.rect = (x1, y1, x2-x1+1, y2-y1+1, self.raster_pen)
+                else:
+                    self.rect = (0, 0, self.stride*8,
+                                 self.meta["height"], self.d(0))
+                self.calls.append(address)
+                return self._ret()
+            if address == GFX-228:
+                assert self.rect is not None
+                x, y, w, h, pen = self.rect
+                for p, ptr in enumerate(self.planes):
+                    buf = bytearray(uc.mem_read(ptr, self.plane_size))
+                    for yy in range(y, y+h):
+                        for xx in range(x, x+w):
+                            bit = 128 >> (xx & 7)
+                            at = yy*self.stride+xx//8
+                            if pen & (1 << p):
+                                buf[at] |= bit
+                            else:
+                                buf[at] &= 255^bit
+                    uc.mem_write(ptr, bytes(buf))
+                self.rect = None
+                self.waits += 1
+                self.calls.append(address)
+                return self._ret()
+            return super().os_call(uc, address, size, user)
 
     specs = (
         ("aga plot", PlotMachine, 3),
         ("aga draw", DrawMachine, 5),
         ("aga box", BoxMachine, 5),
         ("aga blit copy", SafeCopyMachine, 6),
-        ("aga blit fill", SafeFillMachine, 5),
-        ("aga blit clear", SafeClearMachine, 4),
+        ("aga blit fill", RasterFill, 5),
+        ("aga blit clear", RasterFill, 4),
     )
     expected_routes = {name: route(parts, rows, name) for name, _, _ in specs}
     assert all(g == 145 for _, g, _ in expected_routes.values())
@@ -298,6 +367,7 @@ def primitive_tests(raw, parts, rows):
                         assert call(m, pc, args) == int(valid), (
                             name, layout, depth, front, pending, ready)
                         after = m.snapshot()
+                        assert getattr(m, "rect", None) is None
                         if valid:
                             if expected is not None:
                                 assert after == expected, (name, layout, depth)
