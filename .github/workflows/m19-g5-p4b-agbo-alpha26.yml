@@ -93,8 +93,10 @@ jobs:
           (
             cd "$R88"
             python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
-            python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+            # Run the discriminating BankChange tests first to report an
+            # unsafe public frame before lengthy historical 64-Bob suites.
             python -B tools/test_m19_g5_aba_alpha26_amos_events_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+            python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
           # The 255/256/257 registry limit is an independent legacy-source
           # CPU suite. Use an exact alpha25 Git parent for the historical
           # AP20 link, and verify in the prior step that its fixed registry
