@@ -307,12 +307,16 @@ def sprite_tests(image,info):
           " Close/End, OS pointer protected; OS/DMA MOCK",flush=True)
 
 
-def main():
+def main(suites=None):
+    # Other exact-alpha26 suites may reuse the same authenticated source
+    # fixture without duplicating or weakening the provenance checks.
+    if suites is None:
+        suites = {"screen": screen_tests, "sprite": sprite_tests}
     p = argparse.ArgumentParser(description=__doc__)
     for name in ("vasm","alpha14","alpha20","alpha22","alpha23","alpha24",
                  "receipt","bobs_unit","sprite_unit","active"):
         p.add_argument("--"+name.replace("_","-"),type=Path,required=True)
-    p.add_argument("--suite",choices=("screen","sprite"),required=True)
+    p.add_argument("--suite",choices=tuple(suites),required=True)
     a = p.parse_args()
     receipt = json.loads(a.receipt.read_text("ascii"))
     with TemporaryDirectory(prefix="g14_alpha26_") as folder:
@@ -349,7 +353,7 @@ def main():
         positive_entry_receipt(p2e,metadata,receipt)
     with patch.object(shared,"PIN",PIN), \
          patch.object(active_bobs,"entry_receipt",close_receipt):
-        (screen_tests if a.suite=="screen" else sprite_tests)(raw,info)
+        suites[a.suite](raw,info)
     assert a.active.read_bytes() == raw
     print("G14_ALPHA26_TARGETED_CPU_PASS",a.suite,flush=True)
 
