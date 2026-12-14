@@ -9,6 +9,7 @@ on:
       - 'tools/test_m19_g5_p4b_agbo_alpha26.py'
       - 'tools/test_m19_g5_aba_alpha26_amos_events_cpu.py'
       - 'tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py'
+      - 'tools/test_m19_g015_alpha26_g23_cpu.py'
       - 'tools/test_m19_g5_agbo_registry_capacity_cpu.py'
       - 'docs/G5_AGBO_ALPHA26_AMOS_BANK_EVENTS_2026-12-14.md'
       - 'tools/m19_p0a_multi_bob_abk.py'
@@ -49,7 +50,7 @@ jobs:
           python -B tools/check_aga_delivery_paths.py --self-test
           python -B tools/build_aga_current.py --verify
           python -B tools/verify_g5_g6_alpha26_delivery.py
-          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py tools/test_m19_g5_aba_alpha26_amos_events_cpu.py tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py tools/test_m19_g5_aba_alpha26_amos_events_cpu.py tools/test_m19_g5_alpha26_bank_swap_rebind_cpu.py tools/test_m19_g015_alpha26_g23_cpu.py
 
       - name: AGBO host deep geometry, depth and safety matrix; frozen capacity regression
         run: |
@@ -79,6 +80,7 @@ jobs:
         run: |
           set -euo pipefail
           PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          PYTHONPATH=tools python -B tools/test_m19_g015_alpha26_g23_cpu.py --prepare --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
           R88="$RUNNER_TEMP/g5-p4b-r88"
           mkdir -p "$R88"
           git archive HEAD | tar -x -C "$R88"
@@ -93,6 +95,7 @@ jobs:
           export GIT_DIR="$GITHUB_WORKSPACE/.git"
           (
             cd "$R88"
+            python -B tools/test_m19_g015_alpha26_g23_cpu.py --integrated --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
             python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
             # Run the discriminating BankChange tests first to report an
             # unsafe public frame before lengthy historical 64-Bob suites.
@@ -113,6 +116,9 @@ jobs:
             G5_ALPHA25_ROOT="$ALPHA25" python -B tools/test_m19_g5_agbo_registry_capacity_cpu.py
           )
           )
+
+      - name: G2/G3 exact alpha26 source identities and multiplane CPU oracles
+        run: PYTHONPATH=tools python -B tools/test_m19_g015_alpha26_g23_cpu.py --source-cpu
 
       - name: Confirm read-only, no candidate release or protected asset modification
         if: always()
