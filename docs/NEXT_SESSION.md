@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**14/12/2026 — G1 résiduel et cinq voies AGBO PASS.** [Rapport §11](G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md#11-g1-résiduel-agbo-et-cleanup-public) · [Matrice API](G015_ALPHA26_API_MATRIX_2026-12-14.md) : **118/120 A/S, 117/119 noms**, 2 D. **13630 cas/cycles PASS**, sans doublons de replay. [G1 CI 49395196467](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49395196467) 6/6 ; [G4/G5 CI 49394821337](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49394821337) 7/7 PASS, Sprite5 132 PASS (66 par placement). [Cleanup Close/End curseur/polices CI 49395840691](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49395840691) lancé, preuve non acquise au relevé. NEXT : relever les jobs restants, puis ASC transversal en design ; aucune demande de nouvel essai manuel à ce stade. Lib alpha.26, LAST_GOOD, ASC/ABK et moteur inchangés. Aucun nouveau B/C/D ni promotion.
+
 **14/12/2026 — G1 résiduel préparé.** Banc I/O alpha.26 étendu à Detect, Wait Vbl et Pic Info, deux placements MC68020, retours/ABI/erreurs et absence d'écriture sur pixels ; CI à relever. En parallèle Sprite5 et cinq voies AGBO : [CI 49394821337](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49394821337). Matrice reste 109/120 A/S avant preuves, cleanup Close/End curseur/police ouvert. Aucun changement de Lib/ASC/ABK/source moteur.
 
 

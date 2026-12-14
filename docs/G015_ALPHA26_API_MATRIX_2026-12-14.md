@@ -13,15 +13,15 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 
 | Famille | Noms | Signatures | A | S | P | R | D |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| G1 | 48 | 48 | 43 | 0 | 0 | 3 | 2 |
+| G1 | 48 | 48 | 46 | 0 | 0 | 0 | 2 |
 | G2 | 8 | 8 | 1 | 7 | 0 | 0 | 0 |
 | G3 | 7 | 7 | 1 | 6 | 0 | 0 | 0 |
-| G4 | 19 | 20 | 18 | 1 | 0 | 1 | 0 |
-| G5 | 30 | 30 | 21 | 4 | 0 | 5 | 0 |
+| G4 | 19 | 20 | 19 | 1 | 0 | 0 | 0 |
+| G5 | 30 | 30 | 26 | 4 | 0 | 0 | 0 |
 | G6 | 7 | 7 | 7 | 0 | 0 | 0 | 0 |
-| Total | 119 | 120 | 91 | 18 | 0 | 9 | 2 |
+| Total | 119 | 120 | 100 | 18 | 0 | 0 | 2 |
 
-**109/120 signatures** ont une preuve CPU ciblée recensée (A/S) ; **108/119 noms** avec toutes leurs signatures A/S. Les autres ne sont pas déclarées en échec.
+**118/120 signatures** ont une preuve CPU ciblée recensée (A/S) ; **117/119 noms** avec toutes leurs signatures A/S. Les autres ne sont pas déclarées en échec.
 
 ## Références de preuve
 
@@ -30,6 +30,8 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 - GEO : [CI 49383876222](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49383876222).
 - PAL : [CI 49384463050](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49384463050).
 - IO : [CI 49388428648](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49388428648).
+- IO2 : [CI 49395196467](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49395196467), 6/6 PASS, 762 cas nouveaux Detect/Wait/Pic Info.
+- RES : [CI 49394821337](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49394821337), quatre jobs AGBO PASS, Sprite5 runtime PASS, direct PASS.
 - G23 : [CI 49377157414](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49377157414).
 - IMG : [CI 49391567353](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49391567353).
 - MIX : [CI 49388998147](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49388998147).
@@ -46,16 +48,16 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 | Commande | Signature brute | Entrée | Groupe + offset | CPU | Preuve | ASC | Remarque |
 |---|---|---:|---|---|---|---|---|
 | Aga Probe | `I` | 6 | 145+0x2b2 | **D** | — | — | Diagnostic : hors scénario fonctionnel normal. |
-| Aga Detect | `0` | 8 | 145+0x2c2 | **R** | — | oui | Oracles CPU résiduels à consolider ; références ASC distinctes. |
+| Aga Detect | `0` | 8 | 145+0x2c2 | **A** | IO2 | oui | Deux placements CPU exacts ; aucun nouveau B/C. |
 | Aga Demo | `0` | 10 | 145+0x322 | **D** | — | — | Diagnostic : hors scénario fonctionnel normal. |
 | Aga Screen Open | `00,0,0,0` | 12 | 145+0xf4e2 | **A** | G14 | oui |  |
 | Aga Screen Pattern | `I` | 14 | 145+0x764 | **A** | G12 | — |  |
 | Aga Screen Close | `I` | 228 | 248+0x792a | **A** | G14 | oui |  |
-| Aga Wait Vbl | `I` | 16 | 145+0xa62 | **R** | — | oui | Oracles CPU résiduels à consolider ; références ASC distinctes. |
+| Aga Wait Vbl | `I` | 16 | 145+0xa62 | **A** | IO2 | oui | Deux placements CPU exacts ; aucun nouveau B/C. |
 | Aga Double Buffer | `0` | 18 | 145+0xa80 | **A** | G14 | oui |  |
 | Aga Swap | `0` | 227 | 248+0xbdb6 | **A** | G14 | oui |  |
 | Aga Back Fill | `I0` | 22 | 145+0xc9e | **A** | G12 | oui |  |
-| Aga Pic Info | `02,0` | 26 | 145+0x15d8 | **R** | — | — | Oracles CPU résiduels à consolider ; références ASC distinctes. |
+| Aga Pic Info | `02,0` | 26 | 145+0x15d8 | **A** | IO2 | — | Deux placements CPU exacts ; aucun nouveau B/C. |
 | Aga Key | `0` | 28 | 145+0x1c18 | **A** | IO | — |  |
 | Aga Wait Key | `0` | 29 | 145+0x1ec4 | **A** | IO | — |  |
 | Aga Blit Copy | `00,0,0,0,0,0` | 31 | 145+0x219c | **A** | G12 | — |  |
@@ -127,7 +129,7 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 | Aga Sprite Bank | `I0` | 167 | 202+0x22 | **A** | SPR | oui |  |
 | Get Aga Sprite | `I0,0,0,0,0,0` | 169 | 202+0x2a | **A** | SPR | — |  |
 | Aga Sprite | `00,0,0,0` | 171 | 202+0x1902 | **A** | SPR | oui | Forme 4 arguments. |
-| Aga Sprite | `00,0,0,0,0` | 177 | 202+0x190e | **R** | — | oui | Forme 5 arguments : preuve publique exacte à isoler, sans déduire du stub privé historique. |
+| Aga Sprite | `00,0,0,0,0` | 177 | 202+0x190e | **A** | RES | oui | Relais public exact, 66 contrôles par placement. |
 | Aga Sprite Off | `00` | 173 | 202+0x1906 | **A** | SPR | oui |  |
 | Aga Sprite Bank Free | `00` | 175 | 202+0x190a | **A** | BANK | oui | Édition, lecture RGB, rollback et références vivantes ; six jobs PASS, 2748 contrôles au total. |
 | Aga Sprite Playfield | `00` | 255 | 256+0x22 | **A** | PLAY | — |  |
@@ -160,21 +162,21 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 | Aga Bob Bank | `I0` | 210 | 248+0x7c94 | **A** | MIX | oui |  |
 | Get Aga Bob | `I0,0,0,0,0` | 212 | 248+0x20ce | **A** | MIX | oui |  |
 | Make Aga Bob Mask | `I0,0` | 214 | 248+0x2d44 | **A** | MIX | — |  |
-| No Aga Bob Mask | `I0` | 216 | 248+0x2d52 | **R** | — | — | Dernières voies AGBO : replay exact ciblé à consolider. |
-| Aga Bob Blit | `00,0,0` | 218 | 248+0x58c2 | **R** | — | — | Dernières voies AGBO : replay exact ciblé à consolider. |
+| No Aga Bob Mask | `I0` | 216 | 248+0x2d52 | **A** | RES | — | Deux placements, pixel/banque exacts, refus, cleanup. |
+| Aga Bob Blit | `00,0,0` | 218 | 248+0x58c2 | **A** | RES | — | Deux placements, pixel/banque exacts, refus, cleanup. |
 | Aga Bob | `I0,0,0,0` | 220 | 248+0x7c62 | **A** | MIX | oui |  |
 | Aga Bob Off | `I0` | 222 | 248+0x5b86 | **A** | MIX | oui |  |
 | Aga Bob Draw | `0` | 229 | 248+0x7894 | **S** | P2F | — | Corps P2e identique ; source/ABI et tests CPU ciblés. |
 | Aga Bob Clear | `0` | 242 | 248+0xee9c | **A** | MIX | — |  |
 | Aga Bob Update | `0` | 243 | 248+0xee38 | **A** | MIX | oui |  |
-| Aga Bob Bank Free | `I0` | 244 | 248+0xf004 | **R** | — | — | Dernières voies AGBO : replay exact ciblé à consolider. |
+| Aga Bob Bank Free | `I0` | 244 | 248+0xf004 | **A** | RES | — | Deux placements, pixel/banque exacts, refus, cleanup. |
 | Aga X Bob | `00` | 245 | 248+0xf520 | **A** | MIX | oui |  |
 | Aga Y Bob | `00` | 246 | 248+0xf550 | **A** | MIX | — |  |
 | Aga I Bob | `00` | 247 | 248+0xf580 | **A** | MIX | oui |  |
 | Aga Bob Priority | `00` | 224 | 248+0x8320 | **S** | P2F | — | Corps P2e identique ; source/ABI et tests CPU ciblés. |
 | Aga Limit Bob | `00,0,0,0,0` | 226 | 248+0x852e | **A** | MIX | — |  |
-| Aga Del Bob | `00,0,0` | 231 | 248+0x86b0 | **R** | — | — | Dernières voies AGBO : replay exact ciblé à consolider. |
-| Aga Ins Bob | `00,0,0,0,0` | 233 | 248+0x86de | **R** | — | — | Dernières voies AGBO : replay exact ciblé à consolider. |
+| Aga Del Bob | `00,0,0` | 231 | 248+0x86b0 | **A** | RES | — | Deux placements, pixel/banque exacts, refus, cleanup. |
+| Aga Ins Bob | `00,0,0,0,0` | 233 | 248+0x86de | **A** | RES | — | Deux placements, pixel/banque exacts, refus, cleanup. |
 | Aga Bob Flip | `00,0` | 237 | 248+0xa646 | **A** | MIX | — |  |
 | Aga Bob Planes | `00,0` | 239 | 248+0xbc74 | **S** | P2F | — | Corps P2e identique ; source/ABI et tests CPU ciblés. |
 | Aga Bob Auto Update | `00` | 241 | 248+0xbd3c | **S** | P2F | — | Corps P2e identique ; source/ABI et tests CPU ciblés. |
@@ -194,6 +196,6 @@ Inventaire de la Lib active (Git blob `ed7060b0afdd92f74a4be5aa4cce181f7c5baa44`
 ## Dernières voies avant campagne groupée
 
 - Matrice AGSP terminée : six jobs PASS, 2748 contrôles, voir checkpoint §10 du rapport. Aucune nouvelle preuve B/C.
-- Replay résiduel ciblé : aga detect, aga wait vbl, aga pic info, no aga bob mask, aga bob blit, aga bob bank free, aga del bob, aga ins bob, aga sprite (5 arguments).
+- Routes fonctionnelles : 118/118 A/S (preuve CPU ciblée, pas couverture exhaustive).
 - Probe/Demo : ne pas introduire artificiellement un diagnostic sans contrat stable dans une démo utilisateur.
 - Consolider le cycle public Close/End avec curseur/police actifs et la portée des appels privés avant de déclarer la qualification complète. Ensuite seulement préparer le programme transversal unique G1–G6 en `tests/design/` ; aucun remplacement de l'ASC actif sans accord.
