@@ -97,6 +97,9 @@ def one(native: bytes, labels: dict, layout: str, mode: str):
     assert len(m.chip_live) == 2 and len(m.metadata) == 2
     assert m.chip_allocs - old_allocs <= 4, "restage per bank, not per Bob"
     assert m.invoke_guard("swap") == 1
+    # R88 Safe/Disp mock: acknowledge the last successful presentation.
+    # A pending Swap intentionally keeps End/Close's BankChange hook alive.
+    m.put(DB + 20, 0)
     assert m.invoke_guard("close") == 1
     assert m.event() == 0
     assert not m.chip_live and not m.metadata
