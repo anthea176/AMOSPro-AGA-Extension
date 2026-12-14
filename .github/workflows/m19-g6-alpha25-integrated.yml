@@ -1,34 +1,6 @@
-name: G6 alpha.25 RGB24 wrap AP20 MC68020 verification
+name: G6 alpha.25 RGB24 wrap AP20 MC68020 verification (historical manual)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/proto/g6_rgb24/alpha25.py'
-      - 'tests/proto/g6_rgb24/bench25.py'
-      - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/G6_TRANSVERSAL.asc'
-      - 'tests/proto/g6_rgb24/test_alpha25.py'
-      - 'tests/proto/g6_rgb24/check_g6_alpha25_field_evidence.py'
-      - 'tests/proto/g6_rgb24/trace25.py'
-      - 'docs/evidence/M19_G6_ALPHA24_RUNTIME_2026-12-13.TXT'
-      - 'docs/evidence/M19_G6_ALPHA25_RUNTIME_2026-12-13.TXT'
-      - 'docs/evidence/M19_G6_ALPHA25_COMPILED_2026-12-13.TXT'
-      - '.github/workflows/m19-g6-alpha25-integrated.yml'
-      - 'tests/proto/g6_rgb24/*.s'
-      - 'tests/proto/g6_rgb24/alpha24.py'
-      - 'tests/proto/g6_rgb24/bench24.py'
-      - 'tests/proto/g6_rgb24/test_alpha24.py'
-      - 'docs/evidence/M19_G6_ALPHA23_RUNTIME_2026-12-13.TXT'
-      - 'tests/proto/g6_rgb24/alpha23.py'
-      - 'tests/proto/g6_rgb24/test_alpha23.py'
-      - 'tests/proto/g6_rgb24/rgb24*.py'
-      - 'tools/m19_g6_alpha21_integrated_source.py'
-      - 'tools/test_m19_g6_alpha21_integrated_cpu.py'
-      - 'docs/evidence/M19_G6_ALPHA21_RUNTIME_V2_2026-12-13.TXT'
-      - 'tools/m19_g6_alpha21_ucopins_native_source.py'
-      - 'tools/m19_g6_alpha21_on_span_source.py'
-      - 'tools/m19_g6_rgb4_relative_source.py'
   workflow_dispatch:
 
 permissions:
@@ -43,6 +15,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          ref: 8e89d55b31d3b9eba9aa915c86d2f6a031ad4a5b
 
       - uses: actions/setup-python@v5
         with:
