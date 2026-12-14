@@ -1,0 +1,84 @@
+name: G5 P4b AGBO alpha26 source and budgets MC68020 Gate A
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/m19_g5_aba_p2e_source_link.py'
+      - 'tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py'
+      - 'tools/test_m19_g5_p4b_agbo_alpha26.py'
+      - 'tools/m19_p0a_multi_bob_abk.py'
+      - 'tools/m19_g5_bob_geometry_source.py'
+      - 'tools/m19_g5_aba_p2d_geometry_overlay.py'
+      - 'tools/m19_g5_aba_p2d_full_layout_probe.py'
+      - 'tools/test_m19_g5_agbo_host_extended_axes.py'
+      - 'tools/test_m19_g5_agbo_payload_limits_host.py'
+      - 'docs/G5_P4B_AGBO_ALPHA26_SOURCE_AUDIT_2026-12-14.md'
+      - '.github/workflows/m19-g5-p4b-agbo-alpha26.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m19-g5-p4b-alpha26-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  g5-p4b-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout alpha26 source and complete historical references (read only)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Pin alpha26 and check MC68020, AP20 and source syntax
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/build_aga_current.py --verify
+          python -B tools/verify_g5_g6_alpha26_delivery.py
+          python -B -m py_compile tools/m19_g5_aba_p2e_source_link.py tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py tools/test_m19_g5_p4b_agbo_alpha26.py
+
+      - name: AGBO host deep geometry, depth and safety matrix; frozen capacity regression
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g5_p4b_agbo_alpha26.py --host
+          PYTHONPATH=tools python -B tools/test_m19_p0a_multi_bob_abk.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_agbo_host_extended_axes.py
+          PYTHONPATH=tools python -B tools/test_m19_g5_agbo_payload_limits_host.py
+
+      - name: Assemble pinned historical vasm MC68020 in ephemeral runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init --quiet
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --quiet --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach --quiet FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+          test -x "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Source-rebuild P2e and verify byte-identical alpha26 installed AP20
+        run: PYTHONPATH=tools python -B tools/test_m19_g5_p4b_agbo_alpha26.py --native --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Install pinned MC68020 model only (no WinUAE)
+        run: python -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+
+      - name: Rebuild exact P2e MC68020 fixture and run 64-Bob ABA/oracle regression
+        run: |
+          PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --prepare --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2e_ap20_candidate_cpu.py --run --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+          PYTHONPATH=tools python -B tools/test_m19_g5_aba_p2f_64_bobs_exact_cpu.py --fixture-dir "$RUNNER_TEMP/g5-p4b-alpha26"
+
+      - name: Confirm read-only, no candidate release or protected asset modification
+        run: |
+          git diff --exit-code HEAD^ HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
+          git diff --exit-code HEAD -- dist/ tests/current/ tests/passed/ docs/evidence/ src/native/
+          python -B tools/verify_g5_g6_alpha26_delivery.py
