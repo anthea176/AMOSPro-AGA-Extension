@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [file, bank, font, input]
+        suite: [file, bank, font, input, detect-wait, pic-info]
     steps:
       - uses: actions/checkout@v4
         with:

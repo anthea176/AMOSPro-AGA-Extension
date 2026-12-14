@@ -471,9 +471,157 @@ def input_tests(raw,parts,rows):
           "IDCMP FIFO/edges, device, pointer helper; actual OS not run",flush=True)
 
 
+
+class Detect(Input):
+    """External graphics.library availability, with its documented ABI."""
+    def __init__(self,raw,available):
+        super().__init__(raw)
+        self.available=available
+        self.detect_trace=[]
+
+    def os_call(self,uc,address,size,user):
+        if address==EXEC-552:
+            assert self.cstring(self.a(1))==b"graphics.library" and self.d(0)==39
+            self.detect_trace.append("open")
+            self.ret(GFX if self.available else 0)
+        elif address==EXEC-414:
+            assert self.a(1)==GFX and self.available
+            self.detect_trace.append("close")
+            self.ret()
+        else:
+            super().os_call(uc,address,size,user)
+
+
+def instruction_no_args(m,pc):
+    """Wait Vbl is an instruction: D2/D3 are preserved, not Ret_Int."""
+    for i,reg in enumerate(DR+AR[:7]):
+        m.uc.reg_write(reg,0x61320000+i)
+    m.uc.reg_write(AR[5],AMOS)
+    m.uc.reg_write(AR[3],0x58000)
+    saved={reg:m.uc.reg_read(reg) for reg in DR+AR[:7]}
+    m.uc.reg_write(UC_M68K_REG_SR,0x2000)
+    m.uc.reg_write(AR[7],STACK)
+    m.put(STACK,STOP)
+    m.uc.emu_start(pc,STOP,count=1000000)
+    assert m.uc.reg_read(UC_M68K_REG_PC)==STOP
+    assert m.a(7)==STACK+4
+    assert all(m.uc.reg_read(reg)==value for reg,value in saved.items())
+
+
+def detect_wait(raw,parts,rows):
+    import gc
+    from compiler_bridge_v2_probe import DISPATCH_V2
+    for name,entry,at in (("aga detect",8,0x2c2),("aga wait vbl",16,0xa62)):
+        assert route(parts,rows,name)==(entry,CORE,at-len(DISPATCH_V2))
+    n=dict(detect=0,wait=0)
+    for layout in ("runtime","direct"):
+        for attn,bits,available in product((0,1,2,3),(0,4,8,12,255),(False,True)):
+            m=Detect(raw,available)
+            m.uc.mem_write(EXEC+297,bytes([attn]))
+            m.uc.mem_write(GFX+236,bytes([bits]))
+            r=Routes(m,parts,rows,layout,("aga detect",))
+            before=bytes(m.uc.mem_read(STATE,40))
+            expected=int(bool(attn&2 and available and bits&12==12))
+            assert r.invoke("aga detect")==expected
+            trace=(["open","close"] if available else ["open"]) if attn&2 else []
+            assert m.detect_trace==trace
+            assert bytes(m.uc.mem_read(STATE,40))==before
+            assert not m.owned and not m.plane_writes
+            n["detect"]+=1
+            del m
+            gc.collect()
+        m=Input(raw)
+        r=Routes(m,parts,rows,layout,("aga wait vbl",))
+        for opened,waits in ((False,0),(True,1),(True,2),(False,2)):
+            m.put(STATE,SCREEN if opened else 0)
+            m.put(STATE+8,GFX if opened else 0)
+            before=bytes(m.uc.mem_read(STATE,40))
+            instruction_no_args(m,r.pc["aga wait vbl"])
+            assert m.waits==waits and bytes(m.uc.mem_read(STATE,40))==before
+            assert not m.owned and not m.plane_writes
+            n["wait"]+=1
+        del m
+        gc.collect()
+    assert n==dict(detect=80,wait=8)
+    print("G1_ALPHA26_DETECT_WAIT_PASS",n,sum(n.values()),flush=True)
+
+
+def pic_info(raw,parts,rows):
+    import gc
+    from compiler_bridge_v2_probe import DISPATCH_V2
+    from test_m5_generic import fixture, replace_chunk, chunk
+    assert route(parts,rows,"aga pic info")== (26,CORE,0x15d8-len(DISPATCH_V2))
+    counts=dict(fields=0,invalid=0,alloc_fail=0)
+    def query(m,r,field):
+        # DOS Open restarts the independent file read in the generic model.
+        m.cursor=0
+        state=bytes(m.uc.mem_read(STATE,40))
+        out=r.invoke("aga pic info",NAME,field)
+        assert not m.owned and not m.open_files and not m.open_libraries
+        assert bytes(m.uc.mem_read(STATE,40))==state
+        assert not m.plane_writes and m.palette is None
+        return out
+    for layout in ("runtime","direct"):
+        modes=[(d,mode) for d in range(1,9) for mode in (0,0x21000)]
+        modes += [(6,0x80),(6,0x800),(8,0x800),(8,0x80021000)]
+        for depth,mode in modes:
+            for comp in (0,1):
+                data=fixture(width=17,height=2,depth=depth,compression=comp,camg=mode)
+                m=generic.Machine(raw,data)
+                r=Routes(m,parts,rows,layout,("aga pic info",))
+                usable=mode if mode&0xffff0000 else mode&0x8efd
+                values=(17,2,depth,1<<depth,comp,mode,usable,1<<depth)
+                for field,value in enumerate(values):
+                    assert query(m,r,field)==value,(layout,depth,mode,comp,field)
+                    counts["fields"]+=1
+                del m
+                gc.collect()
+        good=fixture()
+        # Metadata validity only. Do not equate Pic Info with BODY decoding.
+        bads=(None,b"",good[:11],good[:-1],good[:8]+b"NOPE"+good[12:],
+              replace_chunk(good,b"BMHD",None),
+              replace_chunk(good,b"BODY",None),
+              replace_chunk(good,b"CMAP",None),
+              replace_chunk(good,b"CMAP",b"12"),
+              replace_chunk(good,b"CAMG",b"123"),
+              replace_chunk(good,b"CAMG",pack(">I",0x400)))
+        for data in bads:
+            m=generic.Machine(raw,data)
+            r=Routes(m,parts,rows,layout,("aga pic info",))
+            assert query(m,r,0)==0xffffffff
+            counts["invalid"]+=1
+            del m
+            gc.collect()
+        for field in (-1,8,0x7fffffff):
+            m=generic.Machine(raw,good)
+            r=Routes(m,parts,rows,layout,("aga pic info",))
+            assert query(m,r,field)==0xffffffff
+            assert m.cursor==0 and m.alloc_calls==0
+            counts["invalid"]+=1
+            del m
+            gc.collect()
+        m=generic.Machine(raw,good)
+        m.uc.mem_write(NAME,b"\x00\x00")
+        r=Routes(m,parts,rows,layout,("aga pic info",))
+        assert query(m,r,0)==0xffffffff
+        counts["invalid"]+=1
+        del m
+        gc.collect()
+        for failure in (1,2):
+            m=generic.Machine(raw,good,allocation_failure=failure)
+            r=Routes(m,parts,rows,layout,("aga pic info",))
+            assert query(m,r,0)==0xffffffff
+            counts["alloc_fail"]+=1
+            del m
+            gc.collect()
+    assert counts==dict(fields=640,invalid=30,alloc_fail=4)
+    print("G1_ALPHA26_PIC_INFO_PASS",counts,sum(counts.values()),flush=True)
+
+
 if __name__=="__main__":
     suites={"file":palette_files,"bank":bank_palette,
-            "font":fonts_text,"input":input_tests}
+            "font":fonts_text,"input":input_tests,
+            "detect-wait":detect_wait,"pic-info":pic_info}
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--suite",choices=tuple(suites),required=True)
     a=p.parse_args()

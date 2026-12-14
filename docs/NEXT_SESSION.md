@@ -1,5 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**14/12/2026 — G1 résiduel préparé.** Banc I/O alpha.26 étendu à Detect, Wait Vbl et Pic Info, deux placements MC68020, retours/ABI/erreurs et absence d'écriture sur pixels ; CI à relever. En parallèle Sprite5 et cinq voies AGBO : [CI 49394821337](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49394821337). Matrice reste 109/120 A/S avant preuves, cleanup Close/End curseur/police ouvert. Aucun changement de Lib/ASC/ABK/source moteur.
+
+
 **14/12/2026 — AGSP 6/6 PASS, 2748 cas.** [CI exacte 49390977149](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49390977149), six logs et identité alpha.26 contrôlés. Cumul sans double comptage **12724** ; matrice **109/120 A/S**, 108/119 noms, neuf signatures R et deux D. [Rapport §10](G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md). Banc CPU mixte étendu aux voies Sprite5 et AGBO No Mask/Blit/Ins/Del/Free, deux placements, résultats à relever avant reclassement. G1 résiduel et cleanup curseur/police encore ouverts. Lib, LAST_GOOD, ASC/ABK, source moteur et archives inchangés ; aucune nouvelle B/C/D.
 
 
