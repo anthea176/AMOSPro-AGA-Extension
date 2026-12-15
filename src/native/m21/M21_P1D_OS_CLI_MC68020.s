@@ -232,7 +232,7 @@ m21d_prepared:
     tst.l d0
     beq.w m21d_draw_refused
     movea.l m21d_context+8,a0      ; PF2 BitMap M21-owned
-    moveq #$F0,d0
+    moveq #-16,d0                   ; low byte=$F0, signed MOVEQ (no VASM warning)
     bsr.w m21d_fill
     tst.l d0
     beq.w m21d_draw_refused
