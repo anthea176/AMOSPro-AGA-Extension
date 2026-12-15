@@ -27,6 +27,8 @@ def inspect(scan: bytes, view: bytes) -> dict:
     assert b"PREPARE" in view, "Visual binary must include screen prep"
     assert b"ATTACH" in view and b"DETACH" in view and b"CLOSE" in view
     assert b"NO LEGACY $00000400 MODE" in view
+    assert b"PALETTE SKIP" in view and b"PALETTE SKIP" not in scan
+    assert "cmpi.w #10,2(a2)" in src  # do not address pen9 beyond ColorMap.Count
     assert b"UNSAFE RETIRE" in view and b"UNSAFE RETIRE" not in scan
     assert b"M21-P1d AmigaOS CLI native 68020" in scan
     assert b"M21-P1d AmigaOS CLI native 68020" in view
