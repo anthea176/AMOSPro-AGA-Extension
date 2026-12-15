@@ -1,0 +1,67 @@
+name: M21 P1a isolated MC68020 ModeID source (Gate A targeted)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/native/m21/**'
+      - 'tools/test_m21_p1a_source.py'
+      - 'tools/test_m21_p1a_native_cpu.py'
+      - '.github/workflows/m21-p1a-native-gate-a.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m21-p1a-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout only the current main tree
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+
+      - name: Build exact project-pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+
+      - name: Install same pinned MC68020 emulator used by previous source gates
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+
+      - name: Confirm protected alpha28 and active ASC unchanged
+        run: |
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/current/G015_ALPHA28_RESIDUAL.asc)" = d034ca90b18a6f3ba3dcc37462818ca7974086b1
+
+      - name: Run P1a source and real-MC68020-instruction mocked-OS tests
+        run: |
+          python3 -B tools/test_m21_p1a_source.py
+          python3 -B tools/test_m21_p1a_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Check CPU policy and protect active binary/test files
+        run: |
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/check_aga_delivery_paths.py --self-test
+          git diff --exit-code -- dist/ tests/current/ tests/passed/
