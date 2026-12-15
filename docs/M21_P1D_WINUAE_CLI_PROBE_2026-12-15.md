@@ -1,5 +1,7 @@
 # M21-P1d — sondes AmigaOS CLI pour WinUAE : scan et mire Dual Playfield
 
+**Reçu de build P1d :** [CI MC68020 PASS — 49619512310](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49619512310) · [télécharger M21SCAN + M21VIEW](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49619512310/artifacts/16917763369) (artefact de CI conservé 14 jours). **M21SCAN 1 928 octets**, SHA256 `e7e2a2e78a349119ced49fdca4f8a3de6216c54ba705c61609db78aee271398d` ; **M21VIEW 5 416 octets**, SHA256 `cd9053d7d330cda26c9a2fbca84e4c91a8e76264f50064adde3dae09248be48e`. Deux constructions VASM identiques par variante. Code/test GitHub conservés après expiration de l'artefact ; **WinUAE réel non exécuté dans la CI**.
+
 **15/12/2026 — deux exécutables HUNK de test construits en CI, runtime AmigaOS/WinUAE à effectuer.** Autorisation auteur « ok allons y » après M21-P1c. Dépôt `anthea176/AMOSPro-AGA-Extension`, branche **`main` uniquement**. Aucune nouvelle commande AMOS, aucun AP20, aucun changement de `dist/`, `LAST_GOOD`, `tests/current/` ou banque. Ce ne sont **pas des bibliothèques**, mais des programmes CLI indépendants.
 
 ## 1. Livrables et provenance
