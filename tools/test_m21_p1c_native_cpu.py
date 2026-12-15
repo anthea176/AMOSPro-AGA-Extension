@@ -79,11 +79,11 @@ class Machine(p1b.Machine):
             return
         self.events.append(name)
         if name == "forbid":
-            assert self.reg(p1b.A[6]) == EXEC and self.forbidden == 0
+            assert self.reg(p1b.A[6]) == EXEC and self.forbidden == 0, (name, hex(self.reg(p1b.A[6])), self.forbidden, self.events)
             self.forbidden += 1
             result = 0
         elif name == "permit":
-            assert self.reg(p1b.A[6]) == EXEC and self.forbidden == 1
+            assert self.reg(p1b.A[6]) == EXEC and self.forbidden == 1, (name, hex(self.reg(p1b.A[6])), self.forbidden, self.events)
             self.forbidden -= 1
             result = 0
         elif name == "data":
