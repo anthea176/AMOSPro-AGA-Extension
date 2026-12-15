@@ -1,5 +1,7 @@
 # M21-P1a — découverte des ModeID Dual Playfield (source native isolée)
 
+**Actualisation native P1a/P1b — 15/12/2026 :** les vérifications VASM/CPU MC68020 initialement notées « non exécutées » dans l'étape source-only ci-dessous ont **depuis été exécutées et qualifiées en Gate A ciblée**. P1a VASM reproductible 360 octets + 6/6 tests CPU OS simulé PASS ; P1b VASM reproductible 932 octets + 6/6 tests CPU OS simulé PASS. [Reçu courant P1a/P1b](M21_P1B_NATIVE_SOURCE_GATE_A_2026-12-15.md) · [CI PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49609516202). **Aucun affichage DPF, ni AmigaOS réel, ni nouvelle Lib**. La suite historique ci-dessous conserve le statut exact de P1a avant ces essais.
+
 **15 décembre 2026 — P1a SOURCE-ONLY, vérification statique/modèle hôte.** Accord auteur « ok continu » après M21-P0. Dépôt `anthea176/AMOSPro-AGA-Extension`, branche `main` uniquement. Base protégée `0.15.0-alpha.28` : 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. **Aucun branchement AP20, aucune nouvelle commande AMOS, aucun remplacement de Lib/ASC/ABK/LAST_GOOD.**
 
 ## Objectif borné
