@@ -55,9 +55,11 @@ def main():
     parser.add_argument("--scan", type=Path, required=True)
     parser.add_argument("--view", type=Path, required=True)
     options = parser.parse_args()
-    unittest.TextTestRunner(verbosity=2).run(
+    tests = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromTestCase(FormatTests)
     )
+    if not tests.wasSuccessful():
+        raise SystemExit(1)
     receipt = inspect(options.scan.read_bytes(), options.view.read_bytes())
     for name,(size,sha) in receipt.items():
         print(f"M21_P1D_HUNK_FORMAT_PASS {name} bytes={size} sha256={sha}",flush=True)
