@@ -1,0 +1,84 @@
+name: G015 alpha28 exact authorized delivery preparation (read only)
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/m19-g015-alpha28-prepare-delivery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-and-extract:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4b60e23c1111c796359674f498b32e8f822eb3fe
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build pinned VASM on cache miss
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Verify the exact protected parent and source policy
+        run: |
+          python -B tools/native_cpu_policy.py --self-test
+          python -B tools/check_aga_delivery_paths.py --self-test
+          python -B tools/verify_g015_alpha27_delivery.py
+      - name: Reconstruct exact source-qualified candidate and strict-preflighted campaign
+        run: |
+          PYTHONPATH=tools python -B - <<'PY'
+          import base64, os
+          from hashlib import sha256, sha1
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from build_m19_g015_remaining_in_memory import active, build
+          from prepare_g015_alpha28_bc import generate, ASC
+          from amos_preflight import analyze_source
+          parent=active()
+          vasm=Path(os.environ["RUNNER_TEMP"])/"vasm/vasmm68k_mot"
+          lib,receipt=build(parent,vasm)
+          assert build(parent,vasm)==(lib,receipt)
+          asc,low,expected=generate()
+          assert generate()==(asc,low,expected)
+          assert expected==dict(pf=55,pixels=76,cache_ok=78,cache_refused=16,open_close=11,swaps=20)
+          with TemporaryDirectory() as t:
+              path=Path(t)/ASC
+              path.write_bytes(asc)
+              assert not analyze_source(path,strict_target=True)
+          pins=(
+              ("A28_LIB",lib,203680,"393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9",None),
+              ("A28_ASC",asc,68729,"87b9fa7ad80a6a6bbc7cf33145333e5a31cce52ad5a61ede9e3684d7b58a9c4c","72879d20495e883ee23122366c17b6802a64d1d6"),
+              ("A28_LOW",low,380,"77ee1421d60b3bb7964000c455d16460eadfae32850593c1b4b36cc19d369fcd","6d8735ae4dd1f5d097df4d6a39446d4f1a1d3152"),
+          )
+          for label,data,size,digest,gitblob in pins:
+              assert len(data)==size and sha256(data).hexdigest()==digest
+              actual=sha1(f"blob {size}".encode()+b"\x00"+data).hexdigest()
+              assert gitblob is None or actual==gitblob
+              print(label+"_IDENTITY",size,digest,actual,flush=True)
+              # Internal exact-byte transfer for the explicitly authorized
+              # canonical activation only; no upload, artifact or repo write.
+              enc=base64.b64encode(data).decode("ascii")
+              for i in range(0,len(enc),2048):
+                  print(label+"_CHUNK",i//2048,enc[i:i+2048],flush=True)
+          assert active()==parent
+          print("A28_EXACT_DELIVERY_PREPARATION_PASS",receipt,expected,flush=True)
+          PY
+      - name: Verify no changes to source or protected files
+        run: git diff --exit-code
