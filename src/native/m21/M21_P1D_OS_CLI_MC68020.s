@@ -240,10 +240,25 @@ m21d_prepared:
     ; Diagnostic default 2x1 legacy DPF palette: PF1 pen1 MAGENTA,
     ; PF2 pen9 CYAN, pen0 and pen8 BLACK. PFBA effective still
     ; needs independent visual check; no assumption for 4+4 AGA.
+    ; Do not write palette pens 8/9 beyond an Intuition-owned ColorMap.
+    ; With only one PF1 plane, an OS may allocate fewer than 10 pens.
+    ; We never replace/expand an OS-owned ColorMap in this probe.
+    movea.l m21d_context+12,a2
+    movea.l 4(a2),a2                ; ViewPort.ColorMap
+    move.l a2,d0
+    beq.w m21d_palette_skip
+    cmpi.w #10,2(a2)               ; ColorMap.Count, NDK graphics/view.h
+    bcs.w m21d_palette_skip
     movea.l m21d_context+12,a0
     lea m21d_palette(pc),a1
     movea.l m21d_gfxbase,a6
     jsr -882(a6)                   ; graphics.LoadRGB32
+    bra.s m21d_palette_done
+m21d_palette_skip:
+    lea m21d_msg_palette_skip(pc),a0
+    move.l #m21d_msg_palette_skip_end-m21d_msg_palette_skip,d0
+    bsr.w m21d_write
+m21d_palette_done:
 
     lea m21d_msg_attach(pc),a0
     move.l #m21d_msg_attach_end-m21d_msg_attach,d0
@@ -424,6 +439,9 @@ m21d_msg_clean:   dc.b "CLEAN: screen detached/closed (verify Chip memory manual
 m21d_msg_clean_end:
 m21d_msg_draw_no: dc.b "DRAW REFUSED: non-standard or non-Chip bitmap",10
 m21d_msg_draw_no_end:
+m21d_msg_palette_skip:
+    dc.b "PALETTE SKIP: Intuition ColorMap has fewer than 10 pens",10
+m21d_msg_palette_skip_end:
 m21d_no_mode:     dc.b "NO LEGACY $00000400 MODE: visual test SKIPPED",10
 m21d_no_mode_end:
 m21d_no_int:      dc.b "ERROR: intuition.library V39 unavailable",10
