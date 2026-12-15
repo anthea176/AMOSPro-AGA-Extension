@@ -17,10 +17,11 @@ import unittest
 
 import test_m21_p1b_native_cpu as p1b
 from unicorn import UC_HOOK_CODE
-from unicorn.m68k_const import UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_M68K_REG_A1, UC_M68K_REG_A6
+from unicorn.m68k_const import UC_M68K_REG_D0, UC_M68K_REG_D1, UC_M68K_REG_A0, UC_M68K_REG_A1, UC_M68K_REG_A6, UC_M68K_REG_PC, UC_M68K_REG_SR
 
 SRC = Path(__file__).resolve().parents[1] / "src/native/m21/M21_P1C_DPF_ATTACH_MC68020.s"
 EXEC = 0x20000
+P1C_CODE = p1b.CODE + 0x10000  # distinct executable address; no Unicorn TB-cache alias
 CANDIDATE = 0x8400
 p1b.OS_VECTORS.update({
     EXEC-132: "forbid", EXEC-138: "permit",
@@ -131,13 +132,36 @@ class Machine(p1b.Machine):
         self.set(UC_M68K_REG_A1, 0xbad100)
 
     def prepare(self):
-        assert self.call(0) == (1, 0)
-        self.uc.mem_write(p1b.CODE, self.binary_c)
+        assert super().call(0) == (1, 0)
+        # Never overwrite previously executed 68k: Unicorn retains decoded
+        # translation blocks across uc.mem_write() into the same PC.
+        self.uc.mem_write(P1C_CODE, self.binary_c)
         self.memput(p1b.CTX+60, CANDIDATE)
 
     def close_from_p1b(self):
-        self.uc.mem_write(p1b.CODE, self.binary_b)
-        return self.call(4)
+        return super().call(4)
+
+    def call(self, entry):
+        # Same ABI/register checks as the P1b Machine, with a different
+        # never-before-executed code base, not a mutable code overlay.
+        for i, reg in enumerate(p1b.D):
+            self.set(reg, 0x12340000 + i)
+        for i, reg in enumerate(p1b.A[:5]):
+            self.set(reg, 0x56780000 + i)
+        self.set(p1b.A[0], p1b.CTX)
+        self.set(p1b.A[5], p1b.INTUI)
+        self.set(p1b.A[6], p1b.GFX)
+        self.set(UC_M68K_REG_SR, 0x2000)
+        self.set(p1b.A[7], p1b.STACK)
+        self.memput(p1b.STACK, p1b.STOP)
+        before = {reg: self.reg(reg) for reg in p1b.D[2:] + p1b.A[:7]}
+        self.uc.emu_start(P1C_CODE + entry, p1b.STOP, count=1000000)
+        assert self.reg(UC_M68K_REG_PC) == p1b.STOP
+        assert self.reg(p1b.A[7]) == p1b.STACK + 4
+        for reg, value in before.items():
+            assert self.reg(reg) == value, (reg, hex(value), hex(self.reg(reg)))
+        values = (self.reg(p1b.D[0]), self.reg(p1b.D[1]))
+        return tuple(v if v < 0x80000000 else v - 0x100000000 for v in values)
 
     def vpmodes(self):
         return int.from_bytes(self.uc.mem_read(p1b.SCREEN+44+32,2), "big")
@@ -226,13 +250,8 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.call(0),(-211,5))
         self.assertEqual(m.read(p1b.CTX),4)
         self.assertEqual(m.close_from_p1b(),(0,1))
-        self.uc_reset(m)
         self.assertEqual(m.call(4),(1,0))
         self.assertEqual(m.close_from_p1b(),(1,0))
-
-    @staticmethod
-    def uc_reset(m):
-        m.uc.mem_write(p1b.CODE,m.binary_c)
 
     def test_detach_failure_retains_all_resources(self):
         m = self.new()
@@ -243,7 +262,6 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.read(p1b.RAS1),0)
         self.assertTrue(m.bitmap_alive and m.screen_alive)
         self.assertEqual(m.close_from_p1b(),(0,1))
-        self.uc_reset(m)
         self.assertEqual(m.call(4),(1,0))
         self.assertEqual(m.close_from_p1b(),(1,0))
 
@@ -259,7 +277,6 @@ class NativeTests(unittest.TestCase):
         self.assertEqual(m.call(4),(-211,5))
         self.assertEqual(m.read(p1b.RAS1),0x777777)
         self.assertEqual(m.close_from_p1b(),(0,1))
-        self.uc_reset(m)
         m.memput(p1b.RAS1,p1b.CTX+64)
         self.assertEqual(m.call(4),(1,0))
         self.assertEqual(m.close_from_p1b(),(1,0))
