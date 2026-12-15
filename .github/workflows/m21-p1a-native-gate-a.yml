@@ -10,6 +10,7 @@ on:
       - 'tools/test_m21_p1b_native_cpu.py'
       - 'tools/test_m21_p1c_native_cpu.py'
       - 'tools/test_m21_p1d_hunk.py'
+      - 'tools/test_m21_p1e_hunk.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -88,6 +89,36 @@ jobs:
           path: |
             ${{ runner.temp }}/m21cli/M21SCAN
             ${{ runner.temp }}/m21cli/M21VIEW
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Build P1e legacy DPF 2+2, 3+3, 4+4 HUNK (reproducible, not OS validated)
+        run: |
+          set -eu
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P1E_VIDEOTEST_MC68020.s"
+          for DEPTH in 22 33 44; do
+            for N in 1 2; do
+              "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet "-DM21E${DEPTH}=1" -o "$RUNNER_TEMP/m21cli/M21E${DEPTH}_${N}" "$SRC"
+            done
+            cmp "$RUNNER_TEMP/m21cli/M21E${DEPTH}_1" "$RUNNER_TEMP/m21cli/M21E${DEPTH}_2"
+            cp "$RUNNER_TEMP/m21cli/M21E${DEPTH}_1" "$RUNNER_TEMP/m21cli/M21E${DEPTH}"
+          done
+          python3 -B tools/test_m21_p1e_hunk.py \
+            --scan "$RUNNER_TEMP/m21cli/M21SCAN" \
+            --view "$RUNNER_TEMP/m21cli/M21VIEW" \
+            --e22 "$RUNNER_TEMP/m21cli/M21E22" \
+            --e33 "$RUNNER_TEMP/m21cli/M21E33" \
+            --e44 "$RUNNER_TEMP/m21cli/M21E44"
+
+      - name: Upload ONLY isolated P1e CLI depth probes, never an AMOS Lib
+        uses: actions/upload-artifact@v4
+        with:
+          name: m21-p1e-amigaos-cli-depth-probes
+          path: |
+            ${{ runner.temp }}/m21cli/M21E22
+            ${{ runner.temp }}/m21cli/M21E33
+            ${{ runner.temp }}/m21cli/M21E44
           retention-days: 14
           if-no-files-found: error
 
