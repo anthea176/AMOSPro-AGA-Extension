@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**M21-P1a/P1b (15/12) : [Gate A native ciblée PASS](M21_P1B_NATIVE_SOURCE_GATE_A_2026-12-15.md), VASM et CPU 68020/OS simulé.** P1c DPF visible et B/C non testés ; alpha.28 inchangée.
+**M21-P1a/b/c (15/12) : [Gate A VASM/68020 ciblée PASS](M21_P1C_DPF_ATTACH_GATE_A_2026-12-15.md).** P1c attache/détache en OS simulé, modes étendus refusés ; DPF visible et B/C/D non testés. Alpha.28 intacte.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
