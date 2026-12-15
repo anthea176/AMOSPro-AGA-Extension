@@ -71,71 +71,71 @@ m21b_prepare_body:
     moveq #1,d1
     move.l a4,d0
     cmpi.l #4096,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     btst #0,d0
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     tst.l M21B_STATE(a4)
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     tst.l M21B_SCREEN(a4)
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     tst.l M21B_BM2(a4)
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     tst.l M21B_VP(a4)
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     tst.l M21B_RI1(a4)
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     move.l a5,d0
     cmpi.l #4096,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     btst #0,d0
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     cmpi.w #39,20(a5)
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.w #612,16(a5)
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     move.l a6,d0
     cmpi.l #4096,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     btst #0,d0
-    bne.w m21b_return
+    bne.w m21b_pre_refuse
     cmpi.w #39,20(a6)
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.w #960,16(a6)
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
 
     move.l M21B_W1(a4),d0
     cmpi.l #16,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #32767,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     move.l M21B_H1(a4),d0
     cmpi.l #1,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #32767,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     move.l M21B_D1(a4),d0
     cmpi.l #1,d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #4,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     move.l M21B_D2(a4),d2
     cmpi.l #1,d2
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #4,d2
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     add.l d2,d0
     cmpi.l #8,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     move.l M21B_W2(a4),d0
     cmp.l M21B_W1(a4),d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #32767,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
     move.l M21B_H2(a4),d0
     cmp.l M21B_H1(a4),d0
-    bcs.w m21b_return
+    bcs.w m21b_pre_refuse
     cmpi.l #32767,d0
-    bhi.w m21b_return
+    bhi.w m21b_pre_refuse
 
     ; The STANDARD mode is provided by caller; never derive it by
     ; clearing a DPF flag from a 32-bit display mode.
@@ -240,7 +240,8 @@ m21b_prepare_body:
 
     ; RasInfo2 exists in PERSISTENT caller context, detached from ViewPort.
     clr.l M21B_RI2(a4)
-    move.l M21B_BM2(a4),M21B_RI2_BM(a4)
+    move.l M21B_BM2(a4),d0
+    move.l d0,M21B_RI2_BM(a4)
     clr.l M21B_RI2_OFF(a4)
     moveq #1,d0
     move.l d0,M21B_STATE(a4)
@@ -266,6 +267,10 @@ m21b_rollback:
 m21b_open_fail:
     moveq #0,d0
     moveq #2,d1
+    bra.s m21b_return
+m21b_pre_refuse:
+    moveq #0,d0
+    moveq #1,d1
 m21b_return:
     movem.l (sp)+,d2-d7/a0-a6
     rts
@@ -304,7 +309,7 @@ m21b_close_body:
     jsr -66(a6)                    ; CloseScreen(Screen), BOOL success
     movea.l (sp)+,a6
     tst.l d0
-    beq.s m21b_close_uncertain
+    beq.w m21b_close_uncertain
     clr.l M21B_SCREEN(a4)
 m21b_close_no_screen:
     tst.l M21B_BM2(a4)
