@@ -111,6 +111,7 @@ class Machine:
                 ptr=start+plane*0x3000
                 self.memput(bm+8+plane*4,ptr)
                 self.uc.mem_write(ptr,b"\xee"*(stride*height))
+                self.uc.mem_write(ptr+stride*height,b"\xcc") # allocation guard byte
         self.init_tags()
         self.uc.hook_add(UC_HOOK_CODE,self.os_call,begin=min(VECTORS),end=max(VECTORS))
 
@@ -243,7 +244,9 @@ class CPUProof(unittest.TestCase):
                         self.assertEqual(m.uc.mem_read(ptr+stride,1)[0],expect)
                         self.assertEqual(m.uc.mem_read(ptr+stride*199+39,1)[0],
                                          pat[plane]^0xFF if plane==3 else pat[plane])
-                        self.assertEqual(m.uc.mem_read(ptr+stride*200,1)[0],0xEE)
+                        self.assertEqual(m.uc.mem_read(ptr+stride*200,1)[0],
+                                         0xCC if bm==BM1 else 0xEE)
+                        self.assertEqual(m.uc.mem_read(ptr+stride*(200 if bm==BM1 else 224),1)[0],0xCC)
                     otherptr=P2 if pf==0 else P1
                     self.assertEqual(m.uc.mem_read(otherptr,1)[0],0xEE)
 
