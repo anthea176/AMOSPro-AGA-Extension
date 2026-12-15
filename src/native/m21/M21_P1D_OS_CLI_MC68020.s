@@ -1,0 +1,493 @@
+; AGA_NATIVE_MIN_CPU: MC68020
+; M21-P1d - AmigaOS CLI HUNK executable. Build two variants:
+;   M21SCAN:  -Fhunkexe -m68020 -no-opt -nosym  (READ ONLY)
+;   M21VIEW:  same flags plus -DM21_VISUAL=1 (EXPLICIT OPT-IN ONLY)
+; This is NOT a Lib, not an AP20 unit, never installed into AMOS.
+; Requires AmigaOS V39+ and 68020/68EC020 minimum. CLI execution only.
+; Libraries are opened through Exec, and output via DOS.Write.
+; Important: M21VIEW requires DB mode $00000400 (legacy LORES DPF)
+; actually returned by P1a; it is NEVER invented from a PAL AGA mode.
+; M21VIEW is a visual EXPERIMENT: real AmigaOS and 4+4 AGA unqualified.
+; The HUNK intentionally loops (does NOT return/unload any allocation)
+; if screen/bitplane ownership is uncertain. REBOOT THE EMULATOR IN THAT CASE.
+; Clean return only after P1c DETACH and P1b CLOSE. No OS takeover.
+
+    section M21D_CODE,code
+M21D_START:
+    movem.l d2-d7/a2-a6,-(sp)
+    moveq #20,d7                   ; CLI RETURN_FAIL
+    movea.l $0004.w,a6
+    lea m21d_dosname(pc),a1
+    moveq #39,d0
+    jsr -552(a6)                   ; Exec.OpenLibrary
+    move.l d0,m21d_dosbase
+    beq.w m21d_finish
+    movea.l d0,a6
+    jsr -60(a6)                    ; dos.Output -> BPTR
+    move.l d0,m21d_stdout
+    beq.w m21d_finish
+    lea m21d_banner(pc),a0
+    move.l #m21d_banner_end-m21d_banner,d0
+    bsr.w m21d_write
+
+    movea.l $0004.w,a6
+    lea m21d_gfxname(pc),a1
+    moveq #39,d0
+    jsr -552(a6)
+    move.l d0,m21d_gfxbase
+    beq.w m21d_no_gfx
+
+    movea.l d0,a6
+    lea m21d_rows,a0
+    moveq #64,d0
+    bsr.w M21_P1A_SCAN_MODES
+    move.l d0,m21d_count
+    move.l d1,m21d_visited
+    move.l d2,m21d_scan_rc
+    bsr.w m21d_print_summary
+
+    move.l m21d_count,d6
+    lea m21d_rows,a2
+m21d_each:
+    tst.l d6
+    beq.w m21d_done_scan
+    move.l (a2)+,d0               ; modeID 32 bits
+    lea m21d_mode_hex,a1
+    bsr.w m21d_hex8
+    move.l (a2)+,d0               ; PropertyFlags
+    lea m21d_flags_hex,a1
+    bsr.w m21d_hex8
+    moveq #0,d0
+    move.w (a2)+,d0               ; MaxDepth
+    lea m21d_depth_hex,a1
+    bsr.w m21d_hex8
+    addq.l #2,a2                  ; reserved UWORD
+    lea m21d_mode_line,a0
+    move.l #m21d_mode_line_end-m21d_mode_line,d0
+    bsr.w m21d_write
+    subq.l #1,d6
+    bra.w m21d_each
+
+m21d_done_scan:
+    moveq #0,d7                   ; read-only scan completed
+    ifd M21_VISUAL
+    bsr.w m21d_visual
+    endc
+    bra.w m21d_finish
+
+m21d_no_gfx:
+    lea m21d_err_gfx(pc),a0
+    moveq #m21d_err_gfx_end-m21d_err_gfx,d0
+    bsr.w m21d_write
+m21d_finish:
+    ; Invariant: visual path can reach this only when ctx.State==0.
+    ifd M21_VISUAL
+    tst.l m21d_context
+    bne.w m21d_uncertain          ; fail closed: no unload while OS may DMA
+    endc
+    move.l m21d_intbase,d0
+    beq.s m21d_finish_gfx
+    movea.l d0,a1
+    movea.l $0004.w,a6
+    jsr -414(a6)                   ; Exec.CloseLibrary
+m21d_finish_gfx:
+    move.l m21d_gfxbase,d0
+    beq.s m21d_finish_dos
+    movea.l d0,a1
+    movea.l $0004.w,a6
+    jsr -414(a6)
+m21d_finish_dos:
+    move.l m21d_dosbase,d0
+    beq.s m21d_finish_return
+    movea.l d0,a1
+    movea.l $0004.w,a6
+    jsr -414(a6)
+m21d_finish_return:
+    move.l d7,d0
+    movem.l (sp)+,d2-d7/a2-a6
+    rts
+
+; A0=buffer, D0=length; DOS Write(D1=BPTR,D2=buffer,D3=len).
+; Only D0,D1,A0,A1 volatile per OS ABI; keep caller loop registers.
+m21d_write:
+    movem.l d2-d3/a6,-(sp)
+    move.l m21d_stdout,d1
+    beq.s m21d_write_end
+    move.l a0,d2
+    move.l d0,d3
+    movea.l m21d_dosbase,a6
+    jsr -48(a6)
+m21d_write_end:
+    movem.l (sp)+,d2-d3/a6
+    rts
+
+; D0 ULONG, A1 -> 8 writable ASCII hex digits.
+m21d_hex8:
+    movem.l d1-d3,-(sp)
+    moveq #7,d3
+m21d_hex_loop:
+    rol.l #4,d0
+    move.l d0,d1
+    andi.l #15,d1
+    cmpi.l #9,d1
+    bls.s m21d_hex_digit
+    addi.l #55,d1
+    bra.s m21d_hex_store
+m21d_hex_digit:
+    addi.l #48,d1
+m21d_hex_store:
+    move.b d1,(a1)+
+    dbf d3,m21d_hex_loop
+    movem.l (sp)+,d1-d3
+    rts
+
+m21d_print_summary:
+    move.l m21d_count,d0
+    lea m21d_summary_count,a1
+    bsr.w m21d_hex8
+    move.l m21d_visited,d0
+    lea m21d_summary_seen,a1
+    bsr.w m21d_hex8
+    move.l m21d_scan_rc,d0
+    lea m21d_summary_rc,a1
+    bsr.w m21d_hex8
+    lea m21d_summary,a0
+    move.l #m21d_summary_end-m21d_summary,d0
+    bsr.w m21d_write
+    rts
+
+    ifd M21_VISUAL
+; M21VIEW: only an actual $00000400 ModeID enumerated by P1a.
+; No implicit visual attempt on arbitrary ModeID / extended AGA identifier.
+m21d_visual:
+    move.l m21d_count,d6
+    lea m21d_rows,a2
+m21d_find:
+    tst.l d6
+    beq.w m21d_no_legacy
+    cmpi.l #$00000400,(a2)
+    bne.s m21d_find_next
+    cmpi.w #2,8(a2)
+    bcs.s m21d_find_next
+    bra.s m21d_found_legacy
+m21d_find_next:
+    lea 12(a2),a2
+    subq.l #1,d6
+    bra.w m21d_find
+
+m21d_no_legacy:
+    lea m21d_no_mode(pc),a0
+    move.l #m21d_no_mode_end-m21d_no_mode,d0
+    bsr.w m21d_write
+    moveq #5,d7                   ; WARN; no screen created
+    rts
+
+m21d_found_legacy:
+    movea.l $0004.w,a6
+    lea m21d_intname(pc),a1
+    moveq #39,d0
+    jsr -552(a6)
+    move.l d0,m21d_intbase
+    bne.s m21d_int_opened
+    lea m21d_no_int(pc),a0
+    move.l #m21d_no_int_end-m21d_no_int,d0
+    bsr.w m21d_write
+    moveq #20,d7
+    rts
+
+m21d_int_opened:
+    ; P1b context only; 96 bytes, separate ownership per PF.
+    ; LORES legacy base 0 is checked by P1b.GetVPModeID, not assumed.
+    move.l #$00000000,m21d_context+32
+    move.l #320,m21d_context+36
+    move.l #200,m21d_context+40
+    move.l #1,m21d_context+44
+    move.l #320,m21d_context+48
+    move.l #200,m21d_context+52
+    move.l #1,m21d_context+56
+    move.l #$00000400,m21d_context+60  ; observed scanner ID, not invented
+
+    lea m21d_msg_prepare(pc),a0
+    move.l #m21d_msg_prepare_end-m21d_msg_prepare,d0
+    bsr.w m21d_write
+    lea m21d_context,a0
+    movea.l m21d_intbase,a5
+    movea.l m21d_gfxbase,a6
+    bsr.w M21B_PREPARE
+    bsr.w m21d_log_status
+    cmpi.l #1,m21d_call_rc
+    beq.w m21d_prepared
+    tst.l m21d_context
+    bne.w m21d_uncertain
+    moveq #10,d7                   ; WARN; opening refused cleanly
+    rts
+
+m21d_prepared:
+    ; Do not attach/animate unless both BitMaps are CPU-writable,
+    ; standard planar Chip RAM, depth >=1, at least 320x200.
+    movea.l m21d_context+16,a0     ; RasInfo1
+    movea.l 4(a0),a0               ; PF1 BitMap OS-owned
+    moveq #$55,d0
+    bsr.w m21d_fill
+    tst.l d0
+    beq.w m21d_draw_refused
+    movea.l m21d_context+8,a0      ; PF2 BitMap M21-owned
+    moveq #$F0,d0
+    bsr.w m21d_fill
+    tst.l d0
+    beq.w m21d_draw_refused
+
+    ; Diagnostic default 2x1 legacy DPF palette: PF1 pen1 MAGENTA,
+    ; PF2 pen9 CYAN, pen0 and pen8 BLACK. PFBA effective still
+    ; needs independent visual check; no assumption for 4+4 AGA.
+    movea.l m21d_context+12,a0
+    lea m21d_palette(pc),a1
+    movea.l m21d_gfxbase,a6
+    jsr -882(a6)                   ; graphics.LoadRGB32
+
+    lea m21d_msg_attach(pc),a0
+    move.l #m21d_msg_attach_end-m21d_msg_attach,d0
+    bsr.w m21d_write
+    lea m21d_context,a0
+    movea.l m21d_intbase,a5
+    movea.l m21d_gfxbase,a6
+    bsr.w M21C_ATTACH
+    bsr.w m21d_log_status
+    cmpi.l #1,m21d_call_rc
+    bne.w m21d_attach_refused
+
+    lea m21d_msg_live(pc),a0
+    move.l #m21d_msg_live_end-m21d_msg_live,d0
+    bsr.w m21d_write
+    movea.l m21d_dosbase,a6
+    move.l #500,d1                 ; 10s; DOS 50 ticks/s
+    jsr -198(a6)                   ; dos.Delay
+    lea m21d_msg_detach(pc),a0
+    move.l #m21d_msg_detach_end-m21d_msg_detach,d0
+    bsr.w m21d_write
+    lea m21d_context,a0
+    movea.l m21d_intbase,a5
+    movea.l m21d_gfxbase,a6
+    bsr.w M21C_DETACH
+    bsr.w m21d_log_status
+    cmpi.l #1,m21d_call_rc
+    bne.w m21d_uncertain
+    bra.w m21d_close
+
+m21d_draw_refused:
+    lea m21d_msg_draw_no(pc),a0
+    move.l #m21d_msg_draw_no_end-m21d_msg_draw_no,d0
+    bsr.w m21d_write
+    bra.w m21d_close
+
+m21d_attach_refused:
+    ; The P1c code either rolled back to state1, or retains state4.
+    cmpi.l #1,m21d_context
+    bne.w m21d_uncertain
+    moveq #10,d7
+    bra.w m21d_close
+
+m21d_close:
+    lea m21d_msg_close(pc),a0
+    move.l #m21d_msg_close_end-m21d_msg_close,d0
+    bsr.w m21d_write
+    lea m21d_context,a0
+    movea.l m21d_intbase,a5
+    movea.l m21d_gfxbase,a6
+    bsr.w M21B_CLOSE
+    bsr.w m21d_log_status
+    cmpi.l #1,m21d_call_rc
+    bne.w m21d_uncertain
+    tst.l m21d_context
+    bne.w m21d_uncertain
+    lea m21d_msg_clean(pc),a0
+    move.l #m21d_msg_clean_end-m21d_msg_clean,d0
+    bsr.w m21d_write
+    rts
+
+; A0=BitMap from OS, D0=byte pattern. Only plane[0] is altered.
+; Uses graphics.GetBitMapAttr for effective dimensions/flags;
+; checks TypesOfMem at both endpoints. Direct write is BEFORE attach
+; for PF2; no double-buffer or DMA-safety claim for a concurrent user.
+m21d_fill:
+    movem.l d2-d7/a2-a3/a6,-(sp)
+    movea.l a0,a2
+    move.b d0,d7
+    movea.l m21d_gfxbase,a6
+    moveq #12,d1                   ; BMA_FLAGS
+    jsr -960(a6)
+    andi.l #10,d0                  ; DISPLAYABLE+STANDARD
+    cmpi.l #10,d0
+    bne.w m21d_fill_fail
+    movea.l a2,a0
+    moveq #8,d1                    ; BMA_WIDTH
+    jsr -960(a6)
+    cmpi.l #320,d0
+    bcs.w m21d_fill_fail
+    movea.l a2,a0
+    moveq #0,d1                    ; BMA_HEIGHT
+    jsr -960(a6)
+    cmpi.l #200,d0
+    bcs.w m21d_fill_fail
+    movea.l a2,a0
+    moveq #4,d1                    ; BMA_DEPTH
+    jsr -960(a6)
+    tst.l d0
+    beq.w m21d_fill_fail
+    moveq #0,d4
+    move.w (a2),d4                 ; actual STANDARD BytesPerRow
+    cmpi.l #40,d4
+    bcs.w m21d_fill_fail
+    cmpi.l #2048,d4
+    bhi.w m21d_fill_fail
+    movea.l 8(a2),a3               ; BitMap.Planes[0]
+    move.l a3,d0
+    beq.w m21d_fill_fail
+    movea.l $0004.w,a6
+    movea.l a3,a1
+    jsr -534(a6)                   ; Exec.TypeOfMem
+    btst #1,d0                     ; MEMF_CHIP
+    beq.w m21d_fill_fail
+    move.l d4,d0
+    mulu.w #200,d0
+    add.l a3,d0
+    subq.l #1,d0
+    movea.l d0,a1
+    jsr -534(a6)
+    btst #1,d0
+    beq.w m21d_fill_fail
+
+    move.w #199,d5
+m21d_fill_row:
+    move.w d4,d6
+    subq.w #1,d6
+m21d_fill_byte:
+    move.b d7,(a3)+
+    dbf d6,m21d_fill_byte
+    dbf d5,m21d_fill_row
+    moveq #1,d0
+    bra.s m21d_fill_exit
+m21d_fill_fail:
+    moveq #0,d0
+m21d_fill_exit:
+    movem.l (sp)+,d2-d7/a2-a3/a6
+    rts
+
+m21d_log_status:
+    ; Called immediately after P1b or P1c, before any DOS printing.
+    move.l d0,m21d_call_rc
+    move.l d1,m21d_call_reason
+    move.l m21d_call_rc,d0
+    lea m21d_rc_hex,a1
+    bsr.w m21d_hex8
+    move.l m21d_call_reason,d0
+    lea m21d_reason_hex,a1
+    bsr.w m21d_hex8
+    lea m21d_msg_status,a0
+    move.l #m21d_msg_status_end-m21d_msg_status,d0
+    bsr.w m21d_write
+    rts
+
+m21d_uncertain:
+    ; Do NOT exit: the HUNK contains RasInfo2 in writable data. Returning
+    ; would unload its address while the Copper or OS may still reference it.
+    ; The only recovery is emulator reset from an expendable snapshot.
+    lea m21d_msg_uncertain(pc),a0
+    move.l #m21d_msg_uncertain_end-m21d_msg_uncertain,d0
+    bsr.w m21d_write
+m21d_hold:
+    movea.l m21d_dosbase,a6
+    move.l #50,d1
+    jsr -198(a6)
+    bra.s m21d_hold
+
+m21d_palette:
+    dc.l $00020000                 ; pens 0,1
+    dc.l 0,0,0
+    dc.l $ffffffff,0,$ffffffff     ; pen 1 magenta
+    dc.l $00020008                 ; pens 8,9
+    dc.l 0,0,0
+    dc.l 0,$ffffffff,$ffffffff     ; pen 9 cyan
+    dc.l 0
+
+m21d_msg_prepare: dc.b "PREPARE",10
+m21d_msg_prepare_end:
+m21d_msg_attach:  dc.b "ATTACH",10
+m21d_msg_attach_end:
+m21d_msg_detach:  dc.b "DETACH",10
+m21d_msg_detach_end:
+m21d_msg_close:   dc.b "CLOSE",10
+m21d_msg_close_end:
+m21d_msg_live:    dc.b "VISUAL 320x200x1+1 for 10s; inspect stripes and mouse",10
+m21d_msg_live_end:
+m21d_msg_clean:   dc.b "CLEAN: screen detached/closed (verify Chip memory manually)",10
+m21d_msg_clean_end:
+m21d_msg_draw_no: dc.b "DRAW REFUSED: non-standard or non-Chip bitmap",10
+m21d_msg_draw_no_end:
+m21d_no_mode:     dc.b "NO LEGACY $00000400 MODE: visual test SKIPPED",10
+m21d_no_mode_end:
+m21d_no_int:      dc.b "ERROR: intuition.library V39 unavailable",10
+m21d_no_int_end:
+m21d_msg_uncertain:
+    dc.b "UNSAFE RETIRE: keep CLI alive; reset WinUAE from snapshot.",10
+m21d_msg_uncertain_end:
+    endc
+
+m21d_banner:
+    dc.b "M21-P1d AmigaOS CLI native 68020; P1a ModeID inventory",10
+m21d_banner_end:
+m21d_err_gfx:
+    dc.b "ERROR: graphics.library V39 unavailable",10
+m21d_err_gfx_end:
+m21d_dosname: dc.b "dos.library",0
+m21d_gfxname: dc.b "graphics.library",0
+    ifd M21_VISUAL
+m21d_intname: dc.b "intuition.library",0
+    endc
+    even
+
+; P1a source shared EXACTLY, not reimplemented / converted to Lib.
+    include "src/native/m21/M21_P1A_DPF_MODE_SCAN_MC68020.s"
+    ifd M21_VISUAL
+    include "src/native/m21/M21_P1B_DPF_PREPARE_MC68020.s"
+    include "src/native/m21/M21_P1C_DPF_ATTACH_MC68020.s"
+    endc
+
+    section M21D_DATA,data
+m21d_dosbase: dc.l 0
+m21d_gfxbase: dc.l 0
+m21d_intbase: dc.l 0
+m21d_stdout:  dc.l 0
+m21d_count:   dc.l 0
+m21d_visited: dc.l 0
+m21d_scan_rc: dc.l 0
+m21d_summary:
+    dc.b "SCAN COUNT=$"
+m21d_summary_count: dc.b "00000000"
+    dc.b " VISITED=$"
+m21d_summary_seen:  dc.b "00000000"
+    dc.b " STATUS=$"
+m21d_summary_rc:    dc.b "00000000",10
+m21d_summary_end:
+m21d_mode_line:
+    dc.b "MODE=$"
+m21d_mode_hex:  dc.b "00000000"
+    dc.b " FLAGS=$"
+m21d_flags_hex: dc.b "00000000"
+    dc.b " MAXDEPTH=$"
+m21d_depth_hex: dc.b "00000000",10
+m21d_mode_line_end:
+    even
+    ifd M21_VISUAL
+m21d_call_rc:     dc.l 0
+m21d_call_reason: dc.l 0
+m21d_msg_status:
+    dc.b " RESULT=$"
+m21d_rc_hex: dc.b "00000000"
+    dc.b " REASON=$"
+m21d_reason_hex: dc.b "00000000",10
+m21d_msg_status_end:
+    even
+m21d_context: dcb.b 96,0
+    endc
+m21d_rows: dcb.b 768,0
