@@ -202,8 +202,8 @@ m21d_int_opened:
     move.l #320,m21d_context+36
     move.l #200,m21d_context+40
     move.l #1,m21d_context+44
-    move.l #320,m21d_context+48
-    move.l #200,m21d_context+52
+    move.l #352,m21d_context+48    ; PF2 allocated wider than visible clip
+    move.l #224,m21d_context+52    ; PF2 allocated taller than visible clip
     move.l #1,m21d_context+56
     move.l #$00000400,m21d_context+60  ; observed scanner ID, not invented
 
