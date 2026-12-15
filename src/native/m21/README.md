@@ -1,11 +1,13 @@
-# M21 — Dual Playfield (P0 documentaire ; P1a source seule)
+# M21 — Dual Playfield (P0 ; P1a/P1b sources isolées)
 
-15/12/2026 — répertoire source réservé sur `main`. **P1a autorisé (« ok continu ») : un seul module assembleur MC68020 en lecture seule pour inventorier les ModeID DPF**, mais aucun assemblage VASM, aucune API publique, aucun raccordement AP20, aucune bibliothèque M21, aucun essai natif WinUAE ni Gate A/B/C/D DPF.
+15/12/2026 — **P1a/P1b qualifiés en Gate A ciblée : assemblage VASM reproductible et instructions MC68020 exécutées sous Unicorn avec OS simulé**. Aucun raccordement AP20, aucune API publique, aucune nouvelle Lib, aucun essai WinUAE/AmigaOS réel, aucune preuve d'affichage Dual Playfield.
 
-## Livraison P1a isolée
+## Sources P1a/P1b isolées
 
 - [M21_P1A_DPF_MODE_SCAN_MC68020.s](M21_P1A_DPF_MODE_SCAN_MC68020.s) : lecture `NextDisplayInfo` et `GetDisplayInfoData` uniquement ; retourne ModeID, flags et profondeur maximale annoncée par la Display Database. **Ne crée aucun écran et ne démontre pas 4+4.**
-- [Contrat et limites P1a](../../../docs/M21_P1A_MODE_DISCOVERY_2026-12-15.md), [tests statiques/modèle hôte](../../../tools/test_m21_p1a_source.py) (7 tests PASS hôte, pas CPU/WinUAE).
+- [Contrat et limites P1a](../../../docs/M21_P1A_MODE_DISCOVERY_2026-12-15.md), [tests statiques/modèle hôte](../../../tools/test_m21_p1a_source.py) (7/7 PASS), [tests CPU MC68020](../../../tools/test_m21_p1a_native_cpu.py) (6/6 PASS, OS simulé).
+- [M21_P1B_DPF_PREPARE_MC68020.s](M21_P1B_DPF_PREPARE_MC68020.s) : ouvre un écran Intuition **standard**, alloue un BitMap PF2 indépendant et prépare son `RasInfo` **détaché**, sans affichage DPF. La fermeture attend `CloseScreen` avant de libérer PF2 ; refus OS = contexte et allocations conservés pour réessai. [Tests CPU P1b](../../../tools/test_m21_p1b_native_cpu.py) : 6/6 PASS sous OS simulé.
+- [Rapport P1a/P1b Gate A](../../../docs/M21_P1B_NATIVE_SOURCE_GATE_A_2026-12-15.md) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49609516202) : P1a 360 octets, P1b 932 octets, VASM deux passes reproductibles.
 
 ## Sources de conception
 
@@ -24,4 +26,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-P1a ne constitue ni une ouverture DPF, ni une nouvelle commande. P1b (banc OS ouvert/fermé, mires, deux surfaces) reste à réaliser après preuve d'assemblage et audit des appels. **La Lib alpha.28, LAST_GOOD et le banc ASC actif ne changent pas.**
+P1a/P1b ne constituent ni une ouverture **DPF**, ni une nouvelle commande AMOS. **P1c** exige les ModeID réellement offerts par AmigaOS, l'étude du mot haut des ModeID étendus, puis l'attachement effectif de `RasInfo2`, les bases palettes, `MakeScreen`/`RethinkDisplay`, les mires visibles et un rollback OS confirmé. **La Lib alpha.28, LAST_GOOD et le banc ASC actif restent inchangés.**
