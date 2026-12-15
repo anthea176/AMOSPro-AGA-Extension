@@ -1,5 +1,7 @@
 # Roadmap — AMOSPro AGA Extension
 
+**15/12/2026 — M21-P0 audit documentaire consolidé, faisabilité DPF conditionnelle.** [Contrats OS/NDK, ownership et rollback](M21_P0_DUAL_PLAYFIELD_2026-12-15.md) · [119 routes API classées](M21_P0_ROUTE_MATRIX_2026-12-15.md) · [répertoire M21 sans code](../src/native/m21/README.md). Verrou : conversion coopérative des ModeID 32 bits étendus avec double playfield 4+4 AGA non démontrée ; AP20/Lib/ASC inchangés. P1 reste expérimental et nécessite autorisation distincte, puis preuves A/B/C et visuelles. Alpha.28 LAST_GOOD interne inchangée.
+
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
 ## 1. État actuel et objectif
