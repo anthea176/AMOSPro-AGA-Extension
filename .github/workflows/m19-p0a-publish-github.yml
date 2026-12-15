@@ -20,6 +20,7 @@ on:
       - 'tools/verify_g6_test_delivery.py'
       - 'tools/verify_g5_g6_alpha26_delivery.py'
       - 'tools/verify_g015_alpha27_delivery.py'
+      - 'tools/verify_g015_alpha28_delivery.py'
       - 'tools/test_g015_alpha27_bc_evidence.py'
       - 'docs/evidence/G015_A27_*_2026-12-14.TXT'
       - 'tools/audit_ap20.py'
@@ -93,9 +94,10 @@ jobs:
           from verify_g6_test_delivery import G6_ALPHA19_SHA,G6_ALPHA20_SHA,G6_ALPHA21_SHA,G6_ALPHA22_SHA,G6_ALPHA23_SHA,G6_ALPHA24_SHA,G6_ALPHA25_SHA
           from verify_g5_g6_alpha26_delivery import ALPHA26_SHA
           from verify_g015_alpha27_delivery import ALPHA27_SHA
-          assert sha in (ALPHA27_SHA,ALPHA26_SHA,G6_ALPHA25_SHA,G6_ALPHA24_SHA,G6_ALPHA23_SHA,G6_ALPHA22_SHA,G6_ALPHA21_SHA,G6_ALPHA20_SHA,G6_ALPHA19_SHA,B7M2_SHA,B8_SHA,B8S1_SHA,P0_FREE_SHA,P1A_SHA,P1B_SHA,P1C_SHA, P1D_SHA, P1E_SHA, P2A_SHA, P2B_SHA, P2C_SHA, P2D_SHA, S1P1E_SHA, P2DL2_SHA, P2DL2B_SHA, *SPRITE_L2B_HISTORICAL_SHAS, S3A3_P25_ALPHA18_SHA)
+          from verify_g015_alpha28_delivery import ALPHA28_SHA
+          assert sha in (ALPHA28_SHA,ALPHA27_SHA,ALPHA26_SHA,G6_ALPHA25_SHA,G6_ALPHA24_SHA,G6_ALPHA23_SHA,G6_ALPHA22_SHA,G6_ALPHA21_SHA,G6_ALPHA20_SHA,G6_ALPHA19_SHA,B7M2_SHA,B8_SHA,B8S1_SHA,P0_FREE_SHA,P1A_SHA,P1B_SHA,P1C_SHA, P1D_SHA, P1E_SHA, P2A_SHA, P2B_SHA, P2C_SHA, P2D_SHA, S1P1E_SHA, P2DL2_SHA, P2DL2B_SHA, *SPRITE_L2B_HISTORICAL_SHAS, S3A3_P25_ALPHA18_SHA)
           asc=sorted(p.name for p in Path('tests/current').glob('*.asc'))
-          expected_asc={ALPHA27_SHA: 'G015_ALPHA27_TRANSVERSAL.asc',ALPHA26_SHA: 'G5_G6_ALPHA26.asc',G6_ALPHA25_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA24_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA23_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA22_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA21_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA20_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA19_SHA: 'G6_TRANSVERSAL.asc',B7M2_SHA: 'M19_B7M1_BOB_LIFECYCLE_RUNTIME_01.asc',
+          expected_asc={ALPHA28_SHA: 'G015_ALPHA28_RESIDUAL.asc',ALPHA27_SHA: 'G015_ALPHA27_TRANSVERSAL.asc',ALPHA26_SHA: 'G5_G6_ALPHA26.asc',G6_ALPHA25_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA24_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA23_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA22_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA21_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA20_SHA: 'G6_TRANSVERSAL.asc',G6_ALPHA19_SHA: 'G6_TRANSVERSAL.asc',B7M2_SHA: 'M19_B7M1_BOB_LIFECYCLE_RUNTIME_01.asc',
                         P2A_SHA: 'M19_P2A_BOB_COL.asc',
                         P2B_SHA: 'M19_P2B_BOB_FLIP.asc',
                         P2C_SHA: 'M19_P2C_BOB_PLANES.asc',
@@ -111,7 +113,11 @@ jobs:
               S2A_SHA: 'SPRITE_PUBLIC.asc', S2B_SHA: 'SPRITE_PUBLIC.asc', S2R_SHA: 'SPRITE_PUBLIC.asc', S2C_SHA: 'SPRITE_PUBLIC.asc', S2CD_SHA: 'SPRITE_PUBLIC.asc', S2CE_SHA: 'SPRITE_PUBLIC.asc', S2D_SHA: 'SPRITE_PUBLIC.asc', S2E_SHA: 'SPRITE_PUBLIC.asc', S2F_SHA: 'SPRITE_PUBLIC.asc', S2G_SHA: 'SPRITE_PUBLIC.asc', S2GPF_SHA: 'SPRITE_PUBLIC.asc', S2H_SHA: 'SPRITE_PUBLIC.asc', S2I_SHA: 'SPRITE_PUBLIC.asc', S2J_SHA: 'SPRITE_PUBLIC.asc', S2K_SHA: 'SPRITE_PUBLIC.asc', S3A1_SHA: 'SPRITE_PUBLIC.asc', S3A2_SHA: 'SPRITE_PUBLIC.asc', S3A2_CORRECTED_SHA: 'SPRITE_PUBLIC.asc', S3A2_CHAIN_SHA: 'SPRITE_PUBLIC.asc', S3A3_SHA: 'SPRITE_PUBLIC.asc', S3A3_ALPHA16_SHA: 'SPRITE_PUBLIC.asc', S3A3_ALPHA17_SHA: 'SPRITE_PUBLIC.asc', S3A3_P25_ALPHA18_SHA: 'SPRITE_PUBLIC.asc',
               S1P1E_SHA: 'M19_P2_ALL_IN_ONE.asc'}.get(sha, 'M19_B8_BOB_CLEAR_UPDATE_BC_01.asc')
           assert asc==[expected_asc],asc
-          if sha == ALPHA27_SHA:
+          if sha == ALPHA28_SHA:
+              from verify_g015_alpha28_delivery import verify_library, verify_campaign
+              verify_library(active,good,Path('.'))
+              verify_campaign(Path('.'))
+          elif sha == ALPHA27_SHA:
               from verify_g015_alpha27_delivery import verify_library, verify_asc, historical_l2b
               assert active == good
               verify_library(active,good,Path('.'))

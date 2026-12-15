@@ -1,30 +1,40 @@
-# G0–G6 alpha.27 — campagne WinUAE Runtime B / vrai AMOS Compiler C
+# G015 alpha.28 — qualification WinUAE ciblée Runtime B / AMOS Compiler C
 
-**Bascule de test explicitement autorisée le 14/12/2026.** [Qualification CPU exacte](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) : 8/8 PASS, 16 Close/End disque/BankFont/curseur et quatre cycles avec 64 Bobs, deux pages pixel-exactes, Sprite/RGB24/police/curseur actifs ; régressions écran, Sprite, mixte et 2504 Copper PASS. OS/AMOS/DMA modélisés. Gate A ciblée uniquement ; **B fonctionnelle et C PASS sur ce scénario, réserve End Runtime FAIL acceptée ; D non testée**. [Préflight strict](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074) PASS, zéro erreur/avertissement.
+**Bascule de test autorisée le 15/12/2026 (« ok pour la bascule »).** [CI combinée 2612 contrôles CPU MC68020 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) · [préflight strict PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49418433588) · [reconstruction exacte PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49486672671). OS/AMOS/DMA modélisés, B/C/D réelles NON TESTÉES. Aucun PASS historique transféré.
 
-- [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) : 0.15.0-alpha.27, 201184 octets, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`, 119 commandes / 120 signatures / 260 AP20. CORE145+$D00E : BSR.W vers helper de libération des polices +$52CA. 64 Bobs, BOBS 224 octets libres ; CORE 158. [Source](../../tools/m19_g015_alpha27_font_end_source.py), [vérification](../../tools/verify_g015_alpha27_delivery.py). Seuls quatre octets natifs et deux de titre diffèrent de l'alpha.26.
-- [G015_ALPHA27_TRANSVERSAL.asc](G015_ALPHA27_TRANSVERSAL.asc) : 47548 octets ASCII LF, SHA256 `1c0096e37dc8d2cf4c58dcdcbe31a05036b47bfde6037b314516ca18d683adce`, blob `ee5e7612dc6f3b3319fc9a6f28ce72fca4f3303a`, SOURCE_TAG G015_ALPHA27_TRANSVERSAL_V1. Seul ASC courant, import frais obligatoire.
-- [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) : 8308 octets, SHA256 `b4332d2736724307a5779b92a0d585569c75b0fde3c0f3bcf655b1ded4af24a0`. [Hwarf1252S.abk](Hwarf1252S.abk) : 12726 octets, blob `f2dab9a5a8fba5eee17670bb72ebb92eeab1f3dd`, licence existante [Hwarf-12xxS.licence](Hwarf-12xxS.licence). **Deux ressources déjà présentes, inchangées.**
-- **LAST_GOOD alpha.27 promue sur accord auteur**, identique à la Lib active. [Rapport](../../docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). [Ancienne L2b figée](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib), SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`. Ancien couple alpha.26 [Lib](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d498796c41899f7a85c371850ba186839601d329/dist/AMOSPro_AGA.Lib) / [ASC](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d498796c41899f7a85c371850ba186839601d329/tests/current/G5_G6_ALPHA26.asc) figé dans Git ; [preuves B/C et visuel alpha.26](../../docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) préservées, non transférées. Ne pas relancer les anciens workflows épinglés alpha.26 sur un slot alpha.27.
+## Fichiers à utiliser ensemble
 
-## Résultat (14/12/2026)
+- [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) : 0.15.0-alpha.28, 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 119 noms/120 signatures/263 AP20, 64 Bobs. [Builder source](../../tools/build_m19_g015_remaining_in_memory.py), [vérification exacte](../../tools/verify_g015_alpha28_delivery.py).
+- [G015_ALPHA28_RESIDUAL.asc](G015_ALPHA28_RESIDUAL.asc) : 68729 octets ASCII LF, SHA256 `87b9fa7ad80a6a6bbc7cf33145333e5a31cce52ad5a61ede9e3684d7b58a9c4c`, blob `72879d20495e883ee23122366c17b6802a64d1d6`, SOURCE_TAG G015_ALPHA28_RESIDUAL_V1 ; seul ASC courant.
+- [G015_A28_AGPC_LOW_BANK10.ABK](G015_A28_AGPC_LOW_BANK10.ABK) : nouvelle mire v1, 380 octets, SHA256 `77ee1421d60b3bb7964000c455d16460eadfae32850593c1b4b36cc19d369fcd`, blob `6d8735ae4dd1f5d097df4d6a39446d4f1a1d3152`.
+- [AGPC_P28_V1_BANK11.abk](AGPC_P28_V1_BANK11.abk) : 380 octets, blob `204f8882bb922068bf2e5b061f4c7fa80911ff67`.
+- [AGPC_P28_V2_BANK13.abk](AGPC_P28_V2_BANK13.abk) : 380 octets, blob `96181fbeb786bc52ab28c0b0caa26201354ea166`.
+- [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) : 8308 octets, blob `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`.
 
-[Runtime original](../../docs/evidence/G015_A27_RUNTIME_2026-12-14.TXT) et [Compiler original](../../docs/evidence/G015_A27_COMPILED_2026-12-14.TXT) : EXPLICIT_PASS1, cinq Close, END_READY1 ERR0 CLEAN_ERR0, deux rebinding, refus attendus. Rendu OK. Runtime reste sur l'écran ouvert après End ; Compiler retour normal confirmé. Chip delta0 / Fast -17024 Runtime, 0 Compiler, avant le dernier End seulement. Réserve non bloquante acceptée par l'auteur ; fermer explicitement l'écran dans les applications. Ce banc conserve le défaut reproductible, ses octets ne sont pas modifiés et il ne doit pas être déplacé dans tests/passed comme PASS intégral. **Ne pas refaire la campagne sans motif.**
+Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de l'exécutable ; banques 10,11,12,13,29 libres avant lancement. Pas de c2p.library ni BankFont requis pour ce banc.
 
-## Lancer (protocole historique de reproduction)
+**LAST_GOOD reste alpha.27** : 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`. Ancienne campagne [ASC alpha.27 figé](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/G015_ALPHA27_TRANSVERSAL.asc), [protocole historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/README.md), [preuves et réserve End](../../docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Ne pas rejouer G0–G6 ni réintroduire le défaut End dans ce banc.
 
-1. Sauvegarder la Lib installée, copier l'alpha.27 dans le même slot APSystem, vérifier le SHA256 de **la copie installée**, redémarrer entièrement AMOS/WinUAE sans Save State. AGA PAL, 68030, JIT ON selon la règle fonctionnelle ; relever toute variante (p. ex. cycle exact/JIT OFF).
-2. LIBS:c2p.library v1.9, topaz.font taille 9 disponible. Projet vierge, banques 10..17,20,24,25,29 libres ; les deux ABK à côté de l'ASC et de l'exécutable. `SYS:` doit être un disque persistant inscriptible (pas RAM:). Si besoin adapter uniquement `_LOGROOT$` avant import et conserver la même version dans les deux modes.
-3. **Project → Merge ASCII** dans un programme vierge, Runtime B réel (`PRG_STATE=1`). La campagne enchaîne automatiquement les étapes ci-dessous ; relever rendu, retour à AMOS et absence de Guru. Garder `SYS:G015_A27_RUNTIME.TXT`. Si erreur ou freeze, arrêter et transmettre le dernier journal/écran.
-4. Si B revient normalement, compiler un **nouvel exécutable** à partir du même ASC avec le vrai AMOS Compiler ; exécuter, relever `SYS:G015_A27_COMPILED.TXT` (`PRG_STATE=-1)) et le retour normal. Ne pas recycler un ancien .amos/exécutable. Interprété strict 0 a un fichier distinct mais non demandé.
+## Lancer
 
-## Étapes et critères
+1. Sauvegarder l'ancienne Lib installée, copier l'alpha.28 dans le même slot APSystem ; vérifier SHA256 de la copie installée. Redémarrer AMOS/WinUAE sans Save State. AGA PAL, 68030, JIT ON (configuration fonctionnelle habituelle ; consigner tout écart). Chip/Fast disponibles suffisantes.
+2. Copier les quatre ABK et l'ASC dans le même répertoire Amiga-visible ; SYS: inscriptible. Programme vierge, Project → Merge ASCII. Lancer Runtime (PRG_STATE 1). Le banc enchaîne les écrans automatiquement. Observer les deux scènes de sprite traversant la bande opaque : PF0 derrière, PF3 devant, sans clignotement anormal. Retour AMOS et absence de Guru nécessaires. En cas d'échec, arrêter et transmettre le dernier stage/journal ou écran.
+3. Si B revient normalement, compiler un nouvel exécutable avec le vrai AMOS Compiler, lancer le même ASC, observer le même rendu et la fermeture. Pas de réutilisation d'un ancien programme tokenisé/compilé.
 
-| Stages | Scénario |
-| --- | --- |
-| 10–390 | Reprise des trois modes V3 alpha.20 déjà éprouvés : 320×200/16 couleurs, 640×256/2, 320×200/256 ; IFF, pixels, FICON/FICHIP, CBlock, AGAPIC, Batch 513, C2P, AGBO, Sprite et Copper RGB4 séparés. |
-| 400–450 | 352×288/256, deux AGBO distinctes 10/11, 64 Bobs, deux Sprites, RGB24 y255/y256. Trois frames/Swaps, Bank Swap puis réenregistrement des 64 avant Update (suivre numéro logique, puis conserver image physique précédente). Refus Copper Off avec Sprite. Close avec ressources et police disque/curseur encore actifs. Vérifier le retour et les couleurs/rendu des Bobs ; pas de prétention à un oracle pixel exhaustif du rebinding sur AMOS réel. |
-| 500–510 | Écran isolé, deux banques AGBO, première frame valide, Bank Swap sans rebinding : Draw RC0 attendu ; aucun Swap après ce refus ; Close. |
-| 600–610 | Dernier écran indépendant ; copie privée de BankFont, Erase de la banque source, texte, curseur masqué et Swap, puis fermeture du fichier journal **avant le véritable End**. Aucun Screen Close/font reset/cursor show sur le chemin final réussi. |
+## Résultats attendus par exécution
 
-Sortie attendue avant End : `MODES 3 IFF_OK 1 ICON_OK 3 CBLOCK_OK 3`, `PIC_OK 3 C2P_OK 3 BATCH_OK 3 BOB_OK 3`, `SPR_OK 1 COP_OK 1 MIX_OK 1 FONT_CLOSE_OK 1`, `REBIND 2 MIX_SWAPS 3 ABA_OK 1`, `EXPLICIT_PASS 1 OPENED 5 CLOSED 5`, puis `END_READY 1 OPENED 6 CLOSED 5`, `RESULT 0 ERR 0 CLEAN_ERR 0`, `VERDICT READY_FOR_END`. **RESULT 0 est volontaire à ce stade : un journal fermé avant End ne prouve pas le retour.** Un `VERDICT FAIL`, un ERR/CLEAN_ERR non nul, absence de retour, Guru, écran/curseur résiduel ou rendu incorrect est à signaler. Le verdict réel B/C reste à établir par les deux journaux et l'observation utilisateur. Les deltas Chip/Fast du journal comparent uniquement les cinq cycles explicites, à fichier ouvert ; le test ne mesure pas après End. Pas de preuve de fuite nulle après End sur la seule base du journal ; un contrôle post-End séparé peut être décidé si nécessaire.
+| Indicateur | Attendu |
+| --- | ---: |
+| PF_OK | 55 |
+| PIXEL_OK | 76 |
+| SWAPS | 20 |
+| VIS_SEQUENCE | 2 |
+| OPENED / CLOSED | 11 / 11 |
+| RESULT / ERR / CLEAN_ERR | 1 / 0 / 0 |
+| VERDICT | PASS |
+
+Neuf écrans cache : 1..8 plans et 8 plans HiRes, deux pages chacun ; 78 appels cache avec succès attendu, 16 refus attendus ; captures FICON contrôlent 16 lignes et 9 mots par ligne. Deux écrans entrelacés Playfield seuls. Refus ModeID incompatible, couleurs non représentables, modes PF invalides et après DB. Aucun End sur écran ouvert ; mémoire échantillonnée avant/après opérations avec journal encore ouvert (pas une preuve d'absence universelle de fuite). VIS_SEQUENCE atteste seulement l'exécution, pas la qualité du rendu. Mode réel et capacités AmigaOS à constater.
+
+**À transmettre :** `SYS:G015_A28_RUNTIME.TXT` et `SYS:G015_A28_COMPILED.TXT`, retour visuel et réglages WinUAE si différents. PRG_STATE -1 pour C ; le log INTERPRETED est distinct et non demandé. Le SHA imprimé par l'ASC est attendu, pas mesuré en RAM. B/C/D ne seront validées qu'après preuve correspondante. [Rapport](../../docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
+
+Pas de promotion LAST_GOOD automatique. M21 reste en attente.

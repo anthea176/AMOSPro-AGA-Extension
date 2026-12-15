@@ -220,7 +220,11 @@ def check_repo() -> None:
         asc=current_asc[0].read_bytes()
     else:
         from verify_g015_alpha27_delivery import verify_library as verify_successor, PARENT_REF, historical_l2b
-        verify_successor(installed,protected,ROOT)
+        from verify_g015_alpha28_delivery import ALPHA28_SHA, verify_library as verify_alpha28
+        if sha256(installed).hexdigest()==ALPHA28_SHA:
+            verify_alpha28(installed,protected,ROOT)
+        else:
+            verify_successor(installed,protected,ROOT)
         protected=historical_l2b(ROOT)
         current=check_output(["git","show",PARENT_REF+":dist/AMOSPro_AGA.Lib"],cwd=ROOT)
         asc=check_output(["git","show",PARENT_REF+":tests/current/G5_G6_ALPHA26.asc"],cwd=ROOT)

@@ -1,6 +1,6 @@
 # Installation d'AMOSPro AGA Extension
 
-**0.15.0-alpha.27 — LAST_GOOD interne (MC68020+).** [Lib active](dist/AMOSPro_AGA.Lib) et [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) identiques : 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 commandes/120 signatures/260 AP20, 64 Bobs. [Gate A ciblée 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), B fonctionnelle avec réserve End, C et visuel PASS, D non testée. [Promotion et limites](docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Appeler `Aga Screen Close`, puis `Amos To Front` avant `End`. Aucune release publique 0.15.
+**0.15.0-alpha.28 — candidate de TEST active (MC68020+).** [Lib active](dist/AMOSPro_AGA.Lib), 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commandes/120 signatures/263 AP20, 64 Bobs. [Gate A ciblée 2612 contrôles PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) ; B/C/D alpha.28 en attente. [LAST_GOOD alpha.27](dist/AMOSPro_AGA_LAST_GOOD.Lib) inchangée, 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82` ; réserve End Runtime acceptée maintenue. `Aga Screen Close`, puis `Amos To Front` avant `End`. Aucune release publique 0.15. [Qualification résiduelle](docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
 
 
 **Historique S2r-P1 (MC68020+) :** [Lib historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/31735f84f0da50ea4ba324f9bc63bec9313cd47a/dist/AMOSPro_AGA.Lib), 154 352 octets, SHA256 `7e1dbfc26f9ae455b7cd8eca01a272c1ea1c7b83ad5a0739f631fd766959553a`, 105 commandes / 219 AP20, [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46059388877), B/C fonctionnelles PASS sur le banc (128 octets Fast temporaires récupérés en Runtime) ; D à qualifier. [Preuves](docs/M19_S2R_RUNTIME_COMPILER_2026-11-27.md). Pour le socle 0.14.1, utiliser [P2d-L2b, ancienne LAST_GOOD figée](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib), 136 708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, renommée AMOSPro_AGA.Lib dans APSystem. 0.14.1 non publiée.
@@ -12,7 +12,7 @@ Extension **non officielle** d'AMOS Professional pour les Amiga AGA (A1200/A4000
 ## 1. Installer l'extension
 
 1. **Sauvegarder** ta configuration AMOS et toute ancienne bibliothèque, notamment le fichier de configuration de l'interpréteur (généralement `S:AMOSPro_Interpreter_Config`).
-2. Pour la campagne alpha.27, sauvegarder la Lib installée et copier l'[unique Lib](dist/AMOSPro_AGA.Lib) dans le même slot APSystem. Vérifier SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82` **sur la copie installée**. Redémarrer WinUAE (AGA PAL, 68030, JIT ON selon la règle fonctionnelle ; consigner tout écart), sans Save State. [ASC et deux ABK existantes](tests/current/README.md). Project → Merge ASCII dans un programme vierge, puis nouvel exécutable avec le vrai AMOS Compiler.
+2. Pour la campagne alpha.28, sauvegarder la Lib installée et copier l'[unique Lib](dist/AMOSPro_AGA.Lib) dans le même slot APSystem. Vérifier SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9` **sur la copie installée**. Redémarrer WinUAE (AGA PAL, 68030, JIT ON selon la règle fonctionnelle ; consigner tout écart), sans Save State. [ASC et quatre ABK nécessaires](tests/current/README.md). Project → Merge ASCII dans un programme vierge, puis nouvel exécutable avec le vrai AMOS Compiler.
 3. Démarrer **AMOS Professional**. Dans **Config → Set Interpreter**, charger la configuration actuelle, puis ouvrir **Set Loaded Extensions**.
 4. Enregistrer `AMOSPro_AGA.Lib` dans le **slot d'extension 14 s'il est libre** (c'est le slot utilisé par les tests historiques du projet). Si le 14 est déjà pris, ne pas remplacer l'autre extension : choisir un slot libre en sachant que les anciens fichiers AMOS tokenisés dépendent du slot utilisé. Saisir le nom exact ou le chemin AmigaDOS complet, selon la configuration.
 5. **Sauvegarder la configuration de l'interpréteur**, quitter AMOS puis le relancer. Vérifier dans **AMOS → About Loaded Extensions** que l'extension AGA apparaît.
@@ -58,7 +58,7 @@ Extension **non officielle** d'AMOS Professional pour les Amiga AGA (A1200/A4000
 
 ## Statut et droits
 
-**Statut actuel :** S1-P1i Gate A complète PASS, B/C/D en attente ; P2d-L2b protégée, preuves précédentes inchangées. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
+**Statut actuel :** alpha.28 candidate, Gate A ciblée PASS, B/C/D en attente ; alpha.27 LAST_GOOD protégée. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
 
 **Code et exemples en ASCII :** [MIT](LICENSE). **`demo.iff` et autres graphismes :** [licence distincte](ASSETS_LICENSE.md), **pas sous MIT**. Aucun fan art tiers n'est nécessaire aux exemples.
 

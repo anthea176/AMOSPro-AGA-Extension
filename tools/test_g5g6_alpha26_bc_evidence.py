@@ -127,7 +127,12 @@ def verify_archive(evidence: Path, repo_root: Path | None = None) -> list[dict]:
             # A later candidate does not change the evidence-bearing alpha26.
             # Verify the authorized successor, then pin the original Git bytes.
             from verify_g015_alpha27_delivery import verify_library, PARENT_REF
-            verify_library(active,(repo_root/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes(),repo_root)
+            from verify_g015_alpha28_delivery import ALPHA28_SHA, verify_library as verify_alpha28
+            good=(repo_root/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+            if sha256(active).hexdigest()==ALPHA28_SHA:
+                verify_alpha28(active,good,repo_root)
+            else:
+                verify_library(active,good,repo_root)
             lib=check_output(["git","show",PARENT_REF+":dist/AMOSPro_AGA.Lib"],cwd=repo_root)
             asc=check_output(["git","show",PARENT_REF+":tests/current/G5_G6_ALPHA26.asc"],cwd=repo_root)
         require(len(lib)==201184 and sha256(lib).hexdigest()==LIB_SHA,

@@ -4,13 +4,13 @@
 
 ## 1. État actuel et objectif
 
-**Socle interne : alpha.27.** La publication 0.14.1 reste distincte, fondée sur [L2b historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib). [Généralisation](GENERALISATION_API_0_15.md) clôturée comme jalon fonctionnel interne avec réserves. S3c annulé ; suite M21 puis M20.
+**Socle interne : alpha.27 ; candidate alpha.28.** 0.14.1 reste distincte ([L2b historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib)). Clôturer les deux corrections résiduelles en B/C avant M21 puis M20 ; S3c annulé.
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.27](../dist/AMOSPro_AGA.Lib), **201184 octets**, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 noms/120 signatures/260 AP20. Gate A CPU ciblée 8/8 PASS ; B fonctionnelle avec réserve End ; C fonctionnelle et visuel PASS ; D non testée. |
-| LAST_GOOD | [alpha.27](../dist/AMOSPro_AGA_LAST_GOOD.Lib), même blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934` que la Lib active ; 201184 octets. [Promotion](G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). |
-| ASC unique | [G015_ALPHA27_TRANSVERSAL.asc](../tests/current/G015_ALPHA27_TRANSVERSAL.asc) + [Sprite ABK](../tests/current/AGSP_HOTSPOT_TEST.ABK) + [BankFont](../tests/current/Hwarf1252S.abk) inchangées. Préflight strict PASS ; [protocole](../tests/current/README.md). |
+| Lib active | [alpha.28 TEST](../dist/AMOSPro_AGA.Lib), 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 noms/120 signatures/263 AP20. [A ciblée 2612 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315), B/C/D non testées. |
+| LAST_GOOD | [alpha.27](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`, 201184 o, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`. |
+| ASC unique | [G015_ALPHA28_RESIDUAL.asc](../tests/current/G015_ALPHA28_RESIDUAL.asc) ; [protocole et quatre ABK](../tests/current/README.md), préflight strict PASS. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.27](G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -48,14 +48,14 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4. Avant M21 : deux corrections résiduelles 0.15
 
-**15/12/2026 — accord auteur :** terminer Aga Cache Blit (1–8 plans) et Aga Sprite Playfield (géométrie/profondeur/mode effectifs) avant M21. [Suivi source et qualification](G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md). Alpha.27/LAST_GOOD protégées ; aucune activation de candidate à ce stade.
+**15/12/2026 — alpha.28 TEST active :** Cache Blit 1–8 plans et Sprite Playfield variable, A ciblée PASS, B/C à effectuer avant M21. [Suivi](G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md). LAST_GOOD alpha.27 protégée.
 
 ## 4b. Après généralisation : M21 puis M20
 
 M21 Dual Playfield avant M20 AGTM : plans indépendants, palettes, DB, défilement. Prototypes AGTM DATA Save/Load Runtime B PASS ; benchmark de tuiles B/C historique PASS. Scrolling fin horizontal 1/8/16 px **B Runtime et C Compiler PASS** (26/11), 983 040 octets planaires sans écart par mode. [Preuves initiales](AGTM_WINUAE_PROTOTYPES_2026-11-23.md) · [preuves scrolling fin](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md). [Prototype deux pages/scrolling 2D/édits/overlays](../tests/proto/agtm_prototype/AGTM_DB_DIRTY_BENCH.asc) : **Runtime B et Compiler C PASS** (26/11), gain global ×5,17 / ×4,68, [preuves](AGTM_DB_DIRTY_WINUAE_2026-11-26.md). [Comparatif CPU/Blitter/hybride](../tests/proto/agtm_prototype/AGTM_BACKEND_BENCH.asc) : préflight et modèle hôte PASS, Runtime/Compiler non testés. [Spécification](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Après M21 et avant M20 : Aga Print, procédure IFF/fermeture, accès C2P simplifié. Puis input/joystick M22, C2P/Copper M23/M24 et optimisations mesurées.
 
 
-**Réserves avant publication 0.15 :** End Runtime ; Fast RAM -17024 octets ; AGPC 16×16×8 et Playfield PAL 320×256×8 ; strict0 et D non testés. [Inventaire](FUTURE_LIMITS_OS_COMPATIBILITY.md) · [qualification bornée](G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md).
+**Réserves avant publication 0.15 :** End Runtime ; Fast RAM -17024 octets sur alpha.27 ; AGPC/Playfield alpha.28 B/C à qualifier ; strict0 et D non testés. [Inventaire](FUTURE_LIMITS_OS_COMPATIBILITY.md).
 
 ## 5. Règles et historique
 

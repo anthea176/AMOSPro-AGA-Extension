@@ -23,6 +23,10 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
+    # Exact alpha28 independent persistent logs; no runtime claim.
+    if path.name == "G015_ALPHA28_RESIDUAL.asc":
+        from verify_g015_alpha28_delivery import verify_asc
+        return verify_asc(raw)
     # Alpha.27 keeps its journal on SYS: and closes it before real End.
     if path.name == "G015_ALPHA27_TRANSVERSAL.asc":
         from verify_g015_alpha27_delivery import verify_asc

@@ -1,7 +1,7 @@
 # Installing AMOSPro AGA Extension
 
 
-**0.15.0-alpha.27 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) byte-identical: 201184 bytes SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, 119 commands/120 signatures/260 AP20, 64 Bobs. [Targeted A 8/8 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493), functional B with End exception, C and visual PASS, D untested. [Promotion and limitations](docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Call `Aga Screen Close`, then `Amos To Front` before `End`. No public 0.15 release.
+**0.15.0-alpha.28 — active TEST candidate (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib), 203680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commands/120 signatures/263 AP20, 64 Bobs. [Targeted A 2612 checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315); B/C/D pending for alpha.28. [LAST_GOOD alpha.27](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains 201184 bytes, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`; its accepted Runtime End exception remains. Explicit `Aga Screen Close`, then `Amos To Front` before `End`. No public 0.15 release. [Residual qualification](docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
 
 **English** | [Français](INSTALL.fr.md) · [Examples](examples/README.md)
 
@@ -10,7 +10,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 ## 1. Install the extension
 
 1. **Make backups** of your current AMOS Professional configuration and any existing extension library. In particular, keep a copy of the interpreter configuration (typically `S:AMOSPro_Interpreter_Config`).
-2. For alpha.27 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82` on the installed copy. Restart WinUAE (AGA PAL, 68030, JIT ON per functional test policy; document any different configuration). No save state. [Single ASC and both existing ABKs](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
+2. For alpha.28 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9` on the installed copy. Restart WinUAE (AGA PAL, 68030, JIT ON per functional test policy; document any different configuration). No save state. [Single ASC and four required ABKs](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
 3. Start **AMOS Professional**. Choose **Config → Set Interpreter**, load your existing interpreter configuration, then select **Set Loaded Extensions**.
 4. Register `AMOSPro_AGA.Lib` in **extension slot 14 if it is free** (the project's historical AMOS tests use slot 14). If slot 14 is occupied, do not overwrite someone else's extension; choose a free slot and remember that tokenized AMOS programs depend on their original slot. Enter the exact library filename or its full AmigaDOS path if your setup requires one.
 5. **Save the interpreter configuration** (not only the editor preferences), exit AMOS Professional, and restart it. Under **AMOS → About Loaded Extensions**, confirm that the AGA extension is loaded.
@@ -56,7 +56,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 
 ## Release and licence
 
-**Current status:** S1-P1i native MC68020 Gate A PASS, B/C/D pending; P2d-L2b protected, previous evidence unchanged. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
+**Current status:** alpha.28 test candidate, targeted Gate A PASS, B/C/D pending; alpha.27 LAST_GOOD protected. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
 
 **Code and source examples:** [MIT](LICENSE). **`demo.iff` and all other visual assets:** [separate artwork terms](ASSETS_LICENSE.md), **not MIT**. Fan art from outside the example pack is not necessary to run these demos.
 
