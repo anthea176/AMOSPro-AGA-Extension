@@ -1,6 +1,11 @@
-# M21 — natif Dual Playfield (réservation documentaire P0)
+# M21 — Dual Playfield (P0 documentaire ; P1a source seule)
 
-15/12/2026 — répertoire source réservé sur `main` pour le futur M21. **Aucun code assembleur**, aucun nouveau token, aucun builder M21, aucune bibliothèque M21, aucun essai natif ni Gate A/B/C/D DPF.
+15/12/2026 — répertoire source réservé sur `main`. **P1a autorisé (« ok continu ») : un seul module assembleur MC68020 en lecture seule pour inventorier les ModeID DPF**, mais aucun assemblage VASM, aucune API publique, aucun raccordement AP20, aucune bibliothèque M21, aucun essai natif WinUAE ni Gate A/B/C/D DPF.
+
+## Livraison P1a isolée
+
+- [M21_P1A_DPF_MODE_SCAN_MC68020.s](M21_P1A_DPF_MODE_SCAN_MC68020.s) : lecture `NextDisplayInfo` et `GetDisplayInfoData` uniquement ; retourne ModeID, flags et profondeur maximale annoncée par la Display Database. **Ne crée aucun écran et ne démontre pas 4+4.**
+- [Contrat et limites P1a](../../../docs/M21_P1A_MODE_DISCOVERY_2026-12-15.md), [tests statiques/modèle hôte](../../../tools/test_m21_p1a_source.py) (7 tests PASS hôte, pas CPU/WinUAE).
 
 ## Sources de conception
 
@@ -19,4 +24,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-Ce README est uniquement une préparation du rangement des **futurs** sources natifs et n'est pas une autorisation d'implémenter P1. Une instruction explicite distincte est requise pour tout nouveau code ou campagne.
+P1a ne constitue ni une ouverture DPF, ni une nouvelle commande. P1b (banc OS ouvert/fermé, mires, deux surfaces) reste à réaliser après preuve d'assemblage et audit des appels. **La Lib alpha.28, LAST_GOOD et le banc ASC actif ne changent pas.**
