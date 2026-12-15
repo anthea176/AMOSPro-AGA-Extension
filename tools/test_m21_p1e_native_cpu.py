@@ -100,6 +100,7 @@ class Machine:
         self.uc.mem_write(CODE,BINARIES[depth])
         self.uc.mem_write(STOP,b"\x4e\x71")
         for addr in VECTORS:self.uc.mem_write(addr,b"\x4e\x75")
+        self.memput(4,EXEC)  # real Amiga ExecBase pointer lives at absolute address 4
         self.memput(BASES["m21d_gfxbase"],GFX)
         self.memput(BASES["m21d_context"]+12,VP)
         self.memput(VP+4,CM)
