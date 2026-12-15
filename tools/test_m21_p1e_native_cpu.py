@@ -15,7 +15,7 @@ from subprocess import run
 from tempfile import TemporaryDirectory
 import unittest
 
-from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
+from unicorn import Uc, UcError, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
 from unicorn.m68k_const import (
     UC_CPU_M68K_M68020, UC_M68K_REG_PC, UC_M68K_REG_SR,
     UC_M68K_REG_D0,UC_M68K_REG_D1,UC_M68K_REG_D2,UC_M68K_REG_D3,
@@ -203,7 +203,18 @@ class Machine:
         self.set(A[7],STACK)
         self.memput(STACK,STOP)
         keep={reg:self.reg(reg) for reg in D[2:]+A[2:7]}
-        self.uc.emu_start(CODE+ENTRY[kind],STOP,count=1500000)
+        try:
+            self.uc.emu_start(CODE+ENTRY[kind],STOP,count=1500000)
+        except UcError as error:
+            pc=self.reg(UC_M68K_REG_PC)
+            sp=self.reg(A[7])
+            raise AssertionError(
+                f"helper={kind} depth={self.depth} PC={pc:08X} "
+                f"SP={sp:08X} A6={self.reg(A[6]):08X} "
+                f"last_events={self.events[-12:]} "
+                f"stack={self.memget(sp):08X} "
+                f"entry={BINARIES[self.depth][:20].hex()}"
+            ) from error
         assert self.reg(UC_M68K_REG_PC)==STOP
         assert self.reg(A[7])==STACK+4
         for reg,expected in keep.items():
