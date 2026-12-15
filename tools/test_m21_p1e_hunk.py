@@ -99,6 +99,7 @@ def check_binary(name: str, data: bytes, *, variant: int | None):
     else:
         expected=f"M21E{variant}{variant} legacy DPF".encode("ascii")
         assert expected in data,(name,expected)
+        assert f"VISUAL 320x200 {variant}+{variant}".encode("ascii") in data, name
         assert b"PALETTE REFUSED" in data,name
         assert b"CM COUNT=$" in data,name
         assert b"UNSAFE RETIRE" in data,name
