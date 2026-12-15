@@ -9,6 +9,7 @@ on:
       - 'tools/test_m21_p1a_native_cpu.py'
       - 'tools/test_m21_p1b_native_cpu.py'
       - 'tools/test_m21_p1c_native_cpu.py'
+      - 'tools/test_m21_p1d_hunk.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -63,6 +64,32 @@ jobs:
           python3 -B tools/test_m21_p1a_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1b_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1c_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Build identical standalone AmigaOS HUNK CLI executables twice
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/m21cli"
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P1D_OS_CLI_MC68020.s"
+          for N in 1 2; do
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -o "$RUNNER_TEMP/m21cli/M21SCAN_$N" "$SRC"
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -DM21_VISUAL=1 -o "$RUNNER_TEMP/m21cli/M21VIEW_$N" "$SRC"
+          done
+          cmp "$RUNNER_TEMP/m21cli/M21SCAN_1" "$RUNNER_TEMP/m21cli/M21SCAN_2"
+          cmp "$RUNNER_TEMP/m21cli/M21VIEW_1" "$RUNNER_TEMP/m21cli/M21VIEW_2"
+          python3 -B tools/test_m21_p1d_hunk.py --scan "$RUNNER_TEMP/m21cli/M21SCAN_1" --view "$RUNNER_TEMP/m21cli/M21VIEW_1"
+          cp "$RUNNER_TEMP/m21cli/M21SCAN_1" "$RUNNER_TEMP/m21cli/M21SCAN"
+          cp "$RUNNER_TEMP/m21cli/M21VIEW_1" "$RUNNER_TEMP/m21cli/M21VIEW"
+
+      - name: Upload ONLY standalone CLI probes (never Lib, ASC or ZIP)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m21-amigaos-cli-hunk-probes
+          path: |
+            ${{ runner.temp }}/m21cli/M21SCAN
+            ${{ runner.temp }}/m21cli/M21VIEW
+          retention-days: 14
+          if-no-files-found: error
 
       - name: Check CPU policy and protect active binary/test files
         run: |
