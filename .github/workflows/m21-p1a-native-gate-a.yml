@@ -1,4 +1,4 @@
-name: M21 P1a isolated MC68020 ModeID source (Gate A targeted)
+name: M21 P1 isolated MC68020 source (Gate A targeted)
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
       - 'src/native/m21/**'
       - 'tools/test_m21_p1a_source.py'
       - 'tools/test_m21_p1a_native_cpu.py'
+      - 'tools/test_m21_p1b_native_cpu.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -59,6 +60,7 @@ jobs:
         run: |
           python3 -B tools/test_m21_p1a_source.py
           python3 -B tools/test_m21_p1a_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/test_m21_p1b_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
 
       - name: Check CPU policy and protect active binary/test files
         run: |
