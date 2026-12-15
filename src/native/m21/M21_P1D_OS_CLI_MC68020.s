@@ -161,7 +161,7 @@ m21d_print_summary:
 ; No implicit visual attempt on arbitrary ModeID / extended AGA identifier.
 m21d_visual:
     ifd M21_E_DEPTH
-    lea m21e_msg_variant(pc),a0
+    lea m21e_msg_variant,a0         ; HUNK code->data needs 32-bit relocation
     move.l #m21e_msg_variant_end-m21e_msg_variant,d0
     bsr.w m21d_write
     endc
@@ -340,7 +340,7 @@ m21d_palette_done:
 
     ifd M21_E_DEPTH
 m21d_palette_refused:
-    lea m21e_msg_palette_refused(pc),a0
+    lea m21e_msg_palette_refused,a0  ; no PC16 reloc across HUNK sections
     move.l #m21e_msg_palette_refused_end-m21e_msg_palette_refused,d0
     bsr.w m21d_write
     moveq #10,d7
