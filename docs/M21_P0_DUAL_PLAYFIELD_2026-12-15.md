@@ -58,3 +58,84 @@ Ne pas créer une nouvelle commande ou un ASC au stade P0 avant vérification ND
 ## 4. Budget indicatif sans padding ni métadonnées
 
 Pour 320×256, stride minimal 40 octets, 4 plans = 40960 o. 4+4 statique = 81920 o (80 Kio) ; un PF doublé = 122880 o ; deux PF doublés = 163840 o (160 Kio). Pour 640×256 ces valeurs doublent. Pour une surface de taille quelconque, prendre le stride réellement retourné par l'OS, hauteur allouée et profondeur effective, avec marge de fetch. Aucun résultat de performance revendiqué.
+
+## 5. P0 consolidé — includes NDK, LVO, mode de vidéo et modèle de ressources
+
+**15/12/2026 — audit documentaire P0 achevé pour les contrats accessibles, sans preuve de faisabilité DPF réelle.** Matrice des [119 commandes alpha.28](M21_P0_ROUTE_MATRIX_2026-12-15.md) publiée séparément. P0 a identifié une piste OS coopérative et les critères d'arrêt, **pas** validé un écran DPF AGA 4+4. Aucun changement de code ni de binaire ne résulte de cet audit.
+
+### 5.1 Structures et offsets vérifiés dans les includes assembleur
+
+Références : [`graphics/view.i`, version interne 39.32](https://d0.se/include/graphics/view.i), [`graphics/gfx.i`, version interne 39.3](https://d0.se/include/graphics/gfx.i), [`intuition/screens.i`, version interne 38.25](https://d0.se/include/intuition/screens.i), [`graphics/videocontrol.i`, version interne 37.9](https://d0.se/include/graphics/videocontrol.i), [`graphics/displayinfo.h`, version interne 39.13](https://d0.se/include/graphics/displayinfo.h). Ces versions indiquent celles des fichiers d'include consultés, **pas** une preuve de compilation sur la ROM de l'utilisateur. Utiliser les symboles assembleur du NDK V39+ réellement livré avec la chaîne VASM et ajouter un contrôle d'offset avant codage.
+
+| Structure | Champ et offset en octets | Conséquence M21 |
+| --- | --- | --- |
+| `ViewPort` | `Next +0`, `ColorMap +4`, `UCopIns +20`, `DWidth +24`, `DHeight +26`, `DxOffset +28`, `DyOffset +30`, `Modes +32`, `RasInfo +36` ; taille de structure 40. | Un viewport peut référencer la tête d'une chaîne de RasInfo. Ne pas s'approprier les listes Copper de l'OS. |
+| `RasInfo` | `Next +0`, `BitMap +4`, `RxOffset +8`, `RyOffset +10` ; taille 12. | Le second PF est un autre RasInfo/BitMap, pas un deuxième pointeur dans le `State` historique. |
+| `BitMap` | `BytesPerRow +0`, `Rows +2`, `Flags +4`, `Depth +5`, `Planes +8` (tableau). | Les vraies allocations, strides, profondeurs et adresses doivent être contrôlés par PF ; largeur visible ≠ stride DMA. |
+| `Screen` Intuition | `ViewPort` / `RastPort` et ownership lus via symboles `sc_` de `screens.i`. | Ne pas figer d'offset Screen à partir d'une version de ROM supposée. |
+| Constante DPF | `V_DUALPF = $0400` dans `graphics/view.i`. | La garde `$0400` du legacy Open est volontaire : la supprimer seule ne crée aucune seconde surface. |
+
+Le format planaire et les 8 bitplanes matériels restent distincts des **propriétés de mode autorisées par le Display Database** : les nombres 4+4 sont une cible AGA à qualifier, pas une capacité admise pour chaque ModeID. La description RKM ancienne limitée à 3+3 plans ne valide ni n'invalide, seule, le fonctionnement 4+4 AGA des ROM actuelles.
+
+### 5.2 Entrées OS et LVO documentés à contrôler avant assemblage
+
+Sources des vecteurs : [graphics.library Autodocs](https://d0.se/autodocs/graphics.library), [intuition.library Autodocs](https://d0.se/autodocs/intuition.library). Les valeurs ci-dessous sont celles des tables d'Autodocs consultées ; leurs paramètres, registres d'appel et versions minimales individuelles restent à lier aux includes/pragmas retenus. **Aucun prototype C ne suffit à fixer l'ABI assembleur.**
+
+| graphics.library | LVO | Intérêt |
+| --- | --- | --- |
+| `MakeVPort` | `-$0D8` | Vérification du double RasInfo côté Graphics (écran Intuition : préférer MakeScreen). |
+| `WaitBlit` | `-$0E4` | Terminer les écritures Blitter avant retraite/libération. |
+| `ScrollVPort` | `-$24C` | Déplacements par RasInfo, P3 seulement. |
+| `VideoControl` | `-$2C4` | PF1/PF2 bases palette, sauvegarde/lecture/retour, effet de rebuild. |
+| `FindDisplayInfo` / `NextDisplayInfo` / `GetDisplayInfoData` | `-$2D6` / `-$2DC` / `-$2F4` | Enumérer/valider les ModeID complets et leurs capacités et dimensions. |
+| `GetVPModeID` / `ModeNotAvailable` | `-$318` / `-$31E` | Mesurer le mode effectif, ne pas déduire la capacité des seuls bits de l'identifiant. |
+| `AllocBitMap` / `FreeBitMap` / `GetBitMapAttr` | `-$396` / `-$39C` / `-$3C0` | Allocation DPF displayable, format/stride/depth effectifs et libération. |
+| `ChangeVPBitMap` / `AllocDBufInfo` / `FreeDBufInfo` | `-$3AE` / `-$3C6` / `-$3CC` | Swap du **premier** RasInfo et protocoles Safe/Disp (P4). |
+
+| intuition.library | LVO | Intérêt |
+| --- | --- | --- |
+| `CloseScreen` | `-$042` | Fermeture peut échouer si des références subsistent. |
+| `MakeScreen` / `RethinkDisplay` | `-$17A` / `-$186` | Reconstruire puis publier l'écran coopérativement ; contrôler chaque retour, 0 succès en V39+. |
+| `OpenScreenTagList` | `-$264` | Ecran privé standard avec ModeID complet et erreurs de création. |
+| `AllocScreenBuffer` / `FreeScreenBuffer` / `ChangeScreenBuffer` | `-$300` / `-$306` / `-$30C` | Double buffer Intuition et refus possibles, à étudier en P4. |
+
+Les tags `VTAG_PF1_BASE_GET=$80000026`, `VTAG_PF2_BASE_GET=$80000027`, `VTAG_PF1_BASE_SET=$8000002A`, `VTAG_PF2_BASE_SET=$8000002B` sont identifiés dans `graphics/videocontrol.i`. Les palettes PF et Sprites se partagent la ColorMap : vérifier la capacité, sauver les valeurs précédentes et reconstruire avant d'écrire. `VTAG_VPMODEID_SET` (tag réservé/privé) **n'est pas une voie de correction autorisée**.
+
+### 5.3 ModeID complet : verrou de faisabilité P1
+
+L'[exemple officiel Dual Playfield Intuition](https://wiki.amigaos.net/wiki/Classic_Intuition_Screens) convertit **après** ouverture un écran standard, raccorde un second RasInfo, reconstruit avec `MakeScreen` / `RethinkDisplay`, puis restaure les données. Il ne prouve pas une conversion générique des ModeID 32 bits : la version examinée refuse les IDs dont le mot haut n'est pas nul. Or l'API AGA accepte déjà des identifiants PAL/NTSC étendus (exemple PAL LowRes `$00021000`). Le [Display Database](https://wiki.amigaos.net/wiki/Display_Database) impose de traiter le ModeID comme un identifiant opaque complet.
+
+**Décision :** ne pas modifier la garde DPF du `Aga Screen Open` historique ; ne pas effacer le mot haut, forcer `ViewPort.Modes`, inventer un ModeID DPF ou toucher à un champ OS privé. P1 devra d'abord montrer une conversion + restitution valide avec un mode effectivement supporté, puis vérifier séparément que la même voie fonctionne pour un ModeID AGA étendu et le couple 4+4. Un prototype 2+1 sous mode historique ne vaut pas preuve de 4+4. Si les API publiques ne permettent pas cette voie, arrêt avant activation dans la Lib.
+
+### 5.4 Ownership et transaction DPF (modèle de conception, non exécution)
+
+| Etat | Acquisition/publication | Détenteur | Repli en cas d'échec |
+| --- | --- | --- | --- |
+| S0 : neutre | Aucune ressource M21. | AMOS/OS, socle single-PF intact. | Aucun objet à libérer. |
+| S1 : écran standard | `OpenScreenTagList`, `ModeID` et ColorMap effectifs vérifiés. | Intuition possède Screen et ViewPort. | Si NULL, retour sans état M21 ; sinon CloseScreen vérifié. |
+| S2 : PF2 préparé hors affichage | `AllocBitMap`/`GetBitMapAttr`, résidence Chip vérifiée, deuxième `RasInfo` alloué et initialisé ; stride/dimensions/depth/clip propres. | Extension possède PF2 et sa structure, pas le Screen. | Défaire ressources non publiées, attendre Blitter si nécessaire. |
+| S3 : liaison en cours | Sauvegarder tête RasInfo, Modes, ColorMap/base PF et contextes exacts ; liaison brève sous protection adaptée et sans attente OS bloquante sous `Forbid`. | Propriété mixte explicite, publication encore interdite. | Restaurer les champs originaux si aucun DMA n'a été publié ; aucune destruction hâtive si doute. |
+| S4 : reconstruit | `MakeScreen`, puis `RethinkDisplay`, contrôler retours et `GetVPModeID`/VideoControl observés. | Intuition possède la présentation ; extension demeure propriétaire PF2. | En cas de retour non nul ou incohérence, restaurer anciennes valeurs **puis reconstruire** ; conserver toutes allocations encore susceptibles d'être référencées. |
+| S5 : actif qualifié | Deux mires PF/palettes et transparent 0, frontières et priorités vérifiées ; aucun DB initialement. | M21 suit PF1/PF2, pages, génération et statut de publication. | Si anomalie, fermer via chemin S4→S0, jamais un `FreeBitMap` sur surface affichée. |
+| Retraite | Stopper tout dessin/Blitter, détacher RasInfo.Next et modes/bases, reconstruire et vérifier que PF2 n'est plus affiché, puis libérer PF2 et fermer le Screen. | OS garde Screen jusqu'à fermeture réelle confirmée. | Si fermeture/refonte refuse, préserver ownership et pointeurs pour diagnostic ; aucune fausse confirmation de Close. |
+
+Ne pas libérer sur simple délai VBL : le CPU/Blitter, les listes Copper construites et la lecture DMA ont des durées de vie distinctes. En mode P4, Safe autorise la réécriture et Disp le prochain swap, non une opération double-PF atomique. Un échec de `ChangeScreenBuffer` **ne** change **pas** logiquement le propriétaire des pages. Une erreur pendant rollback reste un FAIL bloquant, jamais un Close PASS.
+
+### 5.5 Surface et mémoire : contrats indépendants
+
+Une surface PF comporte au minimum : `{BitMap, width_alloc, height_alloc, width_visible, height_visible, bytes_per_row_effectif, depth_effective, clip, RxOffset, RyOffset, palette_base, owner, display_generation, safe_state}`. Champs conceptuels, **pas** offsets ABI publics ou code définitif. Chaque PF doit vérifier limites 32 bits, pitch physique, alignement DMA et présence Chip de **tous** les bitplanes. Aucune constante 320×256, 40 octets de stride ou 4 plans n'est codée comme règle générale. Les combinaisons 4+4, 3+3, 2+1 et inégales ne sont des candidats qu'après confirmation `DisplayInfo` et essais runtime sur les modes effectivement exposés.
+
+### 5.6 AP20, séparation et non-régression
+
+- Base binaire : `0.15.0-alpha.28`, 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 noms / 120 signatures / 263 entrées AP20. `LAST_GOOD` strictement identique et protégée.
+- Builder source exact : [`tools/build_m19_g015_remaining_in_memory.py`](../tools/build_m19_g015_remaining_in_memory.py), blob Git `d190071ab81ac6c899c4ec4bef820cd78db040c3`, reconstruit alpha.28 **depuis le parent alpha.27 figé**, pas depuis la Lib alpha.28 active. Ne pas lancer son `active()` sur le slot actuel en supposant qu'il accepte alpha.28 ; utiliser la vérification du reçu actuel pour la référence et un builder futur conçu sur l'identité exacte.
+- Source historique Open : [`M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s`](../src/native/m19_p2d/M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s), blob `8ad7223e1a99fdabc53faad372d3b3d0deb39451`, écran unique dans `A5+$1C8`. Source Playfield : [`M19_G015_PLAYFIELD_MC68020.s`](../src/native/m19_s2/M19_G015_PLAYFIELD_MC68020.s), blob `73849aa3ec9f3be60febb2372e40074438ffb860` ; sprites prioritaires single-PF. Cache AGPC : [`m19_g015_agpc_multiplane_emit.py`](../tools/m19_g015_agpc_multiplane_emit.py), blob `007b26af3bc1387f5bdbca3755fea5974b10f693` ; un seul ScreenBuffer/back.
+- La preuve alpha.28 mesurait CORE 158 octets libres, BOBS 224 octets libres, `|PC16| max 6390`, 263 AP20. **Pas** de tentative d'insérer tout DPF dans CORE ou de prendre une unité AP20 arbitraire. Réserver un **module source natif M21 distinct** et décider numéros/stubs/signatures après audit de liaison RBSR/AP20 V2 et de relocation ; aucun token ajouté en P0.
+- Tout nouveau code source natif reste `AGA_NATIVE_MIN_CPU: MC68020`, 68020/68EC020 minimum. Tests futurs : politique CPU, reproductibilité source/builder, ABI et relocations, collision tokens, PC16, refus/rollback, Gate B WinUAE Runtime `Prg State 1`, Gate C véritable Compiler `-1`, D physique distincte. Préserver 256 couleurs sur chemin single-PF.
+
+### 5.7 Verdict M21-P0 et entrée conditionnelle P1
+
+**P0 DOCUMENTAIRE COMPLET / FAISABILITÉ CONDITIONNELLE, pas Gate A/B/C DPF.** Structure et LVO identifiés, état de ressources et matrice des 119 routes documentés ; le contrat complet des registres 68k doit encore être confirmé dans les Autodocs/headers pendant le raccordement. Le risque bloquant restant est **ModeID étendu + DPF + 4+4 AGA + conversion coopérative** ; les Autodocs et l'exemple standard ne prouvent pas ce cas. L'atomicité du swap sur deux PF n'est pas démontrée et reste hors P1.
+
+**Critère de lancement futur P1** (soumis à instruction auteur distincte pour code/test/bascule) : construire le plus petit prototype MC68020 capable de (1) énumérer un ModeID réel, (2) ouvrir écran privé standard, (3) préparer deux bitmaps indépendants avec leurs strides/depths effectifs, (4) raccorder/reconstruire sans takeover et vérifier deux mires/couleurs/transparence, (5) restaurer/fermer et rouvrir sans fuite, (6) couvrir les refus d'allocation et de reconstruction. Tester l'exemple à mot haut nul séparément du ModeID AGA étendu. Aucun changement de Lib, ASC, AP20, `LAST_GOOD` ou archives au stade P0.
+
