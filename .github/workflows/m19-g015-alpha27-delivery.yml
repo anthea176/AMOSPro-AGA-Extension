@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/verify_g015_alpha27_delivery.py'
       - 'tools/verify_g015_alpha28_delivery.py'
+      - 'tools/test_g015_alpha28_bc_evidence.py'
       - 'tests/current/G015_ALPHA28_RESIDUAL.asc'
       - 'tests/current/G015_A28_AGPC_LOW_BANK10.ABK'
       - 'tests/proto/g015_alpha27/**'
@@ -30,6 +31,7 @@ jobs:
           python3 -B tools/check_aga_delivery_paths.py --self-test
           if [ -f tests/current/G015_ALPHA28_RESIDUAL.asc ]; then
             python3 -B tools/verify_g015_alpha28_delivery.py
+            python3 -B tools/test_g015_alpha28_bc_evidence.py
           else
             python3 -B tools/verify_g015_alpha27_delivery.py
           fi

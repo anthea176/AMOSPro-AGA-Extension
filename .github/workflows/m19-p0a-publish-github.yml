@@ -22,6 +22,7 @@ on:
       - 'tools/verify_g015_alpha27_delivery.py'
       - 'tools/verify_g015_alpha28_delivery.py'
       - 'tools/test_g015_alpha27_bc_evidence.py'
+      - 'tools/test_g015_alpha28_bc_evidence.py'
       - 'docs/evidence/G015_A27_*_2026-12-14.TXT'
       - 'tools/audit_ap20.py'
       - 'tools/compiler_relocation.py'
@@ -81,7 +82,7 @@ jobs:
               'dist/experimental/AMOSPro_AGA_R88_v0.13.33_M19_P28_GATE_A_ONLY.Lib':
                   (75040, '69e47f8571dc5e7e50c1aa341bfed9f65ef3f973c015788668f2034041632fbc'),
               'dist/AMOSPro_AGA_LAST_GOOD.Lib':
-                  (201184, 'ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82'),
+                  (203680, '393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9'),
           }
           for path, (size, digest) in expected.items():
               data = Path(path).read_bytes()
@@ -115,6 +116,7 @@ jobs:
           assert asc==[expected_asc],asc
           if sha == ALPHA28_SHA:
               from verify_g015_alpha28_delivery import verify_library, verify_campaign
+              assert active == good
               verify_library(active,good,Path('.'))
               verify_campaign(Path('.'))
           elif sha == ALPHA27_SHA:
@@ -268,6 +270,8 @@ jobs:
           PY
       - name: Verify original alpha27 Runtime and Compiler evidence (no new emulator execution)
         run: python -B tools/test_g015_alpha27_bc_evidence.py
+      - name: Verify original alpha28 Runtime and Compiler evidence (no new emulator execution)
+        run: python -B tools/test_g015_alpha28_bc_evidence.py
       - name: Verify archived WinUAE alpha.22 logs (no emulator execution)
         run: |
           python -B - <<'PY'

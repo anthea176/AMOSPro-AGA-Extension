@@ -87,7 +87,7 @@ S3A3_ALPHA16_SHA="c95734ae2f61c20e68450400b5d4d20eb7cd1f3f3694d6bfc703ba473c452f
 S3A3_ALPHA17_SHA="5469476eee75b7b36a6104de333beb2392b74dcf3cf1c0638ee736f1085e4d94"  # Exact combined Gate A 47583245897; authorized test candidate
 SPRITE_L2B_HISTORICAL_SHAS=(S1P1F_SHA, S1P1G_SHA, S1P1H_SHA, S1P1I_SHA, S1P2I_SHA, S1P2J_SHA, S1P2K_SHA, S1P2LB_SHA, S1P2LC_SHA, S1P2M_SHA, S2A_SHA, S2B_SHA, S2R_SHA, S2C_SHA, S2CD_SHA, S2CE_SHA, S2D_SHA, S2E_SHA, S2F_SHA, S2G_SHA, S2GPF_SHA, S2H_SHA, S2I_SHA, S2J_SHA, S2K_SHA, S3A1_SHA, S3A2_SHA, S3A2_CORRECTED_SHA, S3A2_CHAIN_SHA, S3A3_SHA, S3A3_ALPHA16_SHA, S3A3_ALPHA17_SHA)
 SPRITE_L2B_HISTORICAL_SIZES=((142684,S1P1F_SHA),(142684,S1P1G_SHA),(142720,S1P1H_SHA),(142968,S1P1I_SHA),(149384,S1P2I_SHA),(148296,S1P2J_SHA),(149080,S1P2K_SHA),(149940,S1P2LB_SHA),(150056,S1P2LC_SHA),(149400,S1P2M_SHA),(151164,S2A_SHA),(152876,S2B_SHA),(154352,S2R_SHA),(159844,S2C_SHA),(160812,S2CD_SHA),(160896,S2CE_SHA),(160148,S2D_SHA),(160352,S2E_SHA),(162288,S2F_SHA),(162432,S2G_SHA),(164252,S2GPF_SHA),(164988,S2H_SHA),(167308,S2I_SHA),(170824,S2J_SHA),(175200,S2K_SHA),(178228,S3A1_SHA),(180456,S3A2_SHA),(180580,S3A2_CORRECTED_SHA),(180636,S3A2_CHAIN_SHA),(244288,S3A3_SHA),(244848,S3A3_ALPHA16_SHA),(245660,S3A3_ALPHA17_SHA))
-LAST_GOOD_SHA="ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82"  # Exact author-approved alpha27 internal LAST_GOOD 14/12/2026; Runtime explicit Close required; C functional; D untested
+LAST_GOOD_SHA="393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9"  # Exact author-approved alpha28 internal LAST_GOOD 15/12/2026; V2 B/C functional PASS; explicit Close required; D untested
 R55_SHA="97f48ccb946ced9bad0b661cbabff00440a4e5a07aeef49021b215b269fcf9ad"  # Historical R55 builder identity, no separate R55 binary
 R56_SHA="df0bf2400eb9dc87e69e94f4472c05c8a7d57b496ef792a11125f7419d75ffef"  # R56 historical, compiler FAIL
 R58_SHA="c4c3a1306058f39e336653b63cd219b2e94f539a55da837a1f03f8edb3f9fc5b"  # Historical user-tested R58 40K V2 probe
@@ -522,8 +522,9 @@ def verify_active(root: Path):
     from verify_g015_alpha28_delivery import ALPHA28_SHA
     if current_sha==ALPHA28_SHA:
         from verify_g015_alpha28_delivery import verify_library
+        assert cur==good, "promoted alpha28 must match LAST_GOOD exactly"
         verify_library(cur,good,root)
-        return cur,good,"G015 0.15.0-alpha.28 TEST candidate; 2612 targeted MC68020 CPU checks PASS; B/C/D pending; alpha.27 LAST_GOOD protected"
+        return cur,good,"G015 0.15.0-alpha.28 PROMOTED LAST_GOOD (internal); A 2612 PASS; V2 B/C functional PASS; explicit Close; D untested"
     from verify_g015_alpha27_delivery import ALPHA27_SHA
     if current_sha==ALPHA27_SHA:
         from verify_g015_alpha27_delivery import verify_library

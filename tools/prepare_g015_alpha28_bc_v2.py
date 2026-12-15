@@ -101,7 +101,10 @@ def generate():
 def main():
     active=(ROOT/"dist/AMOSPro_AGA.Lib").read_bytes()
     good=(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
-    assert sha256(active).hexdigest()==LIB_SHA and sha256(good).hexdigest()==PARENT_SHA
+    assert sha256(active).hexdigest()==LIB_SHA
+    assert sha256(good).hexdigest() in (PARENT_SHA,LIB_SHA)
+    if sha256(good).hexdigest()==LIB_SHA:
+        assert good==active
     source,low,expected=generate()
     assert generate()==(source,low,expected)
     with TemporaryDirectory(prefix="g015_a28_v2_") as tmp:

@@ -8,6 +8,7 @@ Do not infer B/C/D from these source/CPU receipts.
 """
 from pathlib import Path
 from struct import pack
+from subprocess import check_output
 from audit_ap20 import inspect,parse,token_role_issues,walk_tokens
 from compiler_relocation import GETP,RBSR,unpack_ap20
 from compiler_bridge_v2_probe import DISPATCH_V2
@@ -28,13 +29,22 @@ LOW_BLOB="6d8735ae4dd1f5d097df4d6a39446d4f1a1d3152"
 GOOD_BLOB="5260bb38bc85bfdb89969fc65dbfa73d83fdb934"
 EXPECTED=dict(pf=55,pixels=76,cache_ok=78,cache_refused=16,open_close=11,swaps=20)
 
+def historical_alpha27(root=ROOT):
+    raw=check_output(["git","show","f25178a163e3c78ac49ae73e12ce9644d0189ad2:dist/AMOSPro_AGA_LAST_GOOD.Lib"],cwd=root)
+    assert len(raw)==201184 and digest(raw)==ALPHA27_SHA and blob_id(raw)==GOOD_BLOB
+    return raw
+
 def verify_library(raw,protected,root=ROOT):
-    assert len(protected)==201184 and digest(protected)==ALPHA27_SHA
-    assert blob_id(protected)==GOOD_BLOB
-    verify_alpha27(protected,protected,root)
+    # The lineage witness is fixed in Git, not the moving LAST_GOOD slot.
+    prior=historical_alpha27(root)
+    if digest(protected)==ALPHA28_SHA:
+        assert protected==raw and blob_id(protected)==LIB_BLOB
+    else:
+        assert protected==prior
+    verify_alpha27(prior,prior,root)
     assert len(raw)==203680 and digest(raw)==ALPHA28_SHA and blob_id(raw)==LIB_BLOB
     tok,parts,title=unpack_ap20(raw)
-    oldtok,old,oldtitle=unpack_ap20(protected)
+    oldtok,old,oldtitle=unpack_ap20(prior)
     assert title==oldtitle.replace(b"alpha.27",b"alpha.28")
     assert len(old)==260 and len(parts)==263
     assert all(parts[i]==old[i] for i in range(260) if i!=256)

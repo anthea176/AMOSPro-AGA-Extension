@@ -1,6 +1,6 @@
 # Installation d'AMOSPro AGA Extension
 
-**0.15.0-alpha.28 — candidate de TEST active (MC68020+).** [Lib active](dist/AMOSPro_AGA.Lib), 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commandes/120 signatures/263 AP20, 64 Bobs. [Gate A ciblée 2612 contrôles PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) ; B/C/D alpha.28 en attente. [LAST_GOOD alpha.27](dist/AMOSPro_AGA_LAST_GOOD.Lib) inchangée, 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82` ; réserve End Runtime acceptée maintenue. `Aga Screen Close`, puis `Amos To Front` avant `End`. Aucune release publique 0.15. [Qualification résiduelle](docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
+**0.15.0-alpha.28 — LAST_GOOD interne (MC68020+).** [Lib active](dist/AMOSPro_AGA.Lib) et [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) strictement identiques : 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commandes/120 signatures/263 AP20, 64 Bobs. [Gate A ciblée 2612 contrôles PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) ; V2 Runtime/Compiler fonctionnels PASS, 76/76 captures chacun. Promotion approuvée le 15/12/2026. Réserve End Runtime maintenue : `Aga Screen Close`, puis `Amos To Front` avant `End`. D physique et interpréteur strict non testés ; rendu non mesuré indépendamment. Aucune release publique 0.15. [Qualification et limites](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
 
 
 **Historique S2r-P1 (MC68020+) :** [Lib historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/31735f84f0da50ea4ba324f9bc63bec9313cd47a/dist/AMOSPro_AGA.Lib), 154 352 octets, SHA256 `7e1dbfc26f9ae455b7cd8eca01a272c1ea1c7b83ad5a0739f631fd766959553a`, 105 commandes / 219 AP20, [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46059388877), B/C fonctionnelles PASS sur le banc (128 octets Fast temporaires récupérés en Runtime) ; D à qualifier. [Preuves](docs/M19_S2R_RUNTIME_COMPILER_2026-11-27.md). Pour le socle 0.14.1, utiliser [P2d-L2b, ancienne LAST_GOOD figée](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib), 136 708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, renommée AMOSPro_AGA.Lib dans APSystem. 0.14.1 non publiée.
@@ -58,7 +58,7 @@ Extension **non officielle** d'AMOS Professional pour les Amiga AGA (A1200/A4000
 
 ## Statut et droits
 
-**Statut actuel :** alpha.28 candidate, Gate A ciblée PASS, B/C/D en attente ; alpha.27 LAST_GOOD protégée. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
+**Statut actuel :** alpha.28 LAST_GOOD interne, A ciblée et B/C fonctionnelles V2 PASS ; D non testée. [Qualification](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
 
 **Code et exemples en ASCII :** [MIT](LICENSE). **`demo.iff` et autres graphismes :** [licence distincte](ASSETS_LICENSE.md), **pas sous MIT**. Aucun fan art tiers n'est nécessaire aux exemples.
 

@@ -1,6 +1,6 @@
 # G015 alpha.28 — qualification WinUAE ciblée Runtime B / AMOS Compiler C
 
-**Bascule de test autorisée le 15/12/2026 (« ok pour la bascule »).** [CI combinée 2612 contrôles CPU MC68020 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) · [préflight strict PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49418433588) · [reconstruction exacte PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49486672671). OS/AMOS/DMA modélisés. V1 Runtime FAIL au stage 102 ; V2 corrige le staging Chip et les traces. B/C V2 et D non exécutées. Aucun PASS historique transféré.
+**Bascule de test autorisée le 15/12/2026 (« ok pour la bascule »).** [CI combinée 2612 contrôles CPU MC68020 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) · [préflight strict PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49418433588) · [reconstruction exacte PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49486672671). OS/AMOS/DMA modélisés. V1 Runtime FAIL au stage 102 ; V2 corrige le staging Chip et les traces. B/C V2 fonctionnelles PASS ; D non exécutée. Les deux journaux originaux sont archivés.
 
 ## Fichiers à utiliser ensemble
 
@@ -13,13 +13,13 @@
 
 Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de l'exécutable ; banques 10,11,12,13,20,29 libres avant lancement (20 temporaire, nettoyée). Les trois AGPC sont chargés en 20 puis réservés explicitement en Chip Data (360 octets), payload et nom copiés et vérifiés ; flags 3 contrôlés. TypeOfMem natif reste la preuve de résidence Chip. Pas de c2p.library ni BankFont requis pour ce banc.
 
-**LAST_GOOD reste alpha.27** : 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`. Ancienne campagne [ASC alpha.27 figé](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/G015_ALPHA27_TRANSVERSAL.asc), [protocole historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/README.md), [preuves et réserve End](../../docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Ne pas rejouer G0–G6 ni réintroduire le défaut End dans ce banc.
+**LAST_GOOD = alpha.28** : même blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 octets et même SHA que la Lib active. [Promotion et limites](../../docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md). L'ancienne alpha.27 est préservée dans [Git figé](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/f25178a163e3c78ac49ae73e12ce9644d0189ad2/dist/AMOSPro_AGA_LAST_GOOD.Lib). Ne pas rejouer G0–G6.
 
 ## Correction V2 du banc uniquement
 
 [Log V1 FAIL](../../docs/evidence/G015_A28_RUNTIME_V1_FAIL_2026-12-15.TXT) ; cinq réglages PF réussis en HiRes 1 plan, arrêt avant la première capture. [Diagnostic historique R88](../../docs/M19_P28_R88_CHIP_BANK_DIAGNOSTIC_2026-11-15.md) : Load peut placer un cache AGPC en Fast RAM. Cette omission du staging dans V1 est corrigée ; la cause précise du refus de V1 reste non prouvée. V2 trace les retours des commandes, attentes et allocations ; données et oracles V1 conservés. [Ancien ASC V1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/51fac04aba9aea381e81dab064776fe898550980/tests/current/G015_ALPHA28_RESIDUAL.asc). Même Lib et mêmes quatre ABK, ne remplacer que l'ASC. Le nouveau journal porte SOURCE_TAG G015_ALPHA28_RESIDUAL_V2.
 
-## Lancer
+## Rejouer uniquement si nécessaire
 
 1. Sauvegarder l'ancienne Lib installée, copier l'alpha.28 dans le même slot APSystem ; vérifier SHA256 de la copie installée. Redémarrer AMOS/WinUAE sans Save State. AGA PAL, 68030, JIT ON (configuration fonctionnelle habituelle ; consigner tout écart). Chip/Fast disponibles suffisantes.
 2. Copier les quatre ABK et l'ASC dans le même répertoire Amiga-visible ; SYS: inscriptible. Programme vierge, Project → Merge ASCII. Lancer Runtime (PRG_STATE 1). Le banc enchaîne les écrans automatiquement. Observer les deux scènes de sprite traversant la bande opaque : PF0 derrière, PF3 devant, sans clignotement anormal. Retour AMOS et absence de Guru nécessaires. En cas d'échec, arrêter et transmettre le dernier stage/journal ou écran.
@@ -40,6 +40,6 @@ Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de 
 
 Neuf écrans cache : 1..8 plans et 8 plans HiRes, deux pages chacun ; 78 appels cache avec succès attendu, 16 refus attendus ; captures FICON contrôlent 16 lignes et 9 mots par ligne. Deux écrans entrelacés Playfield seuls. Refus ModeID incompatible, couleurs non représentables, modes PF invalides et après DB. Aucun End sur écran ouvert ; mémoire échantillonnée avant/après opérations avec journal encore ouvert (pas une preuve d'absence universelle de fuite). VIS_SEQUENCE atteste seulement l'exécution, pas la qualité du rendu. Mode réel et capacités AmigaOS à constater.
 
-**À transmettre :** `SYS:G015_A28_RUNTIME.TXT` et `SYS:G015_A28_COMPILED.TXT`, retour visuel et réglages WinUAE si différents. PRG_STATE -1 pour C ; le log INTERPRETED est distinct et non demandé. Le SHA imprimé par l'ASC est attendu, pas mesuré en RAM. B/C/D ne seront validées qu'après preuve correspondante. [Rapport](../../docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
+**À transmettre :** `SYS:G015_A28_RUNTIME.TXT` et `SYS:G015_A28_COMPILED.TXT`, retour visuel et réglages WinUAE si différents. PRG_STATE -1 pour C ; le log INTERPRETED est distinct et non demandé. Le SHA imprimé par l'ASC est attendu, pas mesuré en RAM. B/C fonctionnelles V2 confirmées par les journaux ; D et PRG_STATE 0 non testés. [Rapport](../../docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
 
-Pas de promotion LAST_GOOD automatique. M21 reste en attente.
+**Clôture :** [Runtime](../../docs/evidence/G015_A28_RUNTIME_2026-12-15.TXT) et [Compiler](../../docs/evidence/G015_A28_COMPILED_2026-12-15.TXT) PASS ; 55 PF, 76 captures, 78 succès cache, 16 refus, 20 swaps, 11/11 Close, deltas Chip/Fast 0 chacun. VIS_SEQUENCE 2 atteste l'exécution, pas un rendu mesuré. Accord auteur « ok allons y » pour promotion ; réserve End et D non testée. Le banc reste unique et figé pour régression ; M21-P0 ouvert sans nouvelle campagne active.

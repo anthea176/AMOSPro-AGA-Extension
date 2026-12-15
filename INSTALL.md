@@ -1,7 +1,7 @@
 # Installing AMOSPro AGA Extension
 
 
-**0.15.0-alpha.28 — active TEST candidate (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib), 203680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commands/120 signatures/263 AP20, 64 Bobs. [Targeted A 2612 checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315); B/C/D pending for alpha.28. [LAST_GOOD alpha.27](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains 201184 bytes, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`; its accepted Runtime End exception remains. Explicit `Aga Screen Close`, then `Amos To Front` before `End`. No public 0.15 release. [Residual qualification](docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md).
+**0.15.0-alpha.28 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) are byte-identical: 203680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commands/120 signatures/263 AP20, 64 Bobs. [Targeted A 2612 checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315); V2 Runtime/Compiler functional PASS, 76/76 captures each. Author approved promotion on 15/12/2026. Runtime automatic End caveat remains: explicit `Aga Screen Close`, then `Amos To Front` before `End`. Physical D and strict interpreter untested; no independent visual measurement. No public 0.15 release. [Qualification and limits](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
 
 **English** | [Français](INSTALL.fr.md) · [Examples](examples/README.md)
 
@@ -56,7 +56,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 
 ## Release and licence
 
-**Current status:** alpha.28 test candidate, targeted Gate A PASS, B/C/D pending; alpha.27 LAST_GOOD protected. [Qualification](docs/releases/0.14.1_QUALIFICATION.md).
+**Current status:** alpha.28 internal LAST_GOOD, targeted A and V2 functional B/C PASS; D untested. [Qualification](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
 
 **Code and source examples:** [MIT](LICENSE). **`demo.iff` and all other visual assets:** [separate artwork terms](ASSETS_LICENSE.md), **not MIT**. Fan art from outside the example pack is not necessary to run these demos.
 
