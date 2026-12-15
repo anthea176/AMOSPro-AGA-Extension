@@ -1,0 +1,87 @@
+Short:        AGA screens, Bobs, Sprites and RGB24 for AMOS Pro
+Author:       HWARF (Jerome)
+Uploader:     amethist rumor786 passinbox com (Jerome)
+Type:         dev/amos
+Version:      0.15.0-alpha.28
+Requires:     AMOS Professional, AGA, 68020+, AmigaOS 3.0+
+Architecture: m68k-amigaos
+Distribution: Aminet
+
+Description:
+  AMOSPro AGA Extension adds AGA graphics features to AMOS
+  Professional on Amiga 1200/4000 and AGA-enabled WinUAE.
+  It uses a separate Intuition screen; the original AMOS
+  graphics commands and screens remain independent.
+
+  PRE-RELEASE TEST BUILD - NOT A FINAL 0.15.0 RELEASE.
+  Version 0.15.0-alpha.28: 119 commands, 120 signatures,
+  263 AP20 entries. Minimum MC68020/68EC020; no 68000.
+
+  Main features:
+    - Indexed AGA screens from 2 to 256 colours (1-8 planes).
+    - Double buffering, VBL sync and guarded frame swaps.
+    - IFF/ILBM pictures, AGAPIC v1/v2 image banks and RGB24
+      palettes, fades, cycling and palette banks.
+    - 2D drawing, Blitter operations, text and fonts.
+    - Copper raster effects, including RGB24 palette changes
+      under compatible screen and Sprite conditions.
+    - Fast Icons, Chip RAM caches and background CBlocks.
+    - Up to 64 software Bobs: images, masks, priorities,
+      flipping, collisions, automatic updates and batch draw.
+    - Hardware AGA Sprites: 18 commands for AGSP banks,
+      position, animation, flips, layering and collisions.
+      16/32/64-pixel widths; simple and attached Sprites.
+    - Sprite priority relative to compatible AGA playfields.
+    - Chunky-to-planar graphics with optional c2p.library.
+
+  New since 0.14.1:
+    - Hardware Sprite API and guarded Bob/Sprite coexistence.
+    - Aga Copper RGB for 24-bit Copper colour changes.
+    - Expanded indexed-screen, cache and Sprite priority
+      handling, including 1-8-plane AGPC cache blitting.
+    - Retains the 0.14.1 Safe-buffer and stability fixes.
+
+  Important limits:
+    - No HAM, EHB, dual-playfield or RTG screen support.
+    - Hardware Sprite channel 0 is reserved by AmigaOS.
+      Up to six normal simple Sprites, plus one conditional
+      channel; or up to three attached pairs if available.
+      64 logical Sprite IDs do NOT mean 64 DMA channels.
+    - Sprite/Copper coexistence and video modes are guarded;
+      see the manual for supported combinations.
+    - In Runtime, close explicitly before ending a program:
+      Aga Screen Close, then Amos To Front, then End.
+
+  Validation of the exact alpha.28 library:
+    - Targeted native source checks: 2612 cases PASS.
+    - WinUAE Runtime and real AMOS Compiler: functional PASS.
+      Each run: 55 Sprite-playfield settings, 76 exact pixel
+      captures, 20 swaps, 11 clean closes; RESULT 1, ERR 0.
+    - Physical Amiga and strict interpreted mode not tested.
+      No frame-rate or exhaustive compatibility guarantee.
+
+  Library identity (internal LAST_GOOD, not public release):
+    AMOSPro_AGA.Lib, 203680 bytes, SHA256:
+    393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9
+
+  Installation:
+    1. Back up AMOSPro_AGA.Lib and AMOS configuration.
+    2. Copy AMOSPro_AGA.Lib into AMOS Professional APSystem.
+    3. Config / Set Interpreter / Set Loaded Extensions:
+       choose a free slot, or retain the slot on upgrade.
+    4. Save configuration and restart AMOS Professional.
+    5. Import .asc examples via Project / Merge ASCII.
+
+  Optional dependency: the five Aga C2P commands require
+  c2p.library v1.9 installed in LIBS: (not bundled):
+    https://aminet.net/package/dev/misc/c2plib
+  Aga Iff To Chunky, Bobs and Sprites do not require it.
+
+  Full EN/FR reference manuals, sources and examples:
+    https://github.com/anthea176/AMOSPro-AGA-Extension
+  Reference: docs/manuals/AMOSPro_AGA_Reference_EN.md
+             docs/manuals/AMOSPro_AGA_Reference_FR.md
+
+  Code and technical documentation: MIT License.
+  Artwork and other assets: see ASSETS_LICENSE.md.
+  Developed by HWARF, with ChatGPT (OpenAI) assistance.
