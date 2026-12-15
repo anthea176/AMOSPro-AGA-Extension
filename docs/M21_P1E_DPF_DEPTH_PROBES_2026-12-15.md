@@ -1,5 +1,7 @@
 # M21-P1e — sondes Dual Playfield 2+2, 3+3, 4+4 sur WinUAE (source isolée)
 
+**Reçu final P1e (15/12/2026)** — [CI M21 PASS, run 49626065416](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416) · [**artefact M21E22 / M21E33 / M21E44 (version définitive)**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416/artifacts/16920991613). VASM MC68020 HUNK deux constructions identiques, tests natifs P1e **4/4 PASS** sous Unicorn avec OS simulé, modèles HUNK PASS, P1a/b/c non régressés ; AmigaOS réel P1e NON TESTÉ. Le dernier ajustement affiche dans chaque journal `VISUAL 320x200 N+N` au lieu du message historique 1+1. **Les artefacts précédents sont obsolètes pour la qualification P1e.**
+
 **15/12/2026 — trois exécutables AmigaOS CLI MC68020 construits en CI, tests WinUAE P1e non exécutés.** Accord auteur « ok go » après réception des trois captures P1d montrant la première scène 1+1 et une fermeture propre. Branche `main` uniquement. Aucun remplacement de `AMOSPro_AGA.Lib`, de `LAST_GOOD`, du banc ASC, aucune nouvelle unité AP20 ni commande AMOS.
 
 ## 1. Point de départ : résultats réels P1d fournis par l'auteur
@@ -14,20 +16,20 @@ Les captures envoyées dans cette conversation montrent **M21SCAN sur WinUAE**, 
 
 ## 2. Livrables P1e réels
 
-[CI M21/P1e PASS — run 49624864816](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49624864816) · [**artefact M21E22 + M21E33 + M21E44**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49624864816/artifacts/16919119165) (conservation GitHub Actions : 14 jours).
+[CI M21/P1e PASS — run 49626065416](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416) · [**artefact M21E22 + M21E33 + M21E44**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416/artifacts/16920991613) (conservation GitHub Actions : 14 jours).
 
 | Exécutable | ModeID accepté | Profondeurs PF1 + PF2 | PF2 palette base | Taille | SHA256 |
 | --- | --- | --- | --- | --- | --- |
-| `M21E22` | `$00000400` réel | 2+2 | 8 | **7460 octets** | `420e95beb69cd6852757bbe88fc6739ecbfec927758de18c5cbdbde9f402ffeb` |
-| `M21E33` | `$00000400` réel | 3+3 | 8 | **7460 octets** | `873546222fa03d8a9c607a7e78d34d131d837012b05b81c8be19b25da6ab1a9f` |
-| `M21E44` | `$00000400` réel | 4+4 | 16 | **7456 octets** | `76b086608ab099968bd44d72aae9ba0e585324be20238c1d427b0c18ba4c81b3` |
+| `M21E22` | `$00000400` réel | 2+2 | 8 | **7508 octets** | `dd371698b7298108aeb1864fde7bd647b1cd79713b91aec11a8b7eb7bf0edcbd` |
+| `M21E33` | `$00000400` réel | 3+3 | 8 | **7508 octets** | `ae1c0822380b1ad8bab09a95c318cf6547f62022d5e7205ace06a889733c876d` |
+| `M21E44` | `$00000400` réel | 4+4 | 16 | **7504 octets** | `5eb690427be4e17fcf6409ef16e30ac26ccfe362d511e248f2600b99f1deb84c` |
 
 - [Source de sélection des trois variantes](../src/native/m21/M21_P1E_VIDEOTEST_MC68020.s) : trois constantes de profondeur, palette et besoin de taille de ColorMap ; inclut le [CLI P1d existant](../src/native/m21/M21_P1D_OS_CLI_MC68020.s).
 - [Helper P1e MC68020](../src/native/m21/M21_P1E_PLANES_PALETTE_MC68020.s) : vérifie tous les plans des deux BitMaps avant toute écriture ; sélectionne et remplit les plans sur **200 lignes visibles** en utilisant **leurs strides effectifs distincts** ; interroge/configure/restaure les bases palettes via `graphics.library/VideoControl` et construit deux tables `LoadRGB32` indexées.
 - [Tests modèles + HUNK](../tools/test_m21_p1e_hunk.py) : 4 familles PASS, couverture de tous les indices 0..3, 0..7, 0..15 de chaque PF, bornes du stride, tag de palette et refusal, HUNK validés. Chaque exécutable est assemblé deux fois identiquement par VASM épinglé `8b85ef6eb7d257bf29a56ddc63cf2be20a317256`, `-Fhunkexe -m68020 -no-opt -nosym`.
 - **Non-régression bit à bit** : M21SCAN reste 1928 octets/SHA256 `e7e2a2e78a349119ced49fdca4f8a3de6216c54ba705c61609db78aee271398d` ; M21VIEW reste 5416 octets/SHA256 `cd9053d7d330cda26c9a2fbca84e4c91a8e76264f50064adde3dae09248be48e`. La CI compare les binaires exacts, pas seulement la logique source.
 
-**Preuve : construction HUNK native MC68020, modèles d'adressage/palettes et CI PASS. Les nouvelles instructions P1e ne sont pas exécutées ici sous une ROM AmigaOS, ni sous Unicorn CPU.** Ce n'est pas une Gate B/C/D AMOS.
+**Preuve : construction HUNK native MC68020 et modèles PASS ; nouvelles instructions P1e effectivement exécutées sous Unicorn MC68020 avec AmigaOS simulé (4/4 familles CPU PASS).** Matrice : bitplanes et strides séparés, écriture bornée avec octet sentinelle, refus Chip avant toute écriture, transactions GET/SET/RESTORE de VideoControl et LoadRGB32, ColorMap trop petite refusée. Les véritables routines AmigaOS, Copper et DMA restent **NON TESTÉS** dans ces sondes P1e. Ce n'est pas une Gate B/C/D AMOS.
 
 ## 3. Contrat vidéo et fermeture
 
@@ -81,4 +83,4 @@ Un refus avant ATTACH accompagné de `PALETTE REFUSED` et `CLEAN` est une **prot
 - [Autodoc graphics.library/VideoControl](https://d0.se/autodocs/graphics.library/VideoControl) : tag GET/SET, V39, retour 0, nécessité de reconstruire le ViewPort avant de changer les couleurs après modification des bases.
 - [Autodoc graphics.library/LoadRGB32](https://d0.se/autodocs/graphics.library/LoadRGB32), [GetBitMapAttr](https://d0.se/autodocs/graphics.library/GetBitMapAttr).
 
-**Frontière P1e : source, build et tests Gate A ciblés PASS ; tests WinUAE de profondeurs 2+2/3+3/4+4 NON EXÉCUTÉS, PAS de Gate B/C/D.** Attendre le journal et les captures de l'auteur avant toute intégration AP20 ou changement de Lib.
+**Frontière P1e : source, construction HUNK, tests CPU natifs MC68020/OS simulé et CI Gate A ciblés PASS ; tests WinUAE des profondeurs 2+2/3+3/4+4 NON EXÉCUTÉS, PAS de Gate B/C/D AMOS.** Attendre les journaux et captures de l'auteur avant toute intégration AP20 ou changement de Lib.
