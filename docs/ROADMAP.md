@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**M21-P1a–d (15/12) : [CLI HUNK M21SCAN/M21VIEW construits](M21_P1D_WINUAE_CLI_PROBE_2026-12-15.md) + Gate A VASM/68020 ciblée PASS.** WinUAE/DPF réel non testés ; 4+4 AGA refusé, alpha.28 intacte.
+**M21-P1a–e (15/12) : [P1d DPF 1+1 WinUAE observé](M21_P1E_DPF_DEPTH_PROBES_2026-12-15.md), nettoyage correct ; [trois HUNK M21E22/E33/E44 prêts à tester](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416/artifacts/16920991613).** P1e Gate A VASM/HUNK + CPU MC68020/OS simulé PASS ; 2+2, 3+3, 4+4 visuels encore NON TESTÉS. Modes AGA étendus refusés, alpha.28 intacte.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
