@@ -1,13 +1,14 @@
-# M21 — Dual Playfield (P0 ; P1a/P1b sources isolées)
+# M21 — Dual Playfield (P0 ; P1a/P1b/P1c sources isolées)
 
-15/12/2026 — **P1a/P1b qualifiés en Gate A ciblée : assemblage VASM reproductible et instructions MC68020 exécutées sous Unicorn avec OS simulé**. Aucun raccordement AP20, aucune API publique, aucune nouvelle Lib, aucun essai WinUAE/AmigaOS réel, aucune preuve d'affichage Dual Playfield.
+15/12/2026 — **P1a/P1b/P1c qualifiés en Gate A ciblée : VASM reproductible et instructions MC68020 sous Unicorn/OS simulé**. P1c ajoute attach/detach + rollback coopératif pour seuls ModeID DPF historiques reconnus. Aucun raccordement AP20, aucune API publique, aucune nouvelle Lib, aucun essai WinUAE/AmigaOS réel ni preuve de 4+4 AGA.
 
-## Sources P1a/P1b isolées
+## Sources P1a/P1b/P1c isolées
 
 - [M21_P1A_DPF_MODE_SCAN_MC68020.s](M21_P1A_DPF_MODE_SCAN_MC68020.s) : lecture `NextDisplayInfo` et `GetDisplayInfoData` uniquement ; retourne ModeID, flags et profondeur maximale annoncée par la Display Database. **Ne crée aucun écran et ne démontre pas 4+4.**
 - [Contrat et limites P1a](../../../docs/M21_P1A_MODE_DISCOVERY_2026-12-15.md), [tests statiques/modèle hôte](../../../tools/test_m21_p1a_source.py) (7/7 PASS), [tests CPU MC68020](../../../tools/test_m21_p1a_native_cpu.py) (6/6 PASS, OS simulé).
 - [M21_P1B_DPF_PREPARE_MC68020.s](M21_P1B_DPF_PREPARE_MC68020.s) : ouvre un écran Intuition **standard**, alloue un BitMap PF2 indépendant et prépare son `RasInfo` **détaché**, sans affichage DPF. La fermeture attend `CloseScreen` avant de libérer PF2 ; refus OS = contexte et allocations conservés pour réessai. [Tests CPU P1b](../../../tools/test_m21_p1b_native_cpu.py) : 6/6 PASS sous OS simulé.
 - [Rapport P1a/P1b Gate A](../../../docs/M21_P1B_NATIVE_SOURCE_GATE_A_2026-12-15.md) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49609516202) : P1a 360 octets, P1b 932 octets, VASM deux passes reproductibles.
+- [M21_P1C_DPF_ATTACH_MC68020.s](M21_P1C_DPF_ATTACH_MC68020.s) : attach/detach de RasInfo2 avec `Forbid/Permit`, `MakeScreen/RethinkDisplay`, refus des ModeID étendus et état incertain empêchant `P1b CLOSE`. [Tests CPU P1c](../../../tools/test_m21_p1c_native_cpu.py) : 8/8 PASS sous OS simulé, VASM 944 octets. [Rapport P1c](../../../docs/M21_P1C_DPF_ATTACH_GATE_A_2026-12-15.md) · [CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49614661645).
 
 ## Sources de conception
 
@@ -26,4 +27,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-P1a/P1b ne constituent ni une ouverture **DPF**, ni une nouvelle commande AMOS. **P1c** exige les ModeID réellement offerts par AmigaOS, l'étude du mot haut des ModeID étendus, puis l'attachement effectif de `RasInfo2`, les bases palettes, `MakeScreen`/`RethinkDisplay`, les mires visibles et un rollback OS confirmé. **La Lib alpha.28, LAST_GOOD et le banc ASC actif restent inchangés.**
+P1c effectue désormais la **transaction DPF historique** au niveau source et la vérifie avec un OS simulé, **pas** le rendu réel. Étape suivante : une sonde autonome AmigaOS sur WinUAE (ModeID présents, mires, palette/transparence, retours, Chip/DMA) avant toute connexion AP20. Les ModeID AGA étendus/4+4 restent **refusés par P1c** tant que leur compatibilité n'est pas établie. **Lib alpha.28, LAST_GOOD et banc ASC actif inchangés.**
