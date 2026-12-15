@@ -208,7 +208,7 @@ class NativeTests(unittest.TestCase):
 
     def test_duplicate_and_budget(self):
         m = Machine(self.binary, [Mode(0x400, 2, 6), Mode(0x400, 2, 6)])
-        self.assertEqual(m.run()[0], (1, 2, 2))
+        self.assertEqual(m.run()[0], (1, 1, 2))  # repeated ID is not a new visited ID
         m = Machine(self.binary, [Mode(i, 0, 8) for i in range(1100)])
         self.assertEqual(m.run()[0], (0, 1024, 2))
 
