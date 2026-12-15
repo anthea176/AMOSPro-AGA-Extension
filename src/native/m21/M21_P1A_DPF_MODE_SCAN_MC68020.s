@@ -17,10 +17,10 @@
 
 M21_P1A_MAX_RECORDS  equ 64
 M21_P1A_SCAN_LIMIT   equ 1024
-M21_P1A_FRAME        equ 144
+M21_P1A_FRAME        equ 168
 M21_P1A_INFO         equ 0
 M21_P1A_DIMS         equ 64
-M21_P1A_CAPACITY     equ 128
+M21_P1A_CAPACITY     equ 152
 M21_P1A_DTAG_DISP    equ $80000000
 M21_P1A_DTAG_DIMS    equ $80001000
 M21_P1A_LVO_NEXT     equ -732
@@ -95,13 +95,13 @@ m21_p1a_next:
 
     suba.l a0,a0
     lea M21_P1A_DIMS(a2),a1
-    moveq #64,d0
+    moveq #88,d0
     move.l #M21_P1A_DTAG_DIMS,d1
     move.l d5,d2
     jsr M21_P1A_LVO_GETDATA(a6)
     cmpi.l #18,d0                  ; 16-byte header plus UWORD MaxDepth
     bcs.w m21_p1a_next
-    cmpi.l #64,d0
+    cmpi.l #88,d0
     bhi.w m21_p1a_next
     cmpi.l #M21_P1A_DTAG_DIMS,M21_P1A_DIMS(a2)
     bne.w m21_p1a_next
