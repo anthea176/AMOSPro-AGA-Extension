@@ -22,7 +22,7 @@ class DisplayRecord:
     max_depth: int
     available: bool = True
     disp_bytes: int = 56
-    dims_bytes: int = 64
+    dims_bytes: int = 88
     disp_tag: int = 0x80000000
     dims_tag: int = 0x80001000
 
@@ -43,7 +43,7 @@ def model_scan(records: list[DisplayRecord], capacity: int) -> tuple[list[tuple[
             continue
         if not (rec.flags & DUALPF) or rec.flags & (HAM | EHB | FOREIGN):
             continue
-        if not (18 <= rec.dims_bytes <= 64 and rec.dims_tag == 0x80001000):
+        if not (18 <= rec.dims_bytes <= 88 and rec.dims_tag == 0x80001000):
             continue
         if not 1 <= rec.max_depth <= 8:
             continue
@@ -76,6 +76,8 @@ class SourceShape(unittest.TestCase):
             "M21_P1A_FORBID_FLAGS": "$80001008",
             "M21_P1A_SCAN_LIMIT": "1024",
             "M21_P1A_MAX_RECORDS": "64",
+            "M21_P1A_FRAME": "168",
+            "M21_P1A_CAPACITY": "152",
         }.items():
             self.assertRegex(s, rf"(?m)^\s*{key}\s+equ\s+{re.escape(value)}\s*$")
         self.assertIn("move.l M21_P1A_INFO+18(a2),d7", s)
@@ -89,7 +91,7 @@ class SourceShape(unittest.TestCase):
         self.assertIn("cmp.l M21_P1A_CAPACITY(a2),d6", s)
         self.assertIn("cmpi.l #M21_P1A_SCAN_LIMIT,d3", s)
         self.assertIn("move.l d5,(a3)+", s)
-        self.assertIn("M21_P1A_FRAME        equ 144", s)
+        self.assertIn("M21_P1A_FRAME        equ 168", s)
         self.assertEqual(s.count("movem.l (sp)+,d3-d7/a0-a5"), 2)
         self.assertEqual(s.count("rts\n"), 2)
 
