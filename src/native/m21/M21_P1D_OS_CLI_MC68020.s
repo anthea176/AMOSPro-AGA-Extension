@@ -313,8 +313,13 @@ m21d_palette_done:
     ; ONLY after P1c successfully rebuilt the combined viewport.
     bsr.w m21e_load_palette
     endc
+    ifd M21_E_DEPTH
+    lea m21e_msg_live,a0              ; HUNK code-to-data relocation
+    move.l #m21e_msg_live_end-m21e_msg_live,d0
+    else
     lea m21d_msg_live(pc),a0
     move.l #m21d_msg_live_end-m21d_msg_live,d0
+    endc
     bsr.w m21d_write
     movea.l m21d_dosbase,a6
     move.l #500,d1                 ; 10s; DOS 50 ticks/s
@@ -603,6 +608,17 @@ m21e_msg_variant:
     dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 EXPERIMENT",10
     endc
 m21e_msg_variant_end:
+m21e_msg_live:
+    ifd M21E22
+    dc.b "VISUAL 320x200 2+2, PF2 alloc 352x224, 10s",10
+    endc
+    ifd M21E33
+    dc.b "VISUAL 320x200 3+3, PF2 alloc 352x224, 10s",10
+    endc
+    ifd M21E44
+    dc.b "VISUAL 320x200 4+4, PF2 alloc 352x224, 10s",10
+    endc
+m21e_msg_live_end:
 m21e_msg_palette_refused:
     dc.b "PALETTE REFUSED: insufficient ColorMap or VideoControl error",10
 m21e_msg_palette_refused_end:
