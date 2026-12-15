@@ -33,7 +33,7 @@ def has_normal_program_end(executable):
 
 
 def verify(source):
-    if "SOURCE_TAG G015_ALPHA28_RESIDUAL_V1" in source:
+    if "SOURCE_TAG G015_ALPHA28_RESIDUAL_V2" in source:
         # Exact preflighted explicit-close campaign uses SYS: and DATA
         # tables after End. All identity, log and closure guards remain.
         from verify_g015_alpha28_delivery import verify_asc

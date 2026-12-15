@@ -16,13 +16,13 @@ from verify_g015_alpha27_delivery import (
     verify_library as verify_alpha27, ALPHA27_SHA, ROOT, digest, blob_id,
 )
 from m19_g015_agpc_multiplane_emit import emit_agpc_multiplane_ap20
-from prepare_g015_alpha28_bc import generate,ASC,LOW,PINS
+from prepare_g015_alpha28_bc_v2 import generate,ASC,LOW,PINS,V2_SHA,V2_BLOB,V2_BYTES
 from amos_preflight import analyze_source
 
 ALPHA28_SHA="393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9"
 LIB_BLOB="99d6dd029f828e66bc14088e746a89d5f2405015"
-ASC_SHA="87b9fa7ad80a6a6bbc7cf33145333e5a31cce52ad5a61ede9e3684d7b58a9c4c"
-ASC_BLOB="72879d20495e883ee23122366c17b6802a64d1d6"
+ASC_SHA=V2_SHA
+ASC_BLOB=V2_BLOB
 LOW_SHA="77ee1421d60b3bb7964000c455d16460eadfae32850593c1b4b36cc19d369fcd"
 LOW_BLOB="6d8735ae4dd1f5d097df4d6a39446d4f1a1d3152"
 GOOD_BLOB="5260bb38bc85bfdb89969fc65dbfa73d83fdb934"
@@ -58,15 +58,20 @@ def verify_library(raw,protected,root=ROOT):
     return True
 
 def verify_asc(raw):
-    assert len(raw)==68729 and raw.isascii() and digest(raw)==ASC_SHA
+    assert len(raw)==V2_BYTES and raw.isascii() and digest(raw)==ASC_SHA
     assert blob_id(raw)==ASC_BLOB
     source=raw.decode("ascii")
-    assert "SOURCE_TAG G015_ALPHA28_RESIDUAL_V1" in source
+    assert "SOURCE_TAG G015_ALPHA28_RESIDUAL_V2" in source
     assert ALPHA28_SHA in source
     assert 'Print #1,"PRG_STATE ";_PRG;" RUN_MODE ";_MODE$' in source
     assert 'Print #1,"MEM EXPLICIT_DELTA CHIP ";Chip Free-_CHIP1;" FAST ";Fast Free-_FAST1' in source
     assert 'Print #1,"VIS_SEQUENCE ";_VIS_OK;" OPENED ";_OPENED;" CLOSED ";_CLOSED' in source
-    assert "If _ERR=0 and _CLEAN_ERR=0 and _OPENED=11 and _CLOSED=11" in source
+    assert "If _ERR=0 and _CLEAN_ERR=0 and _OPENED=11 and _CLOSED=11 and _CACHE_STAGED=3" in source
+    assert source.count("Trap Load _FILE$,20")==3 and source.count("Erase 20")==4
+    assert 'Print #1,"CHIP_BANKS_STAGED ";_CACHE_STAGED' in source
+    for bank in (10,11,13):
+        assert source.count(f"Trap Reserve As Chip Data {bank},360")==1
+    assert 'Print #1,"CALL Aga Cache Blit(10,17,17,0) RC ";_RC;" EXPECT 1"' in source
     assert "If _PF_OK=55 and _PIXEL_OK=76 and _VIS_OK=2 and _SWAPS=20" in source
     assert "READY_FOR_END" not in source
     assert source.count("Aga Screen Open(")==11 and source.count("Aga Screen Close")==12

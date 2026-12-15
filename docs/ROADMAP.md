@@ -8,9 +8,9 @@
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.28 TEST](../dist/AMOSPro_AGA.Lib), 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 noms/120 signatures/263 AP20. [A ciblée 2612 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315), B/C/D non testées. |
+| Lib active | [alpha.28 TEST](../dist/AMOSPro_AGA.Lib), 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 noms/120 signatures/263 AP20. [A ciblée 2612 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315), B V1 FAIL stage 102 ; B/C V2 et D à qualifier. |
 | LAST_GOOD | [alpha.27](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`, 201184 o, SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`. |
-| ASC unique | [G015_ALPHA28_RESIDUAL.asc](../tests/current/G015_ALPHA28_RESIDUAL.asc) ; [protocole et quatre ABK](../tests/current/README.md), préflight strict PASS. |
+| ASC unique | [G015_ALPHA28_RESIDUAL.asc](../tests/current/G015_ALPHA28_RESIDUAL.asc) ; [protocole et quatre ABK](../tests/current/README.md), V2 staging Chip/trace ; préflight à relever. |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.27](G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -48,7 +48,7 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4. Avant M21 : deux corrections résiduelles 0.15
 
-**15/12/2026 — alpha.28 TEST active :** Cache Blit 1–8 plans et Sprite Playfield variable, A ciblée PASS, B/C à effectuer avant M21. [Suivi](G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md). LAST_GOOD alpha.27 protégée.
+**15/12/2026 — alpha.28 TEST active :** Cache Blit 1–8 plans et Sprite Playfield variable, A ciblée PASS, Runtime V1 FAIL stage 102 ; V2 ASC seul, staging Chip, B/C V2 avant M21. [Suivi](G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md). LAST_GOOD alpha.27 protégée.
 
 ## 4b. Après généralisation : M21 puis M20
 

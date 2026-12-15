@@ -1,19 +1,23 @@
 # G015 alpha.28 — qualification WinUAE ciblée Runtime B / AMOS Compiler C
 
-**Bascule de test autorisée le 15/12/2026 (« ok pour la bascule »).** [CI combinée 2612 contrôles CPU MC68020 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) · [préflight strict PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49418433588) · [reconstruction exacte PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49486672671). OS/AMOS/DMA modélisés, B/C/D réelles NON TESTÉES. Aucun PASS historique transféré.
+**Bascule de test autorisée le 15/12/2026 (« ok pour la bascule »).** [CI combinée 2612 contrôles CPU MC68020 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) · [préflight strict PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49418433588) · [reconstruction exacte PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49486672671). OS/AMOS/DMA modélisés. V1 Runtime FAIL au stage 102 ; V2 corrige le staging Chip et les traces. B/C V2 et D non exécutées. Aucun PASS historique transféré.
 
 ## Fichiers à utiliser ensemble
 
 - [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) : 0.15.0-alpha.28, 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 119 noms/120 signatures/263 AP20, 64 Bobs. [Builder source](../../tools/build_m19_g015_remaining_in_memory.py), [vérification exacte](../../tools/verify_g015_alpha28_delivery.py).
-- [G015_ALPHA28_RESIDUAL.asc](G015_ALPHA28_RESIDUAL.asc) : 68729 octets ASCII LF, SHA256 `87b9fa7ad80a6a6bbc7cf33145333e5a31cce52ad5a61ede9e3684d7b58a9c4c`, blob `72879d20495e883ee23122366c17b6802a64d1d6`, SOURCE_TAG G015_ALPHA28_RESIDUAL_V1 ; seul ASC courant.
+- [G015_ALPHA28_RESIDUAL.asc](G015_ALPHA28_RESIDUAL.asc) : 84237 octets ASCII LF, SHA256 `aeb103b736eb3b4cd93dd4908ad3313bdb6b06ef4d7d5f4e4fc19ddd9430c224`, blob `d034ca90b18a6f3ba3dcc37462818ca7974086b1`, SOURCE_TAG G015_ALPHA28_RESIDUAL_V2 ; seul ASC courant.
 - [G015_A28_AGPC_LOW_BANK10.ABK](G015_A28_AGPC_LOW_BANK10.ABK) : nouvelle mire v1, 380 octets, SHA256 `77ee1421d60b3bb7964000c455d16460eadfae32850593c1b4b36cc19d369fcd`, blob `6d8735ae4dd1f5d097df4d6a39446d4f1a1d3152`.
 - [AGPC_P28_V1_BANK11.abk](AGPC_P28_V1_BANK11.abk) : 380 octets, blob `204f8882bb922068bf2e5b061f4c7fa80911ff67`.
 - [AGPC_P28_V2_BANK13.abk](AGPC_P28_V2_BANK13.abk) : 380 octets, blob `96181fbeb786bc52ab28c0b0caa26201354ea166`.
 - [AGSP_HOTSPOT_TEST.ABK](AGSP_HOTSPOT_TEST.ABK) : 8308 octets, blob `5ad12021ff9dda32dd23b1ffe15695dc1abd43b6`.
 
-Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de l'exécutable ; banques 10,11,12,13,29 libres avant lancement. Pas de c2p.library ni BankFont requis pour ce banc.
+Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de l'exécutable ; banques 10,11,12,13,20,29 libres avant lancement (20 temporaire, nettoyée). Les trois AGPC sont chargés en 20 puis réservés explicitement en Chip Data (360 octets), payload et nom copiés et vérifiés ; flags 3 contrôlés. TypeOfMem natif reste la preuve de résidence Chip. Pas de c2p.library ni BankFont requis pour ce banc.
 
 **LAST_GOOD reste alpha.27** : 201184 octets SHA256 `ffaa3172b4f3c4c4afa86f1de687ecb1a7c041f717d9f58342c7729b0573af82`, blob `5260bb38bc85bfdb89969fc65dbfa73d83fdb934`. Ancienne campagne [ASC alpha.27 figé](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/G015_ALPHA27_TRANSVERSAL.asc), [protocole historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/27e6b98156c0e542837e7bde1df159578b8925f5/tests/current/README.md), [preuves et réserve End](../../docs/G015_ALPHA27_LAST_GOOD_PROMOTION_2026-12-14.md). Ne pas rejouer G0–G6 ni réintroduire le défaut End dans ce banc.
+
+## Correction V2 du banc uniquement
+
+[Log V1 FAIL](../../docs/evidence/G015_A28_RUNTIME_V1_FAIL_2026-12-15.TXT) ; cinq réglages PF réussis en HiRes 1 plan, arrêt avant la première capture. [Diagnostic historique R88](../../docs/M19_P28_R88_CHIP_BANK_DIAGNOSTIC_2026-11-15.md) : Load peut placer un cache AGPC en Fast RAM. Cette omission du staging dans V1 est corrigée ; la cause précise du refus de V1 reste non prouvée. V2 trace les retours des commandes, attentes et allocations ; données et oracles V1 conservés. [Ancien ASC V1](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/51fac04aba9aea381e81dab064776fe898550980/tests/current/G015_ALPHA28_RESIDUAL.asc). Même Lib et mêmes quatre ABK, ne remplacer que l'ASC. Le nouveau journal porte SOURCE_TAG G015_ALPHA28_RESIDUAL_V2.
 
 ## Lancer
 
@@ -25,6 +29,7 @@ Les trois ABK historiques sont inchangées. Quatre ABK à côté de l'ASC et de 
 
 | Indicateur | Attendu |
 | --- | ---: |
+| CHIP_BANKS_STAGED | 3 |
 | PF_OK | 55 |
 | PIXEL_OK | 76 |
 | SWAPS | 20 |
