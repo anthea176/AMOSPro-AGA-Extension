@@ -335,7 +335,7 @@ m21b_close_no_bitmap:
     rts
 m21b_close_uncertain:
     move.l #2,M21B_STATE(a4)
-    moveq #-211,d0
+    move.l #-211,d0
     moveq #6,d1
     rts
 
