@@ -160,6 +160,11 @@ m21d_print_summary:
 ; M21VIEW: only an actual $00000400 ModeID enumerated by P1a.
 ; No implicit visual attempt on arbitrary ModeID / extended AGA identifier.
 m21d_visual:
+    ifd M21_E_DEPTH
+    lea m21e_msg_variant(pc),a0
+    move.l #m21e_msg_variant_end-m21e_msg_variant,d0
+    bsr.w m21d_write
+    endc
     move.l m21d_count,d6
     lea m21d_rows,a2
 m21d_find:
@@ -167,7 +172,11 @@ m21d_find:
     beq.w m21d_no_legacy
     cmpi.l #$00000400,(a2)
     bne.s m21d_find_next
+    ifd M21_E_DEPTH
+    cmpi.w #M21_E_DEPTH*2,8(a2)
+    else
     cmpi.w #2,8(a2)
+    endc
     bcs.s m21d_find_next
     bra.s m21d_found_legacy
 m21d_find_next:
@@ -201,10 +210,18 @@ m21d_int_opened:
     move.l #$00000000,m21d_context+32
     move.l #320,m21d_context+36
     move.l #200,m21d_context+40
+    ifd M21_E_DEPTH
+    move.l #M21_E_DEPTH,m21d_context+44
+    else
     move.l #1,m21d_context+44
+    endc
     move.l #352,m21d_context+48    ; PF2 allocated wider than visible clip
     move.l #224,m21d_context+52    ; PF2 allocated taller than visible clip
+    ifd M21_E_DEPTH
+    move.l #M21_E_DEPTH,m21d_context+56
+    else
     move.l #1,m21d_context+56
+    endc
     move.l #$00000400,m21d_context+60  ; observed scanner ID, not invented
 
     lea m21d_msg_prepare(pc),a0
@@ -223,6 +240,25 @@ m21d_int_opened:
     rts
 
 m21d_prepared:
+    ifd M21_E_DEPTH
+    ; P1e verifies ALL effective independent bitplanes before writes.
+    movea.l m21d_context+16,a0
+    movea.l 4(a0),a0
+    moveq #0,d0
+    bsr.w m21e_fill_all
+    tst.l d0
+    beq.w m21d_draw_refused
+    movea.l m21d_context+8,a0
+    moveq #1,d0
+    bsr.w m21e_fill_all
+    tst.l d0
+    beq.w m21d_draw_refused
+    bsr.w m21e_setup_palette
+    move.l d0,m21e_setup_result
+    bsr.w m21e_print_config
+    tst.l m21e_setup_result
+    beq.w m21d_palette_refused
+    else
     ; Do not attach/animate unless both BitMaps are CPU-writable,
     ; standard planar Chip RAM, depth >=1, at least 320x200.
     movea.l m21d_context+16,a0     ; RasInfo1
@@ -259,6 +295,7 @@ m21d_palette_skip:
     move.l #m21d_msg_palette_skip_end-m21d_msg_palette_skip,d0
     bsr.w m21d_write
 m21d_palette_done:
+    endc
 
     lea m21d_msg_attach(pc),a0
     move.l #m21d_msg_attach_end-m21d_msg_attach,d0
@@ -271,6 +308,11 @@ m21d_palette_done:
     cmpi.l #1,m21d_call_rc
     bne.w m21d_attach_refused
 
+    ifd M21_E_DEPTH
+    ; VideoControl PF bases were changed before MakeScreen: load RGB
+    ; ONLY after P1c successfully rebuilt the combined viewport.
+    bsr.w m21e_load_palette
+    endc
     lea m21d_msg_live(pc),a0
     move.l #m21d_msg_live_end-m21d_msg_live,d0
     bsr.w m21d_write
@@ -280,6 +322,13 @@ m21d_palette_done:
     lea m21d_msg_detach(pc),a0
     move.l #m21d_msg_detach_end-m21d_msg_detach,d0
     bsr.w m21d_write
+    ifd M21_E_DEPTH
+    ; Restore PF color bases and FULLPALETTE state BEFORE the
+    ; DETACH reconstruction, never unload a possibly attached CM.
+    bsr.w m21e_restore_palette
+    tst.l d0
+    beq.w m21d_uncertain
+    endc
     lea m21d_context,a0
     movea.l m21d_intbase,a5
     movea.l m21d_gfxbase,a6
@@ -288,6 +337,15 @@ m21d_palette_done:
     cmpi.l #1,m21d_call_rc
     bne.w m21d_uncertain
     bra.w m21d_close
+
+    ifd M21_E_DEPTH
+m21d_palette_refused:
+    lea m21e_msg_palette_refused(pc),a0
+    move.l #m21e_msg_palette_refused_end-m21e_msg_palette_refused,d0
+    bsr.w m21d_write
+    moveq #10,d7
+    bra.w m21d_close
+    endc
 
 m21d_draw_refused:
     lea m21d_msg_draw_no(pc),a0
@@ -299,6 +357,11 @@ m21d_attach_refused:
     ; The P1c code either rolled back to state1, or retains state4.
     cmpi.l #1,m21d_context
     bne.w m21d_uncertain
+    ifd M21_E_DEPTH
+    bsr.w m21e_restore_palette
+    tst.l d0
+    beq.w m21d_uncertain
+    endc
     moveq #10,d7
     bra.w m21d_close
 
@@ -387,6 +450,10 @@ m21d_fill_fail:
 m21d_fill_exit:
     movem.l (sp)+,d2-d7/a2-a3/a6
     rts
+
+    ifd M21_E_DEPTH
+    include "src/native/m21/M21_P1E_PLANES_PALETTE_MC68020.s"
+    endc
 
 m21d_log_status:
     ; Called immediately after P1b or P1c, before any DOS printing.
@@ -507,5 +574,48 @@ m21d_reason_hex: dc.b "00000000",10
 m21d_msg_status_end:
     even
 m21d_context: dcb.b 96,0
+    endc
+    ifd M21_E_DEPTH
+    even
+m21e_cm: dc.l 0
+m21e_cm_count: dc.l 0
+m21e_old_pf1: dc.l 0
+m21e_old_pf2: dc.l 0
+m21e_old_fulltag: dc.l 0
+m21e_bases_changed: dc.l 0
+m21e_setup_result: dc.l 0
+m21e_get_tags:
+    dc.l $80000026,0,$80000027,0,$80000039,0,0,0
+m21e_set_tags:
+    dc.l $8000002A,0,$8000002B,M21_E_PF2BASE,$80000038,0,0,0
+m21e_restore_tags:
+    dc.l $8000002A,0,$8000002B,0,$8000003A,0,0,0
+m21e_palette1: dcb.l 50,0
+m21e_palette2: dcb.l 50,0
+m21e_msg_variant:
+    ifd M21E22
+    dc.b "M21E22 legacy DPF 2+2 PF2BASE=8 (4+4 NOT PROVEN)",10
+    endc
+    ifd M21E33
+    dc.b "M21E33 legacy DPF 3+3 PF2BASE=8 (4+4 NOT PROVEN)",10
+    endc
+    ifd M21E44
+    dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 EXPERIMENT",10
+    endc
+m21e_msg_variant_end:
+m21e_msg_palette_refused:
+    dc.b "PALETTE REFUSED: insufficient ColorMap or VideoControl error",10
+m21e_msg_palette_refused_end:
+m21e_msg_config:
+    dc.b "CM COUNT=$"
+m21e_msg_cm_count: dc.b "00000000"
+    dc.b " OLD PF1=$"
+m21e_msg_old_pf1: dc.b "00000000"
+    dc.b " OLD PF2=$"
+m21e_msg_old_pf2: dc.b "00000000"
+    dc.b " VCSET=$"
+m21e_msg_setup: dc.b "00000000",10
+m21e_msg_config_end:
+    even
     endc
 m21d_rows: dcb.b 768,0
