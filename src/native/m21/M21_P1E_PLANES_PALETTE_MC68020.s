@@ -30,10 +30,11 @@ m21e_fill_all:
     movem.l d2-d7/a2-a6,-(sp)
     movea.l a0,a2
     move.b d0,d7              ; PF0/PF1
-    moveq #0,d0
-    movea.l a2,a6
-    cmpi.l #4096,a6
+    move.l a2,d0
+    cmpi.l #4096,d0
     bcs.w m21e_fill_bad
+    btst #0,d0
+    bne.w m21e_fill_bad
     movea.l m21d_gfxbase,a6
     movea.l a2,a0
     moveq #12,d1              ; BMA_FLAGS
@@ -150,6 +151,9 @@ m21e_setup_palette:
     cmpi.w #M21_E_NEED,2(a3) ; ColorMap.Count: highest PF2 pen +1
     bcs.w m21e_setup_out
     move.l a3,m21e_cm
+    moveq #0,d2
+    move.w 2(a3),d2
+    move.l d2,m21e_cm_count
     movea.l m21d_gfxbase,a6
     movea.l a3,a0
     lea m21e_get_tags,a1
@@ -241,6 +245,28 @@ m21e_copy2:
     movea.l m21d_context+12,a0
     lea m21e_palette2,a1
     jsr -882(a6)
+    movem.l (sp)+,d2-d7/a2-a6
+    rts
+
+; Print actual ColorMap.Count, original bases and VCSET result.
+; Diagnostic line is meaningful even when the palette setup refuses.
+m21e_print_config:
+    movem.l d2-d7/a2-a6,-(sp)
+    move.l m21e_cm_count,d0
+    lea m21e_msg_cm_count,a1
+    bsr.w m21d_hex8
+    move.l m21e_old_pf1,d0
+    lea m21e_msg_old_pf1,a1
+    bsr.w m21d_hex8
+    move.l m21e_old_pf2,d0
+    lea m21e_msg_old_pf2,a1
+    bsr.w m21d_hex8
+    move.l m21e_setup_result,d0
+    lea m21e_msg_setup,a1
+    bsr.w m21d_hex8
+    lea m21e_msg_config,a0
+    move.l #m21e_msg_config_end-m21e_msg_config,d0
+    bsr.w m21d_write
     movem.l (sp)+,d2-d7/a2-a6
     rts
 
