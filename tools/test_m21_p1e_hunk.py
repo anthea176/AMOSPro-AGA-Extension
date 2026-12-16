@@ -22,6 +22,13 @@ EXPECTED_P1D = {
     "scan": (1928, "e7e2a2e78a349119ced49fdca4f8a3de6216c54ba705c61609db78aee271398d"),
     "view": (5416, "cd9053d7d330cda26c9a2fbca84e4c91a8e76264f50064adde3dae09248be48e"),
 }
+# P1e 2+2 and 3+3 already passed the user's WinUAE open/close trial.
+# Do not silently change their tested HUNK bytes while fixing 4+4.
+EXPECTED_STABLE_P1E = {
+    2: (7508, "dd371698b7298108aeb1864fde7bd647b1cd79713b91aec11a8b7eb7bf0edcbd"),
+    3: (7508, "ae1c0822380b1ad8bab09a95c318cf6547f62022d5e7205ace06a889733c876d"),
+}
+
 PF1_PATTERNS = (0x55, 0x33, 0x0F, 0xFF)
 PF2_PATTERNS = (0xF0, 0xCC, 0xAA, 0xFF)
 
@@ -71,8 +78,12 @@ class Logic(unittest.TestCase):
         self.assertIn("m21e_fill_all:",helper)
         self.assertIn("m21e_setup_palette:",helper)
         self.assertIn("m21e_load_palette:",helper)
-        self.assertIn("move.l #4,M21C_STATE(a4)",
-                      (ROOT/"src/native/m21/M21_P1C_DPF_ATTACH_MC68020.s").read_text())
+        p1c=(ROOT/"src/native/m21/M21_P1C_DPF_ATTACH_MC68020.s").read_text()
+        self.assertIn("move.l #4,M21C_STATE(a4)",p1c)
+        self.assertIn("ifd M21_P1E_AGA44",p1c)
+        self.assertIn("move.b 236(a6),d0",p1c)
+        self.assertIn("M21_P1E_AGA44 equ 1",wrapper)
+        self.assertIn("ifd M21E44",source)
         self.assertIn('include "src/native/m21/M21_P1D_OS_CLI_MC68020.s"',wrapper)
         self.assertIn('include "src/native/m21/M21_P1E_PLANES_PALETTE_MC68020.s"',source)
         for tag in ("$80000026","$80000027","$80000039","$8000002A",
@@ -104,6 +115,15 @@ def check_binary(name: str, data: bytes, *, variant: int | None):
         assert b"CM COUNT=$" in data,name
         assert b"UNSAFE RETIRE" in data,name
         assert b"M21-P1d AmigaOS CLI native 68020" in data,name
+        if variant in EXPECTED_STABLE_P1E:
+            stable_size,stable_sha=EXPECTED_STABLE_P1E[variant]
+            assert (len(data),sha256(data).hexdigest()) == (stable_size,stable_sha), \
+                "Previously tested 2+2/3+3 binary changed"
+            assert b"AGA CHIPREV=$" not in data, "read-only AA probe belongs only to 4+4"
+        else:
+            assert variant==4
+            assert b"AGA CHIPREV=$" in data, "missing 4+4 hardware diagnostic"
+            assert b"NEED ALICE+LISA=$0000000C" in data
     print(f"M21_P1E_HUNK_PASS {name} bytes={len(data)} sha256={sha256(data).hexdigest()}",
           flush=True)
 
