@@ -4,6 +4,39 @@ Accord utilisateur explicite « va y » après cadrage P1f. Cible :
 `main`, source CLI/HUNK AmigaOS V39+ MC68020 isolée, **sans nouvelle API
 AMOS/AP20**, sans modification de Lib, LAST_GOOD ou ASC/ABK.
 
+## 16/12/2026 — première observation WinUAE : FAIL mémoire (non qualifié)
+
+L'auteur a fourni deux captures de M21F44 (hors Git, non archivées
+comme journaux texte). Capture visuelle : colonnes colorées verticales
+du PF1 visibles ; bandes horizontales attendues du PF2 **non
+démontrées** par cette image. Capture Shell : SCAN COUNT=$00000018,
+VISITED=$00000044, MODE=$00000400 disponible, CM COUNT=$00000020,
+OLD PF1=$00000008, OLD PF2=$00000000, VCSET=$00000001,
+AGA CHIPREV=$0000001F, PREPARE/ATTACH/DETACH/CLOSE RESULT=1,
+M21F FRAMES=$000000C0, puis CLEAN.
+
+**Après/au voisinage du retour Shell, alerte système Recoverable
+`0100 000F` : FAIL WinUAE P1f.** NDK
+[exec/alerts.i — AN_BadFreeAddr](https://d0.se/include/exec/alerts.i)
+définit ce code comme un en-tête mémoire introuvable, typiquement
+adresse invalide donnée à FreeMem(). L'appel fautif exact n'est
+**pas identifié** : P1b CloseScreen, FreeBitMap, nettoyage DOS/HUNK
+et dommage mémoire antérieur restent des hypothèses.
+Un `CLEAN` imprimé ne garantit pas la sûreté des libérations ni le
+silence des alertes différées. Ne pas reclasser cette sonde PASS.
+
+**Prochain test discriminant unique :** après reset/rechargement d'un
+snapshot WinUAE jetable, exécuter `M21E44` **statique 4+4 P1e**
+sans animation sur la même configuration, capturer rendu, log,
+retour Shell, éventuelle alerte. Si `M21E44` provoque aussi
+`0100000F`, auditer l'attachement, palette et durée de vie
+PF2/Screen dans P1b/P1c/P1e. Si `M21E44` se ferme sans alerte,
+isoler les écritures directes des plans P1f et les usages du
+stride/allocations réelles. **Ne pas relancer M21F44 en l'état.**
+Aucun nouveau HUNK, correctif natif, ABI, Lib ou AP20 par ce constat.
+Gate A ciblée reste PASS sur octets source ; Gates B/C AMOS et D
+physique NON TESTÉES, absence de tearing/double buffering NON VALIDÉES.
+
 ## Affichage
 
 - `M21F44` : PF1 320x200, 4 plans ; PF2 352x224 alloués, 4 plans.

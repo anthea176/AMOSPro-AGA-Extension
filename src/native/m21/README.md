@@ -1,5 +1,7 @@
 # M21 — Dual Playfield (P0 ; P1a-P1f sources isolées)
 
+**16/12/2026 — Retour WinUAE P1f : FAIL `0100 000F` (Exec AN_BadFreeAddr), après 192 frames et CLEAN.** La Gate A CPU reste PASS mais le banc 4+4 animé n'est **pas sûr à relancer**. Test de séparation : `M21E44` statique après reset et snapshot ; voir [diagnostic](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md). Aucune Lib modifiée.
+
 **16/12/2026 — P1f Gate A ciblée [PASS CI 49874796569](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569) :** HUNK CLI MC68020 isolé `M21F44`, PF1 défilement X et PF2 bandes Y (pen local 0 transparent), écriture directe des plans Chip visibles. `WaitTOF` ne valide ni absence de tearing ni double buffering. [Source](M21_P1F_SCROLLTEST_MC68020.s) · [helper](M21_P1F_SCROLL_MC68020.s) · [protocole](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md). Aucune Lib/AP20/ASC modifiée.
 
 15/12/2026 — **P1d 1+1 natif WinUAE observé par captures de l'auteur : deux motifs visibles, PREPARE/ATTACH/DETACH/CLOSE PASS et CLEAN, Chip OK déclaré**. **P1e 2+2/3+3/4+4 : Gate A ciblée VASM et instructions MC68020 sous Unicorn/OS simulé PASS**, HUNK prêts à tester en WinUAE ; leurs scènes réelles NON TESTÉES. Aucun AP20, aucune API publique, aucune nouvelle Lib. ModeID étendus non activés.
