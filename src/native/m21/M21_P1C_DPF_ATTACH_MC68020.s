@@ -251,6 +251,9 @@ m21c_qualified_mode:
     bhi.w m21c_qbadframe
     cmpi.l #6,d4
     bls.s m21c_qdepth
+    ifd M21_P1E_AGA44
+    ; Special opt-in variant ONLY for M21E44. Standard P1c/M21VIEW,
+    ; M21E22 and M21E33 retain byte-identical legacy behavior.
     ; A default-monitor legacy DPF record may report 8 MaxDepth but
     ; omit DIPF_IS_AA ($00010000). It is NOT a chip-presence test.
     ; For the 4+4 probe, require BOTH real AGA chips reported by the
@@ -265,6 +268,11 @@ m21c_qualified_mode:
     andi.b #$0c,d0               ; Alice + Lisa, never just one chip
     cmpi.b #$0c,d0
     bne.w m21c_qbadframe
+    else
+    ; Legacy fixed gate remains unchanged in all pre-P1e44 builds.
+    btst #16,d7                   ; >6 planes requires AA mode property
+    beq.w m21c_qbadframe
+    endc
 m21c_qdepth:
     suba.l a0,a0
     lea 64(a2),a1
