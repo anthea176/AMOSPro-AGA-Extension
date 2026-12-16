@@ -12,6 +12,8 @@ on:
       - 'tools/test_m21_p1d_hunk.py'
       - 'tools/test_m21_p1e_hunk.py'
       - 'tools/test_m21_p1e_native_cpu.py'
+      - 'tools/test_m21_p1f_native_cpu.py'
+      - 'tools/test_m21_p1f_hunk.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -67,6 +69,7 @@ jobs:
           python3 -B tools/test_m21_p1b_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1c_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1e_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/test_m21_p1f_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
 
       - name: Build identical standalone AmigaOS HUNK CLI executables twice
         run: |
@@ -121,6 +124,26 @@ jobs:
             ${{ runner.temp }}/m21cli/M21E22
             ${{ runner.temp }}/m21cli/M21E33
             ${{ runner.temp }}/m21cli/M21E44
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Build P1f 4+4 orthogonal visible-bitplane animation twice
+        run: |
+          set -eu
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P1F_SCROLLTEST_MC68020.s"
+          for N in 1 2; do
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -o "$RUNNER_TEMP/m21cli/M21F44_$N" "$SRC"
+          done
+          cmp "$RUNNER_TEMP/m21cli/M21F44_1" "$RUNNER_TEMP/m21cli/M21F44_2"
+          cp "$RUNNER_TEMP/m21cli/M21F44_1" "$RUNNER_TEMP/m21cli/M21F44"
+          python3 -B tools/test_m21_p1f_hunk.py --p1f "$RUNNER_TEMP/m21cli/M21F44"
+
+      - name: Upload ONLY standalone P1f HUNK (not an AMOS Lib)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m21-p1f-orthogonal-scroll-hunk
+          path: ${{ runner.temp }}/m21cli/M21F44
           retention-days: 14
           if-no-files-found: error
 

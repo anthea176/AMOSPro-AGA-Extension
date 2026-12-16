@@ -1,4 +1,6 @@
-# M21 — Dual Playfield (P0 ; P1a-P1e sources isolées)
+# M21 — Dual Playfield (P0 ; P1a-P1f sources isolées)
+
+**16/12/2026 — P1f expérimental :** HUNK CLI MC68020 isolé `M21F44`, PF1 défilement X et PF2 bandes Y (pen local 0 transparent), écriture directe des plans Chip visibles. `WaitTOF` ne valide ni absence de tearing ni double buffering. [Source](M21_P1F_SCROLLTEST_MC68020.s) · [helper](M21_P1F_SCROLL_MC68020.s) · [protocole](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md). Aucune Lib/AP20/ASC modifiée.
 
 15/12/2026 — **P1d 1+1 natif WinUAE observé par captures de l'auteur : deux motifs visibles, PREPARE/ATTACH/DETACH/CLOSE PASS et CLEAN, Chip OK déclaré**. **P1e 2+2/3+3/4+4 : Gate A ciblée VASM et instructions MC68020 sous Unicorn/OS simulé PASS**, HUNK prêts à tester en WinUAE ; leurs scènes réelles NON TESTÉES. Aucun AP20, aucune API publique, aucune nouvelle Lib. ModeID étendus non activés.
 

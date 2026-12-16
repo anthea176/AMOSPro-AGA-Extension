@@ -334,9 +334,26 @@ m21d_palette_done:
     move.l #m21d_msg_live_end-m21d_msg_live,d0
     endc
     bsr.w m21d_write
+    ifd M21_P1F_SCROLL
+    ; P1f: exercise both currently displayed Chip bitplane surfaces.
+    ; Direct visible writes are intentional, NOT a DB/tearing test.
+    bsr.w m21f_run
+    move.l d0,m21f_result
+    move.l m21f_frame,d0
+    lea m21f_counter,a1
+    bsr.w m21d_hex8
+    lea m21f_msg_done,a0
+    move.l #m21f_msg_done_end-m21f_msg_done,d0
+    bsr.w m21d_write
+    tst.l m21f_result
+    bne.s m21d_anim_done
+    moveq #10,d7                   ; still detach and close cleanly
+m21d_anim_done:
+    else
     movea.l m21d_dosbase,a6
     move.l #500,d1                 ; 10s; DOS 50 ticks/s
     jsr -198(a6)                   ; dos.Delay
+    endc
     lea m21d_msg_detach(pc),a0
     move.l #m21d_msg_detach_end-m21d_msg_detach,d0
     bsr.w m21d_write
@@ -471,6 +488,9 @@ m21d_fill_exit:
 
     ifd M21_E_DEPTH
     include "src/native/m21/M21_P1E_PLANES_PALETTE_MC68020.s"
+    endc
+    ifd M21_P1F_SCROLL
+    include "src/native/m21/M21_P1F_SCROLL_MC68020.s"
     endc
 
 m21d_log_status:
@@ -611,6 +631,9 @@ m21e_restore_tags:
 m21e_palette1: dcb.l 50,0
 m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
+    ifd M21_P1F_SCROLL
+    dc.b "M21F44 4+4 scrolling PF1 X / PF2 Y EXPERIMENT",10
+    else
     ifd M21E22
     dc.b "M21E22 legacy DPF 2+2 PF2BASE=8 (4+4 NOT PROVEN)",10
     endc
@@ -619,6 +642,7 @@ m21e_msg_variant:
     endc
     ifd M21E44
     dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 EXPERIMENT",10
+    endc
     endc
 m21e_msg_variant_end:
     ifd M21E44
@@ -630,6 +654,9 @@ m21e_chiprev_end:
     even
     endc
 m21e_msg_live:
+    ifd M21_P1F_SCROLL
+    dc.b "VISUAL PF1 X / PF2 Y, PF2 pen0 transparent; 192 direct frames",10
+    else
     ifd M21E22
     dc.b "VISUAL 320x200 2+2, PF2 alloc 352x224, 10s",10
     endc
@@ -638,6 +665,7 @@ m21e_msg_live:
     endc
     ifd M21E44
     dc.b "VISUAL 320x200 4+4, PF2 alloc 352x224, 10s",10
+    endc
     endc
 m21e_msg_live_end:
 m21e_msg_palette_refused:
@@ -653,6 +681,18 @@ m21e_msg_old_pf2: dc.b "00000000"
     dc.b " VCSET=$"
 m21e_msg_setup: dc.b "00000000",10
 m21e_msg_config_end:
+    even
+    endc
+    ifd M21_P1F_SCROLL
+    even
+m21f_frame:   dc.l 0
+m21f_result:  dc.l 0
+m21f_linebuf: dcb.b 40,0
+m21f_msg_done:
+    dc.b "M21F FRAMES=$"
+m21f_counter: dc.b "00000000"
+    dc.b " PF1 X PF2 Y PF2 PEN0 HOLES",10
+m21f_msg_done_end:
     even
     endc
 m21d_rows: dcb.b 768,0
