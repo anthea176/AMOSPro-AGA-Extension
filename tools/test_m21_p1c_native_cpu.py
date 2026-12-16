@@ -56,6 +56,9 @@ class Machine(p1b.Machine):
                        w2=704, h2=288, d2=depth2)
         super().__init__(self.binary_b, c)
         self.memput(4, EXEC)
+        # NDK V39 gfxbase.i gb_ChipRevBits0=$EC, AA_ALICE=$04, AA_LISA=$08.
+        # Default modeled chipset is non-AGA until explicitly set.
+        self.uc.mem_write(p1b.GFX+236, b"\x00")
         self.uc.mem_write(EXEC+16, pack(">H", 900))
         self.uc.mem_write(EXEC+20, pack(">H", 40))
         self.forbidden = 0
@@ -178,7 +181,8 @@ class NativeTests(unittest.TestCase):
             with self.subTest(depths=(d1,d2)):
                 m = self.new(depth1=d1, depth2=d2)
                 if d1 + d2 > 6:
-                    m.display_flags = 2 | 0x10000  # AA capability in mock only
+                    m.display_flags = 2 | 0x10000  # even if DB advertises AA
+                    m.uc.mem_write(p1b.GFX+236, b"\x0f")  # both physical AGA chips
                 self.assertEqual(m.call(0), (1,0))
                 self.assertEqual(m.read(p1b.CTX), 3)
                 self.assertEqual(m.read(p1b.RAS1), p1b.CTX+64)
@@ -228,7 +232,62 @@ class NativeTests(unittest.TestCase):
             self.assertFalse(any(x == "forbid" for x in m.events))
             self.assertEqual(m.close_from_p1b(),(1,0))
         m = self.new(depth1=4,depth2=4)
-        self.assertEqual(m.call(0),(0,2)) # >6 requires AGA property
+        self.assertEqual(m.call(0),(0,2)) # >6 requires both AGA chipset flags
+        self.assertEqual(m.close_from_p1b(),(1,0))
+
+    def test_legacy_4plus4_aga_chip_fallback_actual_winuae_flags(self):
+        # User WinUAE: legacy $00000400, DIPF=$001CEAE2 without
+        # DIPF_IS_AA ($00010000), MaxDepth=8; P1c formerly reason2.
+        flags=0x001CEAE2
+        self.assertEqual(flags & 0x00010000, 0)
+        self.assertNotEqual(flags & 0x00000002, 0)
+        for chips, permitted in ((0x00,False),(0x04,False),(0x08,False),
+                                 (0x03,False),(0x0c,True),(0x0f,True)):
+            with self.subTest(chiprev=chips):
+                m=self.new(depth1=4,depth2=4,mode=0)
+                m.memput(p1b.CTX+60,0x00000400)
+                m.modeid_in_db=0x00000400
+                m.display_flags=flags
+                m.max_depth=8
+                m.uc.mem_write(p1b.GFX+236,bytes([chips]))
+                self.assertEqual(m.call(0),(1,0) if permitted else (0,2))
+                self.assertEqual(m.read(p1b.CTX),3 if permitted else 1)
+                self.assertEqual(m.read(p1b.RAS1),
+                                 p1b.CTX+64 if permitted else 0)
+                if permitted:
+                    self.assertEqual(m.call(4),(1,0))
+                self.assertEqual(m.close_from_p1b(),(1,0))
+                self.assertFalse(m.bitmap_alive or m.screen_alive)
+
+    def test_legacy_4plus4_aga_chips_do_not_override_mode_guard(self):
+        # AGA hardware alone is insufficient: malformed/absent DPF,
+        # unavailable or under-depth DisplayInfo stays rejected.
+        for change in (
+            lambda m:setattr(m,"max_depth",7),
+            lambda m:setattr(m,"available",False),
+            lambda m:setattr(m,"display_flags",0x001CEAE0),
+            lambda m:setattr(m,"display_flags",0x001CFAE2),
+            lambda m:setattr(m,"dimensions_size",17),
+            lambda m:setattr(m,"display_size",21),
+        ):
+            m=self.new(depth1=4,depth2=4,mode=0)
+            m.memput(p1b.CTX+60,0x400)
+            m.modeid_in_db=0x400
+            m.display_flags=0x001CEAE2
+            m.uc.mem_write(p1b.GFX+236,b"\x0c")
+            change(m)
+            self.assertEqual(m.call(0),(0,2))
+            self.assertEqual(m.read(p1b.CTX),1)
+            self.assertFalse(any(x in m.events for x in ("forbid","make","rethink")))
+            self.assertEqual(m.close_from_p1b(),(1,0))
+
+    def test_legacy_4plus3_requires_separate_proof(self):
+        m=self.new(depth1=4,depth2=3,mode=0)
+        m.memput(p1b.CTX+60,0x400)
+        m.modeid_in_db=0x400
+        m.display_flags=0x001CEAE2
+        m.uc.mem_write(p1b.GFX+236,b"\x0c")
+        self.assertEqual(m.call(0),(0,2)) # ONLY 8-plane fallback
         self.assertEqual(m.close_from_p1b(),(1,0))
 
     def test_make_and_rethink_attach_failure_clean_rollback(self):
