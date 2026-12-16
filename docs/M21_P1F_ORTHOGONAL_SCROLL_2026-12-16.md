@@ -55,4 +55,4 @@ avant-après et phénomènes de tearing à rapporter. Un journal
 seul ne démontre ni les pixels visibles ni la qualité vidéo.
 Si `UNSAFE RETIRE`, ne pas interrompre : restaurer le snapshot.
 
-**Statut initial : source préparée, CI et WinUAE non exécutés.**
+**16/12/2026 — Gate A ciblée PASS.** [CI MC68020, HUNK reproductible, oracles pixels et régressions P1d/P1e](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569) : run `49874796569`, commit source `f373a97d66b2829b93be9a1aac78a1fa1214d9da`. [Artefact HUNK M21F44](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569/artifacts/17035381874), conservation CI 14 jours. [Politique CPU/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796387). L'essai visuel AmigaOS WinUAE du P1e 4+4 corrigé reste préalable à la tentative P1f. Gates B/C AMOS et D matérielle NON TESTÉES, absence de tearing et double buffering NON VALIDÉS.
