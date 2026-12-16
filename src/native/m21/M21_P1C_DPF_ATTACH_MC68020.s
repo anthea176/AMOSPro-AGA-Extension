@@ -6,7 +6,8 @@
 ; V39+ legacy-only conversion: original and candidate HIGH WORDS == ZERO;
 ; candidate must equal original OR $00000400 (checked, not constructed).
 ; Extended PAL/NTSC AGA mode IDs are REFUSED, not assumed supported.
-; The 4+4 mode under AGA remains UNPROVEN until physical/WinUAE observation.
+; 4+4 needs AGA Alice+Lisa ChipRevBits0 as well as MaxDepth >= 8;
+; it remains UNPROVEN until real WinUAE/physical visual observation.
 ; No drawing, palette, Copper, direct DMA or library/Screen ownership changes.
 ;
 ; Call: A0 -> P1b owned 96-byte context; A5 IntuitionBase V39+;
@@ -250,8 +251,20 @@ m21c_qualified_mode:
     bhi.w m21c_qbadframe
     cmpi.l #6,d4
     bls.s m21c_qdepth
-    btst #16,d7                  ; >6 planes requires AGA property
-    beq.w m21c_qbadframe
+    ; A default-monitor legacy DPF record may report 8 MaxDepth but
+    ; omit DIPF_IS_AA ($00010000). It is NOT a chip-presence test.
+    ; For the 4+4 probe, require BOTH real AGA chips reported by the
+    ; public graphics.library V39 GfxBase.ChipRevBits0 at offset $EC:
+    ; GFXF_AA_ALICE=$04 and GFXF_AA_LISA=$08 (NDK gfxbase.i).
+    ; Do not infer AGA from 8 MaxDepth alone or from emulator settings.
+    ; Keep seven-plane configurations refused pending separate proof.
+    cmpi.l #8,d4
+    bne.w m21c_qbadframe
+    moveq #0,d0
+    move.b 236(a6),d0            ; ChipRevBits0 ($EC) V39 GraphicsBase
+    andi.b #$0c,d0               ; Alice + Lisa, never just one chip
+    cmpi.b #$0c,d0
+    bne.w m21c_qbadframe
 m21c_qdepth:
     suba.l a0,a0
     lea 64(a2),a1
