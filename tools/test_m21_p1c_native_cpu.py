@@ -30,26 +30,34 @@ p1b.OS_VECTORS.update({
 })
 
 
-def assemble(vasm: Path) -> bytes:
+def assemble(vasm: Path, *, aga44: bool = False) -> bytes:
     assert SRC.read_text(encoding="ascii").startswith("; AGA_NATIVE_MIN_CPU: MC68020\n")
     with TemporaryDirectory(prefix="m21_p1c_") as folder:
         results = []
         for n in range(2):
             out = Path(folder) / f"p1c_{n}.bin"
-            run([str(vasm), "-Fbin", "-m68020", "-no-opt", "-quiet",
-                 "-o", str(out), str(SRC)], check=True, timeout=100)
+            args=[str(vasm), "-Fbin", "-m68020", "-no-opt", "-quiet"]
+            if aga44:
+                args.append("-DM21_P1E_AGA44=1")
+            args += ["-o", str(out), str(SRC)]
+            run(args, check=True, timeout=100)
             results.append(out.read_bytes())
         assert results[0] == results[1]
         assert results[0][:2] == b"\x60\x00" and results[0][4:6] == b"\x60\x00"
         assert 32 <= len(results[0]) < 4096
-        print("M21_P1C_VASM_REPRO_PASS", len(results[0]),
-              sha256(results[0]).hexdigest(), flush=True)
+        print("M21_P1C_VASM_REPRO_PASS",
+              "M21E44_CHIP_ONLY" if aga44 else "LEGACY_BASELINE",
+              len(results[0]),sha256(results[0]).hexdigest(),flush=True)
+        if not aga44:
+            assert len(results[0])==944
+            assert sha256(results[0]).hexdigest() == "880452d6fca2b9fca455fe2a9758af0cd2ddad2ede42ee68b0aa6b6782a2243b", "Old P1c 68k baseline must be byte-identical"
         return results[0]
 
 
 class Machine(p1b.Machine):
     binary_b = b""
     binary_c = b""
+    binary_aga44 = b""
 
     def __init__(self, *, depth1=2, depth2=1, mode=0x8000):
         c = p1b.Config(mode=mode, w1=640, h1=256, d1=depth1,
@@ -171,8 +179,10 @@ class Machine(p1b.Machine):
 
 
 class NativeTests(unittest.TestCase):
-    def new(self, **kw):
+    def new(self, *, aga44=False, **kw):
         m = Machine(**kw)
+        if aga44:
+            m.binary_c = Machine.binary_aga44  # separate native 68k variant
         m.prepare()
         return m
 
@@ -244,7 +254,7 @@ class NativeTests(unittest.TestCase):
         for chips, permitted in ((0x00,False),(0x04,False),(0x08,False),
                                  (0x03,False),(0x0c,True),(0x0f,True)):
             with self.subTest(chiprev=chips):
-                m=self.new(depth1=4,depth2=4,mode=0)
+                m=self.new(aga44=True,depth1=4,depth2=4,mode=0)
                 m.memput(p1b.CTX+60,0x00000400)
                 m.modeid_in_db=0x00000400
                 m.display_flags=flags
@@ -270,7 +280,7 @@ class NativeTests(unittest.TestCase):
             lambda m:setattr(m,"dimensions_size",17),
             lambda m:setattr(m,"display_size",21),
         ):
-            m=self.new(depth1=4,depth2=4,mode=0)
+            m=self.new(aga44=True,depth1=4,depth2=4,mode=0)
             m.memput(p1b.CTX+60,0x400)
             m.modeid_in_db=0x400
             m.display_flags=0x001CEAE2
@@ -282,7 +292,7 @@ class NativeTests(unittest.TestCase):
             self.assertEqual(m.close_from_p1b(),(1,0))
 
     def test_legacy_4plus3_requires_separate_proof(self):
-        m=self.new(depth1=4,depth2=3,mode=0)
+        m=self.new(aga44=True,depth1=4,depth2=3,mode=0)
         m.memput(p1b.CTX+60,0x400)
         m.modeid_in_db=0x400
         m.display_flags=0x001CEAE2
@@ -356,6 +366,7 @@ def main():
     opt = parser.parse_args()
     Machine.binary_b = p1b.assemble(opt.vasm)
     Machine.binary_c = assemble(opt.vasm)
+    Machine.binary_aga44 = assemble(opt.vasm, aga44=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(NativeTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     if not result.wasSuccessful():
