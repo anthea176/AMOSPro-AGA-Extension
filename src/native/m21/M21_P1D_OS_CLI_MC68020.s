@@ -258,6 +258,19 @@ m21d_prepared:
     bsr.w m21e_print_config
     tst.l m21e_setup_result
     beq.w m21d_palette_refused
+    ifd M21E44
+    ; Read-only NDK V39 GfxBase.ChipRevBits0 ($EC):
+    ; Alice bit $04 + Lisa bit $08 must BOTH be present for 4+4.
+    ; Log independent of DisplayInfo.DIPF_IS_AA, which may be unset.
+    movea.l m21d_gfxbase,a6
+    moveq #0,d0
+    move.b 236(a6),d0
+    lea m21e_chiprev_hex,a1
+    bsr.w m21d_hex8
+    lea m21e_chiprev_message,a0
+    move.l #m21e_chiprev_end-m21e_chiprev_message,d0
+    bsr.w m21d_write
+    endc
     else
     ; Do not attach/animate unless both BitMaps are CPU-writable,
     ; standard planar Chip RAM, depth >=1, at least 320x200.
@@ -608,6 +621,14 @@ m21e_msg_variant:
     dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 EXPERIMENT",10
     endc
 m21e_msg_variant_end:
+    ifd M21E44
+m21e_chiprev_message:
+    dc.b "AGA CHIPREV=$"
+m21e_chiprev_hex: dc.b "00000000"
+    dc.b " NEED ALICE+LISA=$0000000C",10
+m21e_chiprev_end:
+    even
+    endc
 m21e_msg_live:
     ifd M21E22
     dc.b "VISUAL 320x200 2+2, PF2 alloc 352x224, 10s",10
