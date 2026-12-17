@@ -1,8 +1,8 @@
 # HWARF cracktro — OCS to AGA port
 
-**Status: independent workstream. CT01 host PASS with DATA envelope corrected; CT02 Runtime pixel oracle and direct palette PASS; scene palette visual replay pending. Not yet a distributable example.**
+**Status: independent workstream. CT01 host PASS with DATA envelope corrected; CT02 Runtime pixel oracle and direct palette PASS; single-playfield animated preview prepared. Not yet a distributable example.**
 
-A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in December 2026, generously provided as a real-world reference for the AMOSPro AGA Extension. The goal is a faithful AGA port first, followed by an enhanced AGA edition.
+A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in December 2026, generously provided as a real-world reference for the AMOSPro AGA Extension. The goal is a visually faithful single-playfield AGA port first, followed by an enhanced AGA edition.
 
 ## Credits and thanks
 
@@ -71,17 +71,23 @@ The atlas retains IDs 1–50 in order. For glyph ID i, source rectangle = ((i−
 
 The prototype uses the three private CT01 banks and existing alpha.28 commands: 32-colour palette check, 4-plane logo and 1-plane atlas with 5-pixel glyphs and clipping. The ASC passes strict host preflight; the pixel oracle passes synthetic self-test. V2 Runtime completed the rendering path; all 35,840 captured pixels match the resources exactly. The old ABK envelope loaded as WORK (flags 0), so direct palette apply failed while an initialized DATA copy succeeded. The converter now emits the native DATA length marker for all three ABKs; the corrected banks passed direct palette apply in Runtime (RESULT 1). The V2 screenshot confirmed a palette discrepancy caused by using the raw icon-bank palette. V3 uses a separate private AGAPAL scene bank derived from the source's Fade and Colour instructions. Runtime/visual validation of V3 is pending. It is isolated under `tests/proto/` per the distribution policy and does not touch the M21/current campaign or library. No private assets are included.
 
+## CT03 — single-playfield animated preview (2026-12-17)
+
+[Scene preview ASC](../../tests/proto/hwarf_cracktro/HWARF_SCENE_PREVIEW.asc) · [Runtime instructions](../../tests/proto/hwarf_cracktro/SCENE_PREVIEW.md). Author explicitly requests **no dual playfield for this entire cracktro project**.
+
+The preview combines the existing 4-plane logo with an independent filled 3D cube and the original scrolling text on **one 320 × 256, 16-colour screen**. The private scene assets remap palette indices into a shared palette; the scroll text is a prepared 4-plane strip and advances one pixel per presented frame. Cube faces are filled with indexed horizontal line spans rather than AMCAF contour fill; its angle updates every other frame. Strict preflight and independent 360-state geometry simulation passed; actual Runtime, visual quality and performance pending. No new library. No private art, text or palette files are committed.
+
 ## Parallel porting roadmap
 
 | Milestone | Work | Acceptance criterion |
 | --- | --- | --- |
 | CT01 | Resource converter and format selection — **host PASS** | Pixel-exact logo and glyphs; ID and palette mapping verified |
 | CT02 | Logo and glyph drawing on the existing AGA API — **Runtime pixel and direct palette PASS; V3 scene colour replay pending** | Correct positions, pen indices, clipping and 5-pixel glyph advance in isolated checks |
-| CT03 | Connect to the qualified M21 dual-playfield API | Hardware DPF with foreground/background priority, transparent pen 0, independent palettes and background swaps; 4+4 target, reference 3+2 if supported |
-| CT04 | Cube primitives | Plane-selective clear, fill-mode-compatible Blitter line drawing and contour fill; verify against the original face masks, not just rectangular fills |
-| CT05 | Independent horizontal scroll strip | 320 × 16 window over a larger backing surface, smooth one-pixel step and seamless wrap at 50 Hz; no visible left-edge artefact |
+| CT03 | Single-playfield composition — **animated preview prepared** | One 16-colour screen with static logo, solid rotating cube and scroll strip, no DPF or M21 dependency |
+| CT04 | Cube rendering and optimization | Validate software face fill, then optimize span rendering / native contour fill if useful on a single screen; no DPF dependency |
+| CT05 | Composited horizontal scroll strip | 320 × 16 strip within the single framebuffer, smooth one-pixel step and seamless wrap; measure actual presentation rate |
 | CT06 | Faithful AGA port | Same scene, animation, text and palette transitions; measure Runtime FPS on the A1200 target against the original 25/50 FPS compiled OCS reference (no Compiler target for this project) |
-| CT07 | AGA-enhanced edition | 4+4 plane artwork, RGB24 palette/fades; pursue a 50 FPS cube without compromising scroll |
+| CT07 | AGA-enhanced edition | optional higher-depth single-playfield artwork, RGB24 palette/fades; pursue a smoother cube without compromising scroll |
 | CT08 | Qualification and distributable example | Runtime and visual/pixel tests, WinUAE cycle-exact A1200; physical hardware if available; repeatable cleanup and performance notes (no Compiler requirement) |
 
 ## API mapping and outstanding dependencies
@@ -89,19 +95,19 @@ The prototype uses the three private CT01 banks and existing alpha.28 commands: 
 | Original AMOS / AMCAF | AGA route |
 | --- | --- |
 | `Paste Icon` | `Aga Bank Image Draw` / AGBO for the logo; glyph path to be tested |
-| `Dual Playfield`, `Double Buffer`, `Screen Swap` | M21, explicit playfield selection and independent swap contract; not yet available as a qualified DPF API |
-| `Blitter Clear` | Plane-selective clear; existing AGA rectangle clear is not equivalent |
-| `Turbo Draw` | Blitter line / fill-mode edge drawing with plane masks; existing indexed line draw is not equivalent |
-| `Blitter Fill` | Contour fill on individual bitplanes; existing `Aga Blit Fill` fills rectangles only |
-| `Screen Display`, `Screen Offset` | Independent visible strip and hardware scroll or a verified equivalent |
-| `Fade`, `Colour` | RGB24 palette operations, including DPF-local palette routing and non-blocking timing where needed |
+| `Dual Playfield`, `Double Buffer`, `Screen Swap` | Single-screen composition, `Aga Double Buffer` and `Aga Swap`; DPF deliberately omitted |
+| `Blitter Clear` | Clear isolated cube rectangle using existing AGA fill/clear; selective-plane behavior not required for this composition |
+| `Turbo Draw` | Use indexed `Aga Draw` for software scanline spans initially; may later optimize with native fill-mode line drawing |
+| `Blitter Fill` | Software convex face scanline fill; native contour fill optional future optimization |
+| `Screen Display`, `Screen Offset` | Draw a moving source region into the fixed single-screen strip |
+| `Fade`, `Colour` | RGB24 palette operations, shared palette, with non-blocking timing where needed |
 | `Pt Play` | Preserve AMCAF music playback initially |
 
 ## Development boundaries
 
-**Author decision (2026-12-17): Runtime only for this example project; AMOS Compiler tests are excluded.** This does not alter library qualification gates or the M21 workstream.
+**Author decision (2026-12-17): single playfield only, Runtime only for this example project; dual playfield and AMOS Compiler tests are excluded.** This does not alter library qualification gates or the M21 workstream.
 
-This is a **parallel example project**, not the M21 implementation or the active qualification campaign. Work on resource conversion and single-screen rendering can proceed independently; DPF integration waits for M21's qualified API. The active library and LAST_GOOD stay protected. No experimental native source or diagnostic ASC belongs in the public examples area; use the repository's existing prototype/test workflow for those. Add only distributable, appropriately authorised and qualified demo files here.
+This is a **parallel example project**, not the M21 implementation or the active qualification campaign. Work on resource conversion and single-screen rendering is independent. M21 is not a dependency, and no DPF integration is planned for this cracktro. The active library and LAST_GOOD stay protected. No experimental native source or diagnostic ASC belongs in the public examples area; use the repository's existing prototype/test workflow for those. Add only distributable, appropriately authorised and qualified demo files here.
 
 Baseline at creation (2026-12-17): internal `0.15.0-alpha.28` LAST_GOOD; M21 is still being qualified. No private assets or capture files are included; Runtime results are summarised and the generic CT02 prototype is linked above.
 
