@@ -39,11 +39,37 @@ The original `icons.abk` is an AMOS icon bank (`AmIc`, 7,384 bytes, 60 slots). O
 
 Plan a reusable offline AMOS icon-bank converter rather than a demo-specific hard-coded extractor. Preserve original IDs, indices, geometry and masks/opaque semantics; validate headers, empty slots, lengths and pixel round-trips. Proposed outputs: AGAPIC or AGBO for the logo, FICON8 or a suitable BankFont representation for the glyphs, AGAPAL for the palette. The logo's source depth must match the eventual target playfield format. The 5-pixel glyph advance and opaque background behaviour must be preserved; padded 16 × 16 icons must not overwrite neighbouring glyphs. Do not invent a new bank format if an existing one meets the contract. The original module needs no format conversion.
 
+### CT01 — host conversion implemented (2026-12-17)
+
+The generic [AmIc converter](../../tools/amos_icon_convert.py) and [synthetic regression tests](../../tools/test_amos_icon_convert.py) reuse the repository's existing AGAPIC v1 codec. They run on the host without an Amiga, extra dependency, or change to the library. Format references: [AMOS file formats](https://alvyn.sourceforge.net/amos_file_formats.html) and [Deark AmIc decoder](https://github.com/jsummers/deark/blob/master/modules/abk.c) (plane-major layout). The supported input is a standalone classic AmIc file with 1–5 planes, 32 RGB12 entries and optional empty slots; AmSp, AmBs, malformed and unsupported banks are rejected.
+
+Run from repository root with a private copy of the original bank and an existing private output directory (use fresh output names; no overwrite):
+
+```sh
+python tools/amos_icon_convert.py /private/icons.abk inspect
+python tools/amos_icon_convert.py /private/icons.abk image 60 /private/HWARF_LOGO4.ABK --bank 20 --depth 4
+python tools/amos_icon_convert.py /private/icons.abk atlas 1 50 5 8 /private/HWARF_FONT1.ABK --bank 21 --allow-empty
+python tools/amos_icon_convert.py /private/icons.abk palette /private/HWARF_PALETTE.ABK --bank 22
+python tools/test_amos_icon_convert.py -v
+```
+
+| Private output | Bank | Format | Size |
+| --- | ---: | --- | ---: |
+| HWARF_LOGO4.ABK | 20 | AGAPIC v1, 224 × 71 × 4 planes, opaque | 8186 bytes |
+| HWARF_FONT1.ABK | 21 | AGAPIC v1, 250 × 8 × 1 plane, opaque | 315 bytes |
+| HWARF_PALETTE.ABK | 22 | AGAPAL v1, one 32-colour RGB24 slot | 812 bytes |
+
+A 3-plane logo can instead be generated with `--depth 3`. Output depth must match the eventual rendering destination. Logo pen zero is stored as opaque; hardware DPF pen-zero transparency is a separate display property. Explicit mask creation is available with `--transparent INDEX` for image export, not the opaque font atlas.
+
+The atlas retains IDs 1–50 in order. For glyph ID i, source rectangle = ((i−1)×5, 0, 5, 8). Missing slots remain blank, and nonzero pixels outside a selected cell are rejected. This is intentionally AGAPIC rather than FICON8: the existing 16×16 FICON8 draw would write beyond the 5-pixel glyph cell. Use the existing Aga Image Region API on a matching-depth destination; its native renderer and eventual DPF routing still require qualification. The palette is the original bank palette, not the demo's programmed fades; the actual fade colours will be ported separately.
+
+**Host validation:** seven synthetic test methods PASS; original private bank converted locally with independent word-by-word comparison of all 15,904 logo pixels, 2,000 atlas pixels and 32 RGB24 entries. Serialized AGAPIC banks were parsed and decoded back to exact indices. No generated banks or original assets are committed. This evidence does not establish AMOS Load, Runtime, Compiler, M21 routing, visual or speed qualification; CT02 will cover rendering on the existing single-screen API.
+
 ## Parallel porting roadmap
 
 | Milestone | Work | Acceptance criterion |
 | --- | --- | --- |
-| CT01 | Resource converter and format selection | Pixel-exact logo and glyphs; ID and palette mapping verified |
+| CT01 | Resource converter and format selection — **host PASS** | Pixel-exact logo and glyphs; ID and palette mapping verified |
 | CT02 | Logo and glyph drawing on the existing AGA API | Correct positions, pen indices, clipping and 5-pixel glyph advance in isolated checks |
 | CT03 | Connect to the qualified M21 dual-playfield API | Hardware DPF with foreground/background priority, transparent pen 0, independent palettes and background swaps; 4+4 target, reference 3+2 if supported |
 | CT04 | Cube primitives | Plane-selective clear, fill-mode-compatible Blitter line drawing and contour fill; verify against the original face masks, not just rectangular fills |
