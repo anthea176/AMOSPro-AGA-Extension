@@ -2,6 +2,18 @@
 
 **Runtime only; one AGA screen; no dual playfield or M21. No library change.** V2 is unqualified pending WinUAE visual and performance retest.
 
+## V2 Runtime result — 2026-12-17
+
+**Performance FAIL on user-reported 68020 14 MHz.** Log: 39 presented frames / 426 Timer ticks (~4.58 FPS if 50 Hz PAL), 20 cube updates, 1917 fill rectangles, 3270 rows, 20 captures/19 cache draws, 26 retries, clean close and zero memory deltas. First three projected vertex sets match the host model exactly. This verifies projection for those poses, not the shape or performance of the rasterizer. User reports 68030 50 MHz without JIT improves speed only somewhat; compiled result also reported somewhat better but not acceptable, no corresponding measured Compiler log. No qualification in Compiler is planned for this example.
+
+### Isolate before changing the implementation
+
+[HWARF_PROFILE.asc](HWARF_PROFILE.asc), SHA256 `ff041cc3d969767657967231712589b8360529bb36ce17b40558e59e31804088` — same alpha.28 and same three private ABKs, bank 27 free. One run initializes both pages then automatically measures 50 frames each of BASE (Safe acquisition + swap), SCROLL (current AGAPIC region), CUBE (current real-time projection, rectangle fill and CBlock reuse), FULL (both). No additional assets, no Compiler, no DPF. Do not click until return; a click aborts with ERR 60. Log `SYS:HWARF_PROFILE_R.TXT`. Timer intervals are coarse elapsed PAL ticks, including any waits within the measured operations; odd-frame cache draw is counted in READY, capture in CAPTURE. Compare total phase timings on 68020 14 MHz and optionally 68030 50 MHz JIT OFF. Strict ASC preflight PASS, actual Runtime pending.
+
+Next architecture to evaluate: a native filled convex-polygon path (few calls from AMOS, no interpreted per-row loop), plus a pre-staged planar scroll source / native region blit if the profiler identifies AGAPIC CPU drawing as another bottleneck. This would require explicitly authorized separate extension work, not an alpha.28 replacement here. Target 50 presented frames/s and 25 or more computed cube poses/s on PAL 14 MHz; targets only, not measured. No prerecorded cube offered as a real-time solution.
+
+---
+
 ## V1 evidence (2026-12-17)
 
 The user supplied a Runtime log and screenshot: PRG_STATE 1, 602 presented/swapped frames, 1214 Timer ticks, 301 cube updates, 49112 Draw calls, 13 safe retries, result 1, clean errors 0 and zero Chip/Fast delta. About 24.8 frames/s if Timer is 50 Hz (PAL). The rendered cube is visibly malformed and animation was reported slow; **V1 visual/performance FAIL** despite the successful functional return. Logo and scroll are visible. V1 source is frozen in commit fa2062513a0afbab9e1f57f6eacb658d649bfc5f. The reason for the malformed geometry is not established by the V1 trace.
