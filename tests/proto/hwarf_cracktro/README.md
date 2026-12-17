@@ -1,6 +1,6 @@
 # HWARF CT02 — resource rendering on alpha.28
 
-**V1 Runtime FAIL (stage 31), V2 PREPARED / strict preflight PASS.** Host oracle synthetic self-test PASS. V2 Runtime B, actual Compiler C, visual and physical D **not tested**. This standalone parallel prototype does not replace the bank or ASC campaign under `tests/current/` and does not modify M21, the active library or LAST_GOOD. The eventual distributable example is documented at [examples/hwarf_cracktro](../../../examples/hwarf_cracktro/README.md). Original code, music and graphical assets remain private; neither the original nor generated artwork is committed.
+**V1 Runtime FAIL (stage 31). V2 Runtime rendering and pixel oracle PASS; direct AGAPAL import FAIL with old ABK envelope.** Corrected DATA-marked banks prepared, replay of the same V2 ASC pending. Compiler C, visual confirmation and physical D not yet established. This standalone parallel prototype does not replace the bank or ASC campaign under `tests/current/` and does not modify M21, the active library or LAST_GOOD. The eventual distributable example is documented at [examples/hwarf_cracktro](../../../examples/hwarf_cracktro/README.md). Original code, music and graphical assets remain private; neither the original nor generated artwork is committed.
 
 ## V1 failure / V2 discriminating test — 2026-12-17
 
@@ -11,6 +11,14 @@ V2 logs native AMOS bank name, header size, ID and flags (only after validating 
 `PAL PATH 1`: initial direct success; 2: pointer succeeds; 3: number succeeds after DB; 4: initialized copy succeeds; 5: only individual pen set succeeds. Every non-direct path remains a **direct API failure** even when the graphics test succeeds. `RENDER_RESULT 1` denotes successful counters and capture calls, not actual pixel or visual PASS; `RESULT 1` additionally requires direct initial palette success. A fallback can therefore yield `RESULT 0 ERR 0` with `RENDER_RESULT 1`. No native patch or presumed root cause.
 
 Run V2 Runtime first, return the log and whichever captures were created. Do not start Compiler until the Runtime outcome is understood.
+
+## V2 Runtime result / CT01 envelope correction — 2026-12-17
+
+Author's Runtime log (PRG_STATE 1, SOURCE_TAG HWARF_CT02_V2) showed loaded AGAPAL native flags **0** (WORK), correct payload size and bank name. Both direct number and pointer apply returned 0; enabling DB did not change that. A fresh initialized DATA bank, flags **1**, with the **identical 792-byte payload**, succeeded through the number API (PAL PATH 4). All 32 palette colours matched. The remaining rendering and closure counters were successful: OPENED/CLOSED 3/3, LOGO_OK 1, GLYPH_OK 50, CLIP_OK 2, SAVES/SWAPS 2/2, RENDER_RESULT 1, RESULT 0, ERR/CLEAN_ERR 0, Chip/Fast delta 0/0. No direct palette PASS claimed for the old envelope.
+
+The two actual Runtime capture files were parsed by the host oracle: **25,600 logo-region pixels and 10,240 font-band pixels, all 35,840 exact**, with clipping and opaque pen 0 verified. Screenshots/visual confirmation and actual Compiler still pending. The private evidence is not distributed.
+
+Native AMOS Save captures use bit 31 of the AmBk on-disk length field; the CT01 exporter originally omitted it. The standalone converter now sets this DATA marker for all three exported ABKs, retaining all other bytes. Seven synthetic tests PASS; exact byte comparison against the original exports confirms just one header byte changed per bank. The former AGAPIC codec is unchanged. The V2 ASC is unchanged: rerun it with the replacement three private ABKs (same filenames and lengths), expecting header FLAGS 1, PAL DIRECT 1, PAL PATH 1 and RESULT 1 without fallback. Native Load acceptance for this corrected envelope still requires the replay.
 
 ## Files and configuration
 
