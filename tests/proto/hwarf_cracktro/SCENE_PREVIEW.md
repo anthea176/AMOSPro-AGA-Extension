@@ -2,6 +2,27 @@
 
 **Runtime only; one AGA screen; no dual playfield or M21. No library change.** V2 is unqualified pending WinUAE visual and performance retest.
 
+## Profile result — Runtime, 2026-12-17
+
+The four phases completed, 200 swaps, RESULT 1, CLEAN_ERR 0, zero memory deltas. Journal SHA256 `a876362e7fc529a83d18be5b41bcd9ee288efadcd03035cdac484997d83d1981`. Machine settings are not emitted in the log; associated user reference is 68020 14 MHz, PAL/JIT off, not independently attested.
+
+| Phase | Frames | Total ticks | Approx. FPS at 50 Hz | Projection | Fill | CBlock capture | Scroll | Safe/ready | Swap |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Base | 50 | 51 | 49.0 | 0 | 0 | 0 | 0 | 1 | 50 |
+| Scroll | 50 | 152 | 16.4 | 0 | 0 | 0 | 103 | 45 | 4 |
+| Cube | 50 | 402 | 6.2 | 1 | 344 | 9 | 0 | 22 | 26 |
+| Full | 50 | 521 | 4.8 | 1 | 345 | 6 | 128 | 25 | 14 |
+
+Cube and Full made 2974 fill calls each for 25 poses. The fill section includes AMOS edge walking and native calls; it is not a measurement of Blitter DMA alone. Projection is not the bottleneck. The full phase spends about 66% in fill and 25% in AGAPIC region drawing. Native filled polygon (or line mode + area fill) should be a separate explicitly authorized extension project. No library change and no pre-rendered cube.
+
+### Existing alpha.28 scroller experiment
+
+[HWARF_SCROLL_BOB.asc](HWARF_SCROLL_BOB.asc), SHA256 `9e48119458d290d533c9e24f5082df19082533080fe40e2f6b7a34f3706048db`. Same three private ABKs, banks 20/25/26/28/29/30 free. Initializes 7 opaque 320×8 AGBO Bobs from the original atlas once, then selects the cache. Max two clipped `Aga Bob Blit` calls per frame; no AGAPIC decode in Bob timing loop. No new asset or library. Host tile-index model checked all 1685 offsets.
+
+Before timing, compares the AGAPIC capture payloads from Region and Bob paths for 8 offsets including tile boundaries and wrap edge; mismatches stop at ERR 56 (strict byte comparison may reject a noncanonical encoding even if pixels match). Then 200 presented frames with Region and 200 with Bobs through identical offsets including wrap. Output `SYS:HWARF_SCROLL_BOB_R.TXT`, expected CHECKS 8, PHASES 2, TOTAL 400, RESULT 1, CLEAN_ERR 0. No click until completion. Static preflight PASS only, actual Runtime/blitter clipping/performance pending.
+
+---
+
 ## V2 Runtime result — 2026-12-17
 
 **Performance FAIL on user-reported 68020 14 MHz.** Log: 39 presented frames / 426 Timer ticks (~4.58 FPS if 50 Hz PAL), 20 cube updates, 1917 fill rectangles, 3270 rows, 20 captures/19 cache draws, 26 retries, clean close and zero memory deltas. First three projected vertex sets match the host model exactly. This verifies projection for those poses, not the shape or performance of the rasterizer. User reports 68030 50 MHz without JIT improves speed only somewhat; compiled result also reported somewhat better but not acceptable, no corresponding measured Compiler log. No qualification in Compiler is planned for this example.
