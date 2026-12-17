@@ -1,6 +1,6 @@
 # HWARF cracktro — OCS to AGA port
 
-**Status: independent workstream. CT01 host PASS; CT02 prototype prepared for private testing. Not yet a distributable example.**
+**Status: independent workstream. CT01 host PASS with DATA envelope corrected; CT02 Runtime pixel oracle PASS, direct palette replay pending. Not yet a distributable example.**
 
 A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in December 2026, generously provided as a real-world reference for the AMOSPro AGA Extension. The goal is a faithful AGA port first, followed by an enhanced AGA edition.
 
@@ -69,14 +69,14 @@ The atlas retains IDs 1–50 in order. For glyph ID i, source rectangle = ((i−
 
 [CT02 test and instructions](../../tests/proto/hwarf_cracktro/README.md) · [ASC](../../tests/proto/hwarf_cracktro/HWARF_CT02.asc) · [capture pixel verifier](../../tools/verify_hwarf_ct02.py).
 
-The prototype uses the three private CT01 banks and existing alpha.28 commands: 32-colour palette check, 4-plane logo and 1-plane atlas with 5-pixel glyphs and clipping. The ASC passes strict host preflight; the pixel oracle passes synthetic self-test. Real Runtime/Compiler, visual and capture results are pending. It is isolated under `tests/proto/` per the distribution policy and does not touch the M21/current campaign or library. No private assets are included.
+The prototype uses the three private CT01 banks and existing alpha.28 commands: 32-colour palette check, 4-plane logo and 1-plane atlas with 5-pixel glyphs and clipping. The ASC passes strict host preflight; the pixel oracle passes synthetic self-test. V2 Runtime completed the rendering path; all 35,840 captured pixels match the resources exactly. The old ABK envelope loaded as WORK (flags 0), so direct palette apply failed while an initialized DATA copy succeeded. The converter now emits the native DATA length marker for all three ABKs; replay with corrected banks, actual Compiler and visual confirmation remain pending. It is isolated under `tests/proto/` per the distribution policy and does not touch the M21/current campaign or library. No private assets are included.
 
 ## Parallel porting roadmap
 
 | Milestone | Work | Acceptance criterion |
 | --- | --- | --- |
 | CT01 | Resource converter and format selection — **host PASS** | Pixel-exact logo and glyphs; ID and palette mapping verified |
-| CT02 | Logo and glyph drawing on the existing AGA API — **prototype prepared / preflight PASS** | Correct positions, pen indices, clipping and 5-pixel glyph advance in isolated checks |
+| CT02 | Logo and glyph drawing on the existing AGA API — **Runtime pixel PASS; corrected DATA replay pending** | Correct positions, pen indices, clipping and 5-pixel glyph advance in isolated checks |
 | CT03 | Connect to the qualified M21 dual-playfield API | Hardware DPF with foreground/background priority, transparent pen 0, independent palettes and background swaps; 4+4 target, reference 3+2 if supported |
 | CT04 | Cube primitives | Plane-selective clear, fill-mode-compatible Blitter line drawing and contour fill; verify against the original face masks, not just rectangular fills |
 | CT05 | Independent horizontal scroll strip | 320 × 16 window over a larger backing surface, smooth one-pixel step and seamless wrap at 50 Hz; no visible left-edge artefact |
