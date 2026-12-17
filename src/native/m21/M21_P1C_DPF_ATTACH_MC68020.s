@@ -4,7 +4,7 @@
 ; CANDIDATE FULL 32-bit DPF ModeID at context +60 MUST come from P1a
 ; OS Display Database enumeration. Code NEVER synthesizes or truncates ID.
 ; V39+ legacy-only conversion: original and candidate HIGH WORDS == ZERO;
-; candidate must equal original OR $00000400 (checked, not constructed).
+; candidate must equal original OR $400 (P1f: $440) (checked, not constructed).
 ; Extended PAL/NTSC AGA mode IDs are REFUSED, not assumed supported.
 ; 4+4 needs AGA Alice+Lisa ChipRevBits0 as well as MaxDepth >= 8;
 ; it remains UNPROVEN until real WinUAE/physical visual observation.
@@ -38,6 +38,11 @@
 ; A successful RethinkDisplay + 2 WaitTOF is a PROTOCOL assumption until
 ; real chipset/DMA qualification; never call this from an interrupt.
 
+    ifd M21_P1F_SCROLL
+M21C_DPF_BITS   equ $0440        ; V_DUALPF | V_PFBA: pen 0 of PF2 reveals PF1
+    else
+M21C_DPF_BITS   equ $0400
+    endc
 M21C_STATE      equ 0
 M21C_SCREEN     equ 4
 M21C_BM2        equ 8
@@ -95,7 +100,7 @@ m21c_attach_entry:
     tst.l d0
     beq.w m21c_unsupported
     ; Snapshot only the legacy word; never restore OS-owned VP_HIDE
-    ; blindly after RethinkDisplay. Clear only V_DUALPF on retirement.
+    ; blindly after RethinkDisplay. Restore only the bits owned here.
     movea.l M21C_VP(a4),a3
     movea.l M21C_RI1(a4),a2
     move.l (a2),M21C_OLD_NEXT(a4)  ; zero is required
@@ -113,8 +118,13 @@ m21c_attach_entry:
     cmp.l a1,d0
     bne.w m21c_attach_recover
     move.w 32(a3),d0
-    andi.w #$0400,d0
+    andi.w #M21C_DPF_BITS,d0
+    ifd M21_P1F_SCROLL
+    cmpi.w #M21C_DPF_BITS,d0
+    bne.w m21c_attach_recover
+    else
     beq.w m21c_attach_recover
+    endc
     move.l #3,M21C_STATE(a4)
     moveq #1,d0
     moveq #0,d1
@@ -215,7 +225,7 @@ m21c_qualified_mode:
     tst.w d0
     bne.w m21c_qno
     move.l d6,d0
-    ori.l #$400,d0
+    ori.l #M21C_DPF_BITS,d0
     cmp.l d5,d0
     bne.w m21c_qno
     movea.l M21C_VP(a4),a0
@@ -240,6 +250,10 @@ m21c_qualified_mode:
     tst.w 16(a2)                  ; NotAvailable
     bne.w m21c_qbadframe
     move.l 18(a2),d7             ; DIPF
+    ifd M21_P1F_SCROLL
+    btst #2,d7                   ; DIPF_IS_PF2PRI
+    beq.w m21c_qbadframe
+    endc
     btst #1,d7                   ; DIPF_IS_DUALPF
     beq.w m21c_qbadframe
     move.l d7,d0
@@ -252,7 +266,7 @@ m21c_qualified_mode:
     cmpi.l #6,d4
     bls.s m21c_qdepth
     ifd M21_P1E_AGA44
-    ; Special opt-in variant ONLY for M21E44. Standard P1c/M21VIEW,
+    ; Special opt-in variant for M21E44 and M21F44. Standard P1c/M21VIEW,
     ; M21E22 and M21E33 retain byte-identical legacy behavior.
     ; A default-monitor legacy DPF record may report 8 MaxDepth but
     ; omit DIPF_IS_AA ($00010000). It is NOT a chip-presence test.
@@ -310,7 +324,7 @@ m21c_link_fields:
     lea M21C_RI2(a4),a1
     move.l a1,(a2)
     movea.l M21C_VP(a4),a3
-    ori.w #$0400,32(a3)          ; V_DUALPF (not extended ModeID)
+    ori.w #M21C_DPF_BITS,32(a3)  ; legacy flags only
     move.l a6,-(sp)
     movea.l $0004.w,a6
     jsr -138(a6)                 ; Exec.Permit
@@ -325,7 +339,16 @@ m21c_unlink_fields:
     movea.l M21C_RI1(a4),a2
     clr.l (a2)                   ; known old Next must be NULL
     movea.l M21C_VP(a4),a3
+    ifd M21_P1F_SCROLL
+    move.w M21C_OLD_MODES(a4),d0
+    andi.w #M21C_DPF_BITS,d0
+    move.w 32(a3),d1
+    andi.w #$FBBF,d1             ; preserve live Intuition bits including HIDE
+    or.w d1,d0
+    move.w d0,32(a3)
+    else
     andi.w #$FBFF,32(a3)         ; only remove our V_DUALPF bit
+    endc
     move.l a6,-(sp)
     movea.l $0004.w,a6
     jsr -138(a6)
@@ -383,7 +406,11 @@ m21c_db_unlink:
     bne.w m21c_db_no
     movea.l M21C_VP(a4),a3
     move.w 32(a3),d0
-    andi.w #$0400,d0
+    ifd M21_P1F_SCROLL
+    move.w M21C_OLD_MODES(a4),d1
+    eor.w d1,d0
+    endc
+    andi.w #M21C_DPF_BITS,d0
     bne.w m21c_db_no
     jsr -270(a6)                 ; WaitTOF twice before PF2 retire
     jsr -270(a6)

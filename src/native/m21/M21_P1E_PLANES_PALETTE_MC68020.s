@@ -148,18 +148,30 @@ m21e_setup_palette:
     movea.l 4(a2),a3         ; ViewPort.ColorMap
     move.l a3,d2
     beq.w m21e_setup_out
+    ifnd M21_P1E_AGA44
     cmpi.w #M21_E_NEED,2(a3) ; ColorMap.Count: highest PF2 pen +1
     bcs.w m21e_setup_out
+    endc
     move.l a3,m21e_cm
     moveq #0,d2
     move.w 2(a3),d2
     move.l d2,m21e_cm_count
+    ifd M21_P1E_AGA44
+    ; 32 visible pens, but VTAG_FULLPALETTE can emit all 256.
+    ; Log actual Count even on refusal. Never trust the request alone.
+    cmpi.w #M21_E_NEED,2(a3)
+    bcs.w m21e_setup_out
+    endc
     movea.l m21d_gfxbase,a6
     movea.l a3,a0
     lea m21e_get_tags,a1
     jsr -708(a6)
     tst.l d0
+    ifd M21_P1E_AGA44
+    bne.w m21e_setup_failed
+    else
     bne.w m21e_setup_out
+    endc
     move.l m21e_get_tags+4,m21e_old_pf1
     move.l m21e_get_tags+12,m21e_old_pf2
     move.l m21e_get_tags+16,m21e_old_fulltag
@@ -174,20 +186,56 @@ m21e_setup_palette:
     cmpi.l #$8000003A,d2
     bne.w m21e_setup_out
 m21e_fulltag_ok:
+    ifd M21_P1E_AGA44
+    ; V40 FULLPALETTE_GET always returns SET, ti_Data 0 (off) or -1.
+    ; Also accept explicit CLR. Keep the two original raw bases intact.
+    cmpi.l #$8000003A,d2
+    beq.s m21e_full_saved
+    tst.l m21e_get_tags+20
+    bne.s m21e_full_saved
+    move.l #$8000003A,m21e_old_fulltag
+m21e_full_saved:
+    ; Fresh screen defaults identify which public tag controls bank 1.
+    ; V40 returns 8/0, other implementations may return 0/8. Refuse
+    ; unknown layouts before changing anything in the ColorMap.
+    tst.l m21e_old_pf1
+    beq.s m21e_normal_bases
+    cmpi.l #8,m21e_old_pf1
+    bne.w m21e_setup_failed
+    tst.l m21e_old_pf2
+    bne.w m21e_setup_failed
+    move.l #M21_E_PF2BASE,m21e_set_tags+4
+    clr.l m21e_set_tags+12
+    bra.s m21e_bases_ready
+m21e_normal_bases:
+    cmpi.l #8,m21e_old_pf2
+    bne.w m21e_setup_failed
+m21e_bases_ready:
+    move.l #1,m21e_bases_changed  ; allow rollback even on partial SET
+    else
     ; Preserve original 0..255 bases for later, do not read/write
     ; ColorMap private fields. Reject impossible values.
     cmpi.l #255,m21e_old_pf1
     bhi.w m21e_setup_out
     cmpi.l #255,m21e_old_pf2
     bhi.w m21e_setup_out
+    endc
 
     movea.l a3,a0
     lea m21e_set_tags,a1
     jsr -708(a6)
     tst.l d0
-    bne.w m21e_setup_out     ; state1; private ColorMap dies at Close
+    ifd M21_P1E_AGA44
+    bne.s m21e_setup_failed
+    moveq #1,d0
+    bra.s m21e_setup_out
+m21e_setup_failed:
+    moveq #0,d0                   ; OS error != boolean success
+    else
+    bne.w m21e_setup_out     ; frozen E22/E33
     move.l #1,m21e_bases_changed
     moveq #1,d0
+    endc
 m21e_setup_out:
     movem.l (sp)+,d2-d7/a2-a6
     rts

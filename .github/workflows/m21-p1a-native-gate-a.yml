@@ -116,14 +116,12 @@ jobs:
             --e33 "$RUNNER_TEMP/m21cli/M21E33" \
             --e44 "$RUNNER_TEMP/m21cli/M21E44"
 
-      - name: Upload ONLY isolated P1e CLI depth probes, never an AMOS Lib
+      # Frozen E22/E33 are for SHA checks only. They predate the CM256 guard.
+      - name: Upload only the corrected P1e 4+4 CLI probe
         uses: actions/upload-artifact@v4
         with:
-          name: m21-p1e-amigaos-cli-depth-probes
-          path: |
-            ${{ runner.temp }}/m21cli/M21E22
-            ${{ runner.temp }}/m21cli/M21E33
-            ${{ runner.temp }}/m21cli/M21E44
+          name: m21-p1e-amigaos-cli-44
+          path: ${{ runner.temp }}/m21cli/M21E44
           retention-days: 14
           if-no-files-found: error
 

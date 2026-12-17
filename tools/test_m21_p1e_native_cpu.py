@@ -57,7 +57,9 @@ def assemble(vasm:Path,depth:int)->bytes:
     base=16 if depth==4 else 8
     lines=["; AGA_NATIVE_MIN_CPU: MC68020",
            f"M21_E_DEPTH equ {depth}",f"M21_E_COLORS equ {colors}",
-           f"M21_E_PF2BASE equ {base}",f"M21_E_NEED equ {base+colors}"]
+           f"M21_E_PF2BASE equ {base}",f"M21_E_NEED equ {256 if depth==4 else base+colors}"]
+    if depth==4:
+        lines.append("M21_P1E_AGA44 equ 1")
     lines.extend(f"{name} equ "+chr(36)+f"{address:x}"
                  for name,address in BASES.items())
     source="\n".join(lines)+"""
@@ -87,13 +89,13 @@ m21d_hex8:    rts
 class Machine:
     def __init__(self,depth:int):
         self.depth=depth
-        self.cm_count=32
+        self.cm_count=256 if depth==4 else 32
         self.cm_bases=[0,8]
         self.fullpalette=False
         self.events=[]
         self.loaded=[]
         self.fail_chip_addr=None
-        self.fail_vc=False
+        self.fail_vc=0
         self.uc=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN)
         self.uc.ctl_set_cpu_model(UC_CPU_M68K_M68020)
         self.uc.mem_map(0,0x1000000)
@@ -158,7 +160,7 @@ class Machine:
             assert self.reg(A[0])==CM
             tags=self.reg(A[1])
             if self.fail_vc:
-                result=1
+                result=self.fail_vc
             elif tags==BASES["m21e_get_tags"]:
                 assert [self.memget(tags+i*8) for i in range(3)]==[
                     0x80000026,0x80000027,0x80000039]
@@ -166,7 +168,12 @@ class Machine:
                 self.memput(tags+4,self.cm_bases[0])
                 self.memput(tags+8,0x8000002B)
                 self.memput(tags+12,self.cm_bases[1])
-                self.memput(tags+16,0x80000038 if self.fullpalette else 0x8000003A)
+                # V40 returns SET even when the flag is off.
+                if self.depth==4:
+                    self.memput(tags+16,0x80000038)
+                    self.memput(tags+20,-1 if self.fullpalette else 0)
+                else:
+                    self.memput(tags+16,0x80000038 if self.fullpalette else 0x8000003A)
                 result=0
             elif tags in (BASES["m21e_set_tags"],BASES["m21e_restore_tags"]):
                 self.cm_bases=[self.memget(tags+4),self.memget(tags+12)]
@@ -266,7 +273,7 @@ class CPUProof(unittest.TestCase):
                 self.assertEqual(m.cm_bases,[0,16 if depth==4 else 8])
                 self.assertTrue(m.fullpalette)
                 self.assertEqual(m.memget(BASES["m21e_bases_changed"]),1)
-                self.assertEqual(m.memget(BASES["m21e_cm_count"]),32)
+                self.assertEqual(m.memget(BASES["m21e_cm_count"]),m.cm_count)
                 self.assertEqual(m.memget(BASES["m21e_old_pf2"]),8)
                 self.assertEqual(m.call("load"),0)  # helper is VOID ABI
                 self.assertEqual(len(m.loaded),2)
@@ -278,8 +285,30 @@ class CPUProof(unittest.TestCase):
                 self.assertEqual(m.memget(BASES["m21e_bases_changed"]),0)
                 self.assertEqual(m.call("restore"),1)
 
+    def test_aga44_restores_v40_and_normal_bases_and_flag(self):
+        for old in ([8,0],[0,8]):
+            for full in (False,True):
+                with self.subTest(old=old,full=full):
+                    m=Machine(4)
+                    m.cm_bases=old
+                    m.fullpalette=full
+                    self.assertEqual(m.call("setup"),1)
+                    self.assertEqual(m.cm_bases,[2*x for x in old])
+                    self.assertTrue(m.fullpalette)
+                    self.assertEqual(m.call("restore"),1)
+                    self.assertEqual((m.cm_bases,m.fullpalette),(old,full))
+
+    def test_aga44_rejects_bad_get_and_unknown_layout_before_set(self):
+        for rc,bases in ((1,[8,0]),(-1,[8,0]),(0,[0,0]),(0,[8,8]),(0,[17,0])):
+            m=Machine(4)
+            m.cm_bases=bases
+            m.fail_vc=rc
+            self.assertEqual(m.call("setup"),0)
+            self.assertEqual(m.events,["video"])
+            self.assertEqual(m.memget(BASES["m21e_bases_changed"]),0)
+
     def test_small_colormap_fail_closed_no_video(self):
-        for depth,insufficient in ((2,11),(3,15),(4,31)):
+        for depth,insufficient in ((2,11),(3,15),(4,31),(4,32),(4,255)):
             with self.subTest(depth=depth):
                 m=Machine(depth)
                 m.cm_count=insufficient

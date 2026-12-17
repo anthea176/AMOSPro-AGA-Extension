@@ -30,7 +30,8 @@
 ;
 ; NDK: intuition/screens.i SA_Width=$80000023, SA_Height=$80000024,
 ; SA_Depth=$80000025, SA_Title=$80000028, SA_DisplayID=$80000032,
-; SA_Quiet=$8000003B. Screen.ViewPort at +44 (screens.i).
+; SA_Quiet=$80000038, SA_FullPalette=$8000003B,
+; SA_ColorMapEntries=$8000003C. Screen.ViewPort at +44 (screens.i).
 ; graphics/view.i: ViewPort.Modes+32, RasInfo+36, RasInfo.Next+0,
 ; RasInfo.BitMap+4; gfx.h: BMA_HEIGHT=0, DEPTH=4, WIDTH=8,
 ; FLAGS=12, BMF_CLEAR=1, DISPLAYABLE=2, STANDARD=8.
@@ -39,6 +40,11 @@
 ; Intuition OpenScreenTagList -612, CloseScreen -66.
 ; Never pass &Screen.BitMap as a modern friend BitMap.
 
+    ifd M21_P1E_AGA44
+M21B_TAG_BYTES  equ 72           ; 8 TagItems + TAG_DONE
+    else
+M21B_TAG_BYTES  equ 56           ; frozen P1d / E22 / E33
+    endc
 M21B_STATE      equ 0
 M21B_SCREEN     equ 4
 M21B_BM2        equ 8
@@ -139,7 +145,7 @@ m21b_prepare_body:
 
     ; The STANDARD mode is provided by caller; never derive it by
     ; clearing a DPF flag from a 32-bit display mode.
-    lea -56(sp),sp
+    lea -M21B_TAG_BYTES(sp),sp
     movea.l sp,a1
     move.l #$80000023,(a1)+
     move.l M21B_W1(a4),(a1)+
@@ -152,7 +158,13 @@ m21b_prepare_body:
     move.l #$80000028,(a1)+
     lea m21b_title(pc),a2
     move.l a2,(a1)+
-    move.l #$8000003B,(a1)+
+    ifd M21_P1E_AGA44
+    move.l #$80000038,(a1)+        ; SA_Quiet
+    move.l #1,(a1)+
+    move.l #$8000003C,(a1)+        ; SA_ColorMapEntries for VTAG_FULLPALETTE
+    move.l #256,(a1)+
+    endc
+    move.l #$8000003B,(a1)+        ; SA_FullPalette (Intuition defaults)
     moveq #1,d0
     move.l d0,(a1)+
     clr.l (a1)+
@@ -163,7 +175,7 @@ m21b_prepare_body:
     movea.l a5,a6
     jsr -612(a6)                   ; OpenScreenTagList(NULL, tags)
     movea.l (sp)+,a6
-    lea 56(sp),sp
+    lea M21B_TAG_BYTES(sp),sp
     tst.l d0
     beq.w m21b_open_fail
     move.l d0,M21B_SCREEN(a4)

@@ -1,8 +1,8 @@
 # M21 — Dual Playfield (P0 ; P1a-P1f sources isolées)
 
-**16/12/2026 — Retour WinUAE P1f : FAIL `0100 000F` (Exec AN_BadFreeAddr), après 192 frames et CLEAN.** La Gate A CPU reste PASS mais le banc 4+4 animé n'est **pas sûr à relancer**. Test de séparation : `M21E44` statique après reset et snapshot ; voir [diagnostic](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md). Aucune Lib modifiée.
+**17/12/2026 — [Correctif R2](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md).** L'ancien M21F44 a déclenché 0100 000F dans WinUAE. E44 et F44 exigent maintenant une ColorMap de 256 entrées. F44 sélectionne $0440 avec PF2 prioritaire. Les essais locaux VASM et Unicorn passent, dont 192 images du HUNK relogé et cinq refus. La disparition de l'alerte et le rendu restent à vérifier sous WinUAE avec M21F44 R2 uniquement.
 
-**16/12/2026 — P1f Gate A ciblée [PASS CI 49874796569](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569) :** HUNK CLI MC68020 isolé `M21F44`, PF1 défilement X et PF2 bandes Y (pen local 0 transparent), écriture directe des plans Chip visibles. `WaitTOF` ne valide ni absence de tearing ni double buffering. [Source](M21_P1F_SCROLLTEST_MC68020.s) · [helper](M21_P1F_SCROLL_MC68020.s) · [protocole](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md). Aucune Lib/AP20/ASC modifiée.
+**Historique des sondes précédentes, ne pas relancer.** E22 et E33 restent figés pour contrôler leurs SHA. Ils conservent le risque lié à FULLPALETTE.
 
 15/12/2026 — **P1d 1+1 natif WinUAE observé par captures de l'auteur : deux motifs visibles, PREPARE/ATTACH/DETACH/CLOSE PASS et CLEAN, Chip OK déclaré**. **P1e 2+2/3+3/4+4 : Gate A ciblée VASM et instructions MC68020 sous Unicorn/OS simulé PASS**, HUNK prêts à tester en WinUAE ; leurs scènes réelles NON TESTÉES. Aucun AP20, aucune API publique, aucune nouvelle Lib. ModeID étendus non activés.
 
@@ -33,4 +33,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-**Étape actuelle : qualifier les trois HUNK P1e sous WinUAE, séquentiellement 2+2 → 3+3 → 4+4**, en exigeant à chaque essai les deux motifs, le rapport de base des palettes, `DETACH/CLOSE/CLEAN`, retour Shell et Chip stable. Le 1+1 P1d a déjà été observé visuellement. Les modes AGA étendus, l'intégration AP20, Runtime B et Compiler C restent bloqués tant que le 4+4 réel et sa fermeture ne sont pas prouvés. **Lib alpha.28, LAST_GOOD et banc ASC actif inchangés.**
+**Étape actuelle** — M21E44 a déjà été essayé. Seul M21F44 R2 reste à qualifier. Aucun changement de Lib, AP20, ASC ou ABK.

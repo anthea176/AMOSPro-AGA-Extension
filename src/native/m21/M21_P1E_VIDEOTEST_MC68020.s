@@ -21,12 +21,12 @@ M21_E_PF2BASE equ 8
 M21_E_NEED equ 16
     endc
     ifd M21E44
-; Dedicated AGA chipset guard applies ONLY to this experimental HUNK.
+; Dedicated AGA chipset guard shared by both 4+4 probes.
 M21_P1E_AGA44 equ 1
 M21_E_DEPTH equ 4
 M21_E_COLORS equ 16
 M21_E_PF2BASE equ 16
-M21_E_NEED equ 32
+M21_E_NEED equ 256
     endc
 
     include "src/native/m21/M21_P1D_OS_CLI_MC68020.s"

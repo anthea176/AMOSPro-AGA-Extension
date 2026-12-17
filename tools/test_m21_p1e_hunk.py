@@ -2,8 +2,8 @@
 # AGA_NATIVE_MIN_CPU: MC68020
 """M21-P1e 2+2, 3+3, 4+4 HUNK Gate A: reproducibility + models.
 
-These checks DO NOT run AmigaOS/Chipset. The user must run one binary at a
-time in WinUAE and return actual visual/cleanup evidence.
+These checks DO NOT run AmigaOS/Chipset. E22/E33 are frozen byte witnesses
+only. They predate the FULLPALETTE fix and should not be run.
 """
 from __future__ import annotations
 
@@ -92,7 +92,7 @@ class Logic(unittest.TestCase):
         self.assertTrue(helper.startswith("; AGA_NATIVE_MIN_CPU: MC68020\n"))
         self.assertTrue(wrapper.startswith("; AGA_NATIVE_MIN_CPU: MC68020\n"))
 
-    def test_safe_palette_bases(self):
+    def test_visible_pen_ranges(self):
         for depth,base,count in ((2,8,12),(3,8,16),(4,16,32)):
             self.assertGreaterEqual(base,1<<depth)
             self.assertEqual(count,base+(1<<depth))
@@ -122,6 +122,7 @@ def check_binary(name: str, data: bytes, *, variant: int | None):
             assert b"AGA CHIPREV=$" not in data, "read-only AA probe belongs only to 4+4"
         else:
             assert variant==4
+            assert b"R2 CM256" in data
             assert b"AGA CHIPREV=$" in data, "missing 4+4 hardware diagnostic"
             assert b"NEED ALICE+LISA=$0000000C" in data
     print(f"M21_P1E_HUNK_PASS {name} bytes={len(data)} sha256={sha256(data).hexdigest()}",

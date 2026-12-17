@@ -170,8 +170,15 @@ m21d_visual:
 m21d_find:
     tst.l d6
     beq.w m21d_no_legacy
+    ifd M21_P1F_SCROLL
+    cmpi.l #$00000440,(a2)        ; LORESDPF2_KEY, PF2 in front
+    bne.s m21d_find_next
+    btst #2,7(a2)                 ; low byte of PropertyFlags: DIPF_IS_PF2PRI
+    beq.s m21d_find_next
+    else
     cmpi.l #$00000400,(a2)
     bne.s m21d_find_next
+    endc
     ifd M21_E_DEPTH
     cmpi.w #M21_E_DEPTH*2,8(a2)
     else
@@ -222,7 +229,11 @@ m21d_int_opened:
     else
     move.l #1,m21d_context+56
     endc
+    ifd M21_P1F_SCROLL
+    move.l (a2),m21d_context+60   ; preserve enumerated ID for P1c recheck
+    else
     move.l #$00000400,m21d_context+60  ; observed scanner ID, not invented
+    endc
 
     lea m21d_msg_prepare(pc),a0
     move.l #m21d_msg_prepare_end-m21d_msg_prepare,d0
@@ -375,6 +386,12 @@ m21d_anim_done:
 
     ifd M21_E_DEPTH
 m21d_palette_refused:
+    ifd M21_P1E_AGA44
+    ; A rejected SET may have applied some tags. Undo before CLOSE.
+    bsr.w m21e_restore_palette
+    tst.l d0
+    beq.w m21d_uncertain
+    endc
     lea m21e_msg_palette_refused,a0  ; no PC16 reloc across HUNK sections
     move.l #m21e_msg_palette_refused_end-m21e_msg_palette_refused,d0
     bsr.w m21d_write
@@ -383,6 +400,9 @@ m21d_palette_refused:
     endc
 
 m21d_draw_refused:
+    ifd M21_P1E_AGA44
+    moveq #10,d7
+    endc
     lea m21d_msg_draw_no(pc),a0
     move.l #m21d_msg_draw_no_end-m21d_msg_draw_no,d0
     bsr.w m21d_write
@@ -547,7 +567,12 @@ m21d_msg_draw_no_end:
 m21d_msg_palette_skip:
     dc.b "PALETTE SKIP: Intuition ColorMap has fewer than 10 pens",10
 m21d_msg_palette_skip_end:
-m21d_no_mode:     dc.b "NO LEGACY $00000400 MODE: visual test SKIPPED",10
+m21d_no_mode:
+    ifd M21_P1F_SCROLL
+    dc.b "NO LEGACY $00000440 PF2PRI MODE: visual test SKIPPED",10
+    else
+    dc.b "NO LEGACY $00000400 MODE: visual test SKIPPED",10
+    endc
 m21d_no_mode_end:
 m21d_no_int:      dc.b "ERROR: intuition.library V39 unavailable",10
 m21d_no_int_end:
@@ -632,7 +657,7 @@ m21e_palette1: dcb.l 50,0
 m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
     ifd M21_P1F_SCROLL
-    dc.b "M21F44 4+4 scrolling PF1 X / PF2 Y EXPERIMENT",10
+    dc.b "M21F44 4+4 scrolling PF1 X / PF2 Y R2 CM256 MODE=$00000440",10
     else
     ifd M21E22
     dc.b "M21E22 legacy DPF 2+2 PF2BASE=8 (4+4 NOT PROVEN)",10
@@ -641,7 +666,7 @@ m21e_msg_variant:
     dc.b "M21E33 legacy DPF 3+3 PF2BASE=8 (4+4 NOT PROVEN)",10
     endc
     ifd M21E44
-    dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 EXPERIMENT",10
+    dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 R2 CM256",10
     endc
     endc
 m21e_msg_variant_end:

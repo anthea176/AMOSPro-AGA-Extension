@@ -1,5 +1,7 @@
 # M21-P1e — sondes Dual Playfield 2+2, 3+3, 4+4 sur WinUAE (source isolée)
 
+**17/12/2026 — Historique, ne pas relancer les anciens HUNK.** M21E44 a déjà été testé. E22 et E33 sont conservés comme témoins SHA uniquement. Le [correctif 4+4](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md) remplace les consignes d'essai ci-dessous.
+
 **Reçu final P1e (15/12/2026)** — [CI M21 PASS, run 49626065416](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416) · [**artefact M21E22 / M21E33 / M21E44 (version définitive)**](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49626065416/artifacts/16920991613). VASM MC68020 HUNK deux constructions identiques, tests natifs P1e **4/4 PASS** sous Unicorn avec OS simulé, modèles HUNK PASS, P1a/b/c non régressés ; AmigaOS réel P1e NON TESTÉ. Le dernier ajustement affiche dans chaque journal `VISUAL 320x200 N+N` au lieu du message historique 1+1. **Les artefacts précédents sont obsolètes pour la qualification P1e.**
 
 **15/12/2026 — trois exécutables AmigaOS CLI MC68020 construits en CI, tests WinUAE P1e non exécutés.** Accord auteur « ok go » après réception des trois captures P1d montrant la première scène 1+1 et une fermeture propre. Branche `main` uniquement. Aucun remplacement de `AMOSPro_AGA.Lib`, de `LAST_GOOD`, du banc ASC, aucune nouvelle unité AP20 ni commande AMOS.

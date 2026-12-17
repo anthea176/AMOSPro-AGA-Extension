@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**M21-P1e : [rapport P1d 1+1 WinUAE et HUNK P1e 2+2/3+3/4+4](M21_P1E_DPF_DEPTH_PROBES_2026-12-15.md).** Gate A native PASS ; WinUAE P1e à tester. [P1f](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md) en source, Gate A PASS. Alpha.28 intacte.
+**[M21-P1f R2](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)** corrige la palette 4+4 et la priorité PF2 après alerte WinUAE. Contrôles CPU locaux réussis. Seul M21F44 R2 reste à qualifier. Alpha.28 intacte.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 

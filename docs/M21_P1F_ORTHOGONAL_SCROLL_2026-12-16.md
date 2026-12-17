@@ -4,6 +4,52 @@ Accord utilisateur explicite « va y » après cadrage P1f. Cible :
 `main`, source CLI/HUNK AmigaOS V39+ MC68020 isolée, **sans nouvelle API
 AMOS/AP20**, sans modification de Lib, LAST_GOOD ou ASC/ABK.
 
+## 17/12/2026 — R2, palette et priorité 4+4
+
+L'auteur a déjà exécuté M21E44. Aucun rejeu des anciens exécutables.
+Seul le nouveau **M21F44 R2 CM256** est à qualifier sous WinUAE.
+La première alerte reste un échec. La provenance exacte de l'adresse
+signalée par Exec reste inconnue.
+
+- Le précédent HUNK demandait FULLPALETTE avec 32 entrées constatées.
+  Dans [graphics V40](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/newcolorstuff.asm#L1584-L1595),
+  ce choix active 256 couleurs. [BuildAAColours](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/c/buildvp.c#L1391-L1457)
+  dimensionne la liste selon Count mais parcourt les huit banques.
+  Le masque complet peut donc dépasser les tables et la capacité prévue.
+  Ce mécanisme est compatible avec l'alerte. La ROM effectivement utilisée
+  n'a pas été tracée.
+- Les deux sondes 4+4 demandent [SA_ColorMapEntries](https://d0.se/autodocs/intuition.library/OpenScreen)
+  à 256 et contrôlent Count avant VideoControl. SA_Quiet et SA_FullPalette
+  ont chacun leur propre tag Intuition. Les 32 couleurs utilisées restent
+  réparties en deux groupes de 16.
+- [VideoControl V40](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/d/videocontrol.c#L315-L340)
+  expose les bases dans l'ordre inverse sur un écran neuf. Pour GET 8/0
+  comme sur la capture, la sonde envoie 16/0. Pour GET 0/8, elle envoie
+  0/16. Elle refuse les autres paires. Sauvegarde des valeurs brutes et
+  de [ti_Data pour FULLPALETTE](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/d/videocontrol.c#L413-L425).
+  Un SET partiel en erreur déclenche la restauration avant fermeture.
+- P1f exige le [mode LORESDPF2_KEY](https://d0.se/include/graphics/modeid.i)
+  $0440 inventorié avec DIPF_IS_PF2PRI. La capture donne $001CEAE6 et
+  profondeur 8. Le détachement restitue les deux bits modifiés sans écraser
+  les autres indicateurs vivants du ViewPort. E44 statique garde $0400.
+
+### Contrôles locaux sur la base main 6efacd75
+
+VASM 8b85ef6e avec -Fhunkexe -m68020 -no-opt -nosym, deux assemblages identiques.
+
+| HUNK | Octets | SHA256 |
+| --- | ---: | --- |
+| M21F44 R2 | 8328 | d2dfb64f3496c73cd3c1ee069ef718d6594c89f140e8987b2a3926f6c66a5848 |
+| M21E44 R2 | 7724 | 155689d28891154550722752692365d71b75aa804dd0128a2e78f84d2b619995 |
+
+Le test charge le HUNK animé avec ses relocations dans Unicorn 2.1.4
+MC68020. Vérifications réussies sur les 192 images, composition modélisée,
+marges des huit plans, deux WaitTOF de retrait, CloseScreen avant FreeBitMap,
+retour CLI et cinq refus (mode, priorité, MakeScreen, Count 32, SET partiel).
+M21SCAN, M21VIEW, E22 et E33 restent identiques par SHA. E22/E33
+conservent l'ancien risque de palette et servent uniquement de témoins.
+Aucune exécution réelle de R2 sur AmigaOS, WinUAE ou matériel à ce stade.
+
 ## 16/12/2026 — première observation WinUAE : FAIL mémoire (non qualifié)
 
 L'auteur a fourni deux captures de M21F44 (hors Git, non archivées
@@ -25,17 +71,9 @@ et dommage mémoire antérieur restent des hypothèses.
 Un `CLEAN` imprimé ne garantit pas la sûreté des libérations ni le
 silence des alertes différées. Ne pas reclasser cette sonde PASS.
 
-**Prochain test discriminant unique :** après reset/rechargement d'un
-snapshot WinUAE jetable, exécuter `M21E44` **statique 4+4 P1e**
-sans animation sur la même configuration, capturer rendu, log,
-retour Shell, éventuelle alerte. Si `M21E44` provoque aussi
-`0100000F`, auditer l'attachement, palette et durée de vie
-PF2/Screen dans P1b/P1c/P1e. Si `M21E44` se ferme sans alerte,
-isoler les écritures directes des plans P1f et les usages du
-stride/allocations réelles. **Ne pas relancer M21F44 en l'état.**
-Aucun nouveau HUNK, correctif natif, ABI, Lib ou AP20 par ce constat.
-Gate A ciblée reste PASS sur octets source ; Gates B/C AMOS et D
-physique NON TESTÉES, absence de tearing/double buffering NON VALIDÉES.
+Le test statique proposé le 16/12 avait déjà été effectué par l'auteur.
+Les anciens exécutables sont retirés des essais. Conserver les preuves
+ci-dessus sans en déduire une validation de R2.
 
 ## Affichage
 
@@ -52,7 +90,7 @@ physique NON TESTÉES, absence de tearing/double buffering NON VALIDÉES.
 - L'allocation des plans est au minimum 32000 + 39424 =
   **71424 octets Chip**, hors structures, padding, ressources OS.
   Le banc utilise le contrat P1e des palettes : bases 0/16,
-  ColorMap.Count >=32 et précontrôles Chip sur chaque bitplane.
+  ColorMap.Count >=256 et précontrôles Chip sur chaque bitplane.
 - Réemploi de M21-P1b Prepare/Close, P1c Attach/Detach,
   `VideoControl` GET/SET/RESTORE et `LoadRGB32`. Les échecs
   de reconstruction qui rendent l'ownership incertain entraînent
@@ -69,12 +107,11 @@ physique NON TESTÉES, absence de tearing/double buffering NON VALIDÉES.
 Gate A : deux assemblages VASM épinglé MC68020, CPU Unicorn
 sur instructions assemblées avec OS simulé, oracles pixels,
 stride différent, gardes de marges, registres et état de refus.
-P1d/P1e restent reconstruits byte-exacts, et alpha.28 protégée.
+P1d et P1e 2+2/3+3 restent byte-exacts, et alpha.28 protégée.
 Ne jamais confondre CPU/OS simulé avec le chipset réel.
 
-Pour WinUAE, **attendre la preuve visuelle du P1e 4+4 corrigé**
-avec PREPARE/ATTACH/DETACH/CLOSE/CLEAN sur le même AGA.
-Puis snapshot jetable, CLI :
+Sur un snapshot WinUAE jetable, utiliser uniquement le nouveau M21F44.
+Vérifier la bannière R2 CM256 MODE=$00000440 et CM COUNT=$00000100.
 
 ```amigados
 DH1:M21/M21F44 >RAM:M21_F44.TXT
@@ -88,4 +125,4 @@ avant-après et phénomènes de tearing à rapporter. Un journal
 seul ne démontre ni les pixels visibles ni la qualité vidéo.
 Si `UNSAFE RETIRE`, ne pas interrompre : restaurer le snapshot.
 
-**16/12/2026 — Gate A ciblée PASS.** [CI MC68020, HUNK reproductible, oracles pixels et régressions P1d/P1e](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569) : run `49874796569`, commit source `f373a97d66b2829b93be9a1aac78a1fa1214d9da`. [Artefact HUNK M21F44](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569/artifacts/17035381874), conservation CI 14 jours. [Politique CPU/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796387). L'essai visuel AmigaOS WinUAE du P1e 4+4 corrigé reste préalable à la tentative P1f. Gates B/C AMOS et D matérielle NON TESTÉES, absence de tearing et double buffering NON VALIDÉS.
+**Historique du 16/12/2026 — ancien HUNK à ne pas relancer.** [CI MC68020, HUNK reproductible, oracles pixels et régressions P1d/P1e](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569) : run `49874796569`, commit source `f373a97d66b2829b93be9a1aac78a1fa1214d9da`. [Artefact HUNK M21F44](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796569/artifacts/17035381874), conservation CI 14 jours. [Politique CPU/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49874796387). Gates B/C AMOS et D matérielle NON TESTÉES, absence de tearing et double buffering NON VALIDÉS.
