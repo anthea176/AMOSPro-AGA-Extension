@@ -25,7 +25,12 @@ def fixture(entries, palette=None):
 
 
 def image(binary):
-    n, flags, pic = parse_abk(binary)
+    # The native DATA flag is required; clear it only for the legacy codec.
+    length = struct.unpack_from(">I", binary, 8)[0]
+    assert length & 0x80000000
+    assert (length & 0x7FFFFFFF) == len(binary) - 12
+    raw = binary[:8] + struct.pack(">I", length & 0x7FFFFFFF) + binary[12:]
+    n, flags, pic = parse_abk(raw)
     return n, flags, pic, unpack_image(pic)
 
 
@@ -72,7 +77,7 @@ class ConverterTests(unittest.TestCase):
                                    [0xABC,0xF00,0x03F]+[0]*29))
         b = convert_palette(bank,12,3)
         self.assertEqual(struct.unpack_from(">4sHHI8s",b),
-                         (b"AmBk",12,1,800,b"AGAPAL  "))
+                         (b"AmBk",12,1,0x80000320,b"AGAPAL  "))
         self.assertEqual(struct.unpack_from(">6sHHHI",b,20),(b"AGAPAL",1,1,0,0))
         self.assertEqual(struct.unpack_from(">IHH",b,36),(24,3,0))
         self.assertEqual(b[44:53],bytes([170,187,204,255,0,0,0,51,255]))
