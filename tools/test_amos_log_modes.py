@@ -23,6 +23,17 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
+    if path.name == "LQ_ALPHA29.asc":
+        from build_primitives_in_memory import ASC_SHA
+        assert sha256(raw).hexdigest() == ASC_SHA
+        assert 'Print _LOG$;' in source and 'Trap Close 1' in source
+        assert '_LOG$="SYS:LQ_A29_UNKNOWN.TXT"' in source
+        names = ["LQ_A29_UNKNOWN.TXT"]
+        for state, mode in MODES:
+            name = f"LQ_A29_{mode}.TXT"
+            assert (f'If _PRG={state}\n   _MODE$="{mode}" : _LOG$="SYS:{name}"\nEnd If') in source
+            names.append(name)
+        return names
     # Exact alpha28 independent persistent logs; no runtime claim.
     if path.name == "G015_ALPHA28_RESIDUAL.asc":
         from verify_g015_alpha28_delivery import verify_asc

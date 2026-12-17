@@ -44,6 +44,12 @@ def main() -> None:
     }
     actual = {p.name for p in EXAMPLE_DIR.glob("*.asc")}
     expected = {f"{name}.asc" for name in EXAMPLES}
+    # Standalone diagnostic has GOSUB routines after End. Pin it separately.
+    diagnostic = EXAMPLE_DIR / "BLITTER_DIAG.asc"
+    require(hashlib.sha256(diagnostic.read_bytes()).hexdigest() ==
+            "6222e051899950bae54fdbab79c6a1a25e238ecb9066f64ea62963125bbeec0a",
+            "Standalone Blitter diagnostic changed")
+    expected.add(diagnostic.name)
     require(actual == expected, f"Unexpected example set: {actual ^ expected}")
     for name in EXAMPLES:
         source = EXAMPLE_DIR / f"{name}.asc"

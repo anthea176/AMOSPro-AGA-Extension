@@ -1,18 +1,18 @@
 # Roadmap — AMOSPro AGA Extension
 
-**[M21-P1f R2](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)** corrige la palette 4+4 et la priorité PF2 après alerte WinUAE. Contrôles CPU locaux réussis. Seul M21F44 R2 reste à qualifier. Alpha.28 intacte.
+**Line et Quad** sont en test sur alpha.29. M21 est suspendu.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
 ## 1. État actuel et objectif
 
-**Socle interne : alpha.28.** 0.14.1 reste distincte ([L2b historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib)). Les deux corrections résiduelles sont qualifiées fonctionnellement B/C ; M21-P0 ouvert puis M20 ; S3c annulé.
+Le socle interne reste alpha.28. Les essais WinUAE Runtime et Compiler des deux nouvelles fonctions précèdent les mesures sur A1200.
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.28 LAST_GOOD interne](../dist/AMOSPro_AGA.Lib), 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 noms/120 signatures/263 AP20. [A ciblée 2612 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315), B V1 FAIL archivé ; B/C V2 PASS, D non testée. |
+| Lib active | [alpha.29 de test](../dist/AMOSPro_AGA.Lib), 205500 octets, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 noms/122 signatures/268 AP20. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [G015_ALPHA28_RESIDUAL.asc](../tests/current/G015_ALPHA28_RESIDUAL.asc) ; [protocole et quatre ABK](../tests/current/README.md), V2 staging Chip/trace, préflight et B/C fonctionnelles PASS. |
+| ASC unique | [LQ_ALPHA29.asc](../tests/current/LQ_ALPHA29.asc) · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
