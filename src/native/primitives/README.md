@@ -1,0 +1,72 @@
+# Primitives Line et Quad — noyaux isolés MC68020
+
+Le 17 décembre 2026, l'auteur a validé les deux signatures ci-dessous.
+La bibliothèque alpha.28 ne les exporte pas encore. Le chantier M21 est suspendu.
+
+- `Aga Blit Line(X1,Y1,X2,Y2,Pen)` dessine les deux extrémités.
+- `Aga Blit Quad(X1,Y1,X2,Y2,X3,Y3,X4,Y4,Pen)` remplit une face convexe opaque en un appel.
+
+## Interface interne
+
+Assembler [PRIMITIVES_MC68020.s](PRIMITIVES_MC68020.s) avec VASM
+8b85ef6eb7d257bf29a56ddc63cf2be20a317256, syntaxe Motorola,
+`-Fbin -m68020 -no-opt`, depuis la racine du dépôt. Base source
+`adecd0e3f024ef7477c5467f24bb8413ac04f902`. Bloc de 1 280 octets,
+SHA256 `f2dffdf6210c50cfabdfaf6c84a445529c9b4f89ca006d7da06ec7901a5ef634`.
+
+| Registre ou entrée | Contrat |
+|---|---|
+| +0 / +4 | Line / Quad, appels en tâche utilisateur |
+| A0 | BitMap standard vivant de la page arrière, 1 à 8 plans Chip |
+| A1 | 4 ou 8 LONG signés contigus, dans l'ordre des paramètres |
+| A6 | graphics.library ouverte et conservée, V39 minimum |
+| D0 | Pen en entrée. Retour 1 si dessiné, 0 si refusé ou invisible |
+| D1 / D2 | Largeur et hauteur logiques, chacune de 1 à 32767 |
+| D3 | 1 uniquement après acquisition Safe d'une page propre |
+| Préservation | D2–D7, A0–A6 et pile. D1 volatile |
+
+L'appelant détient les allocations, garantit leur durée de vie et fournit la bonne page.
+Le contrôle de D3 ne consomme aucun message Safe. Le raccordement au DBState,
+la gestion DIRTY, l'ABI AMOS et les routes AP20 restent à réaliser.
+Les contrôles [GetBitMapAttr](https://d0.se/autodocs/graphics.library/GetBitMapAttr)
+et [TypeOfMem](https://d0.se/autodocs/exec.library/TypeOfMem) vérifient format,
+géométrie, profondeur et résidence Chip aux extrémités de chaque plan.
+Ils ne permettent pas de prouver la taille réelle d'une allocation inconnue.
+Coordonnées provisoires de −16383 à +16383 pour borner les produits et
+différences signés sur 32 bits. Aucun Swap, aucune VBL ni allocation par appel.
+
+## Rendu
+
+[Line](LINE_MC68020.s) utilise OwnBlitter, WaitBlit, un lancement par plan et
+DisownBlitter. La phase de Bresenham suit le tracé existant, égalité sans
+avancer sur l'axe mineur. Un segment partiellement extérieur, de plus de
+1024 pixels ou avec un pas incompatible avec BLTCMOD passe au CPU.
+Référence matérielle, Amiga Hardware Reference Manual, 3e édition, chap. 6,
+mode ligne, pages 190–192.
+
+[Quad](QUAD_MC68020.s) vérifie les quatre produits vectoriels avant écriture.
+Les deux sens de parcours sont admis. Un sommet répété, trois sommets alignés,
+une concavité ou un croisement provoquent un refus. Les lignes sont échantillonnées
+aux coordonnées entières. Chaque arête couvre [haut, bas[ et chaque segment
+[plafond(gauche), plafond(droite)[. Les arêtes horizontales ne participent pas aux
+intersections. Le rectangle (0,0) à (W,H) couvre ainsi la surface entière.
+Le remplissage BFSET/BFCLR préserve le reste de chaque plan. Cette première
+stratégie utilise une table locale de 44 octets et zéro tampon Chip supplémentaire.
+La variante à masque Chip et remplissage matériel reste à comparer avant tout
+choix de performance. Aucun gain en images par seconde n'est établi.
+
+## Reproduction depuis la racine
+
+```sh
+python3 -B tools/test_primitive_line_cpu.py --vasm /chemin/vasmm68k_mot
+python3 -B tools/test_primitive_quad_cpu.py --vasm /chemin/vasmm68k_mot
+```
+
+Unicorn 2.1.4 MC68020, Capstone 5.0.9. Deux assemblages par cible.
+450 cas Line avec registres Blitter modélisés et 1452 appels contrôlés du
+bloc combiné, dont 988 faces sur 360 orientations d'un cube synthétique.
+Oracle Quad par demi-plans, marges et sentinelles, refus, clipping, arête
+commune et deux adresses de chargement. Aucune ressource privée.
+Les essais ne couvrent pas le DMA réel, les Gates AMOS Runtime et Compiler,
+ni le matériel physique. Mesurer ensuite le temps de rendu et de présentation
+sur A1200 PAL 14 MHz sans JIT, séparément des appels AMOS de projection.
