@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Append two AP20 functions to the verified alpha.28 in RAM only."""
+import argparse
+from hashlib import sha256
+from pathlib import Path
+from struct import pack
+import subprocess
+from tempfile import TemporaryDirectory
+
+from audit_ap20 import inspect, parse, token, token_role_issues, walk_tokens
+from ap20_v2_island_dispatch import pc16_displacements
+from compiler_bridge_v2_probe import DISPATCH_V2
+from compiler_relocation import GETP, RBSR, repack_ap20, unpack_ap20
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "src/native/primitives/AMOS_BRIDGE_MC68020.s"
+PARENT_SHA = "393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9"
+KERNEL_SHA = "f2dffdf6210c50cfabdfaf6c84a445529c9b4f89ca006d7da06ec7901a5ef634"
+LINE, QUAD, GROUP = 264, 266, 267
+COMMANDS = (("aga blit line", LINE, 5, 0), ("aga blit quad", QUAD, 9, 4))
+
+
+def check_parent(raw):
+    if len(raw) != 203680 or sha256(raw).hexdigest() != PARENT_SHA:
+        raise ValueError("Expected the promoted alpha.28")
+
+
+def active():
+    raw = (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()
+    check_parent(raw)
+    if (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes() != raw:
+        raise ValueError("LAST_GOOD differs from the active alpha.28")
+    return raw
+
+
+def assemble(vasm):
+    # Only the raw 68020 object is temporary. No HUNK is written.
+    with TemporaryDirectory() as work:
+        obj = Path(work) / "bridge.bin"
+        subprocess.run([vasm, "-Fbin", "-m68020", "-no-opt", "-quiet",
+                        "-o", obj, SOURCE], cwd=ROOT, check=True)
+        return obj.read_bytes()
+
+
+def build(parent, vasm):
+    if not __debug__:
+        raise RuntimeError("AP20 structural checks require assertions")
+    check_parent(parent)
+    tokens, old, title = unpack_ap20(parent)
+    assert len(old) == 263 and tokens.endswith(bytes(6))
+    rows = list(walk_tokens(tokens))
+    native = assemble(vasm)
+    # Bind the default CPU Quad variant to the Gate A kernel, byte for byte.
+    assert sha256(native[-1280:]).hexdigest() == KERNEL_SHA
+    parts = old.copy()
+    table = tokens[:-6]
+    for name, entry, argc, offset in COMMANDS:
+        assert len(parts) + 1 == entry and native[offset:offset+2] == b"\x60\x00"
+        parts.extend((GETP, RBSR + pack(">HH", GROUP, offset) + b"\x4e\x75"))
+        signature = "00" + ",0" * (argc - 1)
+        rows.append(dict(offset=len(table), instruction=1, function=entry,
+                         name=name, signature=signature))
+        table += token(name, 1, entry, signature)
+    table += bytes(6)
+    assert list(walk_tokens(table)) == rows
+    assert len(parts) == GROUP
+    parts.append(DISPATCH_V2 + native)
+    assert all(len(p) <= 65534 and not len(p) % 2 for p in parts)
+    links = pc16_displacements(parts)
+    previous = pc16_displacements(old)
+    assert links.keys() - previous.keys() == {LINE, QUAD}
+    assert previous.items() <= links.items()
+    assert title.count(b"alpha.28") == 2
+    title = title.replace(b"alpha.28", b"alpha.29")
+    image = repack_ap20(parent, table, parts, title)
+    assert unpack_ap20(image) == (table, parts, title)
+    audit = inspect(parse(image))
+    assert not audit["issues"] and not token_role_issues(audit["tokens"])
+    signatures = [r for r in rows if r["signature"]]
+    assert len(signatures) == 122 and len({r["name"] for r in signatures}) == 121
+    return image, dict(bytes=len(image), sha256=sha256(image).hexdigest(),
+                       parent=PARENT_SHA, growth=len(image)-len(parent),
+                       native_bytes=len(native), line=LINE, quad=QUAD,
+                       group=GROUP, units=len(parts), max_pc16=max(map(abs, links.values())),
+                       installable=False)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--vasm", type=Path, required=True)
+    assembler = parser.parse_args().vasm.resolve()
+    parent = active()
+    image, receipt = build(parent, assembler)
+    if build(parent, assembler) != (image, receipt) or active() != parent:
+        raise RuntimeError("Non-reproducible build or changed parent")
+    print("PRIMITIVES_SOURCE_LINK_PASS", receipt)

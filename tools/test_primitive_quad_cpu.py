@@ -18,13 +18,13 @@ A = [getattr(k,'UC_M68K_REG_A'+str(i)) for i in range(8)]
 BM, XY, EXEC, GFX, STOP, SP = 0x30000,0x31000,0x20000,0x24000,0x10000,0xf0000
 
 
-def assemble(vasm):
+def assemble(vasm, *options):
     with tempfile.TemporaryDirectory() as tmp:
         blobs = []
         for n in range(2):
             out = Path(tmp)/str(n)
             subprocess.run([str(vasm.resolve()),'-Fbin','-m68020','-no-opt','-quiet',
-                            '-o',str(out),SRC],cwd=ROOT,check=True)
+                            *options,'-o',str(out),SRC],cwd=ROOT,check=True)
             blobs.append(out.read_bytes())
         assert blobs[0]==blobs[1] and len(blobs[0])<65535
         print('MC68020 pair',len(blobs[0]),hashlib.sha256(blobs[0]).hexdigest())
@@ -79,6 +79,9 @@ class Test:
         for reg in (A[0],A[1],D[1]):
             u.reg_write(reg,0xdeadbeef)
 
+    def prepare(self):
+        pass
+
     def run(self,points,depth=4,pen=5,w=67,h=51,refuse='',line=False):
         u=self.u
         self.n+=1
@@ -102,6 +105,7 @@ class Test:
         for reg,val in zip(D[:4]+[A[0],A[1],A[6],A[7]],
                            [pen,w,h,int(refuse!='safe'),BM,XY,GFX,SP]):
             u.reg_write(reg,val)
+        self.prepare()
         keep={r:u.reg_read(r) for r in D[2:]+A[:7]}
         u.mem_write(SP,pack('>I',STOP))
         u.emu_start(self.pc+(0 if line else 4),STOP,count=2000000)
@@ -146,13 +150,10 @@ def cube(deg):
         yield face
 
 
-def main():
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--vasm',required=True,type=Path)
-    code=assemble(parser.parse_args().vasm)
+def suite(code, machine=Test):
     total=faces=thin=0
     for pc in (0x40000,0x81002):
-        t=Test(code,pc)
+        t=machine(code,pc)
         rect=[(0,0),(67,0),(67,51),(0,51)]
         for d in range(1,9):
             for pen in (0,(1<<d)-1):
@@ -187,4 +188,6 @@ def main():
 
 
 if __name__=='__main__':
-    main()
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--vasm',required=True,type=Path)
+    suite(assemble(parser.parse_args().vasm))

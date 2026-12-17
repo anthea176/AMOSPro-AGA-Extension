@@ -1,17 +1,39 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; Opaque convex Quad. Private prevalidated ABI from PRIMITIVES_MC68020.
 ; Integer samples, [top,bottom) and [ceil(left),ceil(right)).
-; Four stack edges {y0,y1,x0,dx,dy} WORD, ascending y. No Chip scratch.
+; Four stack edges {y0,y1,x0,dx,dy} WORD, ascending y. CPU needs no Chip scratch.
+; Optional PRIM_BLITTER build: A4 separate Chip arena, D5 capacity (bytes).
+    ifd PRIM_BLITTER
+PQB_MASK     equ 44
+PQB_CAP      equ 48
+PQB_GFX      equ 52
+PQB_PITCH    equ 56
+PQB_LEFT     equ 58
+PQB_DEST     equ 60
+PQB_SIZE     equ 64
+PQB_TOP      equ 66
+PQB_LAST     equ 68
+PQB_FRAME    equ 72
+    endc
 prim_quad:
     movem.l d2-d7/a2-a6,-(sp)
+    ifd PRIM_BLITTER
+    lea -PQB_FRAME(sp),sp
+    move.l a4,PQB_MASK(sp)
+    move.l d5,PQB_CAP(sp)
+    move.l a6,PQB_GFX(sp)
+    else
     lea -44(sp),sp
+    endc
     movea.l a0,a2
     movea.l d1,a5
     move.l d2,d6
     move.l d0,d4
+    ifnd PRIM_BLITTER
     move.l a1,-(sp)
     jsr -228(a6)             ; finish prior DMA before direct writes
     movea.l (sp)+,a1
+    endc
     movea.l sp,a3
     moveq #0,d7
     move.w d6,d7
@@ -82,8 +104,15 @@ pq_bottom:
     moveq #0,d7
 pq_ymin:
     cmp.l d5,d6
-    ble.s pq_row
+    ble.s pq_bounds
     move.l d5,d6
+pq_bounds:
+    ifd PRIM_BLITTER
+    movea.l sp,a3
+    bsr.w pqb_begin
+    tst.l d0
+    beq.w pq_bad
+    endc
 pq_row:
     cmp.l d6,d7
     bge.w pq_done
@@ -129,6 +158,28 @@ pq_span:
     sub.w d3,d2
     ble.s pq_next
     move.l #1,40(sp)
+    ifd PRIM_BLITTER
+    ; One exclusive-fill toggle at right-1 and another at left-1.
+    ; At the first pixel of a row no second toggle is needed.
+    move.w d7,d0
+    sub.w PQB_TOP(sp),d0
+    mulu.w PQB_PITCH(sp),d0
+    movea.l PQB_MASK(sp),a0
+    adda.l d0,a0
+    sub.w PQB_LEFT(sp),d3
+    add.w d3,d2
+    subq.w #1,d2
+    moveq #7,d0
+    sub.w d2,d0
+    lsr.w #3,d2
+    bset d0,(a0,d2.w)
+    subq.w #1,d3
+    bmi.s pq_next
+    moveq #7,d0
+    sub.w d3,d0
+    lsr.w #3,d3
+    bset d0,(a0,d3.w)
+    else
     move.w d7,d0
     mulu.w (a2),d0
     moveq #0,d1
@@ -169,6 +220,7 @@ pq_clr_tail:
     bfclr (a0){d3:d1}
 pq_more:
     dbf d5,pq_plane
+    endc
 pq_next:
     addq.l #1,d7
     bra.w pq_row
@@ -176,6 +228,19 @@ pq_bad:
     clr.l 40(sp)
 pq_done:
     move.l 40(sp),d0
+    ifd PRIM_BLITTER
+    tst.l d0
+    beq.s pqb_exit
+    movea.l sp,a3
+    bsr.w pqb_finish
+    moveq #1,d0
+pqb_exit:
+    lea PQB_FRAME(sp),sp
+    else
     lea 44(sp),sp
+    endc
     movem.l (sp)+,d2-d7/a2-a6
     rts
+    ifd PRIM_BLITTER
+    include "src/native/primitives/QUAD_BLITTER_MC68020.s"
+    endc

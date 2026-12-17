@@ -125,6 +125,11 @@ prim_chip:
     bsr.w prim_line
     bra.s prim_out
 prim_do_quad:
+    ifd PRIM_BLITTER
+    ; Original caller-owned scratch descriptor from entry MOVEM.
+    movea.l 40(sp),a4           ; D2-D7 then A0-A3 precede A4
+    move.l 12(sp),d5            ; capacity in bytes
+    endc
     bsr.w prim_quad
     bra.s prim_out
 prim_bad:

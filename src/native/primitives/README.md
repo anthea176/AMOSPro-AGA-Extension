@@ -1,4 +1,4 @@
-# Primitives Line et Quad — noyaux isolés MC68020
+# Primitives Line et Quad — candidate MC68020 en mémoire
 
 Le 17 décembre 2026, l'auteur a validé les deux signatures ci-dessous.
 La bibliothèque alpha.28 ne les exporte pas encore. Le chantier M21 est suspendu.
@@ -26,8 +26,7 @@ SHA256 `f2dffdf6210c50cfabdfaf6c84a445529c9b4f89ca006d7da06ec7901a5ef634`.
 | Préservation | D2–D7, A0–A6 et pile. D1 volatile |
 
 L'appelant détient les allocations, garantit leur durée de vie et fournit la bonne page.
-Le contrôle de D3 ne consomme aucun message Safe. Le raccordement au DBState,
-la gestion DIRTY, l'ABI AMOS et les routes AP20 restent à réaliser.
+Le noyau ne consomme aucun message Safe. Le pont AMOS s'en charge en amont.
 Les contrôles [GetBitMapAttr](https://d0.se/autodocs/graphics.library/GetBitMapAttr)
 et [TypeOfMem](https://d0.se/autodocs/exec.library/TypeOfMem) vérifient format,
 géométrie, profondeur et résidence Chip aux extrémités de chaque plan.
@@ -52,14 +51,53 @@ aux coordonnées entières. Chaque arête couvre [haut, bas[ et chaque segment
 intersections. Le rectangle (0,0) à (W,H) couvre ainsi la surface entière.
 Le remplissage BFSET/BFCLR préserve le reste de chaque plan. Cette première
 stratégie utilise une table locale de 44 octets et zéro tampon Chip supplémentaire.
-La variante à masque Chip et remplissage matériel reste à comparer avant tout
-choix de performance. Aucun gain en images par seconde n'est établi.
+
+## Comparaison Quad
+
+La variante [Blitter](QUAD_BLITTER_MC68020.s) se sélectionne sur le noyau
+isolé avec `-DPRIM_BLITTER=1`. A4 pointe vers un masque Chip pair, contigu,
+exclusif et distinct des plans. D5 indique sa capacité en octets. La boîte
+visible alignée sur les mots doit tenir dans 64 mots par 1024 lignes,
+avec un modulo de destination de 0 à 32767. Sinon retour 0.
+Le CPU marque les bornes, le Blitter remplit le masque en descendant
+puis le combine avec chaque plan (HRM, chapitre 6, p. 186).
+
+Cube synthétique 320 × 256, quatre plans, 12 poses de 0 à 330° par pas de 30°.
+Chaque variante passe séparément les mêmes 1 452 appels contrôlés.
+
+| Quad | Instructions médianes par pose | Lancements DMA cumulés | Mots DMA cumulés | Masque maximal observé |
+|---|---:|---:|---:|---:|
+| CPU | 18 962,5 | 0 | 0 | 0 |
+| Blitter simulé | 13 875,5 | 192 | 69 840 | 440 octets |
+
+Le comptage couvre uniquement le bloc natif, hors ROM, AMOS et attentes.
+Les mots DMA excluent les accès mémoire du CPU. La réduction de 26,8 %
+des instructions ne prédit pas le temps de rendu. La candidate conserve Quad
+CPU pour éviter le tampon Chip et les synchronisations DMA supplémentaires
+tant que le temps réel reste inconnu.
+
+## Raccordement alpha.29
+
+Le [pont](AMOS_BRIDGE_MC68020.s) lit Pen dans D3 et dépile les coordonnées
+par A3. Retour entier D2=0 et D3=0 ou 1. Il cible la page arrière du DBState.
+Si Safe est en attente, il tente GetMsg une fois et refuse en l'absence de
+message. Un message reçu reste consommé même si la géométrie est ensuite
+refusée. Aucun changement de page, de Disp ou de suivi DIRTY des BOB.
+
+Le constructeur vérifie alpha.28 et LAST_GOOD puis reconstruit deux fois
+en mémoire sans écrire de Lib. Routes AP20 Line 264 et Quad 266 vers le
+groupe 267. 268 unités, 121 noms, 122 signatures, 205 500 octets (+1 820).
+SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`.
+Les 218 appels du pont simulent les placements Runtime et compilé.
 
 ## Reproduction depuis la racine
 
 ```sh
 python3 -B tools/test_primitive_line_cpu.py --vasm /chemin/vasmm68k_mot
 python3 -B tools/test_primitive_quad_cpu.py --vasm /chemin/vasmm68k_mot
+python3 -B tools/test_primitive_area_cpu.py --vasm /chemin/vasmm68k_mot
+python3 -B tools/build_primitives_in_memory.py --vasm /chemin/vasmm68k_mot
+python3 -B tools/test_primitive_bridge_cpu.py --vasm /chemin/vasmm68k_mot
 ```
 
 Unicorn 2.1.4 MC68020, Capstone 5.0.9. Deux assemblages par cible.
