@@ -20,6 +20,7 @@ MAX_INPUT = 16 * 1024 * 1024
 MAX_SLOTS = 4096
 ICON_HEADER = struct.Struct(">HHHhh")
 ABK_HEADER = struct.Struct(">4sHHI8s")
+DATA_LENGTH_FLAG = 0x80000000
 
 
 @dataclass(frozen=True)
@@ -104,6 +105,19 @@ def _depth(source, target):
     return value
 
 
+def _native_data_envelope(binary):
+    """Match AMOS Save: length bit 31 marks a permanent DATA bank.
+
+    The legacy host AGAPIC codec expects the unflagged envelope, so perform
+    its strict verification on that form before setting the on-disk marker.
+    The native Load path otherwise creates a WORK bank (observed flags 0).
+    """
+    magic, bank, flags, length, name = ABK_HEADER.unpack_from(binary)
+    if magic != b"AmBk" or flags not in (1, 3) or length != len(binary) - 12:
+        raise ValueError("invalid unflagged DATA envelope")
+    return ABK_HEADER.pack(magic, bank, flags, length | DATA_LENGTH_FLAG, name) + binary[20:]
+
+
 def _picture(w, h, depth, pixels, bank_number, transparent=None):
     if transparent is not None and not 0 <= transparent < (1 << depth):
         raise ValueError("transparent index outside target depth")
@@ -115,7 +129,7 @@ def _picture(w, h, depth, pixels, bank_number, transparent=None):
         raise ValueError("serialized image geometry mismatch")
     if unpack_image(image) != (pixels, mask):
         raise ValueError("serialized pixel/mask roundtrip mismatch")
-    return binary
+    return _native_data_envelope(binary)
 
 
 def convert_image(bank, icon_id, bank_number, depth=None, transparent=None):
@@ -169,8 +183,9 @@ def convert_palette(bank, bank_number, count=32):
                 for v in bank.palette[:count] for shift in (8, 4, 0))
     payload = (struct.pack(">6sHHHI", b"AGAPAL", 1, 1, 0, 0)
                + struct.pack(">IHH", 24, count, 0) + rgb.ljust(768, b"\0"))
-    return ABK_HEADER.pack(b"AmBk", bank_number, 1, len(payload) + 8,
-                           b"AGAPAL  ") + payload
+    return _native_data_envelope(
+        ABK_HEADER.pack(b"AmBk", bank_number, 1, len(payload) + 8, b"AGAPAL  ") + payload
+    )
 
 
 def metadata(bank):
