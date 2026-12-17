@@ -53,6 +53,10 @@ def verify(source):
         "SOURCE_TAG G6_ALPHA25_RGB24_V2", "SOURCE_TAG G5G6_ALPHA26_BC_V1"
     ))
     end_v1 = "SOURCE_TAG G015_ALPHA27_TRANSVERSAL_V1" in source
+    if "SOURCE_TAG LQ_ALPHA29_V1" in source:
+        del required["RAM filename"]
+        for mode in ("RUNTIME", "COMPILED", "INTERPRETED"):
+            assert f'_LOG$="SYS:LQ_A29_{mode}.TXT"' in source
     if memory_v2 or end_v1:
         del required["RAM filename"]
         required["persistent SYS log"] = r'(?m)^\s*_LOGROOT\$\s*=\s*"SYS:"'

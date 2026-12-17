@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.28 — LAST_GOOD interne (MC68020+).** [Lib active](dist/AMOSPro_AGA.Lib) et [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) strictement identiques : 203680 octets, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commandes/120 signatures/263 AP20, 64 Bobs. [Gate A ciblée 2612 contrôles PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315) ; V2 Runtime/Compiler fonctionnels PASS, 76/76 captures chacun. Promotion approuvée le 15/12/2026. Réserve End Runtime maintenue : `Aga Screen Close`, puis `Amos To Front` avant `End`. D physique et interpréteur strict non testés ; rendu non mesuré indépendamment. Aucune release publique 0.15. [Qualification et limites](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
+**0.15.0-alpha.29 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 octets, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commandes / 122 signatures / 268 AP20. Line et Quad en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
-[G015_ALPHA28_RESIDUAL.asc](tests/current/G015_ALPHA28_RESIDUAL.asc) · [protocole et quatre ABK](tests/current/README.md) · journaux `SYS:G015_A28_RUNTIME.TXT` et `SYS:G015_A28_COMPILED.TXT`. Campagne ciblée Cache Blit/Playfield, pas de rejeu G0–G6.
+[LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.28** — **119 commandes / 120 signatures / 263 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.29** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -52,6 +52,8 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 | `Aga Wait Key` | `_K=Aga Wait Key` | Attend une touche de la fenêtre Intuition et renvoie son code RAWKEY, pas nécessairement ASCII. Utilise le dispatcher clavier/souris commun ; interruption Ctrl+C gérée. |
 | `Aga Wait Vbl` | `Aga Wait Vbl` | Sans argument ; attend une VBL (`WaitTOF`) ; ne fait rien si aucun écran n'est ouvert. |
 | `Aga Blit Copy` | `_OK=Aga Blit Copy(sourceX,sourceY,destX,destY,largeur,hauteur)` | Copie un rectangle dans le **même back buffer**. Contrôle automatiquement `Safe` avant toute écriture DMA ; retour **0 sans copier** si l'ancien buffer affiché n'est pas encore réutilisable (ou paramètres/état invalides), **1** en cas de succès. Un `GetMsg` non bloquant, sans `ReplyMsg`. |
+| `Aga Blit Line` | `_OK=Aga Blit Line(X1,Y1,X2,Y2,Pen)` | Segment inclusif avec découpage. Page arrière, 1 si tracé, 0 si invisible, invalide ou Safe indisponible. |
+| `Aga Blit Quad` | `_OK=Aga Blit Quad(X1,Y1,X2,Y2,X3,Y3,X4,Y4,Pen)` | Face convexe opaque, sommets dans le sens du contour. Page arrière, 1 si tracé, 0 si invisible, invalide ou Safe indisponible. |
 | `Aga Blit Fill` | `_OK=Aga Blit Fill(x,y,largeur,hauteur,indexCouleur)` | Remplit le rectangle dans le back buffer avec l'index couleur en cinquième argument. Même contrôle `Safe` non bloquant avant le premier DMA ; retour **0 sans dessin** si non prêt ou invalide. |
 | `Aga Blit Clear` | `_OK=Aga Blit Clear(x,y,largeur,hauteur)` | Remet un rectangle à l'index palette **0** (pas forcément au noir RGB). Hérite du contrôle `Safe` de Fill via son wrapper natif ; retour **0 sans effacement** si buffer non-Safe ou paramètres invalides. |
 | **`Aga Copper Clear`** | `_OK=Aga Copper Clear` | Crée une liste terminée vide propre à l'écran AGA privé ; 1 024 entrées, 1 022 instructions utiles (CEND et réserve). Retour 1/0. Gardes de coexistence Sprite conservées. |

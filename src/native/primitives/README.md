@@ -1,7 +1,7 @@
-# Primitives Line et Quad — candidate MC68020 en mémoire
+# Primitives Line et Quad — candidate MC68020 alpha.29
 
 Le 17 décembre 2026, l'auteur a validé les deux signatures ci-dessous.
-La bibliothèque alpha.28 ne les exporte pas encore. Le chantier M21 est suspendu.
+La [Lib de test](../../../dist/AMOSPro_AGA.Lib) les exporte depuis alpha.29. Le chantier M21 est suspendu.
 
 - `Aga Blit Line(X1,Y1,X2,Y2,Pen)` dessine les deux extrémités.
 - `Aga Blit Quad(X1,Y1,X2,Y2,X3,Y3,X4,Y4,Pen)` remplit une face convexe opaque en un appel.
@@ -85,7 +85,7 @@ message. Un message reçu reste consommé même si la géométrie est ensuite
 refusée. Aucun changement de page, de Disp ou de suivi DIRTY des BOB.
 
 Le constructeur vérifie alpha.28 et LAST_GOOD puis reconstruit deux fois
-en mémoire sans écrire de Lib. Routes AP20 Line 264 et Quad 266 vers le
+en mémoire et compare le résultat à la Lib de test installable. Routes AP20 Line 264 et Quad 266 vers le
 groupe 267. 268 unités, 121 noms, 122 signatures, 205 500 octets (+1 820).
 SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`.
 Les 218 appels du pont simulent les placements Runtime et compilé.

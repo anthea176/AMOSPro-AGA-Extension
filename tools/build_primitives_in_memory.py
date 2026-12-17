@@ -26,11 +26,14 @@ def check_parent(raw):
         raise ValueError("Expected the promoted alpha.28")
 
 
+ALPHA29_SHA = "3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4"
+ASC_SHA = "439cbfb4b6f8bc743f08ba886f17ff952d53cc3061e8623a0c99b18c3cfd0cb5"
+
+
 def active():
-    raw = (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()
+    """Read the frozen build parent, independently of the test slot."""
+    raw = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
     check_parent(raw)
-    if (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes() != raw:
-        raise ValueError("LAST_GOOD differs from the active alpha.28")
     return raw
 
 
@@ -83,7 +86,7 @@ def build(parent, vasm):
                        parent=PARENT_SHA, growth=len(image)-len(parent),
                        native_bytes=len(native), line=LINE, quad=QUAD,
                        group=GROUP, units=len(parts), max_pc16=max(map(abs, links.values())),
-                       installable=False)
+                       test_only=True)
 
 
 if __name__ == "__main__":
@@ -94,4 +97,6 @@ if __name__ == "__main__":
     image, receipt = build(parent, assembler)
     if build(parent, assembler) != (image, receipt) or active() != parent:
         raise RuntimeError("Non-reproducible build or changed parent")
+    if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA29_SHA:
+        raise RuntimeError("Test Lib differs from the approved alpha.29")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)

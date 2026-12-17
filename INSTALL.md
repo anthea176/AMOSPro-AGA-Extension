@@ -1,7 +1,7 @@
 # Installing AMOSPro AGA Extension
 
 
-**0.15.0-alpha.28 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) are byte-identical: 203680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commands/120 signatures/263 AP20, 64 Bobs. [Targeted A 2612 checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315); V2 Runtime/Compiler functional PASS, 76/76 captures each. Author approved promotion on 15/12/2026. Runtime automatic End caveat remains: explicit `Aga Screen Close`, then `Amos To Front` before `End`. Physical D and strict interpreter untested; no independent visual measurement. No public 0.15 release. [Qualification and limits](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
+**0.15.0-alpha.29 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 bytes, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commands / 122 signatures / 268 AP20. Line and Quad await WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
 **English** | [Français](INSTALL.fr.md) · [Examples](examples/README.md)
 
@@ -10,7 +10,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 ## 1. Install the extension
 
 1. **Make backups** of your current AMOS Professional configuration and any existing extension library. In particular, keep a copy of the interpreter configuration (typically `S:AMOSPro_Interpreter_Config`).
-2. For alpha.28 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9` on the installed copy. Restart WinUAE (AGA PAL, 68030, JIT ON per functional test policy; document any different configuration). No save state. [Single ASC and four required ABKs](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
+2. For alpha.29 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4` on the installed copy. Restart WinUAE (AGA PAL, 68030, JIT ON per functional test policy; document any different configuration). No save state. [Standalone ASC](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
 3. Start **AMOS Professional**. Choose **Config → Set Interpreter**, load your existing interpreter configuration, then select **Set Loaded Extensions**.
 4. Register `AMOSPro_AGA.Lib` in **extension slot 14 if it is free** (the project's historical AMOS tests use slot 14). If slot 14 is occupied, do not overwrite someone else's extension; choose a free slot and remember that tokenized AMOS programs depend on their original slot. Enter the exact library filename or its full AmigaDOS path if your setup requires one.
 5. **Save the interpreter configuration** (not only the editor preferences), exit AMOS Professional, and restart it. Under **AMOS → About Loaded Extensions**, confirm that the AGA extension is loaded.
@@ -56,7 +56,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 
 ## Release and licence
 
-**Current status:** alpha.28 internal LAST_GOOD, targeted A and V2 functional B/C PASS; D untested. [Qualification](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
+[LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
 
 **Code and source examples:** [MIT](LICENSE). **`demo.iff` and all other visual assets:** [separate artwork terms](ASSETS_LICENSE.md), **not MIT**. Fan art from outside the example pack is not necessary to run these demos.
 

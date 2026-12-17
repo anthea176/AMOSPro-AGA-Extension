@@ -19,15 +19,15 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.28 — internal LAST_GOOD (MC68020+).** [Active Lib](dist/AMOSPro_AGA.Lib) and [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) are byte-identical: 203680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`, 119 commands/120 signatures/263 AP20, 64 Bobs. [Targeted A 2612 checks PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49417348315); V2 Runtime/Compiler functional PASS, 76/76 captures each. Author approved promotion on 15/12/2026. Runtime automatic End caveat remains: explicit `Aga Screen Close`, then `Amos To Front` before `End`. Physical D and strict interpreter untested; no independent visual measurement. No public 0.15 release. [Qualification and limits](docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md).
+**0.15.0-alpha.29 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 bytes, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commands / 122 signatures / 268 AP20. Line and Quad await WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
-[G015_ALPHA28_RESIDUAL.asc](tests/current/G015_ALPHA28_RESIDUAL.asc) · [protocol and four ABKs](tests/current/README.md) · logs `SYS:G015_A28_RUNTIME.TXT` and `SYS:G015_A28_COMPILED.TXT`. Focused Cache Blit/Playfield campaign, no G0–G6 replay.
+[LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.28** — **119 commands / 120 signatures / 263 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.29** — **121 commands / 122 signatures / 268 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
@@ -52,6 +52,8 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 | `Aga Wait Key` | `_K=Aga Wait Key` | Waits for an Intuition-window key and returns its RAWKEY code, which need not be ASCII. Uses the shared keyboard/mouse event dispatcher; Ctrl+C interruption is handled. |
 | `Aga Wait Vbl` | `Aga Wait Vbl` | No arguments. Waits for one vertical blank using `WaitTOF`. Does nothing if no AGA screen is open. |
 | `Aga Blit Copy` | `_OK=Aga Blit Copy(sourceX,sourceY,destX,destY,largeur,hauteur)` | Copies a rectangle within the **same back buffer**. automatically checks `Safe` before DMA; returns **0 without copying** when the previous front buffer is not yet writable (or arguments/state are invalid), **1** after success. Single nonblocking `GetMsg`, no `ReplyMsg`. |
+| `Aga Blit Line` | `_OK=Aga Blit Line(X1,Y1,X2,Y2,Pen)` | Clipped segment including both endpoints. Back page, 1 if drawn, 0 if invisible, invalid or Safe unavailable. |
+| `Aga Blit Quad` | `_OK=Aga Blit Quad(X1,Y1,X2,Y2,X3,Y3,X4,Y4,Pen)` | Opaque convex face with vertices in perimeter order. Back page, 1 if drawn, 0 if invisible, invalid or Safe unavailable. |
 | `Aga Blit Fill` | `_OK=Aga Blit Fill(x,y,largeur,hauteur,indexCouleur)` | Fills the back-buffer rectangle with the fifth-argument palette index. same nonblocking `Safe` check before the first bitmap DMA; returns **0 without drawing** if not ready or invalid. |
 | `Aga Blit Clear` | `_OK=Aga Blit Clear(x,y,largeur,hauteur)` | Sets a back-buffer rectangle to palette index **0** (not necessarily RGB black). inherits Fill's nonblocking `Safe` guard through its native wrapper; returns **0 without clearing** when unsafe/invalid. |
 | **`Aga Copper Clear`** | `_OK=Aga Copper Clear` | Creates an empty, terminated list owned by the private AGA screen; capacity 1,024 entries, 1,022 useful instructions (CEND and spare reserved). Returns 1/0. Sprite coexistence guards remain. |
