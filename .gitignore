@@ -27,3 +27,9 @@ examples/hwarf_cracktro/private/hwarf01.Bak
 examples/hwarf_cracktro/private/hwarfTro.asc
 examples/hwarf_cracktro/private/icons.abk
 examples/hwarf_cracktro/private/readMe.txt
+examples/hwarf_cracktro/conversion/HWARF_COMPOSITE.ABK
+examples/hwarf_cracktro/conversion/HWARF_CT02.asc
+examples/hwarf_cracktro/conversion/HWARF_SCENE.ABK
+examples/hwarf_cracktro/conversion/HWARF_SCENE_PREVIEW.asc
+examples/hwarf_cracktro/conversion/HWARF_SCROLL4.ABK
+examples/hwarf_cracktro/conversion/README.md
