@@ -1,8 +1,27 @@
-# HWARF — single-playfield animated scene V1
+# HWARF — single-playfield animated scene V2
+
+**Runtime only; one AGA screen; no dual playfield or M21. No library change.** V2 is unqualified pending WinUAE visual and performance retest.
+
+## V1 evidence (2026-12-17)
+
+The user supplied a Runtime log and screenshot: PRG_STATE 1, 602 presented/swapped frames, 1214 Timer ticks, 301 cube updates, 49112 Draw calls, 13 safe retries, result 1, clean errors 0 and zero Chip/Fast delta. About 24.8 frames/s if Timer is 50 Hz (PAL). The rendered cube is visibly malformed and animation was reported slow; **V1 visual/performance FAIL** despite the successful functional return. Logo and scroll are visible. V1 source is frozen in commit fa2062513a0afbab9e1f57f6eacb658d649bfc5f. The reason for the malformed geometry is not established by the V1 trace.
+
+## V2 changes
+
+- [Current ASC](HWARF_SCENE_PREVIEW.asc), SHA256 `90b9ea845cc9e7433efa01845b4030122649d5b2978c3aebc227698dd1468efd`.
+- Retains real-time projected vertices; explicit intermediate arithmetic and first three sets of projected coordinates logged. First pose (angle 0,0) expected nearest face approximately (122,98)..(198,174).
+- Convex face bands use two active edge slopes, incremental fixed-point x, coalesced equal scanlines, `Aga Blit Fill` rectangles instead of `Aga Draw` per span.
+- An opaque 128x132 CBlock at (96,76) is captured after rendering on even frames; odd frames reuse it via Blitter method 2. Bank **27 must also be free**. Every frame still draws the scroller and presents the prepared page; no extra unconditional Wait Vbl after successful Swap, existing Safe/Swap retry waits remain.
+- Strict static preflight PASS. Independent 360-pose host model used the same integer geometry, with no gaps inside any occupied horizontal row, 98.6 fill rectangles per recomputed pose on average (49.3 per displayed frame), max 215. This is a geometric/model count, not measured speed or native pixels.
+- Same three private ABKs as V1 (no new assets). Use alpha.28, Runtime, Merge ASCII. New journal: `SYS:HWARF_SCENE_V2_R.TXT`. `SPANS` now counts Blitter Fill rectangle calls; ROWS counts processed scanlines. Check RESULT 1, ERR 0, CLEAN_ERR 0, CACHE CAPTURES + CACHE DRAWS = FRAMES, and visually inspect the cube. Compare Timer/frames on the same machine settings. Actual performance and geometry still require WinUAE confirmation.
+
+---
+
+## V1 historical protocol
 
 **Author decision, 2026-12-17: this entire example project uses a single playfield. No dual playfield or M21 dependency. Runtime only, no Compiler requirement.** This does not change library qualification or the separate M21 project.
 
-**Prepared / host preflight PASS. Actual WinUAE Runtime + visual acceptance pending.** No native changes. The preview is a software composition, not the original hardware scene and not a performance result.
+**Historical V1 preparation protocol; visual/performance FAIL as recorded above.** No native changes. The preview is a software composition, not the original hardware scene and not a performance result.
 
 ## Run
 
@@ -31,7 +50,7 @@ Banks 20, 25, 26 must be free. SYS: must be writable. Merge ASCII into an empty 
 - Strict ASC preflight PASS. This is not an AMOS parser/Runtime test.
 - Independent integer geometry model tested all 360 distinct angle-pair states: 1–3 visible faces, projected y range 82..190 within isolated cube area, positive span count, max 215 spans/frame. This checks geometry, not native timing/painting.
 - Scroll AGAPIC serialized and decoded back exactly; all cells are mapped from the private original font and pen indices 12/13; wrap prefix duplicated. Source palette RGB12 expanded exactly to RGB24. DATA envelope length bit 31 is set.
-- Actual Runtime pending. Capture/log the logo, rotating solid cube, scrolling text and clean return. Report observed fluency on fast and cycle-exact configurations separately.
+- Historical V1 instructions: capture/log the logo, rotating solid cube, scrolling text and clean return. Report observed fluency on fast and cycle-exact configurations separately.
 
 Expected: RESULT 1 ERR 0 CLEAN_ERR 0, FRAMES=SWAPS, LOGO DRAWS 2, CUBE UPDATES approximately half of presented frames, SPANS >0. If allowed to run full 1800 frames, SCROLL WRAPS 1. SAFE RETRIES and memory deltas are diagnostics. TICKS is the AMOS Timer reading for animation duration, not a measured native CPU cost or a claimed FPS.
 
