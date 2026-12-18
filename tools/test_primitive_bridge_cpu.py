@@ -15,7 +15,7 @@ from test_m5_generic import AR, DR, AMOS, STATE, EXEC, GFX, DB, SB, BITMAP
 from test_m12_blit_safe_r27 import SafeCopyMachine
 from test_primitive_line_cpu import Line, CUSTOM, raster
 from test_primitive_quad_cpu import coverage
-from build_primitives_in_memory import active, build
+from build_primitives_in_memory import active, build_p2
 
 W, H = 33, 23
 LINE, QUAD = "aga blit line", "aga blit quad"
@@ -170,7 +170,7 @@ def main():
     parser.add_argument("--vasm", type=Path, required=True)
     args = parser.parse_args()
     parent = active()
-    image, _ = build(parent, args.vasm.resolve())
+    image, _ = build_p2(parent, args.vasm.resolve())
     with patch.object(generic, "UC_CPU_M68K_M68000", UC_CPU_M68K_M68020):
         count = run(image)
     assert active() == parent

@@ -19,20 +19,20 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.29 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 octets, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commandes / 122 signatures / 268 AP20. Line et Quad validées sur le banc ciblé WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.30 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 205712 octets, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 commandes / 122 signatures / 268 AP20. Quad P2 en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
-[LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
+[LQ_ALPHA30.asc](tests/current/LQ_ALPHA30.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A30_RUNTIME.TXT · SYS:LQ_A30_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.29** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.30** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Dimensions en pixels ; **nombre de couleurs**, pas nombre de bitplanes (`2,4,8,16,32,64,128,256` en mode indexé) ; identifiant vidéo AmigaOS, par exemple `$00021000` en PAL LowRes. Retour `1`/`0`. |
-| `Aga Screen Close` | `Aga Screen Close` | Sans argument ; ferme l'écran AGA si les notifications Safe/Disp ont été acquittées ; ne libère pas les ports ni les buffers encore attendus. P0 Runtime : CLOSE_RETURNED 1 après 405 frames ; Compiler P0 non testé. |
+| `Aga Screen Close` | `Aga Screen Close` | Sans argument ; ferme l'écran AGA si les notifications Safe/Disp ont été acquittées ; ne libère pas les ports ni les buffers encore attendus. P0 Runtime : CLOSE_RETURNED 2 après 405 frames ; Compiler P0 non testé. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | Sans argument ; active les deux buffers. Retour `1`/`0`. |
 | `Aga Swap` | `_SW=Aga Swap` | Sans argument ; présente le back buffer préparé. Retour `1`/`0` ; en B7, refuse toute frame marquée DIRTY sans appeler `ChangeScreenBuffer`. P0 Runtime : SWAP_FAILS 0 sur 405 frames ; Compiler P0 non testé. |
 | `Aga Pic Info` | `_V=Aga Pic Info(fichier$,champ)` | Chemin ILBM puis numéro de champ `0..7` (voir tableau suivant) ; renvoie une valeur ou `-1` en cas d'erreur. |

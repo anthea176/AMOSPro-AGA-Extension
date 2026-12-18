@@ -1,4 +1,4 @@
-# Primitives Line et Quad — candidate MC68020 alpha.29
+# Primitives Line et Quad — Lib de test MC68020 alpha.30
 
 Le 17 décembre 2026, l'auteur a validé les deux signatures ci-dessous.
 La [Lib de test](../../../dist/AMOSPro_AGA.Lib) les exporte depuis alpha.29. Le chantier M21 est suspendu.
@@ -115,8 +115,7 @@ Le commutateur VASM `-DPRIM_P2=1` sélectionne le noyau expérimental. Sans ce
 commutateur la construction alpha.29 reste identique octet par octet. La
 candidate CPU alpha.30 est reconstruite en mémoire à partir de la Lib alpha.29
 vérifiée. Seuls le groupe AP20 267 et le titre changent. Les signatures,
-le pont et les contrôles de page restent identiques. Aucun changement de Lib
-installée ni de LAST_GOOD. Reproduction depuis la racine du dépôt avec les
+le pont et les contrôles de page restent identiques. La Lib de test alpha.30 fait 205 712 octets (+212). LAST_GOOD reste en alpha.28. Reproduction depuis la racine du dépôt avec les
 mêmes outils que ci-dessus.
 
 ```sh
@@ -172,7 +171,7 @@ serait de 92196 instructions, soit 1,4 % de P2 CPU. Les vérifications de
 coordonnées et de couleur resteraient nécessaires par face. Le coût des
 appels AMOS et des services OS reste à mesurer avant tout ajout d'API.
 
-Après accord de bascule, reprendre [P1](../../../tests/proto/hwarf_cracktro/HWARF_P1.asc)
+Après installation de la Lib de test alpha.30, reprendre [P1](../../../tests/proto/hwarf_cracktro/HWARF_P1.asc)
 dans les mêmes conditions A1200 PAL cycle-exact sans JIT. La référence
 alpha.29 sur 360 swaps est de 720 ticks en direct, 648 en projection anticipée
 et 646 en mode combiné. Refaire aussi les essais fonctionnels Runtime et

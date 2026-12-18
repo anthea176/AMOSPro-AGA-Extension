@@ -19,20 +19,20 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.29 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 bytes, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commands / 122 signatures / 268 AP20. Line and Quad passed the focused WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.30 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205712 bytes, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 commands / 122 signatures / 268 AP20. Quad P2 awaits WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
-[LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
+[LQ_ALPHA30.asc](tests/current/LQ_ALPHA30.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A30_RUNTIME.TXT · SYS:LQ_A30_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.29** — **121 commands / 122 signatures / 268 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.30** — **121 commands / 122 signatures / 268 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Pixel dimensions; `nbCouleurs` is a **colour count**, not a bitplane count (indexed modes: 2, 4, 8, 16, 32, 64, 128 or 256). Pass an AmigaOS ModeID, e.g. `$00021000` for PAL LowRes. Returns 1 on success, 0 on failure. |
-| `Aga Screen Close` | `Aga Screen Close` | No arguments. Closes the AGA screen only after pending Safe/Disp messages are acknowledged; does not free ScreenBuffers or ports still in use. P0 Runtime: CLOSE_RETURNED 1 after the 405-frame test; P0 Compiler not tested. |
+| `Aga Screen Close` | `Aga Screen Close` | No arguments. Closes the AGA screen only after pending Safe/Disp messages are acknowledged; does not free ScreenBuffers or ports still in use. P0 Runtime: CLOSE_RETURNED 2 after the 405-frame test; P0 Compiler not tested. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | No arguments. Enables double buffering. Returns 1 on success or 0 on failure. |
 | `Aga Swap` | `_SW=Aga Swap` | No arguments. Presents the prepared back buffer, returns 1/0. B7 refuses a DIRTY frame without calling `ChangeScreenBuffer`. P0 Runtime: SWAP_FAILS 0 during 405 frames; P0 Compiler not tested. |
 | `Aga Pic Info` | `_V=Aga Pic Info(fichier$,champ)` | ILBM file path and field index 0..7 (see reference table below). Returns the selected value, or -1 on error. |

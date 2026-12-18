@@ -520,7 +520,12 @@ def verify_active(root: Path):
     cur=(root/"dist/AMOSPro_AGA.Lib").read_bytes()
     current_sha=sha256(cur).hexdigest()
     from verify_g015_alpha28_delivery import ALPHA28_SHA
-    from build_primitives_in_memory import ALPHA29_SHA
+    from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA
+    if current_sha==ALPHA30_SHA:
+        from verify_g015_alpha28_delivery import verify_library
+        verify_library(good,good,root)
+        assert len(cur)==205712 and not inspect(parse(cur))["issues"]
+        return cur,good,"Line/Quad P2 0.15.0-alpha.30 TEST only, 121 names / 122 signatures / 268 AP20, B/C/D pending"
     if current_sha==ALPHA29_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

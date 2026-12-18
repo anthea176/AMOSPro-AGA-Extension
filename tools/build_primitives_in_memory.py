@@ -27,7 +27,8 @@ def check_parent(raw):
 
 
 ALPHA29_SHA = "3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4"
-ASC_SHA = "439cbfb4b6f8bc743f08ba886f17ff952d53cc3061e8623a0c99b18c3cfd0cb5"
+ALPHA30_SHA = "6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6"
+ASC_SHA = "542f50dd985c7655ac369e083a3a9fc2c7b2f2a803bce6e2877e13e5f27cec44"
 
 
 def active():
@@ -37,12 +38,12 @@ def active():
     return raw
 
 
-def assemble(vasm):
+def assemble(vasm, *options):
     # Only the raw 68020 object is temporary. No HUNK is written.
     with TemporaryDirectory() as work:
         obj = Path(work) / "bridge.bin"
         subprocess.run([vasm, "-Fbin", "-m68020", "-no-opt", "-quiet",
-                        "-o", obj, SOURCE], cwd=ROOT, check=True)
+                        *options, "-o", obj, SOURCE], cwd=ROOT, check=True)
         return obj.read_bytes()
 
 
@@ -89,14 +90,32 @@ def build(parent, vasm):
                        test_only=True)
 
 
+def build_p2(parent, vasm):
+    previous, receipt = build(parent, vasm)
+    assert receipt["sha256"] == ALPHA29_SHA
+    table, parts, title = unpack_ap20(previous)
+    native = assemble(vasm, "-DPRIM_P2=1")
+    assert native[:-1494] == parts[GROUP][len(DISPATCH_V2):-1280]
+    parts[GROUP] = DISPATCH_V2 + native
+    title = title.replace(b"alpha.29", b"alpha.30")
+    image = repack_ap20(previous, table, parts, title)
+    assert unpack_ap20(image) == (table, parts, title)
+    assert not inspect(parse(image))["issues"]
+    assert sha256(image).hexdigest() == ALPHA30_SHA
+    receipt.update(bytes=len(image), sha256=ALPHA30_SHA, parent=ALPHA29_SHA,
+                   growth=len(image)-len(previous), native_bytes=len(native),
+                   max_pc16=max(map(abs, pc16_displacements(parts).values())))
+    return image, receipt
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm", type=Path, required=True)
     assembler = parser.parse_args().vasm.resolve()
     parent = active()
-    image, receipt = build(parent, assembler)
-    if build(parent, assembler) != (image, receipt) or active() != parent:
+    image, receipt = build_p2(parent, assembler)
+    if build_p2(parent, assembler) != (image, receipt) or active() != parent:
         raise RuntimeError("Non-reproducible build or changed parent")
-    if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA29_SHA:
-        raise RuntimeError("Test Lib differs from the approved alpha.29")
+    if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA30_SHA:
+        raise RuntimeError("Test Lib differs from the approved alpha.30")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)

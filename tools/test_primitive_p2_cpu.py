@@ -72,9 +72,9 @@ def profile(vasm, code, options, cls):
 
 
 def in_memory(vasm, cpu):
-    parent = (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    parent = base.build(base.active(), vasm)[0]
     assert sha256(parent).hexdigest() == base.ALPHA29_SHA
-    assert base.build(base.active(), vasm)[0] == parent
+
     tokens, parts, title = base.unpack_ap20(parent)
     source = '    include "src/native/primitives/AMOS_BRIDGE_MC68020.s"\n'
     native = object_code(vasm, source, ['-DPRIM_P2=1'])
@@ -88,7 +88,9 @@ def in_memory(vasm, cpu):
     assert max(map(abs, base.pc16_displacements(parts).values())) < 32768
     with patch.object(bridge.generic, 'UC_CPU_M68K_M68000', bridge.UC_CPU_M68K_M68020):
         assert bridge.run(image) == 218
-    print('P2 RAM only', len(image), sha256(image).hexdigest(), '218 bridge calls')
+    assert image == (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert sha256(image).hexdigest() == base.ALPHA30_SHA
+    print('P2 exact test Lib', len(image), sha256(image).hexdigest(), '218 bridge calls')
     return image
 
 

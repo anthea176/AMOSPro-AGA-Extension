@@ -50,11 +50,11 @@ jobs:
       - name: Install same pinned MC68020 emulator used by previous source gates
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
 
-      - name: Verify alpha29 test pair and protected alpha28
+      - name: Verify alpha30 test pair and protected alpha28
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 18d70193bddde1b9b05190dc35d6de28a5586125
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 1c716a45b2dfc64b74e654da2d4655be03233864
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/LQ_ALPHA29.asc)" = fc7f1b66cfc1b7637929bf5fc5de15fd7d0fd12b
+          test "$(git hash-object tests/current/LQ_ALPHA30.asc)" = 454a0323168f2f847056a8b28396ec87af1125c6
 
       - name: Assemble twice and execute CPU and Blitter model tests
         run: |
