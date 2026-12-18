@@ -1,6 +1,6 @@
 # Line et Quad · WinUAE alpha.29
 
-Bascule de test autorisée le 17/12/2026. Runtime B et Compiler C restent à exécuter. M21 suspendu.
+Bascule de test autorisée le 17/12/2026. Runtime B et Compiler C validés le 18/12/2026. [Banc de performance](../proto/hwarf_cracktro/LQ29.md). M21 suspendu.
 
 1. Sauvegarder la Lib installée. Copier [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans APSystem, même slot. Vérifier 205 500 octets et SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`. Le journal indique seulement la valeur attendue.
 2. Redémarrer WinUAE sans état sauvegardé, AGA PAL 68030 JIT actif pour la qualification fonctionnelle. Conserver les anciens journaux avant de relancer. SYS doit être accessible en écriture.

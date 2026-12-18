@@ -525,7 +525,7 @@ def verify_active(root: Path):
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)
         assert len(cur)==205500 and not inspect(parse(cur))["issues"]
-        return cur,good,"Line/Quad 0.15.0-alpha.29 TEST only, 121 names / 122 signatures / 268 AP20, B/C/D pending"
+        return cur,good,"Line/Quad 0.15.0-alpha.29 TEST only, 121 names / 122 signatures / 268 AP20, focused B/C passed, D pending"
     if current_sha==ALPHA28_SHA:
         from verify_g015_alpha28_delivery import verify_library
         assert cur==good, "promoted alpha28 must match LAST_GOOD exactly"

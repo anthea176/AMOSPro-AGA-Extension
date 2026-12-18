@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**17/12/2026 — [Line et Quad](../src/native/primitives/README.md).** Bascule de test alpha.29 autorisée. [Protocole B/C](../tests/current/README.md) en attente des deux journaux WinUAE. LAST_GOOD alpha.28 inchangée. M21 suspendu. Mesure des performances sur 68EC020 14 MHz PAL sans JIT après qualification fonctionnelle.
+**18/12/2026 — Line et Quad alpha.29.** B/C fonctionnelles WinUAE PASS, 288 mots et deux swaps par mode. [Banc HWARF A1200](../tests/proto/hwarf_cracktro/LQ29.md) en attente du journal Runtime. LAST_GOOD alpha.28 inchangée. M21 suspendu.
 
 **17/12/2026 — [M21F44 R2 CM256](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)**. Les deux HUNK 4+4 réservent et vérifient 256 entrées et restaurent les bases. P1f utilise $0440 PF2 prioritaire. VASM reproductible et HUNK P1f relogé sous Unicorn MC68020, 192 images et cinq refus réussis avec OS simulé. WinUAE R2 reste à qualifier. M21E44 déjà testé par l'auteur, aucun rejeu requis. E22/E33 figés pour comparaison SHA seulement. Ne relancer aucun ancien HUNK de profondeur. Alpha.28, LAST_GOOD et ASC/ABK inchangés.
 

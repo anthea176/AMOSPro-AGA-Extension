@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.29 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 bytes, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commands / 122 signatures / 268 AP20. Line and Quad await WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.29 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205500 bytes, SHA256 `3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4`, 121 commands / 122 signatures / 268 AP20. Line and Quad passed the focused WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
 [LQ_ALPHA29.asc](tests/current/LQ_ALPHA29.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A29_RUNTIME.TXT · SYS:LQ_A29_COMPILED.TXT
 
