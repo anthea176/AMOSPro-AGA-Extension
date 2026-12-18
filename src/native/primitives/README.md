@@ -108,3 +108,72 @@ commune et deux adresses de chargement. Aucune ressource privée.
 Les essais ne couvrent pas le DMA réel, les Gates AMOS Runtime et Compiler,
 ni le matériel physique. Mesurer ensuite le temps de rendu et de présentation
 sur A1200 PAL 14 MHz sans JIT, séparément des appels AMOS de projection.
+
+## P2 · Quad incrémental sur base alpha.29
+
+Le commutateur VASM `-DPRIM_P2=1` sélectionne le noyau expérimental. Sans ce
+commutateur la construction alpha.29 reste identique octet par octet. La
+candidate CPU alpha.30 est reconstruite en mémoire à partir de la Lib alpha.29
+vérifiée. Seuls le groupe AP20 267 et le titre changent. Les signatures,
+le pont et les contrôles de page restent identiques. Aucun changement de Lib
+installée ni de LAST_GOOD. Reproduction depuis la racine du dépôt avec les
+mêmes outils que ci-dessus.
+
+```sh
+python3 -B tools/test_primitive_p2_cpu.py --vasm /chemin/vasmm68k_mot
+```
+
+### Géométrie et plans
+
+[Les arêtes](QUAD_P2_EDGES.s) utilisent le quotient inférieur q et le reste r
+de dx/dy avec dy positif. Pour X égal au plafond de l'intersection, l'erreur
+e = dy × (x réel − X) appartient à ]−dy, 0]. À chaque ligne on ajoute q à X
+et r à e. Si e devient positif on incrémente X et on retranche dy à e.
+L'initialisation au bord supérieur de l'écran calcule directement la première
+intersection visible. Aucun arrondi fixe ne s'accumule.
+
+Le [chemin quatre plans](QUAD_P2_PLANES.s) partage le calcul de largeur entre
+quatre BFINS. Aux autres profondeurs, les mêmes arêtes incrémentales alimentent
+la boucle BFSET/BFCLR existante. Largeur, hauteur, pas et adresses viennent du
+BitMap validé. La pile locale passe de 44 à 128 octets pour le CPU. Aucun
+tampon Chip supplémentaire. Les dimensions logiques restent de 1 à 32767 par
+axe et les coordonnées de −16383 à +16383, comme en alpha.29.
+
+160 appels couvrent les huit profondeurs (2 à 256 couleurs), y compris des
+tailles impaires, 640 × 512, 1280 × 512, 1920 × 1080, 32767 × 4 et 32 × 32767.
+Ce sont des surfaces simulées, sans garantie de disponibilité de ces modes
+vidéo sur Amiga. Les essais traversent aussi des segments de 16383 pixels et
+1100 lignes. La limite BLTSIZE du prototype DMA ne concerne pas la candidate
+CPU. Le prototype DMA isolé demande en plus `-DPRIM_BLITTER=1` et un masque
+Chip fourni par l'appelant. Ne pas le relier au pont AMOS actuel.
+
+### Mesures sur les mêmes 360 poses HWARF
+
+828 faces visibles, 4 plans, projection anticipée possible côté AMOS. Le test
+rejoue les sommets du banc P1. Chaque tracé est comparé à l'oracle par
+demi-plans, marges et sentinelles incluses. Comptage des instructions du bloc
+natif émulé, hors pont AMOS, code des services système, temps des attentes et
+temps DMA. Le pas de ligne du test comporte quatre octets de garde supplémentaires.
+
+| Variante | Contrôles et retour | Géométrie et boucle | Segments et fin | Total | DIVS.W inclus |
+|---|---:|---:|---:|---:|---:|
+| alpha.29 CPU | 163 116 | 3 907 821 | 4 244 842 | 8 315 779 | 114 992 |
+| P2 CPU | 163 116 | 3 757 441 | 2 608 676 | 6 529 233 | 3 200 |
+| P2 DMA modélisé | 164 772 | 3 743 365 | 1 379 150 | 5 287 287 | 3 200 |
+
+Le découpage est fait par adresse. La préparation du masque DMA est comptée
+avec la fin du bloc. Le prototype DMA ajoute 4968 lancements, 4249440 mots
+transférés et un masque maximal observé de 1696 octets. La baisse de 21,5 %
+des instructions CPU de la candidate ne prédit pas la cadence vidéo.
+
+Un appel groupé par pose réduirait 828 passages à 360. Même en éliminant les
+197 instructions de contrôle par passage évité, le plafond sur ce seul poste
+serait de 92196 instructions, soit 1,4 % de P2 CPU. Les vérifications de
+coordonnées et de couleur resteraient nécessaires par face. Le coût des
+appels AMOS et des services OS reste à mesurer avant tout ajout d'API.
+
+Après accord de bascule, reprendre [P1](../../../tests/proto/hwarf_cracktro/HWARF_P1.asc)
+dans les mêmes conditions A1200 PAL cycle-exact sans JIT. La référence
+alpha.29 sur 360 swaps est de 720 ticks en direct, 648 en projection anticipée
+et 646 en mode combiné. Refaire aussi les essais fonctionnels Runtime et
+Compiler sur le nouveau binaire avant toute promotion.

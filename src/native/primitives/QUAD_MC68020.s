@@ -17,13 +17,20 @@ PQB_FRAME    equ 72
     endc
 prim_quad:
     movem.l d2-d7/a2-a6,-(sp)
+    ifd PRIM_P2
+    lea -128(sp),sp          ; 72 common + 4 auxiliary edge records + 4 pen masks
+    else
     ifd PRIM_BLITTER
     lea -PQB_FRAME(sp),sp
+    else
+    lea -44(sp),sp
+    endc
+    endc
+    ifd PRIM_BLITTER
     move.l a4,PQB_MASK(sp)
     move.l d5,PQB_CAP(sp)
     move.l a6,PQB_GFX(sp)
-    else
-    lea -44(sp),sp
+
     endc
     movea.l a0,a2
     movea.l d1,a5
@@ -113,6 +120,9 @@ pq_bounds:
     tst.l d0
     beq.w pq_bad
     endc
+    ifd PRIM_P2
+    include "src/native/primitives/QUAD_P2_EDGES.s"
+    else
 pq_row:
     cmp.l d6,d7
     bge.w pq_done
@@ -136,6 +146,7 @@ pq_intersect:
     addq.w #1,d1
 pq_ceil:
     add.w 4(a3),d1
+    endc
     cmp.w d3,d1
     bge.s pq_max
     move.w d1,d3
@@ -156,7 +167,11 @@ pq_clip:
     move.w d0,d2
 pq_span:
     sub.w d3,d2
+    ifd PRIM_P2
+    ble.w pq_next
+    else
     ble.s pq_next
+    endc
     move.l #1,40(sp)
     ifd PRIM_BLITTER
     ; One exclusive-fill toggle at right-1 and another at left-1.
@@ -187,6 +202,12 @@ pq_span:
     lsr.w #3,d1
     add.l d1,d0
     andi.l #7,d3
+    ifd PRIM_P2
+    cmpi.b #4,5(a2)
+    bne.w pq_generic
+    include "src/native/primitives/QUAD_P2_PLANES.s"
+pq_generic:
+    endc
     lea 8(a2),a4
     moveq #0,d5
     move.b 5(a2),d5
@@ -235,9 +256,15 @@ pq_done:
     bsr.w pqb_finish
     moveq #1,d0
 pqb_exit:
+    endc
+    ifd PRIM_P2
+    lea 128(sp),sp
+    else
+    ifd PRIM_BLITTER
     lea PQB_FRAME(sp),sp
     else
     lea 44(sp),sp
+    endc
     endc
     movem.l (sp)+,d2-d7/a2-a6
     rts

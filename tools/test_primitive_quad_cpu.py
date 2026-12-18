@@ -50,6 +50,8 @@ def coverage(points,w,h):
 
 
 class Test:
+    plane_slot = 0x20000
+
     def __init__(self,code,pc):
         self.pc = pc
         self.n = 0
@@ -89,7 +91,8 @@ class Test:
         stride=((w+15)//16)*2+4
         self.size=stride*h
         self.attrs={0:h,4:depth,8:w,12:10}
-        self.planes=[0x100000+i*0x20000 for i in range(depth)]
+        assert self.size+16 <= self.plane_slot
+        self.planes=[0x100000+i*self.plane_slot for i in range(depth)]
         self.fast=self.planes[-1] if refuse=='fast' else None
         if refuse=='flags': self.attrs[12]=2
         if refuse=='width': self.attrs[8]-=1

@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**18/12/2026 — Line et Quad alpha.29.** B/C fonctionnelles WinUAE PASS, 288 mots et deux swaps par mode. [Banc HWARF A1200](../tests/proto/hwarf_cracktro/LQ29.md) V2 Runtime, 24,93 images/s en direct et 14,56 poses/s avec cache. [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sépare les refus de Fill et Swap. Essai WinUAE attendu. LAST_GOOD alpha.28 inchangée. M21 suspendu.
+**18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Alpha.29 active, B/C fonctionnelles WinUAE PASS. P1 sans JIT sur 360 présentations, 720 ticks en direct, 648 avec projection anticipée, 646 en combiné. P2 CPU alpha.30 en mémoire uniquement, 1 à 8 plans. Bascule de test soumise à accord. LAST_GOOD alpha.28 inchangée. M21 suspendu.
 
 **17/12/2026 — [M21F44 R2 CM256](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)**. Les deux HUNK 4+4 réservent et vérifient 256 entrées et restaurent les bases. P1f utilise $0440 PF2 prioritaire. VASM reproductible et HUNK P1f relogé sous Unicorn MC68020, 192 images et cinq refus réussis avec OS simulé. WinUAE R2 reste à qualifier. M21E44 déjà testé par l'auteur, aucun rejeu requis. E22/E33 figés pour comparaison SHA seulement. Ne relancer aucun ancien HUNK de profondeur. Alpha.28, LAST_GOOD et ASC/ABK inchangés.
 
