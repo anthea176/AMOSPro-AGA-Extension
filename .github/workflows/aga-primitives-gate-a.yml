@@ -7,6 +7,7 @@ on:
       - 'dist/AMOSPro_AGA.Lib'
       - 'tests/current/*.asc'
       - 'tests/proto/hwarf_cracktro/HWARF_LQ29.asc'
+      - 'tests/proto/hwarf_cracktro/HWARF_P1.asc'
       - 'tools/verify_hwarf_lq29.py'
       - 'src/native/primitives/**'
       - 'tools/build_primitives_in_memory.py'
@@ -63,6 +64,7 @@ jobs:
           python3 -B tools/build_primitives_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_primitive_bridge_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/HWARF_LQ29.asc
+          python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/HWARF_P1.asc
           python3 -B tools/verify_hwarf_lq29.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/build_aga_current.py --verify
           python3 -B tools/test_readme_api_coverage.py

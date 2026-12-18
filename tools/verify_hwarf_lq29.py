@@ -34,6 +34,24 @@ def main():
     args = parser.parse_args()
     src = BENCH.read_text('ascii')
     assert not scan(BENCH)
+    p1 = BENCH.with_name('HWARF_P1.asc')
+    assert not scan(p1)
+    diag = p1.read_text('ascii')
+    assert diag.split('_PROJECT:\n')[1].split('_CLEANUP:')[0] == src.split('_PROJECT:\n')[1].split('_CLEANUP:')[0]
+    assert diag.split('_VERTICES:\n')[1] == src.split('_VERTICES:\n')[1]
+    loop = diag.split('For _FRAME=0 To 359')[1].split('Next _FRAME')[0]
+    assert 'Print' not in loop and 'Aga Mouse' not in diag
+    assert loop.index('Gosub _FILL') < loop.index('Gosub _DRAW_CUBE') < loop.index('Gosub _PRESENT')
+    assert loop.count('Gosub _PROJECT') == 2
+    assert 'For _MODE=0 To 5' in diag and '_PHASES=6' in diag
+    for side in ('F', 'S'):
+        assert f'For _TRY=1 To _{side}LIM+9' in diag
+        assert f'If _TRY>=_{side}LIM and _TRY<_{side}LIM+9' in diag
+        for limit in (1, 16):
+            for failures in range(limit+9):
+                waits = sum(limit <= i < limit+9 for i in range(1, failures+1))
+                assert waits == max(0, failures-limit+1) <= 9
+                assert (0 < failures < limit) == (failures > 0 and not waits)
     profile = BENCH.with_name('HWARF_PROFILE.asc').read_text('ascii')
     assert src.split('_PROJECT:\n')[1].split('Return')[0] == profile.split('_PROJECT:\n')[1].split('Return')[0]
     assert src.split('_VERTICES:\n')[1] == profile.split('_VERTICES:\n')[1]
