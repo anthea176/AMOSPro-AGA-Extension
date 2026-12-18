@@ -1,6 +1,12 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28 inchangée. M21 suspendu.
+## Priorité actuelle — Line/Quad sur alpha.30
+
+**18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28. **Dual Playfield (M21) en pause.**
+
+## Historique des sessions
+
+Les étapes et essais M21 ci-dessous documentent le point d’arrêt. Ils sont différés jusqu’à une décision de reprise de l’auteur.
 
 **17/12/2026 — [M21F44 R2 CM256](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)**. Les deux HUNK 4+4 réservent et vérifient 256 entrées et restaurent les bases. P1f utilise $0440 PF2 prioritaire. VASM reproductible et HUNK P1f relogé sous Unicorn MC68020, 192 images et cinq refus réussis avec OS simulé. WinUAE R2 reste à qualifier. M21E44 déjà testé par l'auteur, aucun rejeu requis. E22/E33 figés pour comparaison SHA seulement. Ne relancer aucun ancien HUNK de profondeur. Alpha.28, LAST_GOOD et ASC/ABK inchangés.
 
