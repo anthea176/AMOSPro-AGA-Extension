@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**20/12/2026 — P3 clôturé sur décision auteur.** Alpha.30 CPU restaurée sur `main` au commit `75aed51fd756032131ae024ec723d8642b30916f`, binaire historique exact (205712 octets), Gates B/C fonctionnelles PASS sur 68020 sans JIT, CI post-restauration 5/5 PASS. HWARF Combined : alpha.30 606 ticks / 29,70 FPS ; alpha.31 646 / 27,86 ; alpha.32 645 / 27,90. P3 hybride et alpha.33 abandonnés ; archives historiques alpha.31/32 conservées. LAST_GOOD alpha.28 protégée. Gate D non exécutée. M21 prochain chantier, reprise technique à autoriser séparément.
+
 **18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28 inchangée. M21 suspendu.
 
 **17/12/2026 — [M21F44 R2 CM256](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)**. Les deux HUNK 4+4 réservent et vérifient 256 entrées et restaurent les bases. P1f utilise $0440 PF2 prioritaire. VASM reproductible et HUNK P1f relogé sous Unicorn MC68020, 192 images et cinq refus réussis avec OS simulé. WinUAE R2 reste à qualifier. M21E44 déjà testé par l'auteur, aucun rejeu requis. E22/E33 figés pour comparaison SHA seulement. Ne relancer aucun ancien HUNK de profondeur. Alpha.28, LAST_GOOD et ASC/ABK inchangés.

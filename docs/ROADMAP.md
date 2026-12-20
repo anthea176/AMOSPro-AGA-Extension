@@ -1,12 +1,12 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Line et Quad** sont en test sur alpha.30. M21 est suspendu.
+**20/12/2026 — P3 clôturé sur décision auteur.** Alpha.30 CPU restaurée sur `main` au commit `75aed51fd756032131ae024ec723d8642b30916f`, binaire historique exact (205712 octets), Gates B/C fonctionnelles PASS sur 68020 sans JIT, CI post-restauration 5/5 PASS. HWARF Combined : alpha.30 606 ticks / 29,70 FPS ; alpha.31 646 / 27,86 ; alpha.32 645 / 27,90. P3 hybride et alpha.33 abandonnés ; archives historiques alpha.31/32 conservées. LAST_GOOD alpha.28 protégée. Gate D non exécutée. M21 prochain chantier, reprise technique à autoriser séparément.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
 ## 1. État actuel et objectif
 
-Le socle interne reste alpha.28. Les essais WinUAE Runtime et Compiler des deux nouvelles fonctions précèdent les mesures sur A1200.
+Le socle interne reste alpha.28. Les essais WinUAE Runtime et Compiler des deux nouvelles fonctions sont réussis ; Amiga physique non testé.
 
 | Domaine | Statut |
 | --- | --- |
