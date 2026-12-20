@@ -37,7 +37,7 @@ def main():
         b'6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6',
         b'038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4'
     ) == (PROTO/'LQ_ALPHA31.asc').read_bytes()
-    assert (ROOT/'tests/current/LQ_ALPHA31.asc').read_bytes() == (PROTO/'LQ_ALPHA31.asc').read_bytes()
+    assert subprocess.check_output(['git','show','4c2714afbf8a30009c0f55d0aa37a1e91cd16230:tests/current/LQ_ALPHA31.asc'],cwd=ROOT) == (PROTO/'LQ_ALPHA31.asc').read_bytes()
     print('P3A evidence PASS: A30 originals, B/C matching, 6 P1 phases, A31 identity-only bench variants')
 
 if __name__ == '__main__':

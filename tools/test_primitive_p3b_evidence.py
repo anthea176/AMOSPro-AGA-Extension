@@ -3,7 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 import re
-from build_primitives_in_memory import ALPHA31_SHA, ALPHA32_SHA
+from build_primitives_in_memory import ALPHA31_SHA, ALPHA32_SHA, ASC32_SHA
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / 'docs/evidence'
@@ -33,6 +33,10 @@ def main():
         return raw.replace(b'A31_',b'A32_').replace(b'ALPHA31',b'ALPHA32').replace(b'alpha.31',b'alpha.32').replace(ALPHA31_SHA.encode(), ALPHA32_SHA.encode())
     for old,new in (('HWARF_P1_A31.asc','HWARF_P1_A32.asc'),('LQ_ALPHA31.asc','LQ_ALPHA32.asc')):
         assert a32((PROTO/old).read_bytes()) == (PROTO/new).read_bytes()
+    current = (ROOT/'tests/current/LQ_ALPHA32.asc').read_bytes()
+    assert current == (PROTO/'LQ_ALPHA32.asc').read_bytes()
+    assert sha256(current).hexdigest() == ASC32_SHA
+    assert sha256((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()).hexdigest() == ALPHA32_SHA
     print('P3B evidence PASS: A31 originals, B/C matching, 6 P1 phases, A32 identity-only bench variants')
 
 if __name__ == '__main__':

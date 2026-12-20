@@ -30,6 +30,7 @@ ALPHA29_SHA = "3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4"
 ALPHA30_SHA = "6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6"
 ALPHA31_SHA = "038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4"
 ALPHA32_SHA = "9748e1fad408aaee3e4916934485c21c63f33eb5dae08376e72c10b6a34c293c"
+ASC32_SHA = "75d490e8b1e5c5151473ccc2c6a5181e7fc8e20850c771dc9fc48cc33e9c8f91"
 ASC31_SHA = "9e9bc4ca451b16bdfe6a88a6b8a591fe64f4fb0b1e87384eb861f61246e728a5"
 ASC_SHA = "542f50dd985c7655ac369e083a3a9fc2c7b2f2a803bce6e2877e13e5f27cec44"
 
@@ -192,8 +193,8 @@ def build_p3b(parent, vasm):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm", type=Path, required=True)
-    parser.add_argument("--p3a", action="store_true", help="Verify active P3A by rebuilding twice in RAM")
-    parser.add_argument("--p3b", action="store_true", help="Build candidate alpha.32 in RAM, without installing")
+    parser.add_argument("--p3a", action="store_true", help="Verify P3A by rebuilding twice in RAM")
+    parser.add_argument("--p3b", action="store_true", help="Verify active P3B by rebuilding twice in RAM")
     args = parser.parse_args()
     assembler = args.vasm.resolve()
     parent = active()
@@ -203,17 +204,21 @@ if __name__ == "__main__":
     if receipt["sha256"] != ALPHA30_SHA:
         raise RuntimeError("Test Lib differs from the approved alpha.30")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)
-    if args.p3a or sha256((ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()).hexdigest() == ALPHA31_SHA:
+    installed=(ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()
+    installed_sha=sha256(installed).hexdigest()
+    if args.p3a or args.p3b or installed_sha in (ALPHA31_SHA, ALPHA32_SHA):
         candidate, p3 = build_p3a(parent, assembler)
         assert build_p3a(parent, assembler) == (candidate, p3)
-        assert active() == parent and (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == candidate
+        assert active() == parent
+        if installed_sha == ALPHA31_SHA:
+            assert installed == candidate
         print("PRIMITIVES_P3A_SOURCE_LINK_PASS", p3)
     else:
         assert (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == image
 
-    if args.p3b:
+    if args.p3b or installed_sha == ALPHA32_SHA:
         candidate, p3b = build_p3b(parent, assembler)
         assert build_p3b(parent, assembler) == (candidate, p3b)
         assert active() == parent
-        assert sha256((ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()).hexdigest() == ALPHA31_SHA
+        assert installed == candidate and installed_sha == ALPHA32_SHA
         print("PRIMITIVES_P3B_SOURCE_LINK_PASS", p3b)

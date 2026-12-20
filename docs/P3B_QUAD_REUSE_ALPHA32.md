@@ -1,8 +1,7 @@
 # P3B — Quad hybride avec arène Chip réutilisée / alpha.32
 
-20/12/2026 — Accord auteur P3B, main uniquement. Lib active alpha.31,
-LAST_GOOD alpha.28 et M21 en pause. Candidate reconstruite en RAM,
-non installée. Pas de nouvelle API ni de promotion.
+20/12/2026 — Accord auteur P3B, main uniquement. Bascule alpha.32 autorisée après CI source 3/3 PASS.
+Lib test active alpha.32 ; LAST_GOOD alpha.28 protégée et M21 en pause. Pas de nouvelle API ni de promotion.
 
 ## Alpha.31 : résultats 68020 cycle-exact noJIT
 
@@ -86,15 +85,15 @@ zéro allocation/libération par appel, canaris, repli capacité/Chip/alias,
 Safe/Disp et Line.
 [Owner Gate A](../tools/test_primitive_p3b_owner_cpu.py) : cycle de vie
 dans le modèle 68020 : 36 cas, Aga Screen Open, Double Buffer, Screen Close et End natif réels, deux placements simulés, 7 points d'échec injectés par placement, réouverture, refus Safe/Disp puis reprise, canaris et libérations exactes. FreeVec rollback CORE+$b92 et cleanup CORE+$114. Non équivalent à une ROM ou au Compiler réel.
-CI GitHub requise avant bascule.
+CI source [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/50656747616), politique CPU [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/50656747622) et docs [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/50656747626) sur 83bbe1f8, avant autorisation.
 
-## Banc à exécuter après autorisation
+## Banc de test actif
 
-Le banc actuel et la Lib actuelle demeurent alpha.31. Après bascule :
+La paire de test alpha.32 est dans dist et tests/current. Pour les essais :
 redémarrage sans save state, A1200 PAL 68020 cycle-exact noJIT,
 même mémoire et profil que A30/A31, nouveau Merge ASCII.
 
-1. [LQ_ALPHA32.asc](../tests/proto/hwarf_cracktro/LQ_ALPHA32.asc) :
+1. [LQ_ALPHA32.asc](../tests/current/LQ_ALPHA32.asc) :
    Runtime, puis nouvelle compilation AMOS Compiler. Attendus 576 mots,
    4 swaps, 2 Close, RESULT 1 ERR 0 VERDICT PASS, mêmes images. Journaux
    SYS:LQ_A32_RUNTIME.TXT et SYS:LQ_A32_COMPILED.TXT.

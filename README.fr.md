@@ -19,15 +19,15 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.31 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 206376 octets, SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4`, 121 commandes / 122 signatures / 268 AP20. Quad hybride P3A en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.32 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 206448 octets, SHA256 `9748e1fad408aaee3e4916934485c21c63f33eb5dae08376e72c10b6a34c293c`, 121 commandes / 122 signatures / 268 AP20. Quad hybride P3B en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
-[LQ_ALPHA31.asc](tests/current/LQ_ALPHA31.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A31_RUNTIME.TXT · SYS:LQ_A31_COMPILED.TXT
+[LQ_ALPHA32.asc](tests/current/LQ_ALPHA32.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A32_RUNTIME.TXT · SYS:LQ_A32_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 
-**API de la bibliothèque courante 0.15.0-alpha.31** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.32** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |

@@ -1,8 +1,8 @@
 # Règles sources — AMOSPro AGA Extension
 
-## État courant — Line/Quad sur alpha.31
+## État courant — Line/Quad sur alpha.32
 
-La bibliothèque de test active est **0.15.0-alpha.31**, B/C fonctionnelles validées. P3B alpha.32 candidate source uniquement : [rapport](docs/P3B_QUAD_REUSE_ALPHA32.md). Autorisation explicite requise avant la bascule. **LAST_GOOD interne : alpha.28. Dual Playfield (M21) en pause.** Voir la [reprise courante](docs/NEXT_SESSION.md) et le [protocole de test](tests/current/README.md).
+La bibliothèque de test active est **0.15.0-alpha.32**, bascule explicitement autorisée après Gate A source 3/3 PASS. Alpha.31 B/C fonctionnelles validées ; P3B alpha.32 B/C/D à qualifier : [rapport](docs/P3B_QUAD_REUSE_ALPHA32.md). **LAST_GOOD interne : alpha.28. Dual Playfield (M21) en pause.** Voir la [reprise courante](docs/NEXT_SESSION.md) et le [protocole de test](tests/current/README.md).
 
 ## Décisions et règles du projet
 

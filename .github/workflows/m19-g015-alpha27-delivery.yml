@@ -1,4 +1,4 @@
-name: G015 alpha27 through alpha31 exact delivery and single AMOS campaign preflight
+name: G015 alpha27 through alpha32 exact delivery and single AMOS campaign preflight
 on:
   push:
     branches: [main]
@@ -6,6 +6,7 @@ on:
       - 'tools/verify_g015_alpha27_delivery.py'
       - 'tools/verify_g015_alpha28_delivery.py'
       - 'tools/test_g015_alpha28_bc_evidence.py'
+      - 'tests/current/LQ_ALPHA32.asc'
       - 'tests/current/LQ_ALPHA31.asc'
       - 'tests/current/LQ_ALPHA30.asc'
       - 'tests/current/G015_ALPHA28_RESIDUAL.asc'
@@ -31,7 +32,13 @@ jobs:
         run: |
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
-          if [ -f tests/current/LQ_ALPHA31.asc ]; then
+          if [ -f tests/current/LQ_ALPHA32.asc ]; then
+            python3 -B tools/verify_fast.py
+            python3 -B tools/test_amos_log_modes.py
+            python3 -B tools/test_primitive_p3b_evidence.py
+            python3 -B tools/test_g015_alpha28_bc_evidence.py
+            test "$(git hash-object dist/AMOSPro_AGA.Lib)" = c70d929e4bc12372553fc88ebcfa0f84cc76ac9a
+          elif [ -f tests/current/LQ_ALPHA31.asc ]; then
             python3 -B tools/verify_fast.py
             python3 -B tools/test_amos_log_modes.py
             python3 -B tools/test_primitive_p3a_evidence.py
@@ -62,6 +69,9 @@ jobs:
           fi
           if [ -f tests/current/LQ_ALPHA31.asc ]; then
             ASC=tests/current/LQ_ALPHA31.asc
+          fi
+          if [ -f tests/current/LQ_ALPHA32.asc ]; then
+            ASC=tests/current/LQ_ALPHA32.asc
           fi
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$ASC"
       - name: No automatic changes to protected files

@@ -221,8 +221,8 @@ def check_repo() -> None:
     else:
         from verify_g015_alpha27_delivery import verify_library as verify_successor, PARENT_REF, historical_l2b
         from verify_g015_alpha28_delivery import ALPHA28_SHA, verify_library as verify_alpha28
-        from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA, ALPHA31_SHA
-        if sha256(installed).hexdigest() in (ALPHA29_SHA, ALPHA30_SHA, ALPHA31_SHA):
+        from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA, ALPHA31_SHA, ALPHA32_SHA
+        if sha256(installed).hexdigest() in (ALPHA29_SHA, ALPHA30_SHA, ALPHA31_SHA, ALPHA32_SHA):
             from active_library import verify_active
             assert verify_active(ROOT)[0] == installed
         elif sha256(installed).hexdigest()==ALPHA28_SHA:

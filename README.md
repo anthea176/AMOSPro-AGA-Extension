@@ -19,15 +19,15 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.31 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 206376 bytes, SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4`, 121 commands / 122 signatures / 268 AP20. Hybrid Quad P3A awaits WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.32 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 206448 bytes, SHA256 `9748e1fad408aaee3e4916934485c21c63f33eb5dae08376e72c10b6a34c293c`, 121 commands / 122 signatures / 268 AP20. Hybrid Quad P3B awaits WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
-[LQ_ALPHA31.asc](tests/current/LQ_ALPHA31.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A31_RUNTIME.TXT · SYS:LQ_A31_COMPILED.TXT
+[LQ_ALPHA32.asc](tests/current/LQ_ALPHA32.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A32_RUNTIME.TXT · SYS:LQ_A32_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.31** — **121 commands / 122 signatures / 268 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.32** — **121 commands / 122 signatures / 268 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |

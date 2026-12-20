@@ -53,8 +53,8 @@ def verify(source):
         "SOURCE_TAG G6_ALPHA25_RGB24_V2", "SOURCE_TAG G5G6_ALPHA26_BC_V1"
     ))
     end_v1 = "SOURCE_TAG G015_ALPHA27_TRANSVERSAL_V1" in source
-    if any(f"SOURCE_TAG LQ_ALPHA{n}_V1" in source for n in (30,31)):
-        version = 31 if "SOURCE_TAG LQ_ALPHA31_V1" in source else 30
+    if any(f"SOURCE_TAG LQ_ALPHA{n}_V1" in source for n in (30,31,32)):
+        version = next(n for n in (30,31,32) if f"SOURCE_TAG LQ_ALPHA{n}_V1" in source)
         del required["RAM filename"]
         for mode in ("RUNTIME", "COMPILED", "INTERPRETED"):
             assert f'_LOG$="SYS:LQ_A{version}_{mode}.TXT"' in source
