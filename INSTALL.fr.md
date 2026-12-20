@@ -1,6 +1,6 @@
 # Installation d'AMOSPro AGA Extension
 
-**0.15.0-alpha.30 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 205712 octets, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 commandes / 122 signatures / 268 AP20. Line et Quad en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.31 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 206376 octets, SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4`, 121 commandes / 122 signatures / 268 AP20. Line et Quad en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
 
 **Historique S2r-P1 (MC68020+) :** [Lib historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/31735f84f0da50ea4ba324f9bc63bec9313cd47a/dist/AMOSPro_AGA.Lib), 154 352 octets, SHA256 `7e1dbfc26f9ae455b7cd8eca01a272c1ea1c7b83ad5a0739f631fd766959553a`, 105 commandes / 219 AP20, [Gate A complète PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/46059388877), B/C fonctionnelles PASS sur le banc (128 octets Fast temporaires récupérés en Runtime) ; D à qualifier. [Preuves](docs/M19_S2R_RUNTIME_COMPILER_2026-11-27.md). Pour le socle 0.14.1, utiliser [P2d-L2b, ancienne LAST_GOOD figée](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/dist/AMOSPro_AGA_LAST_GOOD.Lib), 136 708 octets, SHA256 `a7ed96e92b460e842772aed77ac35a303d8f663aaa456821c323109446dd19dc`, renommée AMOSPro_AGA.Lib dans APSystem. 0.14.1 non publiée.
@@ -12,7 +12,7 @@ Extension **non officielle** d'AMOS Professional pour les Amiga AGA (A1200/A4000
 ## 1. Installer l'extension
 
 1. **Sauvegarder** ta configuration AMOS et toute ancienne bibliothèque, notamment le fichier de configuration de l'interpréteur (généralement `S:AMOSPro_Interpreter_Config`).
-2. Pour la campagne alpha.30, sauvegarder la Lib installée et copier l'[unique Lib](dist/AMOSPro_AGA.Lib) dans le même slot APSystem. Vérifier SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6` **sur la copie installée**. Redémarrer WinUAE (AGA PAL, 68030, JIT ON selon la règle fonctionnelle ; consigner tout écart), sans Save State. [ASC autonome](tests/current/README.md). Project → Merge ASCII dans un programme vierge, puis nouvel exécutable avec le vrai AMOS Compiler.
+2. Pour la campagne alpha.31, sauvegarder la Lib installée et copier l'[unique Lib](dist/AMOSPro_AGA.Lib) dans le même slot APSystem. Vérifier SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4` **sur la copie installée**. Redémarrer WinUAE (AGA PAL, 68020 cycle-exact, sans JIT, même profil 8+128 Mio Fast qu’alpha.30), sans Save State. [ASC autonome](tests/current/README.md). Project → Merge ASCII dans un programme vierge, puis nouvel exécutable avec le vrai AMOS Compiler.
 3. Démarrer **AMOS Professional**. Dans **Config → Set Interpreter**, charger la configuration actuelle, puis ouvrir **Set Loaded Extensions**.
 4. Enregistrer `AMOSPro_AGA.Lib` dans le **slot d'extension 14 s'il est libre** (c'est le slot utilisé par les tests historiques du projet). Si le 14 est déjà pris, ne pas remplacer l'autre extension : choisir un slot libre en sachant que les anciens fichiers AMOS tokenisés dépendent du slot utilisé. Saisir le nom exact ou le chemin AmigaDOS complet, selon la configuration.
 5. **Sauvegarder la configuration de l'interpréteur**, quitter AMOS puis le relancer. Vérifier dans **AMOS → About Loaded Extensions** que l'extension AGA apparaît.
@@ -58,7 +58,7 @@ Extension **non officielle** d'AMOS Professional pour les Amiga AGA (A1200/A4000
 
 ## Statut et droits
 
-[LQ_ALPHA30.asc](tests/current/LQ_ALPHA30.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A30_RUNTIME.TXT · SYS:LQ_A30_COMPILED.TXT
+[LQ_ALPHA31.asc](tests/current/LQ_ALPHA31.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A31_RUNTIME.TXT · SYS:LQ_A31_COMPILED.TXT
 
 **Code et exemples en ASCII :** [MIT](LICENSE). **`demo.iff` et autres graphismes :** [licence distincte](ASSETS_LICENSE.md), **pas sous MIT**. Aucun fan art tiers n'est nécessaire aux exemples.
 

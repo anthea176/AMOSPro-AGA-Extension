@@ -3,6 +3,7 @@
 from hashlib import sha256
 from pathlib import Path
 import re
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / 'docs/evidence'
@@ -31,11 +32,12 @@ def main():
     def a31(raw):
         return raw.replace(b'A30_',b'A31_').replace(b'ALPHA30',b'ALPHA31').replace(b'alpha.30',b'alpha.31')
     assert a31((PROTO/'HWARF_P1.asc').read_bytes()) == (PROTO/'HWARF_P1_A31.asc').read_bytes()
-    old = a31((ROOT/'tests/current/LQ_ALPHA30.asc').read_bytes())
+    old = a31(subprocess.check_output(['git','show','466dac919af87159b2a21e71982227d3fdff2506:tests/current/LQ_ALPHA30.asc'],cwd=ROOT))
     assert old.replace(
         b'6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6',
         b'038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4'
     ) == (PROTO/'LQ_ALPHA31.asc').read_bytes()
+    assert (ROOT/'tests/current/LQ_ALPHA31.asc').read_bytes() == (PROTO/'LQ_ALPHA31.asc').read_bytes()
     print('P3A evidence PASS: A30 originals, B/C matching, 6 P1 phases, A31 identity-only bench variants')
 
 if __name__ == '__main__':

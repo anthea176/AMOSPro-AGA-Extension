@@ -1,8 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-## Priorité actuelle — Line/Quad sur alpha.30
+## Priorité actuelle — Line/Quad sur alpha.31
 
-**20/12/2026 — P3A Quad hybride :** [candidate alpha.31 source et preuves](P3A_QUAD_HYBRID_ALPHA31.md), reconstruite en mémoire ; alpha.30 B/C validées, journaux archivés. M21 suspendu. Lib active alpha.30 et LAST_GOOD alpha.28 inchangées. Prochaine décision après CI : autorisation explicite de bascule, ensuite B/C et P1 68020 noJIT.
+**20/12/2026 — P3A Quad hybride :** [alpha.31 de test activée sur autorisation explicite auteur](P3A_QUAD_HYBRID_ALPHA31.md), Gate A source 3/3 CI PASS, 206376 octets ; alpha.30 B/C validées, journaux archivés. M21 suspendu. LAST_GOOD alpha.28 inchangée. À faire : B/C et P1 68020 cycle-exact noJIT.
 
 **18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28. **Dual Playfield (M21) en pause.**
 

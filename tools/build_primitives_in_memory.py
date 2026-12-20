@@ -29,6 +29,7 @@ def check_parent(raw):
 ALPHA29_SHA = "3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4"
 ALPHA30_SHA = "6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6"
 ALPHA31_SHA = "038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4"
+ASC31_SHA = "9e9bc4ca451b16bdfe6a88a6b8a591fe64f4fb0b1e87384eb861f61246e728a5"
 ASC_SHA = "542f50dd985c7655ac369e083a3a9fc2c7b2f2a803bce6e2877e13e5f27cec44"
 
 
@@ -137,18 +138,20 @@ def build_p3a(parent, vasm):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm", type=Path, required=True)
-    parser.add_argument("--p3a", action="store_true", help="Build candidate in RAM only")
+    parser.add_argument("--p3a", action="store_true", help="Verify active P3A by rebuilding twice in RAM")
     args = parser.parse_args()
     assembler = args.vasm.resolve()
     parent = active()
     image, receipt = build_p2(parent, assembler)
     if build_p2(parent, assembler) != (image, receipt) or active() != parent:
         raise RuntimeError("Non-reproducible build or changed parent")
-    if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA30_SHA:
+    if receipt["sha256"] != ALPHA30_SHA:
         raise RuntimeError("Test Lib differs from the approved alpha.30")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)
-    if args.p3a:
+    if args.p3a or sha256((ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()).hexdigest() == ALPHA31_SHA:
         candidate, p3 = build_p3a(parent, assembler)
         assert build_p3a(parent, assembler) == (candidate, p3)
-        assert active() == parent and (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == image
+        assert active() == parent and (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == candidate
         print("PRIMITIVES_P3A_SOURCE_LINK_PASS", p3)
+    else:
+        assert (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == image

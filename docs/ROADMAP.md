@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité actuelle — Line/Quad sur alpha.30.** Qualification WinUAE Runtime et Compiler en 16 puis 256 couleurs. **Dual Playfield (M21) en pause.**
+**Priorité actuelle — Line/Quad sur alpha.31.** Qualification WinUAE Runtime et Compiler en 16 puis 256 couleurs. **Dual Playfield (M21) en pause.**
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
@@ -10,9 +10,9 @@ Le socle interne reste alpha.28. Les essais WinUAE Runtime et Compiler des deux 
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.30 de test](../dist/AMOSPro_AGA.Lib), 205712 octets, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 noms/122 signatures/268 AP20. |
+| Lib active | [alpha.31 de test](../dist/AMOSPro_AGA.Lib), 206376 octets, SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4`, 121 noms/122 signatures/268 AP20. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [LQ_ALPHA30.asc](../tests/current/LQ_ALPHA30.asc) · [protocole sans ABK](../tests/current/README.md). |
+| ASC unique | [LQ_ALPHA31.asc](../tests/current/LQ_ALPHA31.asc) · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.

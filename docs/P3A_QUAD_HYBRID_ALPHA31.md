@@ -1,8 +1,8 @@
-# P3A — Quad hybride / alpha.31 candidate non installée
+# P3A — Quad hybride / alpha.31 candidate de test autorisée
 
 20/12/2026 — accord auteur P3A, uniquement main. Base alpha.30 B/C
 (68020 cycle-exact noJIT, PAL A1200, 8+128 Mio Fast, selon auteur).
-M21 suspendu. LAST_GOOD alpha.28 et Lib active alpha.30 inchangées.
+M21 suspendu. Bascule de test autorisée par l’auteur le 20/12/2026, après CI source 3/3 PASS (f2d26ec1). Lib alpha.31 active ; LAST_GOOD alpha.28 inchangée. B/C/D alpha.31 à effectuer.
 
 ## Preuves alpha.30
 
@@ -82,14 +82,12 @@ deux placements, 1..8 plans, surfaces larges et hautes.
 Unicorn (placements Runtime/direct simulés), Safe, deux pages, exactitude
 des allocations/libérations, injection échec AllocMem et résidence, canaris,
 respect des fences, Line inchangée. CI ciblée aga-primitives-gate-a
-et politique native CPU à relever après commit.
+et politique native CPU PASS sur f2d26ec1 ; CI post-bascule à relever.
 
 ## Banc après autorisation de bascule
 
-Ne pas exécuter les ASC A31 avec la Lib active A30 ; ils ne sont pas
-actifs sous tests/current. Après autorisation, remplacer le seul ASC
-courant par [LQ_ALPHA31.asc](../tests/proto/hwarf_cracktro/LQ_ALPHA31.asc)
-et la Lib par la candidate ci-dessus. Re-Merge ASCII dans un programme
+La paire de test est active : [LQ_ALPHA31.asc](../tests/current/LQ_ALPHA31.asc)
+et [Lib alpha.31](../dist/AMOSPro_AGA.Lib). Re-Merge ASCII dans un programme
 vierge, Runtime puis nouvelle compilation AMOS Compiler, 68020 cycle-exact
 noJIT. Attendus identiques alpha.30, journaux SYS:LQ_A31_RUNTIME.TXT et
 SYS:LQ_A31_COMPILED.TXT. Aucun résultat B/C/D anticipé.
