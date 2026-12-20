@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**Priorité actuelle — Line/Quad sur alpha.31.** Qualification WinUAE Runtime et Compiler en 16 puis 256 couleurs. **Dual Playfield (M21) en pause.**
+**Priorité actuelle — Line/Quad sur alpha.31.** Alpha.31 B/C validées en 16 et 256 couleurs ; [P3B alpha.32 candidate](P3B_QUAD_REUSE_ALPHA32.md), non installée. **Dual Playfield (M21) en pause.**
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 

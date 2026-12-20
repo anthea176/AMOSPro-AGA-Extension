@@ -2,7 +2,7 @@
 
 20/12/2026 — accord auteur P3A, uniquement main. Base alpha.30 B/C
 (68020 cycle-exact noJIT, PAL A1200, 8+128 Mio Fast, selon auteur).
-M21 suspendu. Bascule de test autorisée par l’auteur le 20/12/2026, après CI source 3/3 PASS (f2d26ec1). Lib alpha.31 active ; LAST_GOOD alpha.28 inchangée. B/C/D alpha.31 à effectuer.
+M21 suspendu. Bascule de test autorisée par l’auteur le 20/12/2026, après CI source 3/3 PASS (f2d26ec1). Lib alpha.31 active ; LAST_GOOD alpha.28 inchangée. B/C alpha.31 fonctionnelles PASS ; P1 réalisé (voir [preuves P3B](P3B_QUAD_REUSE_ALPHA32.md)). Gate D non testée.
 
 ## Preuves alpha.30
 

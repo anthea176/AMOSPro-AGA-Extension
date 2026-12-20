@@ -1,6 +1,6 @@
 # Line et Quad · WinUAE alpha.31
 
-Bascule de test autorisée le 20/12/2026. Alpha.30 B/C validées ; alpha.31 B/C à effectuer sur 68020 cycle-exact sans JIT. [Preuves et candidate P3A](../../docs/P3A_QUAD_HYBRID_ALPHA31.md). [Banc de performance](../proto/hwarf_cracktro/LQ29.md). M21 suspendu.
+Bascule de test autorisée le 20/12/2026. Alpha.30 et alpha.31 B/C validées sur 68020 cycle-exact sans JIT. La [candidate P3B alpha.32](../../docs/P3B_QUAD_REUSE_ALPHA32.md) attend autorisation de bascule ; ce banc reste actif. [Preuves et candidate P3A](../../docs/P3A_QUAD_HYBRID_ALPHA31.md). [Banc de performance](../proto/hwarf_cracktro/LQ29.md). M21 suspendu.
 
 1. Sauvegarder la Lib installée. Copier [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans APSystem, même slot. Vérifier 206 376 octets et SHA256 `038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4`. Le journal indique seulement la valeur attendue.
 2. Redémarrer WinUAE sans état sauvegardé, AGA PAL 68020 cycle-exact sans JIT (profil de référence auteur). Conserver les anciens journaux avant de relancer. SYS doit être accessible en écriture.
