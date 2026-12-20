@@ -4,6 +4,10 @@
 
 A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in December 2026, generously provided as a real-world reference for the AMOSPro AGA Extension. The goal is a visually faithful single-playfield AGA port first, followed by an enhanced AGA edition.
 
+## 2026-12-20 — integration on alpha.30
+
+Author decision: single playfield retained; **Runtime and AMOS Compiler performance tests now required**, superseding earlier Runtime-only restrictions. No new native commands before measuring the integrated scene. Alpha.30 CPU baseline, P3 hybrid closed. Target PAL 68020 14 MHz no JIT: 50 presentations/s and 25 real-time cube poses/s. Cube-only combined benchmark 29.70 FPS; not a full-scene result. Integrate native quad drawing, compare region scrolling with the existing Bob-cache experiment, retain logo on both pages, then add original palette fades and AMCAF MOD playback using private assets. Measure each phase and cleanup in both modes. Potential future generic APIs only if measured need: batched 3D projection, regional scrolling, grouped polygons, nonblocking RGB24 fades. No M21 dependency. No private assets published.
+
 ## Credits and thanks
 
 - **Aghnar (Sylvain)** — original AMOS code, demo design, graphical font and source material for the logo. A special thank you for taking the time to prepare this practical reference and for his feedback on the AGA extension.
@@ -86,9 +90,9 @@ The preview combines the existing 4-plane logo with an independent filled 3D cub
 | CT03 | Single-playfield composition — **animated preview prepared** | One 16-colour screen with static logo, solid rotating cube and scroll strip, no DPF or M21 dependency |
 | CT04 | Cube rendering and optimization | Validate software face fill, then optimize span rendering / native contour fill if useful on a single screen; no DPF dependency |
 | CT05 | Composited horizontal scroll strip | 320 × 16 strip within the single framebuffer, smooth one-pixel step and seamless wrap; measure actual presentation rate |
-| CT06 | Faithful AGA port | Same scene, animation, text and palette transitions; measure Runtime FPS on the A1200 target against the original 25/50 FPS compiled OCS reference (no Compiler target for this project) |
+| CT06 | Faithful AGA port | Same scene, animation, text and palette transitions; measure Runtime FPS on the A1200 target against the original 25/50 FPS compiled OCS reference (Runtime and Compiler) |
 | CT07 | AGA-enhanced edition | optional higher-depth single-playfield artwork, RGB24 palette/fades; pursue a smoother cube without compromising scroll |
-| CT08 | Qualification and distributable example | Runtime and visual/pixel tests, WinUAE cycle-exact A1200; physical hardware if available; repeatable cleanup and performance notes (no Compiler requirement) |
+| CT08 | Qualification and distributable example | Runtime and visual/pixel tests, WinUAE cycle-exact A1200; physical hardware if available; repeatable cleanup and performance notes (Runtime and Compiler required) |
 
 ## API mapping and outstanding dependencies
 
@@ -105,7 +109,7 @@ The preview combines the existing 4-plane logo with an independent filled 3D cub
 
 ## Development boundaries
 
-**Author decision (2026-12-17): single playfield only, Runtime only for this example project; dual playfield and AMOS Compiler tests are excluded.** This does not alter library qualification gates or the M21 workstream.
+**Author decision (2026-12-17): single playfield only, Runtime and Compiler for this example project (updated 2026-12-20); dual playfield is excluded.** This does not alter library qualification gates or the M21 workstream.
 
 This is a **parallel example project**, not the M21 implementation or the active qualification campaign. Work on resource conversion and single-screen rendering is independent. M21 is not a dependency, and no DPF integration is planned for this cracktro. The active library and LAST_GOOD stay protected. No experimental native source or diagnostic ASC belongs in the public examples area; use the repository's existing prototype/test workflow for those. Add only distributable, appropriately authorised and qualified demo files here.
 
