@@ -8,6 +8,19 @@ A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in Decem
 
 Author decision: single playfield retained; **Runtime and AMOS Compiler performance tests now required**, superseding earlier Runtime-only restrictions. No new native commands before measuring the integrated scene. Alpha.30 CPU baseline, P3 hybrid closed. Target PAL 68020 14 MHz no JIT: 50 presentations/s and 25 real-time cube poses/s. Cube-only combined benchmark 29.70 FPS; not a full-scene result. Integrate native quad drawing, compare region scrolling with the existing Bob-cache experiment, retain logo on both pages, then add original palette fades and AMCAF MOD playback using private assets. Measure each phase and cleanup in both modes. Potential future generic APIs only if measured need: batched 3D projection, regional scrolling, grouped polygons, nonblocking RGB24 fades. No M21 dependency. No private assets published.
 
+## Original intro performance techniques — integration checklist (2026-12-20)
+
+Based on the private Aghnar source review; do not publish the original ASC or assets. Preserve the single-playfield alpha.30 baseline.
+
+- Original Execall offsets -132 and -138 correspond to Exec Forbid()/Permit(): task scheduling suppression, not interrupt disabling. Do not enable by default in AGA. Audit Intuition, Safe/Disp message delivery, Timer and audio dependencies first; any isolated experiment must balance Forbid/Permit on all exits and avoid blocking calls in the forbidden section.
+- Evaluate Bob Update Off and Autoback 0 only where compatible with AMOS/AGA ownership and restore state on exit.
+- Study the original 1024-entry Qsin/Qcos tables and opposite-vertex symmetry to reduce real-time projection arithmetic; compare geometry against the reference before timing.
+- Spread projection/clear and quad rendering across two VBL periods where feasible; target 25 cube poses/s and 50 scroll presentations/s. Single-playfield composition still requires safe page ownership; original hardware Screen Offset and two-plane cube are not directly transferable to the four-plane scene.
+- Retain AMCAF MOD playback and lightweight input where compatible. Compare Region and Bob-cache scrolling before requesting a new native API.
+- Measure Runtime and Compiler on the same PAL 68020 14 MHz no-JIT profile; record swaps, poses, scroll steps, elapsed ticks, retries and cleanup. Compare standard compiled mode against compatible optimizations individually. No measured gain claimed yet.
+
+Implementation order: native Quad integration, optimized projection, two-VBL scheduling, scrolling, then fades/audio. Forbid remains a separate optional safety-gated experiment. No library change or new native command authorized by this checklist.
+
 ## Credits and thanks
 
 - **Aghnar (Sylvain)** — original AMOS code, demo design, graphical font and source material for the logo. A special thank you for taking the time to prepare this practical reference and for his feedback on the AGA extension.
