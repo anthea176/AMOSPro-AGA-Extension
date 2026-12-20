@@ -28,6 +28,7 @@ def check_parent(raw):
 
 ALPHA29_SHA = "3f3cc184aa99ae7024d8db885a2fd79359738780e37c55b62b96e371bef1a6a4"
 ALPHA30_SHA = "6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6"
+ALPHA31_SHA = "038162c55412a418cb6d27a9cd2ca47e7eb392b8546de91ed0b46407fc335ba4"
 ASC_SHA = "542f50dd985c7655ac369e083a3a9fc2c7b2f2a803bce6e2877e13e5f27cec44"
 
 
@@ -108,10 +109,37 @@ def build_p2(parent, vasm):
     return image, receipt
 
 
+def build_p3a(parent, vasm):
+    previous, receipt = build_p2(parent, vasm)
+    assert receipt["sha256"] == ALPHA30_SHA
+    table, parts, title = unpack_ap20(previous)
+    native = assemble(vasm, "-DPRIM_P2=1", "-DPRIM_BLITTER=1",
+                      "-DPRIM_HYBRID=1", "-DPRIM_MANAGED=1")
+    parts[GROUP] = DISPATCH_V2 + native
+    title = title.replace(b"alpha.30", b"alpha.31")
+    image = repack_ap20(previous, table, parts, title)
+    assert unpack_ap20(image) == (table, parts, title)
+    audit = inspect(parse(image))
+    assert not audit["issues"] and not token_role_issues(audit["tokens"])
+    assert max(map(abs, pc16_displacements(parts).values())) < 32768
+    assert len(parts) == 268
+    assert sha256(image).hexdigest() == ALPHA31_SHA
+    # All pre-existing AP20 units, tokens and dispatch entries remain identical.
+    old_table, old_parts, _ = unpack_ap20(previous)
+    assert table == old_table and parts[:GROUP] == old_parts[:GROUP]
+    receipt.update(bytes=len(image), sha256=sha256(image).hexdigest(),
+                   parent=ALPHA30_SHA, growth=len(image)-len(previous),
+                   native_bytes=len(native),
+                   max_pc16=max(map(abs, pc16_displacements(parts).values())))
+    return image, receipt
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--vasm", type=Path, required=True)
-    assembler = parser.parse_args().vasm.resolve()
+    parser.add_argument("--p3a", action="store_true", help="Build candidate in RAM only")
+    args = parser.parse_args()
+    assembler = args.vasm.resolve()
     parent = active()
     image, receipt = build_p2(parent, assembler)
     if build_p2(parent, assembler) != (image, receipt) or active() != parent:
@@ -119,3 +147,8 @@ if __name__ == "__main__":
     if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA30_SHA:
         raise RuntimeError("Test Lib differs from the approved alpha.30")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)
+    if args.p3a:
+        candidate, p3 = build_p3a(parent, assembler)
+        assert build_p3a(parent, assembler) == (candidate, p3)
+        assert active() == parent and (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() == image
+        print("PRIMITIVES_P3A_SOURCE_LINK_PASS", p3)

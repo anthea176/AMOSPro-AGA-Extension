@@ -4,7 +4,7 @@
 ; Skip inactive/horizontal edges. Only an edge crossing y=0 needs a seed divide.
     cmp.l d6,d7
     bge.w pq_done
-    ifnd PRIM_BLITTER
+    ifd PQ_CPU
     cmpi.b #4,5(a2)
     bne.s p2_edges
     move.l d4,d0

@@ -14,11 +14,26 @@ PQB_SIZE     equ 64
 PQB_TOP      equ 66
 PQB_LAST     equ 68
 PQB_FRAME    equ 72
+    ifd PRIM_HYBRID
+PQB_ACTIVE   equ 128
+PQB_OWNED    equ 132
+    endc
+    endc
+    ifd PRIM_BLITTER
+    ifd PRIM_HYBRID
+PQ_CPU equ 1
+    endc
+    else
+PQ_CPU equ 1
     endc
 prim_quad:
     movem.l d2-d7/a2-a6,-(sp)
     ifd PRIM_P2
+    ifd PRIM_HYBRID
+    lea -136(sp),sp
+    else
     lea -128(sp),sp          ; 72 common + 4 auxiliary edge records + 4 pen masks
+    endc
     else
     ifd PRIM_BLITTER
     lea -PQB_FRAME(sp),sp
@@ -30,6 +45,10 @@ prim_quad:
     move.l a4,PQB_MASK(sp)
     move.l d5,PQB_CAP(sp)
     move.l a6,PQB_GFX(sp)
+    ifd PRIM_HYBRID
+    clr.w PQB_ACTIVE(sp)
+    clr.l PQB_OWNED(sp)
+    endc
 
     endc
     movea.l a0,a2
@@ -117,8 +136,18 @@ pq_bounds:
     ifd PRIM_BLITTER
     movea.l sp,a3
     bsr.w pqb_begin
+    ifd PRIM_HYBRID
+    move.w d0,PQB_ACTIVE(sp)
+    tst.l d0
+    bne.s pq_dma_ready
+    ; No destination writes on refusal. Fence prior DMA for CPU fallback.
+    movea.l PQB_GFX(sp),a6
+    jsr -228(a6)
+pq_dma_ready:
+    else
     tst.l d0
     beq.w pq_bad
+    endc
     endc
     ifd PRIM_P2
     include "src/native/primitives/QUAD_P2_EDGES.s"
@@ -174,6 +203,10 @@ pq_span:
     endc
     move.l #1,40(sp)
     ifd PRIM_BLITTER
+    ifd PRIM_HYBRID
+    tst.w PQB_ACTIVE(sp)
+    beq.s pq_cpu_span
+    endc
     ; One exclusive-fill toggle at right-1 and another at left-1.
     ; At the first pixel of a row no second toggle is needed.
     move.w d7,d0
@@ -189,12 +222,21 @@ pq_span:
     lsr.w #3,d2
     bset d0,(a0,d2.w)
     subq.w #1,d3
+    ifd PRIM_HYBRID
+    bmi.w pq_next
+    else
     bmi.s pq_next
+    endc
     moveq #7,d0
     sub.w d3,d0
     lsr.w #3,d3
     bset d0,(a0,d3.w)
-    else
+    ifd PRIM_HYBRID
+    bra.w pq_next
+pq_cpu_span:
+    endc
+    endc
+    ifd PQ_CPU
     move.w d7,d0
     mulu.w (a2),d0
     moveq #0,d1
@@ -250,15 +292,35 @@ pq_bad:
 pq_done:
     move.l 40(sp),d0
     ifd PRIM_BLITTER
+    ifd PRIM_HYBRID
+    tst.w PQB_ACTIVE(sp)
+    beq.s pqb_exit
+    endc
     tst.l d0
     beq.s pqb_exit
     movea.l sp,a3
     bsr.w pqb_finish
     moveq #1,d0
 pqb_exit:
+    ifd PRIM_MANAGED
+    ; No outstanding DMA on any exit. Release only this call's allocation.
+    move.l PQB_OWNED(sp),d1
+    beq.s pq_release_done
+    move.l d0,-(sp)
+    movea.l PQB_MASK+4(sp),a1
+    move.l d1,d0
+    movea.l 4.w,a6
+    jsr -210(a6)            ; FreeMem(A1,D0)
+    move.l (sp)+,d0
+pq_release_done:
+    endc
     endc
     ifd PRIM_P2
+    ifd PRIM_HYBRID
+    lea 136(sp),sp
+    else
     lea 128(sp),sp
+    endc
     else
     ifd PRIM_BLITTER
     lea PQB_FRAME(sp),sp

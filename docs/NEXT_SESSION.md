@@ -2,6 +2,8 @@
 
 ## Priorité actuelle — Line/Quad sur alpha.30
 
+**20/12/2026 — P3A Quad hybride :** [candidate alpha.31 source et preuves](P3A_QUAD_HYBRID_ALPHA31.md), reconstruite en mémoire ; alpha.30 B/C validées, journaux archivés. M21 suspendu. Lib active alpha.30 et LAST_GOOD alpha.28 inchangées. Prochaine décision après CI : autorisation explicite de bascule, ensuite B/C et P1 68020 noJIT.
+
 **18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28. **Dual Playfield (M21) en pause.**
 
 ## Historique des sessions

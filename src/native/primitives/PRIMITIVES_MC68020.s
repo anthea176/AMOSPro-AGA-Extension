@@ -126,9 +126,14 @@ prim_chip:
     bra.s prim_out
 prim_do_quad:
     ifd PRIM_BLITTER
+    ifd PRIM_MANAGED
+    suba.l a4,a4
+    moveq #0,d5
+    else
     ; Original caller-owned scratch descriptor from entry MOVEM.
     movea.l 40(sp),a4           ; D2-D7 then A0-A3 precede A4
     move.l 12(sp),d5            ; capacity in bytes
+    endc
     endc
     bsr.w prim_quad
     bra.s prim_out

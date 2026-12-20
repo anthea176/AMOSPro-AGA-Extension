@@ -64,6 +64,19 @@ pqb_right:
     move.l d0,PQB_DEST(a3)
 
     mulu.w d1,d2
+    ifd PRIM_MANAGED
+    ; Only allocate after visible geometry and all legacy DMA bounds pass.
+    ; No expunge under memory pressure (Exec V39+). No retained pointer.
+    move.l d2,d0
+    move.l #$80000002,d1     ; MEMF_NO_EXPUNGE | MEMF_CHIP
+    movea.l 4.w,a6
+    jsr -198(a6)            ; AllocMem(D0,D1)
+    tst.l d0
+    beq.w pqb_refuse
+    move.l d0,PQB_MASK(a3)
+    move.l d2,PQB_CAP(a3)
+    move.l d2,PQB_OWNED(a3)
+    endc
     tst.l PQB_CAP(a3)
     bmi.w pqb_refuse
     cmp.l PQB_CAP(a3),d2
