@@ -23,15 +23,14 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
-    if path.name in ("LQ_ALPHA30.asc", "LQ_ALPHA31.asc", "LQ_ALPHA32.asc"):
-        from build_primitives_in_memory import ASC_SHA, ASC31_SHA, ASC32_SHA
-        suffix = path.stem[-2:]
-        assert sha256(raw).hexdigest() == {"30":ASC_SHA,"31":ASC31_SHA,"32":ASC32_SHA}[suffix]
+    if path.name == "LQ_ALPHA30.asc":
+        from build_primitives_in_memory import ASC_SHA
+        assert sha256(raw).hexdigest() == ASC_SHA
         assert 'Print _LOG$;' in source and 'Trap Close 1' in source
-        assert f'_LOG$="SYS:LQ_A{suffix}_UNKNOWN.TXT"' in source
-        names = [f"LQ_A{suffix}_UNKNOWN.TXT"]
+        assert '_LOG$="SYS:LQ_A30_UNKNOWN.TXT"' in source
+        names = ["LQ_A30_UNKNOWN.TXT"]
         for state, mode in MODES:
-            name = f"LQ_A{suffix}_{mode}.TXT"
+            name = f"LQ_A30_{mode}.TXT"
             assert (f'If _PRG={state}\n   _MODE$="{mode}" : _LOG$="SYS:{name}"\nEnd If') in source
             names.append(name)
         return names

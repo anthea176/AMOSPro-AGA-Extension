@@ -1,11 +1,11 @@
-# Line et Quad · WinUAE alpha.32
+# Line et Quad · WinUAE alpha.30
 
-Bascule de test alpha.32 autorisée par l’auteur après Gate A source 3/3 PASS. Alpha.31 B/C fonctionnelles validées. [Rapport P3B](../../docs/P3B_QUAD_REUSE_ALPHA32.md). M21 suspendu.
+Bascule de test autorisée le 18/12/2026. Runtime B et Compiler C à vérifier sur alpha.30. [Banc de performance](../proto/hwarf_cracktro/LQ29.md). M21 suspendu.
 
-1. Sauvegarder la Lib installée. Copier [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans APSystem, même slot. Vérifier 206 448 octets et SHA256 `9748e1fad408aaee3e4916934485c21c63f33eb5dae08376e72c10b6a34c293c`. Le journal indique seulement la valeur attendue.
-2. Redémarrer WinUAE sans état sauvegardé, AGA PAL 68020 cycle-exact sans JIT (profil de référence auteur). Conserver les anciens journaux avant de relancer. SYS doit être accessible en écriture.
-3. Dans un programme vierge, Project → Merge ASCII de [LQ_ALPHA32.asc](LQ_ALPHA32.asc). Banque 12 libre, aucun ABK externe. Lancer en Runtime puis compiler à neuf avec AMOS Compiler et lancer l’exécutable.
-4. Recueillir `SYS:LQ_A32_RUNTIME.TXT` (Prg State 1) et `SYS:LQ_A32_COMPILED.TXT` (−1). Le mode interprété (0) produit un fichier séparé. Signaler toute erreur de fermeture ou de retour à AMOS.
+1. Sauvegarder la Lib installée. Copier [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans APSystem, même slot. Vérifier 205 712 octets et SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`. Le journal indique seulement la valeur attendue.
+2. Redémarrer WinUAE sans état sauvegardé, AGA PAL 68030 JIT actif pour la qualification fonctionnelle. Conserver les anciens journaux avant de relancer. SYS doit être accessible en écriture.
+3. Dans un programme vierge, Project → Merge ASCII de [LQ_ALPHA30.asc](LQ_ALPHA30.asc). Banque 12 libre, aucun ABK externe. Lancer en Runtime puis compiler à neuf avec AMOS Compiler et lancer l’exécutable.
+4. Recueillir `SYS:LQ_A30_RUNTIME.TXT` (Prg State 1) et `SYS:LQ_A30_COMPILED.TXT` (−1). Le mode interprété (0) produit un fichier séparé. Signaler toute erreur de fermeture ou de retour à AMOS.
 
 ## Résultat attendu
 
@@ -15,4 +15,4 @@ Chaque journal doit contenir `CLOSE_RETURNED 2`, `WORDS 576 SWAPS 4`, `RESULT 1 
 
 Pour revenir à alpha.28, restaurer [LAST_GOOD](../../dist/AMOSPro_AGA_LAST_GOOD.Lib) sous le nom AMOSPro_AGA.Lib et redémarrer. [Ancien banc et protocole alpha.28](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/24e141eb2ae56a3a8b17a9052e6c0fbbd29730ca/tests/current).
 
-Après les contrôles fonctionnels, lancer [HWARF_P1_A32.asc](../proto/hwarf_cracktro/HWARF_P1_A32.asc) en Runtime sur A1200 PAL 68020 cycle-exact sans JIT, 8 + 128 Mo Fast. Transmettre `SYS:HWARF_P1_A32_R.TXT`.
+Après les contrôles fonctionnels, lancer [HWARF_P1.asc](../proto/hwarf_cracktro/HWARF_P1.asc) en Runtime sur A1200 PAL 68020 cycle-exact sans JIT, 8 + 128 Mo Fast. Transmettre `SYS:HWARF_P1_A30_R.TXT`.

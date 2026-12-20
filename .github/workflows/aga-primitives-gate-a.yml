@@ -8,18 +8,10 @@ on:
       - 'tests/current/*.asc'
       - 'tests/proto/hwarf_cracktro/HWARF_LQ29.asc'
       - 'tests/proto/hwarf_cracktro/HWARF_P1.asc'
-      - 'tests/proto/hwarf_cracktro/*A31.asc'
-      - 'tests/proto/hwarf_cracktro/LQ_ALPHA31.asc'
-      - 'docs/evidence/*A30*.TXT'
-      - 'docs/evidence/*A31*.TXT'
-      - 'tests/proto/hwarf_cracktro/*A32.asc'
-      - 'tests/proto/hwarf_cracktro/LQ_ALPHA32.asc'
-      - 'tools/test_primitive_p3b_evidence.py'
       - 'tools/verify_hwarf_lq29.py'
       - 'src/native/primitives/**'
       - 'tools/build_primitives_in_memory.py'
       - 'tools/test_primitive_*_cpu.py'
-      - 'tools/test_primitive_p3a_evidence.py'
       - '.github/workflows/aga-primitives-gate-a.yml'
   workflow_dispatch:
 
@@ -58,33 +50,23 @@ jobs:
       - name: Install same pinned MC68020 emulator used by previous source gates
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
 
-      - name: Verify alpha32 test pair and protected alpha28
+      - name: Verify alpha30 test pair and protected alpha28
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = c70d929e4bc12372553fc88ebcfa0f84cc76ac9a
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 1c716a45b2dfc64b74e654da2d4655be03233864
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/LQ_ALPHA32.asc)" = 7979f9889f8393bf26f25b997bfe7216b576253c
+          test "$(git hash-object tests/current/LQ_ALPHA30.asc)" = 454a0323168f2f847056a8b28396ec87af1125c6
 
       - name: Assemble twice and execute CPU and Blitter model tests
         run: |
           python3 -B tools/test_primitive_line_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_primitive_quad_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_primitive_area_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/build_primitives_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --p3a
+          python3 -B tools/build_primitives_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_primitive_bridge_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/HWARF_LQ29.asc
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/HWARF_P1.asc
           python3 -B tools/verify_hwarf_lq29.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_primitive_p2_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/test_primitive_p3a_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/test_primitive_p3a_bridge_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/LQ_ALPHA31.asc tests/proto/hwarf_cracktro/HWARF_P1_A31.asc
-          python3 -B tools/test_primitive_p3a_evidence.py
-          python3 -B tools/build_primitives_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot" --p3b
-          python3 -B tools/test_primitive_p3b_owner_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/test_primitive_p3b_bridge_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
-          python3 -B tools/test_primitive_p3b_evidence.py
-          python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/proto/hwarf_cracktro/LQ_ALPHA32.asc tests/proto/hwarf_cracktro/HWARF_P1_A32.asc
-          python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/build_aga_current.py --verify
           python3 -B tools/test_readme_api_coverage.py
           git diff --exit-code -- dist tests/current tests/passed

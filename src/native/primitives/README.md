@@ -1,4 +1,4 @@
-# Primitives Line et Quad — Lib de test MC68020 alpha.32
+# Primitives Line et Quad — Lib de test MC68020 alpha.30
 
 Le 17 décembre 2026, l'auteur a validé les deux signatures ci-dessous.
 La [Lib de test](../../../dist/AMOSPro_AGA.Lib) les exporte depuis alpha.29. Le chantier M21 est suspendu.
@@ -176,17 +176,3 @@ dans les mêmes conditions A1200 PAL cycle-exact sans JIT. La référence
 alpha.29 sur 360 swaps est de 720 ticks en direct, 648 en projection anticipée
 et 646 en mode combiné. Refaire aussi les essais fonctionnels Runtime et
 Compiler sur le nouveau binaire avant toute promotion.
-
-
-## P3A — hybride alpha.31 (candidate en mémoire)
-
-Voir [audit, preuves et protocole P3A](../../../docs/P3A_QUAD_HYBRID_ALPHA31.md). Les limites BLTSIZE ne limitent plus les figures acceptées par la candidate : repli CPU P2. Le masque Chip est temporaire par appel, sans changement de cycle de vie écran. Ne pas installer sans autorisation.
-
-
-## P3B — alpha.32 (test actif)
-
-Voir [rapport et banc comparatif](../../../docs/P3B_QUAD_REUSE_ALPHA32.md).
-L'option PRIM_P3B utilise la capacité +48 et le masque contigu +52 du DBState.
-Le helper CORE145 alloue après création des deux ScreenBuffers ; aucun AllocMem/FreeMem
-dans Quad. PRIM_MANAGED reste disponible pour la reconstruction exacte alpha.31.
-Le noyau P2, le fallback hybride et les gardes DMA restent inchangés.

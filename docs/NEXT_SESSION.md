@@ -1,16 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-## Priorité actuelle — Line/Quad sur alpha.32
-
-**20/12/2026 — P3B alpha.32 de test :** bascule autorisée par l’auteur après CI source 3/3 PASS sur 83bbe1f8. [Rapport et protocole](P3B_QUAD_REUSE_ALPHA32.md) ; 206448 octets SHA256 9748e1fad408aaee3e4916934485c21c63f33eb5dae08376e72c10b6a34c293c. Alpha.31 B/C PASS, P1 combiné 646 ticks (27,86 FPS) contre 606 (29,70 FPS) en alpha.30. Arène Chip liée au DBState, sans allocation par Quad, fallback CPU. LAST_GOOD alpha.28 intacte ; M21 suspendu. À faire : LQ_ALPHA32 Runtime et Compiler puis HWARF_P1_A32 Runtime, cycle-exact noJIT.
-
-**20/12/2026 — P3A Quad hybride :** [alpha.31 de test activée sur autorisation explicite auteur](P3A_QUAD_HYBRID_ALPHA31.md), Gate A source 3/3 CI PASS, 206376 octets ; alpha.30 B/C validées, journaux archivés. M21 suspendu. LAST_GOOD alpha.28 inchangée. B/C et P1 68020 cycle-exact noJIT effectués, voir preuve P3B ci-dessus.
-
-**18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28. **Dual Playfield (M21) en pause.**
-
-## Historique des sessions
-
-Les étapes et essais M21 ci-dessous documentent le point d’arrêt. Ils sont différés jusqu’à une décision de reprise de l’auteur.
+**18/12/2026 — [P2 Quad](../src/native/primitives/README.md).** Bascule de test alpha.30 autorisée, 205 712 octets. [Runtime et Compiler](../tests/current/README.md) à vérifier en 16 puis 256 couleurs. Reprendre [P1](../tests/proto/hwarf_cracktro/HWARF_P1.asc) sans JIT. Référence alpha.29 sur 360 swaps, 720 ticks en direct, 648 en anticipation et 646 en combiné. LAST_GOOD alpha.28 inchangée. M21 suspendu.
 
 **17/12/2026 — [M21F44 R2 CM256](M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md)**. Les deux HUNK 4+4 réservent et vérifient 256 entrées et restaurent les bases. P1f utilise $0440 PF2 prioritaire. VASM reproductible et HUNK P1f relogé sous Unicorn MC68020, 192 images et cinq refus réussis avec OS simulé. WinUAE R2 reste à qualifier. M21E44 déjà testé par l'auteur, aucun rejeu requis. E22/E33 figés pour comparaison SHA seulement. Ne relancer aucun ancien HUNK de profondeur. Alpha.28, LAST_GOOD et ASC/ABK inchangés.
 

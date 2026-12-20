@@ -92,12 +92,6 @@ bridge_ready:
     bsr.w prim_checked_line
     bra.s bridge_done
 bridge_draw_quad:
-    ifd PRIM_P3B
-    ; DBState owns the zero-capacity fallback or the contiguous Chip mask.
-    ; D0 already contains pen, D1/D2 dimensions; Line never reads descriptor.
-    move.l 48(a2),d5
-    lea 52(a2),a4
-    endc
     bsr.w prim_checked_quad
     bra.s bridge_done
 bridge_bad:
