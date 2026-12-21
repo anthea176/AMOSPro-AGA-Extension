@@ -8,6 +8,10 @@ A classic 1990-style Amiga intro written in AMOS Professional by Aghnar in Decem
 
 Author decision: single playfield retained; **Runtime and AMOS Compiler performance tests now required**, superseding earlier Runtime-only restrictions. No new native commands before measuring the integrated scene. Alpha.30 CPU baseline, P3 hybrid closed. Target PAL 68020 14 MHz no JIT: 50 presentations/s and 25 real-time cube poses/s. Cube-only combined benchmark 29.70 FPS; not a full-scene result. Integrate native quad drawing, compare region scrolling with the existing Bob-cache experiment, retain logo on both pages, then add original palette fades and AMCAF MOD playback using private assets. Measure each phase and cleanup in both modes. Potential future generic APIs only if measured need: batched 3D projection, regional scrolling, grouped polygons, nonblocking RGB24 fades. No M21 dependency. No private assets published.
 
+## 2026-12-21 — first alpha.30 integrated candidate
+
+[Simple private test source](../../tests/proto/hwarf_cracktro/HWARF_INTRO_A30.asc) · [Run instructions](../../tests/proto/hwarf_cracktro/INTRO_A30.md). Reuses the three private V1 scene banks; native Quad calls replace interpreted spans, four rotations exploit opposite symmetry, next pose computed on copy frame, 720 swaps with no click or per-frame logging. Runtime and Compiler performance pending; Region scroll kept as comparison baseline, Bob cache then fades/audio follow. Active Lib, LAST_GOOD and M21 unchanged.
+
 ## Original intro performance techniques — integration checklist (2026-12-20)
 
 Based on the private Aghnar source review; do not publish the original ASC or assets. Preserve the single-playfield alpha.30 baseline.

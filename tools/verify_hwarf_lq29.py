@@ -59,6 +59,28 @@ def main():
     vertices = list(zip(*[iter(sum(rows(src, 'VERTICES'), []))]*3))
     faces = rows(src, 'FACES')
     assert (len(sine), len(vertices), len(faces)) == (360, 8, 6)
+    # Intro: the four opposite vertices must be exactly equivalent to P1.
+    intro = BENCH.with_name('HWARF_INTRO_A30.asc')
+    assert not scan(intro)
+    scene = intro.read_text('ascii')
+    assert scene.split('_VERTICES:\n')[1] == diag.split('_VERTICES:\n')[1]
+    loop = scene.split('For _FRAME=0 To 719')[1].split('Next _FRAME')[0]
+    assert 'Print' not in loop and 'Aga Mouse' not in scene
+    assert loop.index('Gosub _READY_PAGE') < loop.index('Gosub _DRAW_CUBE') < loop.index('Aga C Block Capture') < loop.index('Aga Image Region') < loop.index('Gosub _PRESENT')
+    assert 'For _V=0 To 3' in scene and '_O=4+((_V+2) mod 4)' in scene
+    assert '_PX(_O)=160-(_A/_DEN)' in scene and '_PY(_O)=136-(_B/_DEN)' in scene
+    for n in range(360):
+        a, b = 2*n % 360, 3*n % 360
+        sx, cx = sine[a], sine[(a+90) % 360]
+        sy, cy = sine[b], sine[(b+90) % 360]
+        opposite = [None] * 8
+        for i, (x, y, z) in enumerate(vertices[:4]):
+            y, z = int((y*cx-z*sx)/256), int((y*sx+z*cx)/256)
+            x, z = int((x*cy+z*sy)/256), int((z*cy-x*sy)/256)
+            opposite[i] = (160+int(x*180/(180+z)), 136+int(y*180/(180+z)))
+            opposite[4+(i+2)%4] = (160-int(x*180/(180-z)), 136-int(y*180/(180-z)))
+        assert opposite == project(n, sine, vertices), n
+    print('PASS intro opposite symmetry: 2880 identical projected vertices')
     machine = Test(assemble(args.vasm), 0x40000)
     counts = []
     for n in range(360):
