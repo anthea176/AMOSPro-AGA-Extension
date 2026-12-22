@@ -43,7 +43,7 @@ Prochaine étape conditionnée au réel 4+4 et à la fermeture : P2 routes de de
 
 ## 4. Résultat auteur — 22/12/2026
 
-**P1g : qualification native ciblée WinUAE PASS, visuel OK déclaré par l’auteur** (« retour visuel ok »). Le [relevé écran original](evidence/M21G44_WINUAE_2026-12-22.webp) (105128 octets, SHA256 `b1afe0af39f0bc0f66e31eaa5dccb6eeb6aed4420b226f4946e217d0f8f2c3fa`) est préservé sans retouche. Il montre la fenêtre de sortie après les deux cycles ; la scène elle-même n’est pas photographiée. Pas de journal TXT complet, de mesure FPS, ni de nouvelle identification des paramètres exacts WinUAE dans ce retour. Le profil demandé était A1200 68020 cycle-exact noJIT.
+**P1g : qualification native ciblée WinUAE PASS, visuel OK déclaré par l’auteur** (« retour visuel ok »). Le [relevé écran original](evidence/M21G44_WINUAE_2026-12-22.webp) (105128 octets, SHA256 `b1afe0af39f0bc0f66e31eaa5dccb6eeb6aed4420b226f4946e217d0f8f2c3fa`) est préservé sans retouche. Il montre la fenêtre de sortie après les deux cycles ; la scène elle-même n’est pas photographiée. La capture seule ne contenait pas le journal complet ; voir le complément TXT ci-dessous. Pas de mesure FPS ni de nouvelle identification des paramètres exacts WinUAE. Le profil demandé était A1200 68020 cycle-exact noJIT.
 
 | Vérification visible | Cycle 1 | Cycle 2 |
 | --- | --- | --- |
@@ -67,3 +67,19 @@ La mémoire avant cycle 1 n’est pas visible : ne pas inventer son delta. Les t
 CI exacte sur `10e3ec35deb00a0e9b50648647a3b9f870fc2ab4` : [M21 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076043), [documentation PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076022), [CPU/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076061). [HUNK qualifié](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076043/artifacts/17593090816). Libs et banc Mixed Depth inchangés.
 
 **NEXT : proposition P2a** : auditer un routage de dessin PF explicite indépendant du chemin single-PF, en particulier Clear/Fill, Line et Quad ; ne pas supposer que le double buffering, la sélection des palettes ou la liaison AMOS sont déjà validés. Présenter le périmètre et les signatures à l’auteur avant écriture native ; activation séparée.
+
+
+### Complément : journal TXT complet fourni par l’auteur
+
+[Journal original](evidence/M21G44_WINUAE_2026-12-22.TXT), 2579 octets, SHA256 `dccd5b115b31f7517dd667f7eda6359f12b1f211bc722f09f1ccce949017e082`. Copié à l’identique depuis le fichier auteur nommé `1`. Les valeurs Fast diffèrent de celles de la capture : conserver les deux relevés distincts et ne pas les fusionner.
+
+- Inventaire : 24 modes DPF sur 68 visités, STATUS 0, MAXDEPTH 8 ; mode retenu $00000440.
+- 2/2 PREPARE, ATTACH, DETACH et CLOSE RESULT 1 / REASON 0 ; deux fois ColorMap 256, bases brutes 8/0, VCSET 1, CHIPREV $1F, palette readback 1, 128 frames et CLEAN. Aucun message d’erreur dans le journal.
+- Mesures mémoire complètes :
+
+| Cycle | Chip avant | Chip après | Delta Chip | Fast avant | Fast après | Delta Fast |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1924616 | 1924616 | 0 | 140719280 | 140719280 | 0 |
+| 2 | 1924616 | 1924616 | 0 | 140719280 | 140718240 | -1040 |
+
+Conclusion : P1g fonctionnel et visuel PASS maintenu ; Chip stable sur les deux cycles du journal. Fast stable au cycle 1, variation de -1040 octets au cycle 2. AvailMem est une mesure système instantanée, avec DOS et journalisation actifs ; aucune attribution à une fuite M21, aucune absence de fuite démontrée. Surveiller la tendance lors de la prochaine qualification, sans transformer cette variation isolée en échec fonctionnel. Pas de nouvelle campagne manuelle P1g demandée. B/C AMOS, D, FPS et endurance restent non qualifiés.
