@@ -15,6 +15,8 @@ on:
       - 'tools/test_m21_p1f_native_cpu.py'
       - 'tools/test_m21_p1f_hunk.py'
       - 'tools/test_m21_p1g_hunk.py'
+      - 'tools/test_m21_p2a_alpha35_routes.py'
+      - 'tools/test_m19_g015_alpha26_g12_cpu.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -139,6 +141,11 @@ jobs:
           path: ${{ runner.temp }}/m21cli/M21G44
           retention-days: 14
           if-no-files-found: error
+
+      - name: Audit exact alpha35 drawing routes and replay single-PF G1 and Line/Quad
+        run: |
+          python3 -B tools/test_m21_p2a_alpha35_routes.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/test_primitive_compiler_alpha35_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
 
       - name: Check CPU policy and protect active binary/test files
         run: |

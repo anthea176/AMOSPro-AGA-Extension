@@ -35,4 +35,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-**Étape actuelle** — M21G44 qualifié en WinUAE ; P2a à cadrer/autoriser. Aucun changement de Lib, AP20, ASC ou ABK.
+**Étape actuelle** — M21G44 qualifié en WinUAE ; [audit P2a et proposition de signatures](../../../docs/M21_P2A_DRAW_TARGETS_2026-12-22.md). Attente d’accord sur les signatures avant code natif. Aucun changement de Lib, AP20, ASC ou ABK.
