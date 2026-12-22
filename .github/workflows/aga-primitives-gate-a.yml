@@ -58,7 +58,7 @@ jobs:
         run: |
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           if [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
-            test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 44b3f2810b09d47f885c55fde88a009cb09a294b
+            test "$(git hash-object dist/AMOSPro_AGA.Lib)" = b95c90a26d40a543c057ec0909aea292bb73b3a3
             test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           else
             test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 1c716a45b2dfc64b74e654da2d4655be03233864

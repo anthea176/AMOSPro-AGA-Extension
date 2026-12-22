@@ -1,6 +1,6 @@
 # Alpha.35 — correction de l'AP20 sans messages d'erreur
 
-Statut : candidate expérimentale, non activée. Base alpha.34 B/C Mixed Depth
+Statut : candidate TEST active sur main, autorisée après CI verte. Base alpha.34 B/C Mixed Depth
 (e5c1b837), LAST_GOOD alpha.28 et M21 suspendu conservés. Branche main uniquement.
 
 ## Cause et preuve
@@ -52,10 +52,9 @@ La taille augmente uniquement de 4 octets (table des tailles).
 - Gate A ciblée : 218 appels MC68020, profondeurs 1 à 8, deux layouts
   runtime/direct simulés, ABI, pixels, Safe fence et refus : PASS local.
 - Aucune nouvelle preuve WinUAE B/C ; matériel et DMA cycle-exact non
-  testés. Pas de modification de la lib active, du banc Mixed Depth ni
-  de LAST_GOOD. A/B/Test.Asc restent des fichiers auteur privés.
+  testés. Banc Mixed Depth et LAST_GOOD inchangés. A/B/Test.Asc restent des fichiers auteur privés.
 
-Après autorisation explicite de remplacement de la Lib active : installer
+Autorisation auteur reçue. Installer
 alpha.35 et relancer **le même Test.Asc**, avec Create Default Screen = No
 et Include Error Messages = No ; vérifier dessin, Swap et sortie normale.
 Puis recompiler avec messages = Yes et relancer Mixed Depth et HWARF
@@ -64,3 +63,5 @@ V8 en profil 68020 cycle-exact noJIT. Pas de nouvelle source AMOS nécessaire.
 Pour les futurs builders AP20, préserver systématiquement les deux
 dernières entrées réservées (ne pas les réutiliser pour un token ou helper).
 Les anciennes alpha restent immuables.
+
+CI préalable exacte (9b620e47) : [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967790), [politique native/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967911). Blob actif alpha.35 : `b95c90a26d40a543c057ec0909aea292bb73b3a3`. B/C/D alpha.35 en attente.

@@ -1,6 +1,8 @@
-# Banc unique alpha.34 — WinUAE
+# Banc unique Mixed Depth — WinUAE
 
-B/C fonctionnelles PASS auteur le 22/12/2026, sur le banc corrigé `MIXED_DEPTH_ALPHA34b.asc`, conservé octet pour octet sous le nom canonique `MIXED_DEPTH_ALPHA34.asc`. Lib de test alpha.34 inchangée, MC68020 minimum ; LAST_GOOD alpha.28 protégée.
+Lib TEST active alpha.35 : correctif AP20 Compiler. Les résultats ci-dessous concernent exclusivement alpha.34. Priorité : même Test.Asc auteur avec messages d’erreur désactivés puis activés. Aucun changement de cet ASC Mixed Depth.
+
+B/C fonctionnelles PASS auteur le 22/12/2026, sur le banc corrigé `MIXED_DEPTH_ALPHA34b.asc`, conservé octet pour octet sous le nom canonique `MIXED_DEPTH_ALPHA34.asc`. Lib historique alpha.34, MC68020 minimum ; LAST_GOOD alpha.28 protégée.
 
 Importer l'ASC dans un programme AMOS neuf, banques 20–23 libres ; aucune ABK externe. Exécuter en interprété puis compilé avec la même extension.
 

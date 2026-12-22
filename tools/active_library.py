@@ -522,6 +522,12 @@ def verify_active(root: Path):
     from verify_g015_alpha28_delivery import ALPHA28_SHA
     from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA
     from build_mixed_depth_release import ALPHA34_SHA, verify_pair
+    from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35
+    if current_sha==ALPHA35_SHA:
+        from verify_g015_alpha28_delivery import verify_library
+        verify_library(good,good,root)
+        verify_pair35(cur,good,root)
+        return cur,good,"0.15.0-alpha.35 AP20 compiler-tail TEST only, 121 names / 122 signatures / 272 AP20, B/C/D pending"
     if current_sha==ALPHA34_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

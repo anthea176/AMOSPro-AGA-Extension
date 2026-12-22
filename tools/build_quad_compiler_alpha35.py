@@ -57,13 +57,25 @@ def build(vasm):
     return image
 
 
+def verify_pair35(image, good, root=ROOT):
+    """Verify active alpha35 and recover its byte-exact alpha34 parent."""
+    assert len(image) == 216308 and sha256(image).hexdigest() == ALPHA35_SHA
+    tokens, parts, title = unpack_ap20(image)
+    assert len(parts) == 272 and parts[-2:] == [b'', b'']
+    assert title.count(b'alpha.35') == 2
+    parent = repack_ap20(image, tokens, parts[:-2], title.replace(b'alpha.35', b'alpha.34'))
+    verify_pair(parent, good, root)
+    return parent
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vasm', required=True, type=Path)
     args = parser.parse_args()
     image = build(args.vasm.resolve())
     assert build(args.vasm.resolve()) == image
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes() == build34(args.vasm.resolve())
+    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes() == image
+    verify_pair35(image, active())
     print('ALPHA35 AP20 ERROR TAIL PASS', len(image), sha256(image).hexdigest())
 
 

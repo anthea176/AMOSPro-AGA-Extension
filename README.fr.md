@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.34 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commandes / 122 signatures / 270 AP20. AGAPIC et AGBO à profondeur source <= écran ; Gate A CPU PASS ; WinUAE Runtime et Compiler fonctionnels PASS auteur (18/18 pixels chacun), Amiga physique non testé. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.35 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commandes / 122 signatures / 272 AP20. AGAPIC et AGBO à profondeur source <= écran ; Correctif AP20 Compiler ; Gate A CPU PASS. B/C alpha.34 historiques ; B/C/D alpha.35 à tester. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
@@ -28,7 +28,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 ## Commandes AMOS principales
 Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.34** — **121 commandes / 122 signatures / 270 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.35** — **121 commandes / 122 signatures / 272 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |

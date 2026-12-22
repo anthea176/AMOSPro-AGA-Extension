@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.34 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 bytes, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commands / 122 signatures / 270 AP20. Mixed-depth AGAPIC and AGBO (source depth <= screen depth), Gate A CPU passed; author WinUAE Runtime and Compiler functional PASS (18/18 pixels each), physical Amiga untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.35 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 bytes, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commands / 122 signatures / 272 AP20. Mixed-depth AGAPIC and AGBO (source depth <= screen depth), AP20 compiler-tail fix; Gate A CPU passed. Alpha.34 author B/C PASS is historical; alpha.35 B/C/D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
@@ -28,7 +28,7 @@ Mixed-depth drawing: source planes must not exceed destination planes. For opaqu
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.34** — **121 commands / 122 signatures / 270 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.35** — **121 commands / 122 signatures / 272 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
