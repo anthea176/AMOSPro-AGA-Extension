@@ -12,6 +12,7 @@ on:
       - 'tools/verify_hwarf_lq29.py'
       - 'src/native/primitives/**'
       - 'tools/build_primitives_in_memory.py'
+      - 'tools/build_quad_compiler_alpha35.py'
       - 'tools/test_primitive_*_cpu.py'
       - 'tools/*mixed_depth*.py'
       - 'docs/evidence/MIXED_A34_*_2026-12-22.TXT'
@@ -80,6 +81,8 @@ jobs:
           python3 -B tools/test_readme_api_coverage.py
           if [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
             python3 -B tools/build_mixed_depth_release.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+            python3 -B tools/build_quad_compiler_alpha35.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+            python3 -B tools/test_primitive_compiler_alpha35_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
             PYTHONPATH=tools python3 -B -c 'import test_mixed_depth_agapic_cpu as t; from mixed_depth_bob_in_memory import build; t.build=build; t.main()'
             python3 -B tools/test_mixed_depth_bob_cpu.py
             python3 -B tools/test_mixed_depth_bob_frame_cpu.py

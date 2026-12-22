@@ -104,11 +104,11 @@ def invoke(m, pc, args, pixels, launches):
     abi.guard_ok(m, m.front_planes, front)
 
 
-def run(image):
+def run(image, expected_routes=((264, 267, 0), (266, 267, 4))):
     tokens, parts, _ = abi.unpack_ap20(image)
     rows = {r["name"]: r for r in abi.walk_tokens(tokens) if r["signature"]}
-    assert abi.route(parts, rows, LINE) == (264, 267, 0)
-    assert abi.route(parts, rows, QUAD) == (266, 267, 4)
+    assert abi.route(parts, rows, LINE) == expected_routes[0]
+    assert abi.route(parts, rows, QUAD) == expected_routes[1]
     count = 0
     for layout in ("runtime", "direct"):
         for name, coords in COORDS.items():
