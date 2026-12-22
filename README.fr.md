@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.35 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commandes / 122 signatures / 272 AP20. AGAPIC et AGBO à profondeur source <= écran ; Correctif AP20 Compiler ; Gate A CPU PASS. B/C alpha.34 historiques ; B/C/D alpha.35 à tester. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.35 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commandes / 122 signatures / 272 AP20. AGAPIC et AGBO à profondeur source <= écran ; Correctif AP20 Compiler ; Gate A CPU PASS. B/C alpha.34 historiques ; correctif Compiler alpha.35 validé par l’auteur ; B/C transversales et D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 

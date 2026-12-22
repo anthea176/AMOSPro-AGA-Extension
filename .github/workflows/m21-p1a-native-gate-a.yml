@@ -14,6 +14,11 @@ on:
       - 'tools/test_m21_p1e_native_cpu.py'
       - 'tools/test_m21_p1f_native_cpu.py'
       - 'tools/test_m21_p1f_hunk.py'
+      - 'tools/test_m21_p1g_hunk.py'
+      - 'tools/test_m21_p2a_alpha35_routes.py'
+      - 'tools/test_m21_p2a_draw_target_cpu.py'
+      - 'tools/test_m21_p2b_hunk.py'
+      - 'tools/test_m19_g015_alpha26_g12_cpu.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
 
@@ -56,11 +61,11 @@ jobs:
       - name: Install same pinned MC68020 emulator used by previous source gates
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
 
-      - name: Confirm protected alpha28 and active ASC unchanged
+      - name: Confirm active alpha35 and protected alpha28 / ASC unchanged
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = b95c90a26d40a543c057ec0909aea292bb73b3a3
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/G015_ALPHA28_RESIDUAL.asc)" = d034ca90b18a6f3ba3dcc37462818ca7974086b1
+          test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
 
       - name: Run P1a source and real-MC68020-instruction mocked-OS tests
         run: |
@@ -87,16 +92,6 @@ jobs:
           cp "$RUNNER_TEMP/m21cli/M21SCAN_1" "$RUNNER_TEMP/m21cli/M21SCAN"
           cp "$RUNNER_TEMP/m21cli/M21VIEW_1" "$RUNNER_TEMP/m21cli/M21VIEW"
 
-      - name: Upload ONLY standalone CLI probes (never Lib, ASC or ZIP)
-        uses: actions/upload-artifact@v4
-        with:
-          name: m21-amigaos-cli-hunk-probes
-          path: |
-            ${{ runner.temp }}/m21cli/M21SCAN
-            ${{ runner.temp }}/m21cli/M21VIEW
-          retention-days: 14
-          if-no-files-found: error
-
       - name: Build P1e legacy DPF 2+2, 3+3, 4+4 HUNK (reproducible, not OS validated)
         run: |
           set -eu
@@ -116,15 +111,6 @@ jobs:
             --e33 "$RUNNER_TEMP/m21cli/M21E33" \
             --e44 "$RUNNER_TEMP/m21cli/M21E44"
 
-      # Frozen E22/E33 are for SHA checks only. They predate the CM256 guard.
-      - name: Upload only the corrected P1e 4+4 CLI probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: m21-p1e-amigaos-cli-44
-          path: ${{ runner.temp }}/m21cli/M21E44
-          retention-days: 14
-          if-no-files-found: error
-
       - name: Build P1f 4+4 orthogonal visible-bitplane animation twice
         run: |
           set -eu
@@ -135,15 +121,48 @@ jobs:
           done
           cmp "$RUNNER_TEMP/m21cli/M21F44_1" "$RUNNER_TEMP/m21cli/M21F44_2"
           cp "$RUNNER_TEMP/m21cli/M21F44_1" "$RUNNER_TEMP/m21cli/M21F44"
+          echo "d2dfb64f3496c73cd3c1ee069ef718d6594c89f140e8987b2a3926f6c66a5848  $RUNNER_TEMP/m21cli/M21F44" | sha256sum -c -
           python3 -B tools/test_m21_p1f_hunk.py --p1f "$RUNNER_TEMP/m21cli/M21F44"
 
-      - name: Upload ONLY standalone P1f HUNK (not an AMOS Lib)
+      - name: Build only the new standalone P1g qualification executable twice
+        run: |
+          set -eu
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P1G_QUALIFY_MC68020.s"
+          for N in 1 2; do
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -o "$RUNNER_TEMP/m21cli/M21G44_$N" "$SRC"
+          done
+          cmp "$RUNNER_TEMP/m21cli/M21G44_1" "$RUNNER_TEMP/m21cli/M21G44_2"
+          cp "$RUNNER_TEMP/m21cli/M21G44_1" "$RUNNER_TEMP/m21cli/M21G44"
+          python3 -B tools/test_m21_p1g_hunk.py --p1g "$RUNNER_TEMP/m21cli/M21G44"
+
+      - name: Build P2b standalone detached-PF2 HUNK twice and test ownership
+        run: |
+          set -eu
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P2B_QUALIFY_MC68020.s"
+          for N in 1 2; do
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -o "$RUNNER_TEMP/m21cli/M21P2B_$N" "$SRC"
+          done
+          cmp "$RUNNER_TEMP/m21cli/M21P2B_1" "$RUNNER_TEMP/m21cli/M21P2B_2"
+          cp "$RUNNER_TEMP/m21cli/M21P2B_1" "$RUNNER_TEMP/m21cli/M21P2B"
+          python3 -B tools/test_m21_p2b_hunk.py --p2b "$RUNNER_TEMP/m21cli/M21P2B"
+
+      - name: Upload ONLY P2b standalone HUNK (not an AMOS Lib)
         uses: actions/upload-artifact@v4
         with:
-          name: m21-p1f-orthogonal-scroll-hunk
-          path: ${{ runner.temp }}/m21cli/M21F44
+          name: m21-p2b-detached-pf2-qualification
+          path: ${{ runner.temp }}/m21cli/M21P2B
           retention-days: 14
           if-no-files-found: error
+
+      - name: Audit exact alpha35 drawing routes and replay single-PF G1 and Line/Quad
+        run: |
+          python3 -B tools/test_m21_p2a_alpha35_routes.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/test_primitive_compiler_alpha35_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Test P2a private dual playfield draw target MC68020
+        run: python3 -B tools/test_m21_p2a_draw_target_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
 
       - name: Check CPU policy and protect active binary/test files
         run: |

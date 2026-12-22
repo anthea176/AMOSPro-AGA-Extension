@@ -251,6 +251,18 @@ m21e_restore_palette:
     move.l m21e_old_pf1,m21e_restore_tags+4
     move.l m21e_old_pf2,m21e_restore_tags+12
     move.l m21e_old_fulltag,m21e_restore_tags+16
+    ifd M21_P1G_QUALIFY
+    ; A changed ColorMap must not be dereferenced through a stale saved
+    ; pointer. Retain the uncertain screen/context instead of freeing it.
+    movea.l m21d_context+12,a0
+    move.l a0,d0
+    beq.s m21e_restore_fail
+    move.l 4(a0),d0
+    cmp.l m21e_cm,d0
+    bne.s m21e_restore_fail
+    tst.l d0
+    beq.s m21e_restore_fail
+    endc
     movea.l m21e_cm,a0
     movea.l m21d_gfxbase,a6
     lea m21e_restore_tags,a1
@@ -327,6 +339,24 @@ m21e_pf2patterns: dc.b $f0,$cc,$aa,$ff
 ; cropped to the actual depth via the live list in the HUNK's DATA.
 ; The two banks use deliberately distinct color hues.
 m21e_master1:
+    ifd M21_P1G_QUALIFY
+    dc.l $00000000,$00000000,$00000000
+    dc.l $03030303,$09090909,$4c4c4c4c
+    dc.l $06060606,$12121212,$58585858
+    dc.l $09090909,$1b1b1b1b,$64646464
+    dc.l $0c0c0c0c,$24242424,$70707070
+    dc.l $0f0f0f0f,$2d2d2d2d,$7c7c7c7c
+    dc.l $12121212,$36363636,$88888888
+    dc.l $15151515,$3f3f3f3f,$94949494
+    dc.l $18181818,$48484848,$a0a0a0a0
+    dc.l $1b1b1b1b,$51515151,$acacacac
+    dc.l $1e1e1e1e,$5a5a5a5a,$b8b8b8b8
+    dc.l $21212121,$63636363,$c4c4c4c4
+    dc.l $24242424,$6c6c6c6c,$d0d0d0d0
+    dc.l $27272727,$75757575,$dcdcdcdc
+    dc.l $2a2a2a2a,$7e7e7e7e,$e8e8e8e8
+    dc.l $2d2d2d2d,$87878787,$f4f4f4f4
+    else
     dc.l $00000000,$00000000,$00000000   ; PF1 local pen 0
     dc.l $ffffffff,$00000000,$00000000   ; PF1 local pen 1
     dc.l $22222222,$ffffffff,$00000000   ; PF1 local pen 2
@@ -343,7 +373,26 @@ m21e_master1:
     dc.l $ffffffff,$55555555,$ffffffff   ; PF1 local pen 13
     dc.l $77777777,$ffffffff,$ffffffff   ; PF1 local pen 14
     dc.l $ffffffff,$ffffffff,$ffffffff   ; PF1 local pen 15
+    endc
 m21e_master2:
+    ifd M21_P1G_QUALIFY
+    dc.l $00000000,$00000000,$00000000
+    dc.l $4c4c4c4c,$0a0a0a0a,$03030303
+    dc.l $58585858,$14141414,$06060606
+    dc.l $64646464,$1e1e1e1e,$09090909
+    dc.l $70707070,$28282828,$0c0c0c0c
+    dc.l $7c7c7c7c,$32323232,$0f0f0f0f
+    dc.l $88888888,$3c3c3c3c,$12121212
+    dc.l $94949494,$46464646,$15151515
+    dc.l $a0a0a0a0,$50505050,$18181818
+    dc.l $acacacac,$5a5a5a5a,$1b1b1b1b
+    dc.l $b8b8b8b8,$64646464,$1e1e1e1e
+    dc.l $c4c4c4c4,$6e6e6e6e,$21212121
+    dc.l $d0d0d0d0,$78787878,$24242424
+    dc.l $dcdcdcdc,$82828282,$27272727
+    dc.l $e8e8e8e8,$8c8c8c8c,$2a2a2a2a
+    dc.l $f4f4f4f4,$96969696,$2d2d2d2d
+    else
     dc.l $00000000,$00000000,$00000000   ; PF2 local pen 0
     dc.l $ffffffff,$33333333,$66666666   ; PF2 local pen 1
     dc.l $00000000,$ffffffff,$66666666   ; PF2 local pen 2
@@ -360,3 +409,4 @@ m21e_master2:
     dc.l $ffffffff,$77777777,$ffffffff   ; PF2 local pen 13
     dc.l $55555555,$ffffffff,$ffffffff   ; PF2 local pen 14
     dc.l $ffffffff,$ffffffff,$ffffffff   ; PF2 local pen 15
+    endc

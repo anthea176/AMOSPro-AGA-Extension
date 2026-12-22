@@ -227,7 +227,7 @@ def guard_ok(m, ptrs, front):
     assert m.get(DB+8) == front
 
 
-def primitive_tests(raw, parts, rows):
+def primitive_tests(raw, parts, rows, *, expected_group=145):
     from test_m15_plot_r40 import PlotMachine
     from test_m15_draw_r41 import DrawMachine, raster
     from test_m15_box_r42 import BoxMachine, reference_box, verify_bitmap
@@ -306,7 +306,7 @@ def primitive_tests(raw, parts, rows):
         ("aga blit clear", RasterFill, 4),
     )
     expected_routes = {name: route(parts, rows, name) for name, _, _ in specs}
-    assert all(g == 145 for _, g, _ in expected_routes.values())
+    assert all(g == expected_group for _, g, _ in expected_routes.values())
     print("G12_ALPHA26_G1_PUBLIC_ROUTES", expected_routes, flush=True)
     total = 0
     geometries = ((65, 43), (320, 200), (320, 256), (352, 288))

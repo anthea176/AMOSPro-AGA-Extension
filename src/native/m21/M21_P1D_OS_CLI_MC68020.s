@@ -71,7 +71,19 @@ m21d_each:
 m21d_done_scan:
     moveq #0,d7                   ; read-only scan completed
     ifd M21_VISUAL
+    ifd M21_P1G_QUALIFY
+    move.l #1,m21g_cycle
+m21g_repeat:
     bsr.w m21d_visual
+    tst.l d7
+    bne.s m21g_finished
+    addq.l #1,m21g_cycle
+    cmpi.l #3,m21g_cycle
+    bcs.s m21g_repeat
+m21g_finished:
+    else
+    bsr.w m21d_visual
+    endc
     endc
     bra.w m21d_finish
 
@@ -199,6 +211,10 @@ m21d_no_legacy:
     rts
 
 m21d_found_legacy:
+    ifd M21_P1G_QUALIFY
+    tst.l m21d_intbase
+    bne.s m21d_int_opened
+    endc
     movea.l $0004.w,a6
     lea m21d_intname(pc),a1
     moveq #39,d0
@@ -212,6 +228,10 @@ m21d_found_legacy:
     rts
 
 m21d_int_opened:
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_reset_palette
+    bsr.w m21g_memory
+    endc
     ; P1b context only; 96 bytes, separate ownership per PF.
     ; LORES legacy base 0 is checked by P1b.GetVPModeID, not assumed.
     move.l #$00000000,m21d_context+32
@@ -252,6 +272,11 @@ m21d_int_opened:
 
 m21d_prepared:
     ifd M21_E_DEPTH
+    ifd M21_P2B_QUALIFY
+    bsr.w m21p2b_prepare_scene
+    tst.l d0
+    beq.w m21d_draw_refused
+    else
     ; P1e verifies ALL effective independent bitplanes before writes.
     movea.l m21d_context+16,a0
     movea.l 4(a0),a0
@@ -264,6 +289,7 @@ m21d_prepared:
     bsr.w m21e_fill_all
     tst.l d0
     beq.w m21d_draw_refused
+    endc
     bsr.w m21e_setup_palette
     move.l d0,m21e_setup_result
     bsr.w m21e_print_config
@@ -321,6 +347,12 @@ m21d_palette_skip:
 m21d_palette_done:
     endc
 
+    ifd M21_P2B_QUALIFY
+    lea m21p2b_target,a1
+    bsr.w m21p2b_seal
+    movea.l m21d_gfxbase,a6
+    jsr -228(a6)
+    endc
     lea m21d_msg_attach(pc),a0
     move.l #m21d_msg_attach_end-m21d_msg_attach,d0
     bsr.w m21d_write
@@ -335,6 +367,11 @@ m21d_palette_done:
     ifd M21_E_DEPTH
     ; VideoControl PF bases were changed before MakeScreen: load RGB
     ; ONLY after P1c successfully rebuilt the combined viewport.
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_verify_palette
+    tst.l d0
+    beq.w m21g_live_refused
+    endc
     bsr.w m21e_load_palette
     endc
     ifd M21_E_DEPTH
@@ -345,9 +382,30 @@ m21d_palette_done:
     move.l #m21d_msg_live_end-m21d_msg_live,d0
     endc
     bsr.w m21d_write
+    ifd M21_P2B_QUALIFY
+    bsr.w m21p2b_check_sealed
+    tst.l d0
+    beq.w m21g_live_refused
+    movea.l m21d_dosbase,a6
+    move.l #250,d1
+    jsr -198(a6)
+    bra.s m21g_detach
+m21g_live_refused:
+    moveq #10,d7
+m21g_detach:
+    else
     ifd M21_P1F_SCROLL
     ; P1f: exercise both currently displayed Chip bitplane surfaces.
     ; Direct visible writes are intentional, NOT a DB/tearing test.
+    ifd M21_P1G_QUALIFY
+    ; Display static frame zero for 2 seconds before animation.
+    clr.l m21f_frame
+    bsr.w m21f_draw_pf1
+    bsr.w m21f_draw_pf2
+    movea.l m21d_dosbase,a6
+    moveq #100,d1
+    jsr -198(a6)
+    endc
     bsr.w m21f_run
     move.l d0,m21f_result
     move.l m21f_frame,d0
@@ -360,10 +418,17 @@ m21d_palette_done:
     bne.s m21d_anim_done
     moveq #10,d7                   ; still detach and close cleanly
 m21d_anim_done:
+    ifd M21_P1G_QUALIFY
+    bra.s m21g_detach
+m21g_live_refused:
+    moveq #10,d7
+m21g_detach:
+    endc
     else
     movea.l m21d_dosbase,a6
     move.l #500,d1                 ; 10s; DOS 50 ticks/s
     jsr -198(a6)                   ; dos.Delay
+    endc
     endc
     lea m21d_msg_detach(pc),a0
     move.l #m21d_msg_detach_end-m21d_msg_detach,d0
@@ -386,6 +451,10 @@ m21d_anim_done:
 
     ifd M21_E_DEPTH
 m21d_palette_refused:
+    ifd M21_P2B_QUALIFY
+    lea m21p2b_target,a1
+    bsr.w m21p2b_seal
+    endc
     ifd M21_P1E_AGA44
     ; A rejected SET may have applied some tags. Undo before CLOSE.
     bsr.w m21e_restore_palette
@@ -421,6 +490,10 @@ m21d_attach_refused:
     bra.w m21d_close
 
 m21d_close:
+    ifd M21_P2B_QUALIFY
+    lea m21p2b_target,a1
+    bsr.w m21p2b_seal
+    endc
     lea m21d_msg_close(pc),a0
     move.l #m21d_msg_close_end-m21d_msg_close,d0
     bsr.w m21d_write
@@ -433,9 +506,16 @@ m21d_close:
     bne.w m21d_uncertain
     tst.l m21d_context
     bne.w m21d_uncertain
+    ifd M21_P2B_QUALIFY
+    lea m21p2b_target,a1
+    bsr.w m21p2b_retire
+    endc
     lea m21d_msg_clean(pc),a0
     move.l #m21d_msg_clean_end-m21d_msg_clean,d0
     bsr.w m21d_write
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_memory
+    endc
     rts
 
 ; A0=BitMap from OS, D0=byte pattern. Only plane[0] is altered.
@@ -512,6 +592,13 @@ m21d_fill_exit:
     ifd M21_P1F_SCROLL
     include "src/native/m21/M21_P1F_SCROLL_MC68020.s"
     endc
+    ifd M21_P1G_QUALIFY
+    include "src/native/m21/M21_P1G_DIAGNOSTICS_MC68020.s"
+    endc
+
+    ifd M21_P2B_QUALIFY
+    include "src/native/m21/M21_P2B_OWNER_MC68020.s"
+    endc
 
 m21d_log_status:
     ; Called immediately after P1b or P1c, before any DOS printing.
@@ -529,6 +616,10 @@ m21d_log_status:
     rts
 
 m21d_uncertain:
+    ifd M21_P2B_QUALIFY
+    lea m21p2b_target,a1
+    bsr.w m21p2b_seal
+    endc
     ; Do NOT exit: the HUNK contains RasInfo2 in writable data. Returning
     ; would unload its address while the Copper or OS may still reference it.
     ; The only recovery is emulator reset from an expendable snapshot.
@@ -656,8 +747,15 @@ m21e_restore_tags:
 m21e_palette1: dcb.l 50,0
 m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
+    ifd M21_P2B_QUALIFY
+    dc.b "M21P2B 4+4 DETACHED PF2 DRAW CM256",10
+    else
     ifd M21_P1F_SCROLL
+    ifd M21_P1G_QUALIFY
+    dc.b "M21G44 4+4 qualification CM256 MODE=$00000440",10
+    else
     dc.b "M21F44 4+4 scrolling PF1 X / PF2 Y R2 CM256 MODE=$00000440",10
+    endc
     else
     ifd M21E22
     dc.b "M21E22 legacy DPF 2+2 PF2BASE=8 (4+4 NOT PROVEN)",10
@@ -667,6 +765,7 @@ m21e_msg_variant:
     endc
     ifd M21E44
     dc.b "M21E44 legacy DPF 4+4 PF2BASE=16 R2 CM256",10
+    endc
     endc
     endc
 m21e_msg_variant_end:
@@ -679,8 +778,15 @@ m21e_chiprev_end:
     even
     endc
 m21e_msg_live:
+    ifd M21_P2B_QUALIFY
+    dc.b "VISUAL PF2 bands/quad/hole/line over OS PF1; static 5s",10
+    else
     ifd M21_P1F_SCROLL
+    ifd M21_P1G_QUALIFY
+    dc.b "VISUAL PF1 blue columns / PF2 warm bands; pen0 holes; 128 frames",10
+    else
     dc.b "VISUAL PF1 X / PF2 Y, PF2 pen0 transparent; 192 direct frames",10
+    endc
     else
     ifd M21E22
     dc.b "VISUAL 320x200 2+2, PF2 alloc 352x224, 10s",10
@@ -690,6 +796,7 @@ m21e_msg_live:
     endc
     ifd M21E44
     dc.b "VISUAL 320x200 4+4, PF2 alloc 352x224, 10s",10
+    endc
     endc
     endc
 m21e_msg_live_end:
@@ -714,10 +821,36 @@ m21f_frame:   dc.l 0
 m21f_result:  dc.l 0
 m21f_linebuf: dcb.b 40,0
 m21f_msg_done:
+    ifd M21_P1G_QUALIFY
+    dc.b "M21G FRAMES=$"
+    else
     dc.b "M21F FRAMES=$"
+    endc
 m21f_counter: dc.b "00000000"
     dc.b " PF1 X PF2 Y PF2 PEN0 HOLES",10
 m21f_msg_done_end:
     even
     endc
+    ifd M21_P1G_QUALIFY
+    even
+m21g_cycle: dc.l 0
+m21g_get_tags: dc.l $80000026,0,$80000027,0,$80000039,0,0,0
+m21g_read_msg: dc.b "PALETTE READBACK=$"
+m21g_read_hex: dc.b "00000000",10
+m21g_read_end:
+m21g_mem_msg: dc.b "MEM CYCLE=$"
+m21g_mem_cycle: dc.b "00000000"
+    dc.b " CHIP=$"
+m21g_mem_chip: dc.b "00000000"
+    dc.b " FAST=$"
+m21g_mem_fast: dc.b "00000000",10
+m21g_mem_end:
+    even
+    endc
 m21d_rows: dcb.b 768,0
+
+    ifd M21_P2B_QUALIFY
+    even
+m21p2b_target: dcb.b 84,0
+m21p2b_band: dc.l 0,0,20,40
+    endc
