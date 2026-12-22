@@ -40,9 +40,9 @@ précondition de propriété/Safe, pas un moyen de contourner le DMA.
 Les prototypes P1 écrivent volontairement les bitmaps visibles : cette
 permission ne se transmet pas aux primitives de production.
 
-## Proposition à valider avant écriture native
+## Signatures approuvées par l’auteur (« oui », 22/12/2026)
 
-Deux nouvelles fonctions entières (noms/signatures proposés, aucun token ajouté) :
+Deux nouvelles fonctions entières (signatures approuvées, aucun token ajouté à ce stade) :
 
 - `_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)` : dimensions logiques communes initiales de l'écran visible, couleurs 2/4/8/16 par PF selon combinaison et mode réellement acceptés par OS/chipset ; ModeID opaque vérifié. Chaque bitmap conserve dimensions d'allocation et stride effectifs indépendants. Retour 1 après ouverture effective ; 0 en refus propre. Si rollback incertain, préserver ownership pour Close/réessai, sans prétendre qu'un nouvel Open est possible.
 - `_OK=Aga Playfield Select(_PF)` : 1 ou 2, retourne 1 sur sélection acceptée, 0 sans modifier la sélection précédente sur refus. PF1 initial ; reset au Close réussi. En single-PF, 1 peut être accepté sans effet, 2 refusé. Ne dessine pas, ne change pas les palettes ni la présentation.
@@ -53,7 +53,7 @@ Les couleurs sont des indices locaux 0..2^depth-1 ; PF2 pen 0 transparent à
 l'affichage (son bitplane est effectivement écrit). En single-PF : 1–8 plans
 comme avant. P2a ne change ni Open ni Close existants, ni l'API publiée.
 
-### Prototype suivant (après accord)
+### Plan du prototype approuvé
 
 1. Construire un résolveur privé de cible à partir de deux descripteurs propriétaires :
    BitMap, limites logiques, profondeur, stride, génération, état de la page.
@@ -100,7 +100,72 @@ Risque principal : état Safe et ownership, pas le nombre de pixels.
 - Régression G1 alpha.35 : **704 appels CPU PASS**. Test repris de l'alpha.26, groupe attendu
   paramétré (145 par défaut historique, 146 pour alpha.35). Vérifie les pixels,
   Safe, ABI, pages avant, 1..8 plans de Plot/Draw/Box/Copy/Fill/Clear.
-- Aucun nouveau noyau DPF, aucun changement de Lib et aucun test natif P2a
-  avant validation des signatures ; tests ci-dessus ne prouvent pas le DPF.
+- Les tests ci-dessus constituent la base single-PF avant développement ; ils ne prouvent pas le DPF.
 - Suivi Fast P1g : écart isolé -1040 octets à surveiller au prochain HUNK,
   sans attribution à une fuite. Ne pas redemander les tests P1g.
+
+## Livraison P2a — noyau privé MC68020 Gate A ciblée
+
+Source [M21_P2A_DRAW_TARGET_MC68020.s](../src/native/m21/M21_P2A_DRAW_TARGET_MC68020.s),
+[banc CPU](../tools/test_m21_p2a_draw_target_cpu.py).
+VASM -Fbin -m68020 -no-opt -DPRIM_P2=1 : deux assemblages identiques,
+2544 octets SHA256 `77be0a313e4eb8bb3ee731c8f3555e1f8b935e504115caef3c469f3f6d04285d`.
+Le suffixe de 1494 octets est **strictement identique** au noyau P2 du groupe
+AP20 269 alpha.35 reconstruit, SHA256
+`b37badfb47c1ac54878fa76f1facbe44490ecbdfd7e9ae15c74884f38f9c0a66`.
+Surcoût privé 1050 octets, contexte 84 octets fourni par le propriétaire,
+RastPort temporaire 128 octets sur pile (Fill/Clear), zéro allocation Chip
+supplémentaire par appel. Aucun nouveau binaire dans dist.
+
+Entrées privées Select/Line/Quad/Fill/Clear à +0/+4/+8/+12/+16.
+Select écrit seulement le champ PF après contrôle de l'état et des générations.
+Deux descripteurs de 36 octets contiennent BitMap, largeur/hauteur logique,
+profondeur, stride, Rows, capacité uniforme par plan, génération, état Safe.
+Draw vérifie les deux métadonnées et les plages du PF choisi contre lui-même
+et les plages de l'autre PF, sans toucher à la sélection ou au bitmap adverse.
+La capacité est une attestation du propriétaire, pas une taille déduite de
+TypeOfMem. Le propriétaire doit garantir les pointeurs vivants, la véritable
+capacité et la non-aliasance avec les autres allocations non représentées.
+Aucun verrou inter-tâche : tâche propriétaire sérialisée.
+
+Line/Quad utilisent les entrées checked existantes, avec contrôle des
+attributs et de la résidence Chip de la zone logique ; Fill/Clear vérifient
+tous les plans et extrémités de leur capacité, puis reprennent le corps
+R56 InitRastPort/SetRast ou RectFill/JAM1/WaitBlit. SetRast seulement pour
+la couverture physique intégrale ; padding et lignes hors logique préservés.
+Clear force le pen 0. Le chemin rectangle refuse les coordonnées invalides
+plutôt que de les clipper. Aucune commande ne rend une page Safe,
+ne consomme de message, n'attend une VBL, ne publie de bitmap ni ne réalise
+un swap. Le propriétaire devra réellement garantir le statut non-visible.
+
+**1378 appels CPU PASS** (Unicorn MC68020, deux adresses de chargement).
+Les 16 couples de profondeur 1..4 sont reproduits dans chaque placement.
+Géométries 319×201/640×256 avec stride indépendant, 320×256/641×513,
+1×1 et 17×1, rectangle physique exact/paddé. Oracle indépendant par pixel
+et garde intégrale des deux allocations ; Line CPU clippée et Line DMA
+à partir des registres matériels modélisés, Quad incrémental exact,
+Fill/Clear avec blit OS écrit seulement lors de WaitBlit.
+Refus : pen hors profondeur, longueur/signe/bornes rectangle, état fermé
+ou incertain, sélection invalide, génération obsolète, page non-Safe,
+capacité/pitch/depth/rows invalides, alias partiel ou exact du PF cible,
+plan nul/overflow, Gfx/Chip refusés, mauvais pointeurs, géométrie Line/Quad.
+Les alternances prouvent que PF1 reste writable quand PF2 est indisponible,
+mais que sélectionner PF2 n'accorde aucun Safe. Pile et registres préservés.
+
+Commande de reproduction :
+```sh
+python3 -B tools/test_m21_p2a_draw_target_cpu.py --vasm /chemin/vasmm68k_mot
+```
+
+**Limites** : les allocations et flags Safe sont fournis par la fixture,
+l'OS et le DMA sont modélisés. Les mesures de cadence réelles n'existent
+pas encore. Pas de public Open/Select AP20, pas de test AMOS B/C, WinUAE
+ou matériel D pour P2a. Aucune preuve de synchronisation réelle PF2.
+P1g WinUAE reste qualifié, pas de nouveau test manuel à demander.
+
+**NEXT P2b** : relier les descripteurs au propriétaire P1g (préparer,
+génération, retrait de droit avant publication, refus pendant attachement
+et retraite) ; sonde native hors écran avant affichage, restituer les deux
+mêmes motifs avec primitives, puis assurer rollback. P4 : PF1 double
+bufferisé et PF2 statique, sans contourner Safe. Public AP20 et activation
+de Lib uniquement après preuve et accord de bascule distinct.

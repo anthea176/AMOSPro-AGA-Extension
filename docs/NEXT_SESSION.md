@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**22/12/2026 — M21-P2a noyau privé MC68020 PASS, signatures approuvées (« oui »).** [Source, ABI, preuve](M21_P2A_DRAW_TARGETS_2026-12-22.md#livraison-p2a--noyau-privé-mc68020-gate-a-ciblée), 2544 o VASM, 1378 appels CPU, 16 couples 1..4, exact noyau alpha.35 et deux cibles isolées ; DMA/OS simulés. Pas d’AP20, Lib alpha.35/LAST_GOOD/ASC intacts. NEXT P2b : raccorder au propriétaire P1g et retirer le droit writable avant publication. B/C/D et Safe matériel non qualifiés.
+
 **22/12/2026 — M21-P2a : audit des routes alpha.35 et proposition API.** [Contrats et plan](M21_P2A_DRAW_TARGETS_2026-12-22.md). Reconstruction exacte, 15 routes vérifiées, G1 704 et Line/Quad 218 appels CPU PASS. NEXT : accord auteur sur les deux signatures proposées, puis prototype privé de cible PF1/PF2 ; pas de Lib ni de test manuel P1g à refaire.
 
 **22/12/2026 — M21-P1g validé en WinUAE ciblé et visuellement par l’auteur (« retour visuel ok »).** HUNK M21G44 : 2×128 frames, 2/2 ATTACH/READBACK/DETACH/CLOSE/CLEAN, CI 3/3 PASS. Mémoire fin cycle 1 et début/fin cycle 2 : Chip 1924616, Fast 140713064 octets ; delta cycle 2 nul ; baseline cycle 1 hors capture. Complément TXT distinct : delta Chip 0 sur les deux cycles ; Fast 0 puis -1040 octets, variation non attribuée, à surveiller. [Capture, TXT et clôture](M21_P1G_QUALIFICATION_2026-12-22.md#4-résultat-auteur--22122026). Pas de Gates AMOS B/C ni mesure FPS. Alpha.35/LAST_GOOD/ASC intacts. NEXT : proposer P2a (cibles de dessin PF1/PF2 et contrats API) avant code.
