@@ -31,6 +31,16 @@ ALPHA30_SHA = "6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6"
 ASC_SHA = "542f50dd985c7655ac369e083a3a9fc2c7b2f2a803bce6e2877e13e5f27cec44"
 
 
+def alpha30_reference():
+    """Exact immutable alpha.30 reference; current slot may have advanced."""
+    raw = (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes()
+    if sha256(raw).hexdigest() != ALPHA30_SHA:
+        raw = subprocess.check_output(["git", "show",
+            "75aed51fd756032131ae024ec723d8642b30916f:dist/AMOSPro_AGA.Lib"], cwd=ROOT)
+    assert sha256(raw).hexdigest() == ALPHA30_SHA
+    return raw
+
+
 def active():
     """Read the frozen build parent, independently of the test slot."""
     raw = (ROOT / "dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
@@ -116,6 +126,6 @@ if __name__ == "__main__":
     image, receipt = build_p2(parent, assembler)
     if build_p2(parent, assembler) != (image, receipt) or active() != parent:
         raise RuntimeError("Non-reproducible build or changed parent")
-    if image != (ROOT / "dist/AMOSPro_AGA.Lib").read_bytes() or receipt["sha256"] != ALPHA30_SHA:
+    if image != alpha30_reference() or receipt["sha256"] != ALPHA30_SHA:
         raise RuntimeError("Test Lib differs from the approved alpha.30")
     print("PRIMITIVES_SOURCE_LINK_PASS", receipt)

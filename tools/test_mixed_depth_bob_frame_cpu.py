@@ -6,6 +6,7 @@ Historical fixture construction reads its exact frozen P2d-L2b parent from
 Git in memory. The actual candidate native bytes are used for every Bob call.
 No file writes, historical guard weakening or actual AMOS/Compiler claim.
 """
+from build_primitives_in_memory import alpha30_reference
 from pathlib import Path
 from subprocess import check_output
 from unittest.mock import patch
@@ -73,7 +74,7 @@ def paint(before,img,x,y,selection=255):
 
 
 def main():
-    parent=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    parent=alpha30_reference()
     image,receipt=build(parent)
     t,parts,_=unpack_ap20(image)
     native,labels,*_=source_native_probe()

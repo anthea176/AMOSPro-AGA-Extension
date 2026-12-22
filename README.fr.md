@@ -19,15 +19,16 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.30 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 205712 octets, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 commandes / 122 signatures / 268 AP20. Quad P2 en attente des essais WinUAE Runtime et Compiler. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.34 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commandes / 122 signatures / 270 AP20. AGAPIC et AGBO à profondeur source <= écran ; Gate A CPU PASS, WinUAE Runtime et Compiler en attente. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
-[LQ_ALPHA30.asc](tests/current/LQ_ALPHA30.asc) · [WinUAE](tests/current/README.md) · SYS:LQ_A30_RUNTIME.TXT · SYS:LQ_A30_COMPILED.TXT
+[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_INTERPRETED.TXT · RAM:MIXED_A34_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
+Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [activation alpha.34](docs/MIXED_DEPTH_ALPHA34_ACTIVATION_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.30** — **121 commandes / 122 signatures / 268 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.34** — **121 commandes / 122 signatures / 270 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
@@ -78,7 +79,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 | **`Aga Box`** | `_OK=Aga Box(X1,Y1,X2,Y2,Pen)` | Dessine **le contour d'un rectangle** de 1 pixel d'épaisseur sur le **back buffer AGA**. Coordonnées des **deux coins inclusives**, dans n'importe quel ordre (pas largeur/hauteur). **Clipping sûr des quatre côtés originaux** sans ajouter de fausse bordure. Coordonnées signées 16 bits, `Pen` couleur indexée ; `1` si au moins un pixel dessiné, sinon `0`. Pas de swap/VBL implicite, pas de remplissage. |
 | **`Aga Circle`** | `_OK=Aga Circle(CX,CY,Radius,Pen)` | Trace **un cercle de contour d'un pixel** centré sur `CX,CY` signés 16 bits, avec `Radius` entier 0..32767 et `Pen` indexé (0..2^Depth-1). Un rayon 0 trace un seul pixel ; rayon négatif/hors plage ou paramètres invalides retournent `0`. Symétrie entière à huit octants et `WritePixel` borné, sans bordure artificielle. Seulement sur le back buffer privé `Safe` ; pas de remplissage ni swap/VBL implicite. Retour `1` si au moins un pixel écrit, sinon `0`. |
 | **`Aga Mouse Cursor`** | `_OK=Aga Mouse Cursor(Visible)` | Fonction entière : **`Visible=0` masque** le curseur uniquement dans la fenêtre Intuition de l'écran AGA privé ; **`Visible=1` restaure** le curseur normal. `1` si l'action est acceptée, même répétée, `0` si paramètre différent de 0/1, écran absent ou allocation impossible. La souris, les clics et le clavier restent actifs ; Workbench et autres fenêtres ne sont pas modifiés. 72 octets Chip alloués une seule fois au premier masquage ; `ClearPointer` avant `CloseWindow`, puis `FreeMem` et remise à zéro, y compris Ctrl+C. Aucun Swap/VBL implicite. |
-| **`Aga Bank Image Draw`** | `_OK=Aga Bank Image Draw(Bank,X,Y,Mode)` | Dessine AGAPIC v1/v2 RLE depuis une banque DATA vivante 5..65535 vers le back buffer inactif Safe. Axes 1..65535, 4 194 304 pixels et 16 Mio maximum ; profondeur identique 1..8, XY signés et clipping. Mode 0 opaque / 1 masque indépendant ; retour 1/0. Ni palette ni Swap implicite. |
+| **`Aga Bank Image Draw`** | `_OK=Aga Bank Image Draw(Bank,X,Y,Mode)` | Dessine AGAPIC v1/v2 RLE depuis une banque DATA vivante 5..65535 vers le back buffer inactif Safe. Axes 1..65535, 4 194 304 pixels et 16 Mio maximum ; profondeur source 1..8 <= destination, XY signés et clipping. Mode 0 opaque / 1 masque indépendant ; retour 1/0. Ni palette ni Swap implicite. |
 | **`Aga Image Region`** | `_OK=Aga Image Region(Bank,SrcX,SrcY,Width,Height,X,Y,Mode)` | Dessine un rectangle source inclus dans AGAPIC v1/v2 vers le back buffer inactif Safe, avec les mêmes gardes de géométrie, profondeur et taille que Bank Image Draw. Clipping destination quatre bords. Mode 0 opaque / 1 masqué ; retour 1/0. |
 | **`Aga F Icon`** | `_OK=Aga F Icon(Bank,IconID,X,Y,Mode)` | Dessin CPU d'une icône 16×16 (ID à partir de 1), format FICON8 à huit plans de stockage, vers un écran indexé à 1–8 plans. Refus des indices non représentables avant dessin. Mode 0 opaque / 1 transparence index zéro ; clipping, Safe ; retour 1/0. Aucun Swap/VBL. |
 | **`Aga F Blit`** | `_OK=Aga F Blit(CacheBank,IconID,X,Y,Mode)` | Dessin Blitter d'une icône 16×16 FICHIP8 préparée en Chip RAM vers un écran indexé à 1–8 plans si indices représentables. Mode 0 opaque / 1 transparence index zéro ; clipping, Safe, WaitBlit ; retour 1/0. Refaire Stage après modification. Aucun Swap/VBL. |

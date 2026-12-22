@@ -88,7 +88,7 @@ def in_memory(vasm, cpu):
     assert max(map(abs, base.pc16_displacements(parts).values())) < 32768
     with patch.object(bridge.generic, 'UC_CPU_M68K_M68000', bridge.UC_CPU_M68K_M68020):
         assert bridge.run(image) == 218
-    assert image == (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert image == base.alpha30_reference()
     assert sha256(image).hexdigest() == base.ALPHA30_SHA
     print('P2 exact test Lib', len(image), sha256(image).hexdigest(), '218 bridge calls')
     return image

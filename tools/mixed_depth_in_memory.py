@@ -4,6 +4,7 @@
 
 No installed library or LAST_GOOD is written by this module.
 """
+from build_primitives_in_memory import alpha30_reference
 from hashlib import sha256
 from struct import pack, pack_into, unpack_from
 
@@ -164,5 +165,5 @@ def build(parent):
 
 
 if __name__ == '__main__':
-    parent = (ROOT / 'dist/AMOSPro_AGA.Lib').read_bytes()
+    parent = alpha30_reference()
     print('MIXED_DEPTH_SOURCE', build(parent)[1])

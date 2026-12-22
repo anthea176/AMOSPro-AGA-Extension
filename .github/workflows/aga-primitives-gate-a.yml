@@ -13,6 +13,7 @@ on:
       - 'src/native/primitives/**'
       - 'tools/build_primitives_in_memory.py'
       - 'tools/test_primitive_*_cpu.py'
+      - 'tools/*mixed_depth*.py'
       - '.github/workflows/aga-primitives-gate-a.yml'
   workflow_dispatch:
 
@@ -49,13 +50,18 @@ jobs:
           make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
 
       - name: Install same pinned MC68020 emulator used by previous source gates
-        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
 
-      - name: Verify alpha30 test pair and protected alpha28
+      - name: Verify current test pair and protected alpha28
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 1c716a45b2dfc64b74e654da2d4655be03233864
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/LQ_ALPHA30.asc)" = 454a0323168f2f847056a8b28396ec87af1125c6
+          if [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
+            test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 44b3f2810b09d47f885c55fde88a009cb09a294b
+            test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = b674e132bbc284ac2a8a7bfae923c0e661197978
+          else
+            test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 1c716a45b2dfc64b74e654da2d4655be03233864
+            test "$(git hash-object tests/current/LQ_ALPHA30.asc)" = 454a0323168f2f847056a8b28396ec87af1125c6
+          fi
 
       - name: Assemble twice and execute CPU and Blitter model tests
         run: |
@@ -71,4 +77,11 @@ jobs:
           python3 -B tools/test_primitive_p2_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/build_aga_current.py --verify
           python3 -B tools/test_readme_api_coverage.py
+          if [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
+            python3 -B tools/build_mixed_depth_release.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+            PYTHONPATH=tools python3 -B -c 'import test_mixed_depth_agapic_cpu as t; from mixed_depth_bob_in_memory import build; t.build=build; t.main()'
+            python3 -B tools/test_mixed_depth_bob_cpu.py
+            python3 -B tools/test_mixed_depth_bob_frame_cpu.py
+            python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings tests/current/MIXED_DEPTH_ALPHA34.asc
+          fi
           git diff --exit-code -- dist tests/current tests/passed

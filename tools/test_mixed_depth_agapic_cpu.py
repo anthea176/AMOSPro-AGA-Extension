@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
 """Exercise actual linked AP20 entries against the independent planar oracle."""
+from build_primitives_in_memory import alpha30_reference
 from mixed_depth_in_memory import build, ROOT
 from m19_g5_agapic_test_support import PublicMachine, encode_image, decode_image, paint, BITMAP1
 from test_m19_g5_agapic_public_cpu import Checks, draw, depth_matrix, refusals, bank_snapshot
@@ -8,7 +9,7 @@ from test_m19_g5_agapic_batch_cpu import descriptor
 
 
 def main():
-    parent = (ROOT / 'dist/AMOSPro_AGA.Lib').read_bytes()
+    parent = alpha30_reference()
     image, receipt = build(parent)
     assert build(parent) == (image, receipt)
     checks = Checks()

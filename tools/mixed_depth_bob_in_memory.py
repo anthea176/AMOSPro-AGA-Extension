@@ -5,6 +5,7 @@
 Equal depth retains the native Blitter path. Mixed depth uses clipped
 68020 memory bitfields on the validated Safe back page, no Chip allocation.
 """
+from build_primitives_in_memory import alpha30_reference
 from hashlib import sha256
 from struct import pack, pack_into, unpack_from
 from m68k_emit import A, D, I, M, Code
@@ -219,4 +220,4 @@ def build(parent):
 
 
 if __name__=='__main__':
-    print('MIXED_AGBO_SOURCE',build((ROOT/'dist/AMOSPro_AGA.Lib').read_bytes())[1])
+    print('MIXED_AGBO_SOURCE',build(alpha30_reference())[1])

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # AGA_NATIVE_MIN_CPU: MC68020
 """Exact linked private AGBO painter under MC68020, with modeled OS services."""
+from build_primitives_in_memory import alpha30_reference
 from struct import pack
 from random import Random
 from unicorn import Uc, UC_ARCH_M68K, UC_MODE_BIG_ENDIAN, UC_HOOK_CODE
@@ -106,7 +107,7 @@ def run(unit, labels, base, srcdepth, dstdepth, x,y, masked, selection, *, corru
 
 
 def main():
-    parent=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    parent=alpha30_reference()
     image,receipt=build(parent)
     assert build(parent)==(image,receipt)
     _,parts,_=unpack_ap20(image)
