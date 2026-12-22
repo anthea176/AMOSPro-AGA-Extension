@@ -1,6 +1,6 @@
 # M21-P1g — qualification 16/16 pour HWARF
 
-22/12/2026, reprise expressément autorisée sur main : « ok va y pour P1g sur la base de l'alpha.35, sur main uniquement ». Parent `2115ff6a2b52c56b0899a3aeb7c2961d688bd797`. **Source et Gate A ciblée uniquement ; sonde indépendante, pas de commande AMOS nouvelle.**
+22/12/2026, reprise expressément autorisée sur main : « ok va y pour P1g sur la base de l'alpha.35, sur main uniquement ». Parent `2115ff6a2b52c56b0899a3aeb7c2961d688bd797`. **Sonde indépendante validée visuellement par l’auteur sous WinUAE ; pas de commande AMOS nouvelle.**
 
 - Active alpha.35, 216308 o, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, blob `b95c90a26d40a543c057ec0909aea292bb73b3a3` ; builder `tools/build_quad_compiler_alpha35.py` ; AP20 272, deux dernières unités vides.
 - LAST_GOOD alpha.28, blob `99d6dd029f828e66bc14088e746a89d5f2405015` ; banc Mixed Depth, blob `889d895df8ae4c1da392f6e9d3ec702e123cc1d9`. Aucune modification des trois fichiers ni des archives.
@@ -27,7 +27,7 @@ VASM projet MC68020 -Fhunkexe -no-opt -nosym, deux assemblages identiques :
 
 Suites historiques P1a/b/c/e/f PASS (7 statiques + 6/6/11/6/2 familles natives) ; HUNK SCAN/VIEW/E22/E33/E44/F44 reconstruits inchangés ; P1d/e/f tests HUNK PASS. Politique CPU et livraison self-tests PASS. Le workflow M21 est synchronisé avec alpha.35 ; seul **M21G44** est publié comme artefact, les anciens HUNK sont reconstruits uniquement pour non-régression.
 
-## 3. Essai unique auteur
+## 3. Protocole historique de l’essai auteur
 
 Récupérer l'artefact `m21-p1g-4plus4-qualification` de la [CI M21](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/workflows/m21-p1a-native-gate-a.yml). A1200, AGA, 68020 cycle-exact noJIT, PAL si profil habituel, snapshot jetable. Ne pas installer de Lib et ne pas changer les réglages AMOS.
 
@@ -39,3 +39,31 @@ Type RAM:M21G44.TXT
 Attendus deux fois : `CM COUNT=$00000100`, `PALETTE READBACK=$00000001`, deux mires distinctes avec zones transparentes PF2, `M21G FRAMES=$00000080`, DETACH/CLOSE RESULT=1 et CLEAN. Quatre lignes MEM (avant/après cycles 1 et 2). Retour Shell sans alerte Guru ni corruption. Fournir le TXT et un seul retour visuel, pas de rejeu P1e/P1f. Si UNSAFE RETIRE ne pas interrompre le HUNK : restaurer le snapshot. Si alerte même après CLEAN, la qualification échoue.
 
 Prochaine étape conditionnée au réel 4+4 et à la fermeture : P2 routes de dessin pour PF1/PF2 sur alpha.35 ; AP20 réservé final et single-PF 1..8 intacts. Pas de remplacement de Lib avant autorisation. Gates AMOS B/C et matériel D non exécutées.
+
+
+## 4. Résultat auteur — 22/12/2026
+
+**P1g : qualification native ciblée WinUAE PASS, visuel OK déclaré par l’auteur** (« retour visuel ok »). Le [relevé écran original](evidence/M21G44_WINUAE_2026-12-22.webp) (105128 octets, SHA256 `b1afe0af39f0bc0f66e31eaa5dccb6eeb6aed4420b226f4946e217d0f8f2c3fa`) est préservé sans retouche. Il montre la fenêtre de sortie après les deux cycles ; la scène elle-même n’est pas photographiée. Pas de journal TXT complet, de mesure FPS, ni de nouvelle identification des paramètres exacts WinUAE dans ce retour. Le profil demandé était A1200 68020 cycle-exact noJIT.
+
+| Vérification visible | Cycle 1 | Cycle 2 |
+| --- | --- | --- |
+| Préparation / CM256 / VCSET | Hors capture | RESULT 1, REASON 0, CM 256, anciennes bases brutes 8/0, VCSET 1 |
+| Attach | RESULT 1 / REASON 0 | RESULT 1 / REASON 0 |
+| Palette readback | 1 | 1 |
+| Frames | 128 | 128 |
+| Detach | RESULT 1 / REASON 0 | RESULT 1 / REASON 0 |
+| Close | RESULT 1 / REASON 0 | RESULT 1 / REASON 0 |
+| CLEAN | Oui | Oui |
+
+| Relevé mémoire | Chip (octets) | Fast (octets) |
+| --- | ---: | ---: |
+| Cycle 1 après Close | 1924616 | 140713064 |
+| Cycle 2 avant Prepare | 1924616 | 140713064 |
+| Cycle 2 après Close | 1924616 | 140713064 |
+| Delta du cycle 2 | 0 | 0 |
+
+La mémoire avant cycle 1 n’est pas visible : ne pas inventer son delta. Les trois relevés sont égaux ($001D5E08 / $08631C68). Pas d’alerte sur la capture de retour ; la confirmation visuelle et les deux CLEAN permettent de clôturer P1g pour ce test, sans généraliser à l’endurance, aux modes étendus, au matériel D, au DB, au scrolling matériel ni aux Gates AMOS B/C.
+
+CI exacte sur `10e3ec35deb00a0e9b50648647a3b9f870fc2ab4` : [M21 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076043), [documentation PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076022), [CPU/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076061). [HUNK qualifié](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51165076043/artifacts/17593090816). Libs et banc Mixed Depth inchangés.
+
+**NEXT : proposition P2a** : auditer un routage de dessin PF explicite indépendant du chemin single-PF, en particulier Clear/Fill, Line et Quad ; ne pas supposer que le double buffering, la sélection des palettes ou la liaison AMOS sont déjà validés. Présenter le périmètre et les signatures à l’auteur avant écriture native ; activation séparée.

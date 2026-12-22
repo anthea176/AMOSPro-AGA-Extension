@@ -1,6 +1,6 @@
 # M21 — Dual Playfield (P0 ; P1a-P1g sources isolées)
 
-**22/12/2026 — P1g repris sur alpha.35.** [Qualification unique M21G44](../../../docs/M21_P1G_QUALIFICATION_2026-12-22.md) : deux cycles de vie, palettes 16/16, contrôle de lecture et mémoire, Gate A locale PASS, WinUAE à tester. Ne relancer aucun ancien HUNK.
+**22/12/2026 — P1g repris sur alpha.35.** [Qualification unique M21G44](../../../docs/M21_P1G_QUALIFICATION_2026-12-22.md) : deux cycles de vie, palettes 16/16, contrôle de lecture et mémoire, Gate A et WinUAE ciblé PASS, visuel OK auteur, 2×128 images, delta Chip/Fast nul au cycle 2. Ne relancer aucun ancien HUNK.
 
 **17/12/2026 — [Correctif R2](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md).** L'ancien M21F44 a déclenché 0100 000F dans WinUAE. E44 et F44 exigent maintenant une ColorMap de 256 entrées. F44 sélectionne $0440 avec PF2 prioritaire. Les essais locaux VASM et Unicorn passent, dont 192 images du HUNK relogé et cinq refus. La disparition de l'alerte et le rendu restent à vérifier sous WinUAE avec M21F44 R2 uniquement.
 
@@ -35,4 +35,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-**Étape actuelle** — seul M21G44 est à qualifier en WinUAE. Aucun changement de Lib, AP20, ASC ou ABK.
+**Étape actuelle** — M21G44 qualifié en WinUAE ; P2a à cadrer/autoriser. Aucun changement de Lib, AP20, ASC ou ABK.
