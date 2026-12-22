@@ -1,6 +1,6 @@
 # Banc unique Mixed Depth — WinUAE
 
-Lib TEST active alpha.35 : correctif AP20 Compiler. Les résultats ci-dessous concernent exclusivement alpha.34. Priorité : même Test.Asc auteur avec messages d’erreur désactivés puis activés. Aucun changement de cet ASC Mixed Depth.
+Lib TEST active alpha.35 : correctif AP20 Compiler. Les résultats ci-dessous concernent exclusivement alpha.34. Correctif Guru sur Test.Asc confirmé par l’auteur (22/12/2026) ; qualification transversale alpha.35 non établie. Aucun changement de cet ASC Mixed Depth.
 
 B/C fonctionnelles PASS auteur le 22/12/2026, sur le banc corrigé `MIXED_DEPTH_ALPHA34b.asc`, conservé octet pour octet sous le nom canonique `MIXED_DEPTH_ALPHA34.asc`. Lib historique alpha.34, MC68020 minimum ; LAST_GOOD alpha.28 protégée.
 

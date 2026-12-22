@@ -1,16 +1,18 @@
 # Roadmap — AMOSPro AGA Extension
 
-**20/12/2026 — P3 clôturé sur décision auteur.** Alpha.30 CPU restaurée sur `main` au commit `75aed51fd756032131ae024ec723d8642b30916f`, binaire historique exact (205712 octets), Gates B/C fonctionnelles PASS sur 68020 sans JIT, CI post-restauration 5/5 PASS. HWARF Combined : alpha.30 606 ticks / 29,70 FPS ; alpha.31 646 / 27,86 ; alpha.32 645 / 27,90. P3 hybride et alpha.33 abandonnés ; archives historiques alpha.31/32 conservées. LAST_GOOD alpha.28 protégée. Gate D non exécutée. M21 prochain chantier, reprise technique à autoriser séparément.
+**20/12/2026 — P3 clôturé.** Alpha.30 CPU restaurée au commit `75aed51fd756032131ae024ec723d8642b30916f` ; B/C PASS 68020 noJIT, CI 5/5 PASS. HWARF Combined : alpha.30 29,70 FPS ; alpha.31 27,86 ; alpha.32 27,90. P3 hybride et alpha.33 abandonnés ; preuves et archives dans [NEXT_SESSION.md](NEXT_SESSION.md). M21 suspendu.
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 
 ## 1. État actuel et objectif
 
+**Alpha.35 : correctif Guru Compiler validé par l’auteur le 22/12/2026** (« ca a bien reglé le probleme ! »), C ciblée PASS déclarée ; B/C transversales et D non établies pour ce binaire. [Rapport AP20](QUAD_COMPILER_AP20_ALPHA35.md).
+
 Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :** Gate A CPU et B/C auteur PASS, 18/18 pixels et 6/6 fermetures par mode ; D non testée. [Clôture et preuves](MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.34 de test](../dist/AMOSPro_AGA.Lib), 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 noms/122 signatures/270 AP20. |
+| Lib active | [alpha.35 de test](../dist/AMOSPro_AGA.Lib), 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 noms/122 signatures/272 AP20. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
 | ASC unique | [MIXED_DEPTH_ALPHA34.asc](../tests/current/MIXED_DEPTH_ALPHA34.asc) · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |

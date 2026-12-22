@@ -1,6 +1,6 @@
 # Alpha.35 — correction de l'AP20 sans messages d'erreur
 
-Statut : candidate TEST active sur main, autorisée après CI verte. Base alpha.34 B/C Mixed Depth
+Statut : candidate TEST active sur main, correctif Guru confirmé par l’auteur le 22/12/2026. Base alpha.34 B/C Mixed Depth
 (e5c1b837), LAST_GOOD alpha.28 et M21 suspendu conservés. Branche main uniquement.
 
 ## Cause et preuve
@@ -51,7 +51,7 @@ La taille augmente uniquement de 4 octets (table des tailles).
   des 270 unités dans les deux modes : PASS local.
 - Gate A ciblée : 218 appels MC68020, profondeurs 1 à 8, deux layouts
   runtime/direct simulés, ABI, pixels, Safe fence et refus : PASS local.
-- Aucune nouvelle preuve WinUAE B/C ; matériel et DMA cycle-exact non
+- B/C transversales non établies pour alpha.35 ; matériel et DMA cycle-exact non
   testés. Banc Mixed Depth et LAST_GOOD inchangés. A/B/Test.Asc restent des fichiers auteur privés.
 
 Autorisation auteur reçue. Installer
@@ -64,4 +64,10 @@ Pour les futurs builders AP20, préserver systématiquement les deux
 dernières entrées réservées (ne pas les réutiliser pour un token ou helper).
 Les anciennes alpha restent immuables.
 
-CI préalable exacte (9b620e47) : [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967790), [politique native/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967911). Blob actif alpha.35 : `b95c90a26d40a543c057ec0909aea292bb73b3a3`. B/C/D alpha.35 en attente.
+CI préalable exacte (9b620e47) : [Gate A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967790), [politique native/livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51160967911). Blob actif alpha.35 : `b95c90a26d40a543c057ec0909aea292bb73b3a3`. B/C transversales et D alpha.35 en attente.
+
+## Validation auteur — 22/12/2026
+
+Après installation et invitation à relancer Test.Asc en compilation sans messages d’erreur, l’auteur confirme : « ca a bien reglé le probleme ! ». Correctif Guru 80000003 : C ciblée PASS sur déclaration auteur. Aucun journal, réglage exact, mesure de performance ni nouvelle qualification transversale fournis ; aucune généralisation à toutes les commandes. LAST_GOOD alpha.28 et ASC inchangés ; M21 suspendu.
+
+CI de la bascule 8ba1fdd6 : [primitives PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51162848455), [Lib/LAST_GOOD PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51162848380), [native PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51162848258), [préflight PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51162848230). [Documentation FAIL](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/51162850009) uniquement sur SHA actif obsolète dans ROADMAP.md, synchronisé dans cette clôture ; garde inchangée.
