@@ -19,14 +19,14 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.34 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commandes / 122 signatures / 270 AP20. AGAPIC et AGBO à profondeur source <= écran ; Gate A CPU PASS, WinUAE Runtime et Compiler en attente. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.34 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commandes / 122 signatures / 270 AP20. AGAPIC et AGBO à profondeur source <= écran ; Gate A CPU PASS ; WinUAE Runtime et Compiler fonctionnels PASS auteur (18/18 pixels chacun), Amiga physique non testé. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
 
-[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_INTERPRETED.TXT · RAM:MIXED_A34_COMPILED.TXT
+[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
-Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [activation alpha.34](docs/MIXED_DEPTH_ALPHA34_ACTIVATION_2026-12-22.md).
+Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
 **API de la bibliothèque courante 0.15.0-alpha.34** — **121 commandes / 122 signatures / 270 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 | Commande | Syntaxe exacte | Paramètres et comportement |

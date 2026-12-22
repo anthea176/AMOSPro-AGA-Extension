@@ -13,7 +13,7 @@ from ap20_v2_island_dispatch import pc16_displacements
 ROOT=Path(__file__).resolve().parents[1]
 SOURCE_SHA='c61b05f3dbc47987aea7fdd6b1c13dfb673a78e095aed9607447e848154fffcf'
 ALPHA34_SHA='9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007'
-ASC_SHA='93c91ee5622ced52c0d1d26c812bd98bd69412ff542400a8a17095adcc5de910'
+ASC_SHA='78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a'
 ASC_NAME='MIXED_DEPTH_ALPHA34.asc'
 
 def name_candidate(source):
@@ -43,6 +43,24 @@ def build(vasm):
     assert active()==parent
     return named
 
+def verify_bc_evidence(root=ROOT):
+    """Check original author logs, not a new AMOS execution."""
+    logs = (
+        ('RUNTIME', 1, 169, '3ba456f30835d930e8190d2dcb20121aa79e7a8d620bfe5310c225cff8f9aa01'),
+        ('COMPILED', -1, 170, 'feaa969622379a733c6f85fa13aa0a7a39794954849fad060e5a01e5a57bbab7'),
+    )
+    for mode,state,size,digest in logs:
+        raw=(root/'docs/evidence'/f'MIXED_A34_{mode}_2026-12-22.TXT').read_bytes()
+        assert len(raw)==size and sha256(raw).hexdigest()==digest
+        assert raw.count(b'\r\n')==8
+        lines=[' '.join(line.split()) for line in raw.decode('ascii').splitlines()]
+        assert lines==[
+            'SOURCE_TAG MIXED_DEPTH_ALPHA34_V1', f'RUN_MODE {mode}', f'PRG_STATE {state}',
+            'RESULT 1 ERR 0 STAGE 2', 'PIXELS 18', 'OPENED 6 CLOSED 6',
+            'PIX 0, 0 GOT 14 WANT 14', 'VERDICT PASS',
+        ], mode
+
+
 def verify_pair(image,good,root=ROOT):
     assert sha256(good).hexdigest()=='393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9'
     assert len(image)==216304 and sha256(image).hexdigest()==ALPHA34_SHA
@@ -52,6 +70,7 @@ def verify_pair(image,good,root=ROOT):
     paths=list((root/'tests/current').glob('*.asc'))
     assert [p.name for p in paths]==[ASC_NAME]
     assert sha256(paths[0].read_bytes()).hexdigest()==ASC_SHA
+    verify_bc_evidence(root)
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

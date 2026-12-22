@@ -26,6 +26,8 @@ def verify(path: Path) -> list[str]:
     if path.name == "MIXED_DEPTH_ALPHA34.asc":
         from build_mixed_depth_release import ASC_SHA
         assert sha256(raw).hexdigest() == ASC_SHA
+        # AMOS export adds trailing blanks; pin raw bytes before normalizing for syntax checks.
+        source = "\n".join(line.rstrip() for line in source.splitlines())
         assert '_MODE$="UNKNOWN" : _PSTATE=Prg State' in source
         assert '_LOG$="RAM:MIXED_A34_"+_MODE$+".TXT"' in source
         assert 'Trap Close 1' in source

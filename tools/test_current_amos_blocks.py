@@ -34,6 +34,13 @@ RESERVED_LABEL_PREFIXES = frozenset((
 
 
 def reserved_label_prefix(line):
+    # Observed alpha34 importer failure: unprefixed CHECKPIXEL label and
+    # colon-separated GOSUB. Accept _CHECKPIXEL; preserve legacy labels.
+    if re.fullmatch(r"(?i)CHECKPIXEL\s*:", line.strip()):
+        return "CHECKPIXEL"
+    unquoted = re.sub(r'"[^"]*"', '""', line)
+    if re.search(r"(?i)(?:^|:)\s*(?:Gosub|Goto)\s+CHECKPIXEL\s*(?:$|:)", unquoted):
+        return "CHECKPIXEL"
     candidate = re.fullmatch(
         r"(?i)(?:(?:Gosub|Goto)\s+)?([A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+):?",
         line.strip(),
@@ -64,7 +71,7 @@ def scan(path):
         # Direct numeric-variable vs quoted-string comparisons are invalid.
         if re.search(r'(?i)(?<![A-Za-z0-9_$])[A-Za-z_][A-Za-z0-9_]*\s*(?:<>|=)\s*"', line):
             errors.append(f"{index}: string literal compared with non-$ numeric variable")
-        if re.match(r"(?i)^If\s+", line):
+        if re.match(r"(?i)^If(?:\s+|\()", line):
             if re.search(r"(?i)\bThen\b", line):
                 errors.append(f"{index}: single-line THEN is not allowed in current block tests")
             if_blocks.append(index)
@@ -96,6 +103,11 @@ def main():
     assert reserved_label_prefix("Gosub _SORT_OBJECTS") is None
     assert reserved_label_prefix("_SORT_OBJECTS:") is None
     assert reserved_label_prefix("Gosub CLEANUP") is None
+    assert reserved_label_prefix("CHECKPIXEL:") == "CHECKPIXEL"
+    assert reserved_label_prefix("_PX=0 : Gosub CHECKPIXEL") == "CHECKPIXEL"
+    assert reserved_label_prefix("_PX=0 : Gosub _CHECKPIXEL") is None
+    assert reserved_label_prefix("_CHECKPIXEL:") is None
+    assert reserved_label_prefix('Print "x: Gosub CHECKPIXEL"') is None
     files = sorted(CURRENT.glob("*.asc"))
     assert len(files) <= 1, "Only one active AMOS test is permitted"
     for path in files:

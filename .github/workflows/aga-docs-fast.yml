@@ -17,6 +17,8 @@ on:
       - 'tools/test_readme_api_coverage.py'
       - 'tools/test_examples.py'
       - 'tools/test_amos_log_modes.py'
+      - 'tools/build_mixed_depth_release.py'
+      - 'docs/evidence/MIXED_A34_*_2026-12-22.TXT'
       - 'tools/test_g5g6_alpha26_bc_evidence.py'
       - 'tools/test_m19_g015_alpha26_api_lineage.py'
       - 'docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md'

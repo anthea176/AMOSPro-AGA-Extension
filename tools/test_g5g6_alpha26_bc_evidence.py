@@ -130,7 +130,8 @@ def verify_archive(evidence: Path, repo_root: Path | None = None) -> list[dict]:
             from verify_g015_alpha28_delivery import ALPHA28_SHA, verify_library as verify_alpha28
             good=(repo_root/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
             from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA
-            if sha256(active).hexdigest() in (ALPHA29_SHA, ALPHA30_SHA):
+            from build_mixed_depth_release import ALPHA34_SHA
+            if sha256(active).hexdigest() in (ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA):
                 from active_library import verify_active
                 assert verify_active(repo_root)[0] == active
             elif sha256(active).hexdigest()==ALPHA28_SHA:

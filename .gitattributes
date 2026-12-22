@@ -1,3 +1,7 @@
 # Keep the SHA-pinned AMOS ABI provenance fixture canonical on Windows.
 # The Python reader additionally accepts an existing uniform CRLF checkout.
 /tests/fixtures/amos_main_declarations.json text eol=lf
+
+# Preserve exact author-tested alpha.34 source and CRLF log bytes.
+/tests/current/MIXED_DEPTH_ALPHA34.asc -text
+/docs/evidence/MIXED_A34_*_2026-12-22.TXT -text

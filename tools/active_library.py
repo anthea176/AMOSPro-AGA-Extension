@@ -526,7 +526,7 @@ def verify_active(root: Path):
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)
         verify_pair(cur,good,root)
-        return cur,good,"Mixed depth 0.15.0-alpha.34 TEST only, 121 names / 122 signatures / 270 AP20, B/C/D pending"
+        return cur,good,"Mixed depth 0.15.0-alpha.34 TEST only, 121 names / 122 signatures / 270 AP20, author B/C functional PASS, D pending"
     if current_sha==ALPHA30_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

@@ -7,6 +7,8 @@ on:
       - 'tools/verify_g015_alpha28_delivery.py'
       - 'tools/test_g015_alpha28_bc_evidence.py'
       - 'tests/current/MIXED_DEPTH_ALPHA34.asc'
+      - 'tools/build_mixed_depth_release.py'
+      - 'docs/evidence/MIXED_A34_*_2026-12-22.TXT'
       - 'tests/current/LQ_ALPHA30.asc'
       - 'tests/current/G015_ALPHA28_RESIDUAL.asc'
       - 'tests/current/G015_A28_AGPC_LOW_BANK10.ABK'

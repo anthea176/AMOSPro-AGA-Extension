@@ -1,5 +1,7 @@
 # Activation TEST alpha.34 — 22/12/2026
 
+**Suivi :** [clôture B/C alpha.34](MIXED_DEPTH_ALPHA34_BC_2026-12-22.md) avec banc corrigé exact. Les détails ci-dessous décrivent l’activation initiale.
+
 Autorisation explicite auteur : activer la nouvelle version et le banc sur main, ne pas toucher LAST_GOOD. MC68020 minimum. Aucun sous-agent, aucune publication publique ou promotion.
 
 - Test Lib : 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, blob `44b3f2810b09d47f885c55fde88a009cb09a294b`. 121 noms / 122 signatures / 270 AP20.

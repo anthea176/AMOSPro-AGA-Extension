@@ -19,12 +19,12 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.34 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 bytes, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commands / 122 signatures / 270 AP20. Mixed-depth AGAPIC and AGBO (source depth <= screen depth), Gate A CPU passed; WinUAE Runtime and Compiler pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.34 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 216304 bytes, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 commands / 122 signatures / 270 AP20. Mixed-depth AGAPIC and AGBO (source depth <= screen depth), Gate A CPU passed; author WinUAE Runtime and Compiler functional PASS (18/18 pixels each), physical Amiga untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
 
-[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_INTERPRETED.TXT · RAM:MIXED_A34_COMPILED.TXT
+[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
-Mixed-depth drawing: source planes must not exceed destination planes. For opaque drawing all additional destination planes are cleared inside the clipped rectangle; for masked drawing they are cleared only at covered pixels. Equal-depth fast paths are retained. The source bank and palette are not changed. See [alpha.34 activation](docs/MIXED_DEPTH_ALPHA34_ACTIVATION_2026-12-22.md).
+Mixed-depth drawing: source planes must not exceed destination planes. For opaque drawing all additional destination planes are cleared inside the clipped rectangle; for masked drawing they are cleared only at covered pixels. Equal-depth fast paths are retained. The source bank and palette are not changed. See [alpha.34 B/C evidence](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
 ## Main AMOS commands
 

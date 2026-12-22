@@ -6,13 +6,13 @@
 
 ## 1. État actuel et objectif
 
-Le socle interne reste alpha.28. Les essais WinUAE Runtime et Compiler des deux nouvelles fonctions sont réussis ; Amiga physique non testé.
+Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :** Gate A CPU et B/C auteur PASS, 18/18 pixels et 6/6 fermetures par mode ; D non testée. [Clôture et preuves](MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.30 de test](../dist/AMOSPro_AGA.Lib), 205712 octets, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 noms/122 signatures/268 AP20. |
+| Lib active | [alpha.34 de test](../dist/AMOSPro_AGA.Lib), 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, 121 noms/122 signatures/270 AP20. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [LQ_ALPHA30.asc](../tests/current/LQ_ALPHA30.asc) · [protocole sans ABK](../tests/current/README.md). |
+| ASC unique | [MIXED_DEPTH_ALPHA34.asc](../tests/current/MIXED_DEPTH_ALPHA34.asc) · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
