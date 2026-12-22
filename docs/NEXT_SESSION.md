@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**22/12/2026 — M21-P2b propriétaire P1g/P2a : Gate A locale HUNK PASS.** [Contrat, preuve, test](M21_P2B_OWNER_2026-12-22.md). M21P2B 12632 o, deux générations, 36 RectFill/40 WaitBlit, 8 refus propres + Detach/Close incertains retenus. PF1 front intact, PF2 dessin détaché seulement, droits retirés avant Attach. M21G44 exact ; alpha.35/LAST_GOOD/ASC intacts. NEXT P4a : vrai DB PF1 et PF2 fixe, Safe/Disp et rollback. B/C/D et visuel P2b non testés.
+
 **22/12/2026 — M21-P2a noyau privé MC68020 PASS, signatures approuvées (« oui »).** [Source, ABI, preuve](M21_P2A_DRAW_TARGETS_2026-12-22.md#livraison-p2a--noyau-privé-mc68020-gate-a-ciblée), 2544 o VASM, 1378 appels CPU, 16 couples 1..4, exact noyau alpha.35 et deux cibles isolées ; DMA/OS simulés. Pas d’AP20, Lib alpha.35/LAST_GOOD/ASC intacts. NEXT P2b : raccorder au propriétaire P1g et retirer le droit writable avant publication. B/C/D et Safe matériel non qualifiés.
 
 **22/12/2026 — M21-P2a : audit des routes alpha.35 et proposition API.** [Contrats et plan](M21_P2A_DRAW_TARGETS_2026-12-22.md). Reconstruction exacte, 15 routes vérifiées, G1 704 et Line/Quad 218 appels CPU PASS. NEXT : accord auteur sur les deux signatures proposées, puis prototype privé de cible PF1/PF2 ; pas de Lib ni de test manuel P1g à refaire.

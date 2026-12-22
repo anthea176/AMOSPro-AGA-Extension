@@ -10,27 +10,24 @@ import test_m21_p1b_native_cpu as b
 import test_m21_p1c_native_cpu as c
 from unicorn.m68k_const import UC_M68K_REG_PC, UC_M68K_REG_SR
 
-p=argparse.ArgumentParser()
-p.add_argument("--p1g",required=True,type=Path)
-args=p.parse_args()
-blob=args.p1g.read_bytes()
-assert sha256(blob).hexdigest() == "5d130b76458c97df213f076601f8762eec6aea0f9c54e364e15fc8411d26b534"
-assert blob[:4]==b"\x00\x00\x03\xf3", "HUNK_HEADER absent"
-assert b"\x00\x00\x03\xf2" in blob, "HUNK_END absent"
-assert 5500<len(blob)<65536,("unexpected HUNK size",len(blob))
-for token in (
-    b"M21G44 4+4 qualification CM256 MODE=$00000440",
-    b"VISUAL PF1 blue columns / PF2 warm bands",
-    b"PALETTE READBACK=$",
-    b"MEM CYCLE=$",
-    b"PF2 PEN0 HOLES",
-    b"AGA CHIPREV=$",
-    b"NEED ALICE+LISA=$0000000C",
-    b"PALETTE REFUSED",
-    b"UNSAFE RETIRE",
-    b"CLEAN:",
-):
-    assert token in blob,("missing diagnostic",token)
+def validate_p1g(blob):
+    assert sha256(blob).hexdigest() == "5d130b76458c97df213f076601f8762eec6aea0f9c54e364e15fc8411d26b534"
+    assert blob[:4]==b"\x00\x00\x03\xf3", "HUNK_HEADER absent"
+    assert b"\x00\x00\x03\xf2" in blob, "HUNK_END absent"
+    assert 5500<len(blob)<65536,("unexpected HUNK size",len(blob))
+    for token in (
+        b"M21G44 4+4 qualification CM256 MODE=$00000440",
+        b"VISUAL PF1 blue columns / PF2 warm bands",
+        b"PALETTE READBACK=$",
+        b"MEM CYCLE=$",
+        b"PF2 PEN0 HOLES",
+        b"AGA CHIPREV=$",
+        b"NEED ALICE+LISA=$0000000C",
+        b"PALETTE REFUSED",
+        b"UNSAFE RETIRE",
+        b"CLEAN:",
+    ):
+        assert token in blob,("missing diagnostic",token)
 
 # VASM -Fhunkexe -nosym produces CODE, compact relocations to DATA, DATA.
 # Keep the sections far apart so missed absolute references cannot work.
@@ -62,7 +59,6 @@ def relocate(image):
     return bytes(code), data
 
 
-CODE_IMAGE, DATA_IMAGE = relocate(blob)
 b.OS_VECTORS.update({
     c.EXEC-552:"openlib", c.EXEC-414:"closelib", c.EXEC-534:"chip",
     c.EXEC-216:"avail", DOS-60:"output", DOS-48:"write", DOS-198:"delay", b.GFX-732:"next",
@@ -71,14 +67,15 @@ b.OS_VECTORS.update({
 
 
 class Cli(c.Machine):
-    binary_b = CODE_IMAGE
+    binary_b = None
+    data_image = None
 
     def __init__(self, *, count=256, fail_set=False, priority=True, bad_readback=False):
         super().__init__(depth1=4, depth2=4, mode=0)
         self.config = b.Config(0,320,200,4,352,224,4)
         self.modeid_in_db = 0x440 if priority else 0x400
         self.display_flags = 0x001ceae6 if priority else 0x001ceae2
-        self.uc.mem_write(DATA, DATA_IMAGE)
+        self.uc.mem_write(DATA, self.data_image)
         self.uc.mem_write(b.GFX+236, b"\x1f")
         self.memput(VP+4, CM)
         self.uc.mem_write(CM+2, pack(">H", count))
@@ -275,17 +272,28 @@ class Cli(c.Machine):
             assert b"CM COUNT=$00000100" in self.log
 
 
-Cli().execute(0)
-Cli(priority=False).execute(5)
-missing_flag = Cli()
-missing_flag.display_flags = 0x001ceae2
-missing_flag.execute(5)
-rollback = Cli()
-rollback.make_fail = 1
-rollback.execute(10)
-Cli(count=32).execute(10)
-Cli(fail_set=True).execute(10)
-Cli(bad_readback=True).execute(10)
-Cli().execute_hold()
-print(f"M21_P1G_HUNK_PASS bytes={len(blob)} sha256={sha256(blob).hexdigest()}")
-print("M21_P1G_RELOCATED_MC68020_PASS 2x128 frames + 2 static screens + 4 detach waits, 6 clean refusals + CloseScreen refusal retains ownership, OS mocked")
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--p1g",required=True,type=Path)
+    args=p.parse_args()
+    blob=args.p1g.read_bytes()
+    validate_p1g(blob)
+    Cli.binary_b, Cli.data_image = relocate(blob)
+    Cli().execute(0)
+    Cli(priority=False).execute(5)
+    missing_flag = Cli()
+    missing_flag.display_flags = 0x001ceae2
+    missing_flag.execute(5)
+    rollback = Cli()
+    rollback.make_fail = 1
+    rollback.execute(10)
+    Cli(count=32).execute(10)
+    Cli(fail_set=True).execute(10)
+    Cli(bad_readback=True).execute(10)
+    Cli().execute_hold()
+    print(f"M21_P1G_HUNK_PASS bytes={len(blob)} sha256={sha256(blob).hexdigest()}")
+    print("M21_P1G_RELOCATED_MC68020_PASS 2x128 frames + 2 static screens + 4 detach waits, 6 clean refusals + CloseScreen refusal retains ownership, OS mocked")
+
+
+if __name__=="__main__":
+    main()

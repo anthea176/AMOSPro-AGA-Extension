@@ -35,4 +35,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-**Étape actuelle** — P1g qualifié WinUAE ; signatures approuvées. [P2a privé](M21_P2A_DRAW_TARGET_MC68020.s) : 1378 appels CPU PASS, [contrat et preuve](../../../docs/M21_P2A_DRAW_TARGETS_2026-12-22.md). NEXT P2b : lier au propriétaire P1g. Pas de Lib, AP20, ASC ou ABK modifiés.
+**Étape actuelle** — P1g qualifié WinUAE ; signatures approuvées. [P2a privé](M21_P2A_DRAW_TARGET_MC68020.s) : 1378 appels CPU PASS, [contrat et preuve](../../../docs/M21_P2A_DRAW_TARGETS_2026-12-22.md). [P2b propriétaire](../../../docs/M21_P2B_OWNER_2026-12-22.md) : HUNK MC68020 PASS sous OS simulé, PF2 détaché seul writable, retrait droits avant publication. NEXT P4a DB PF1. Pas de Lib, AP20, ASC ou ABK modifiés.
