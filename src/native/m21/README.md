@@ -1,4 +1,6 @@
-# M21 — Dual Playfield (P0 ; P1a-P1f sources isolées)
+# M21 — Dual Playfield (P0 ; P1a-P1g sources isolées)
+
+**22/12/2026 — P1g repris sur alpha.35.** [Qualification unique M21G44](../../../docs/M21_P1G_QUALIFICATION_2026-12-22.md) : deux cycles de vie, palettes 16/16, contrôle de lecture et mémoire, Gate A locale PASS, WinUAE à tester. Ne relancer aucun ancien HUNK.
 
 **17/12/2026 — [Correctif R2](../../../docs/M21_P1F_ORTHOGONAL_SCROLL_2026-12-16.md).** L'ancien M21F44 a déclenché 0100 000F dans WinUAE. E44 et F44 exigent maintenant une ColorMap de 256 entrées. F44 sélectionne $0440 avec PF2 prioritaire. Les essais locaux VASM et Unicorn passent, dont 192 images du HUNK relogé et cinq refus. La disparition de l'alerte et le rendu restent à vérifier sous WinUAE avec M21F44 R2 uniquement.
 
@@ -24,7 +26,7 @@
 
 ## Limites d'intégration
 
-- Rester sur `main` ; `dist/AMOSPro_AGA.Lib` alpha.28 demeure le seul binaire installable, `dist/AMOSPro_AGA_LAST_GOOD.Lib` est protégée.
+- Rester sur `main` ; `dist/AMOSPro_AGA.Lib` alpha.35 demeure le seul binaire installable, `dist/AMOSPro_AGA_LAST_GOOD.Lib` est protégée.
 - Cible obligatoire pour tout nouveau `.s` : commentaire `AGA_NATIVE_MIN_CPU: MC68020`, VASM et AP20 V2 source validé.
 - Aucun choix de numéro d'unité AP20, de token, d'offset State, de signature ou de route RBSR/relocation avant preuve du raccordement.
 - L'Open/Close single-PF et tous les chemins jusqu'à 256 couleurs restent intacts ; ne pas ôter la garde DPF du legacy Open.
@@ -33,4 +35,4 @@
 - Aucun `FreeBitMap` tant que Copper/DMA ou Blitter peut encore lire la surface ; rollback symétrique, échec de Close conservé.
 - Le double buffering de deux PF, Sprite/Bob/Copper/IFF/C2P et la synchronisation Safe/Disp demeurent des lots postérieurs à P1 et exigent leurs propres preuves.
 
-**Étape actuelle** — M21E44 a déjà été essayé. Seul M21F44 R2 reste à qualifier. Aucun changement de Lib, AP20, ASC ou ABK.
+**Étape actuelle** — seul M21G44 est à qualifier en WinUAE. Aucun changement de Lib, AP20, ASC ou ABK.

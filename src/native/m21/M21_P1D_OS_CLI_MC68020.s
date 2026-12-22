@@ -71,7 +71,19 @@ m21d_each:
 m21d_done_scan:
     moveq #0,d7                   ; read-only scan completed
     ifd M21_VISUAL
+    ifd M21_P1G_QUALIFY
+    move.l #1,m21g_cycle
+m21g_repeat:
     bsr.w m21d_visual
+    tst.l d7
+    bne.s m21g_finished
+    addq.l #1,m21g_cycle
+    cmpi.l #3,m21g_cycle
+    bcs.s m21g_repeat
+m21g_finished:
+    else
+    bsr.w m21d_visual
+    endc
     endc
     bra.w m21d_finish
 
@@ -199,6 +211,10 @@ m21d_no_legacy:
     rts
 
 m21d_found_legacy:
+    ifd M21_P1G_QUALIFY
+    tst.l m21d_intbase
+    bne.s m21d_int_opened
+    endc
     movea.l $0004.w,a6
     lea m21d_intname(pc),a1
     moveq #39,d0
@@ -212,6 +228,10 @@ m21d_found_legacy:
     rts
 
 m21d_int_opened:
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_reset_palette
+    bsr.w m21g_memory
+    endc
     ; P1b context only; 96 bytes, separate ownership per PF.
     ; LORES legacy base 0 is checked by P1b.GetVPModeID, not assumed.
     move.l #$00000000,m21d_context+32
@@ -335,6 +355,11 @@ m21d_palette_done:
     ifd M21_E_DEPTH
     ; VideoControl PF bases were changed before MakeScreen: load RGB
     ; ONLY after P1c successfully rebuilt the combined viewport.
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_verify_palette
+    tst.l d0
+    beq.w m21g_live_refused
+    endc
     bsr.w m21e_load_palette
     endc
     ifd M21_E_DEPTH
@@ -348,6 +373,15 @@ m21d_palette_done:
     ifd M21_P1F_SCROLL
     ; P1f: exercise both currently displayed Chip bitplane surfaces.
     ; Direct visible writes are intentional, NOT a DB/tearing test.
+    ifd M21_P1G_QUALIFY
+    ; Display static frame zero for 2 seconds before animation.
+    clr.l m21f_frame
+    bsr.w m21f_draw_pf1
+    bsr.w m21f_draw_pf2
+    movea.l m21d_dosbase,a6
+    moveq #100,d1
+    jsr -198(a6)
+    endc
     bsr.w m21f_run
     move.l d0,m21f_result
     move.l m21f_frame,d0
@@ -360,6 +394,12 @@ m21d_palette_done:
     bne.s m21d_anim_done
     moveq #10,d7                   ; still detach and close cleanly
 m21d_anim_done:
+    ifd M21_P1G_QUALIFY
+    bra.s m21g_detach
+m21g_live_refused:
+    moveq #10,d7
+m21g_detach:
+    endc
     else
     movea.l m21d_dosbase,a6
     move.l #500,d1                 ; 10s; DOS 50 ticks/s
@@ -436,6 +476,9 @@ m21d_close:
     lea m21d_msg_clean(pc),a0
     move.l #m21d_msg_clean_end-m21d_msg_clean,d0
     bsr.w m21d_write
+    ifd M21_P1G_QUALIFY
+    bsr.w m21g_memory
+    endc
     rts
 
 ; A0=BitMap from OS, D0=byte pattern. Only plane[0] is altered.
@@ -511,6 +554,9 @@ m21d_fill_exit:
     endc
     ifd M21_P1F_SCROLL
     include "src/native/m21/M21_P1F_SCROLL_MC68020.s"
+    endc
+    ifd M21_P1G_QUALIFY
+    include "src/native/m21/M21_P1G_DIAGNOSTICS_MC68020.s"
     endc
 
 m21d_log_status:
@@ -657,7 +703,11 @@ m21e_palette1: dcb.l 50,0
 m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
     ifd M21_P1F_SCROLL
+    ifd M21_P1G_QUALIFY
+    dc.b "M21G44 4+4 qualification CM256 MODE=$00000440",10
+    else
     dc.b "M21F44 4+4 scrolling PF1 X / PF2 Y R2 CM256 MODE=$00000440",10
+    endc
     else
     ifd M21E22
     dc.b "M21E22 legacy DPF 2+2 PF2BASE=8 (4+4 NOT PROVEN)",10
@@ -680,7 +730,11 @@ m21e_chiprev_end:
     endc
 m21e_msg_live:
     ifd M21_P1F_SCROLL
+    ifd M21_P1G_QUALIFY
+    dc.b "VISUAL PF1 blue columns / PF2 warm bands; pen0 holes; 128 frames",10
+    else
     dc.b "VISUAL PF1 X / PF2 Y, PF2 pen0 transparent; 192 direct frames",10
+    endc
     else
     ifd M21E22
     dc.b "VISUAL 320x200 2+2, PF2 alloc 352x224, 10s",10
@@ -714,10 +768,30 @@ m21f_frame:   dc.l 0
 m21f_result:  dc.l 0
 m21f_linebuf: dcb.b 40,0
 m21f_msg_done:
+    ifd M21_P1G_QUALIFY
+    dc.b "M21G FRAMES=$"
+    else
     dc.b "M21F FRAMES=$"
+    endc
 m21f_counter: dc.b "00000000"
     dc.b " PF1 X PF2 Y PF2 PEN0 HOLES",10
 m21f_msg_done_end:
+    even
+    endc
+    ifd M21_P1G_QUALIFY
+    even
+m21g_cycle: dc.l 0
+m21g_get_tags: dc.l $80000026,0,$80000027,0,$80000039,0,0,0
+m21g_read_msg: dc.b "PALETTE READBACK=$"
+m21g_read_hex: dc.b "00000000",10
+m21g_read_end:
+m21g_mem_msg: dc.b "MEM CYCLE=$"
+m21g_mem_cycle: dc.b "00000000"
+    dc.b " CHIP=$"
+m21g_mem_chip: dc.b "00000000"
+    dc.b " FAST=$"
+m21g_mem_fast: dc.b "00000000",10
+m21g_mem_end:
     even
     endc
 m21d_rows: dcb.b 768,0

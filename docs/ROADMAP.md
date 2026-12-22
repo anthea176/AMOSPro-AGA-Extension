@@ -1,6 +1,6 @@
 # Roadmap — AMOSPro AGA Extension
 
-**20/12/2026 — P3 clôturé.** Alpha.30 CPU restaurée au commit `75aed51fd756032131ae024ec723d8642b30916f` ; B/C PASS 68020 noJIT, CI 5/5 PASS. HWARF Combined : alpha.30 29,70 FPS ; alpha.31 27,86 ; alpha.32 27,90. P3 hybride et alpha.33 abandonnés ; preuves et archives dans [NEXT_SESSION.md](NEXT_SESSION.md). M21 suspendu.
+**20/12/2026 — P3 clôturé.** Alpha.30 CPU restaurée au commit `75aed51fd756032131ae024ec723d8642b30916f` ; B/C PASS 68020 noJIT, CI 5/5 PASS. HWARF Combined : alpha.30 29,70 FPS ; alpha.31 27,86 ; alpha.32 27,90. P3 hybride et alpha.33 abandonnés ; preuves et archives dans [NEXT_SESSION.md](NEXT_SESSION.md). M21-P1g repris sur alpha.35 : [sonde 16/16](M21_P1G_QUALIFICATION_2026-12-22.md).
 
 **Alpha.28 = LAST_GOOD interne** : [clôture et promotion](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md), A ciblée 2612 PASS et B/C V2 fonctionnelles PASS. Réserve End Runtime conservée ; D et strict0 non testés. Pas de release publique.
 

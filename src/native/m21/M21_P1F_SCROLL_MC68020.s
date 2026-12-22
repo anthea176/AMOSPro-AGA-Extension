@@ -21,7 +21,19 @@
 ; m21f_linebuf in main HUNK writable DATA. No new allocations.
 ; All entrypoints preserve D2-D7/A2-A6; m21f_run returns D0=1/0.
 
+    ifd M21_P1G_QUALIFY
+M21F_FRAMES equ 128
+M21F_COL_MASK equ 15
+M21F_MASTER_SIZE equ 17
+M21F_ROW_MASK equ 127
+M21F_ROW_SHIFT equ 3
+    else
 M21F_FRAMES equ 192
+M21F_COL_MASK equ 7
+M21F_MASTER_SIZE equ 9
+M21F_ROW_MASK equ 63
+M21F_ROW_SHIFT equ 4
+    endc
 
 m21f_run:
     movem.l d2-d7/a2-a6,-(sp)
@@ -57,7 +69,7 @@ m21f_draw_pf1:
     andi.l #7,d6                ; fine phase 0..7 pixels
     move.l m21f_frame,d7
     lsr.l #3,d7
-    andi.l #7,d7                ; coarse phase 0..7 bytes
+    andi.l #M21F_COL_MASK,d7                ; coarse phase 0..7 bytes
     lea m21f_pf1_master(pc),a4
     moveq #3,d4                 ; all FOUR actual PF1 planes
 m21f_x_plane:
@@ -67,7 +79,7 @@ m21f_x_plane:
 m21f_x_build_byte:
     move.l d3,d0
     add.l d7,d0
-    andi.l #7,d0
+    andi.l #M21F_COL_MASK,d0
     moveq #0,d1
     move.b 0(a4,d0.w),d1
     lsl.w #8,d1
@@ -90,7 +102,7 @@ m21f_x_copy:
     adda.l d5,a3
     suba.l #40,a3               ; preserve PF1 actual row stride
     dbf d2,m21f_x_row
-    lea 9(a4),a4                ; one 8-byte master + wrap byte
+    lea M21F_MASTER_SIZE(a4),a4                ; one 8-byte master + wrap byte
     dbf d4,m21f_x_plane
     movem.l (sp)+,d2-d7/a2-a6
     rts
@@ -111,8 +123,8 @@ m21f_y_plane:
 m21f_y_row:
     move.l m21f_frame,d3
     add.l d2,d3
-    andi.l #63,d3
-    lsr.l #4,d3                 ; band 0..3
+    andi.l #M21F_ROW_MASK,d3
+    lsr.l #M21F_ROW_SHIFT,d3                 ; band 0..3
     lea m21f_pf2_pens(pc),a4
     moveq #0,d0
     move.b 0(a4,d3.w),d0
@@ -141,10 +153,21 @@ m21f_y_long:
 ; 8 columns x 8 pixels, local PF1 pens 1,3,7,15,14,12,8,0.
 ; Each plane has its own 8-byte cyclic sequence + 1 wrap byte.
 m21f_pf1_master:
+    ifd M21_P1G_QUALIFY
+    dc.b $00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00,$ff,$00
+    dc.b $00,$00,$ff,$ff,$00,$00,$ff,$ff,$00,$00,$ff,$ff,$00,$00,$ff,$ff,$00
+    dc.b $00,$00,$00,$00,$ff,$ff,$ff,$ff,$00,$00,$00,$00,$ff,$ff,$ff,$ff,$00
+    dc.b $00,$00,$00,$00,$00,$00,$00,$00,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$ff,$00
+    else
     dc.b $ff,$ff,$ff,$ff,$00,$00,$00,$00,$ff
     dc.b $00,$ff,$ff,$ff,$ff,$00,$00,$00,$00
     dc.b $00,$00,$ff,$ff,$ff,$ff,$00,$00,$00
     dc.b $00,$00,$00,$ff,$ff,$ff,$ff,$00,$00
+    endc
 m21f_pf2_pens:
+    ifd M21_P1G_QUALIFY
+    dc.b 0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15
+    else
     dc.b 0,5,10,15
+    endc
     even

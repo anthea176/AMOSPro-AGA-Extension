@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**22/12/2026 — M21-P1g repris sur main, base alpha.35, accord auteur.** [Qualification unique 16/16 pour HWARF](M21_P1G_QUALIFICATION_2026-12-22.md) : nouveau HUNK M21G44, 9060 octets SHA256 `5d130b76458c97df213f076601f8762eec6aea0f9c54e364e15fc8411d26b534`, Gate A locale PASS : 2×128 frames, 2 mires, 6 refus propres + Close refusé sans libération. Aucun changement de Lib, AP20, LAST_GOOD ou ASC. NEXT : seul M21G44 sous WinUAE 68020 cycle-exact noJIT, vérifier 16/16, transparence, mémoire et retour sans alerte.
+
 **22/12/2026 — Correctif Compiler alpha.35 validé par l’auteur : « ca a bien reglé le probleme ! ».** C ciblée PASS déclarée (Guru 80000003 éliminé), B/C transversales et D non établies. [Rapport AP20](QUAD_COMPILER_AP20_ALPHA35.md). Lib active et LAST_GOOD inchangées ; M21 suspendu. CI post-activation 4/5 PASS ; seule la roadmap avait un SHA actif obsolète, corrigé sans relâcher la garde.
 
 **22/12/2026 — Activation TEST alpha.35 autorisée, main uniquement.** Correctif compilation sans messages : deux unités AP20 vides réservées en fin de table ; aucune modification des routines ni de l’API. 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, blob `b95c90a26d40a543c057ec0909aea292bb73b3a3`. CI préalable 51160967790 et 51160967911 PASS. LAST_GOOD alpha.28 et banc Mixed Depth inchangés ; M21 suspendu. NEXT : même Test.Asc auteur, Compiler sans puis avec messages d’erreur ; B/C/D alpha.35 à établir. Rapport : docs/QUAD_COMPILER_AP20_ALPHA35.md.
