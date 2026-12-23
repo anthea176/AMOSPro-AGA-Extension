@@ -759,7 +759,11 @@ m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
     ifd M21_P2B_QUALIFY
     ifd M21_P4A_QUALIFY
+    ifd M21_P4A_R2
+    dc.b "M21P4R2 4+4 DB PF1 FIXED PF2 SCROLLVPORT",10
+    else
     dc.b "M21P4A 4+4 DB PF1 FIXED PF2",10
+    endc
     else
     dc.b "M21P2B 4+4 DETACHED PF2 DRAW CM256",10
     endc
@@ -883,4 +887,17 @@ m21p4_next: dc.l 0
 m21p4_expected: dc.l 0,0
 m21p4_desc: dcb.b 36,0
 m21p4_rect: dc.l 0,0,96,200
+    endc
+
+    ifd M21_P4A_R2
+    even
+m21p4r2_values: dcb.l 8,0
+m21p4r2_mods: dcb.w 2,0
+m21p4r2_offsets: dcb.l 8,0
+m21p4r2_savedmods: dcb.w 2,0
+m21p4r2_stage: dc.l 0
+m21p4r2_bad: dc.b "P4R2 COPPER MISMATCH OR UNOBSERVABLE STAGE=$"
+m21p4r2_stage_hex: dc.b "00000000",10
+m21p4r2_bad_end:
+    even
     endc

@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**23/12/2026 — P4a R1 WinUAE visuel FAIL, R2 correction prospective.** [Journal/captures R1](M21_P4A_DB_PF1_2026-12-23.md#retour-auteur-r1--23122026--visuel-fail), 64 swaps et nettoyage OK mais corruption intermittente. [R2](M21_P4A_R2_COPPER_2026-12-23.md) : WaitBOVP, ScrollVPort immédiat après ChangeScreenBuffer, Safe/Disp maintenus, témoin Copper 8 pointeurs/2 modulos, 64 corruptions injectées corrigées sous OS simulé, refus persistants retenus. NEXT M21P4R2 seul en WinUAE. Cause ROM non prouvée, aucun changement Lib/AP20/ASC/LAST_GOOD.
+
 **23/12/2026 — M21-P4a Gate A locale PASS, P2b WinUAE PASS.** [P4a DB PF1 / PF2 fixe](M21_P4A_DB_PF1_2026-12-23.md) : HUNK M21P4A 14152 o, 64 swaps/128 messages exacts, 4 refus propres, 5 états incertains retenus. P2b [TXT et capture](M21_P2B_OWNER_2026-12-22.md#retour-auteur--22122026-pass-winuae-ciblé), 2 cycles sans delta Chip/Fast. NEXT : M21P4A seul sous WinUAE 68020 cycle-exact noJIT ; pas de mesure FPS, ni Gates AMOS B/C/D, ni changement Lib/LAST_GOOD/ASC/AP20.
 
 **22/12/2026 — M21-P2b propriétaire P1g/P2a : Gate A locale HUNK PASS.** [Contrat, preuve, test](M21_P2B_OWNER_2026-12-22.md). M21P2B 12632 o, deux générations, 36 RectFill/40 WaitBlit, 8 refus propres + Detach/Close incertains retenus. PF1 front intact, PF2 dessin détaché seulement, droits retirés avant Attach. M21G44 exact ; alpha.35/LAST_GOOD/ASC intacts. NEXT P4a : vrai DB PF1 et PF2 fixe, Safe/Disp et rollback. B/C/D et visuel P2b non testés.

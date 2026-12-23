@@ -17,6 +17,7 @@ b.OS_VECTORS.update({b.INTUI-768:'allocsb',b.INTUI-774:'freesb',b.INTUI-780:'swa
                      c.EXEC-666:'newport',c.EXEC-672:'delport',c.EXEC-372:'getmsg'})
 
 class P4a(P2b):
+    pass_marker=b"P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED"
     def __init__(self, *, fault='', **kw):
         super().__init__(**kw)
         self.uc.mem_write(b.INTUI+16,pack('>H',780))
@@ -224,9 +225,9 @@ class P4a(P2b):
             if expected==0:
                 assert self.frames==self.swaps==self.safe==self.disp==64
                 assert self.polls==64
-                assert self.log.count(b'P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED')==2
+                assert self.log.count(self.pass_marker)==2
             else:
-                assert self.log.count(b'CLEAN:')==1 and b'P4A 32 SWAPS' not in self.log
+                assert self.log.count(b'CLEAN:')==1 and self.pass_marker not in self.log
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

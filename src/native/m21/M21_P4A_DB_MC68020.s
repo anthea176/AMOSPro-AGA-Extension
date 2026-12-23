@@ -85,6 +85,12 @@ m21p4_alloc:
     bsr.w m21p4_disjoint
     tst.l d0
     beq.w m21p4_hold
+    ifd M21_P4A_R2
+    moveq #0,d0
+    bsr.w m21p4r2_verify
+    tst.l d0
+    beq.w m21p4_clean_no
+    endc
     ; Each frame uses only the known-safe nonvisible bitmap.
     moveq #0,d5
 m21p4_frame:
@@ -284,6 +290,12 @@ m21p4_swap:
     bsr.w m21p2b_seal
     movea.l m21d_gfxbase,a6
     jsr -228(a6)
+    ifd M21_P4A_R2
+    ; Do not begin publication in the displayed part of our viewport.
+    ; WaitBOVP is NOT a substitute for Safe/Disp.
+    movea.l m21d_context+12,a0
+    jsr -402(a6)
+    endc
     movea.l m21p4_next,a1
     movea.l 4(a1),a0
     lea 8(a0),a2
@@ -294,8 +306,19 @@ m21p4_swap:
     movea.l m21d_intbase,a6
     jsr -780(a6)
     tst.l d0
+    ifd M21_P4A_R2
+    beq.w m21p4_refused
+    else
     beq.s m21p4_refused
+    endc
     eori.l #1,m21p4_front
+    ifd M21_P4A_R2
+    ; Recompute BOTH RasInfo from the accepted bitmap, not just patches
+    ; from ChangeScreenBuffer. No direct writes to the OS lists.
+    movea.l m21d_context+12,a0
+    movea.l m21d_gfxbase,a6
+    jsr -588(a6)
+    endc
     ; Acknowledgements may arrive in either order. Separate ports and
     ; bounded polling; timeout never grants write or permits retirement.
     move.w #149,d3
@@ -327,6 +350,12 @@ m21p4_confirm:
     bsr.w m21p4_check_live
     tst.l d0
     beq.s m21p4_swap_bad
+    ifd M21_P4A_R2
+    moveq #1,d0
+    bsr.w m21p4r2_verify
+    tst.l d0
+    beq.w m21p4_swap_bad
+    endc
     ; Detect even a second queued message before any grant.
     bsr.s m21p4_empty
     tst.l d0
@@ -337,6 +366,12 @@ m21p4_refused:
     bsr.w m21p4_check_live
     tst.l d0
     beq.s m21p4_swap_bad
+    ifd M21_P4A_R2
+    moveq #1,d0
+    bsr.w m21p4r2_verify
+    tst.l d0
+    beq.s m21p4_swap_bad
+    endc
     bsr.s m21p4_empty
     tst.l d0
     beq.s m21p4_swap_bad
@@ -362,10 +397,19 @@ m21p4_empty:
 m21p4_not_empty:
     moveq #0,d0
     rts
-m21p4_pass: dc.b "P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED",10
+m21p4_pass:
+    ifd M21_P4A_R2
+    dc.b "P4R2 32 SWAPS SAFE+DISP; COPPER 8 PTR + 2 MOD OK",10
+    else
+    dc.b "P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED",10
+    endc
 m21p4_pass_end:
 m21p4_no: dc.b "P4A REFUSED: RETIRE WITHOUT PENDING REPLIES",10
 m21p4_no_end:
 m21p4_bad: dc.b "P4A UNCERTAIN: KEEP BOTH PAGES AND PORTS",10
 m21p4_bad_end:
     even
+
+    ifd M21_P4A_R2
+    include "src/native/m21/M21_P4A_R2_COPPER_MC68020.s"
+    endc
