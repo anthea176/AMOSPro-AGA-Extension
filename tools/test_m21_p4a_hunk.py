@@ -17,6 +17,7 @@ b.OS_VECTORS.update({b.INTUI-768:'allocsb',b.INTUI-774:'freesb',b.INTUI-780:'swa
                      c.EXEC-666:'newport',c.EXEC-672:'delport',c.EXEC-372:'getmsg'})
 
 class P4a(P2b):
+    expected_frames=64
     pass_marker=b"P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED"
     def __init__(self, *, fault='', **kw):
         super().__init__(**kw)
@@ -223,8 +224,8 @@ class P4a(P2b):
             assert not self.screen_alive and not self.bitmap_alive
             assert self.desc()[0]==0
             if expected==0:
-                assert self.frames==self.swaps==self.safe==self.disp==64
-                assert self.polls==64
+                assert self.frames==self.swaps==self.safe==self.disp==self.expected_frames
+                assert self.polls==self.expected_frames
                 assert self.log.count(self.pass_marker)==2
             else:
                 assert self.log.count(b'CLEAN:')==1 and self.pass_marker not in self.log

@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**23/12/2026 — M21-P4b publication PF2 indépendante, Gate A locale PASS.** [Contrat et test](M21_P4B_INDEPENDENT_PF2_2026-12-23.md), HUNK 15668 o, PF1 DB 64 swaps, PF2 deux pages immuables après Attach, 8 switches seuls ; 5 refus propres et 6 rétentions. P4a R1/R2 exacts. NEXT : M21P4B uniquement WinUAE. Pas de recyclage PF2 live garanti ni de FPS/AMOS B/C/D ; Lib alpha.35/LAST_GOOD/ASC/AP20 inchangés.
+**23/12/2026 — M21-P4b R1 FAIL visuel à 10,700 s ; [preuve](M21_P4B_INDEPENDENT_PF2_2026-12-23.md#retour-auteur--23122026--fail-visuel).** [R2](M21_P4B_R2_REBUILD_2026-12-23.md) Gate A locale PASS : 256 swaps PF1, 32 reconstructions PF2 MakeScreen/RethinkDisplay, 5 refus/9 rétentions. NEXT M21P4BR2 seul en WinUAE. Cause ROM non prouvée, pas de Safe PF2 ni de FPS/AMOS B/C/D. Alpha.35/LAST_GOOD/ASC/AP20 inchangés.
 
 **23/12/2026 — M21-P4a R2 WinUAE ciblé PASS, visuel OK auteur.** [Journal et clôture](M21_P4A_R2_COPPER_2026-12-23.md#retour-auteur--23122026--pass-winuae-ciblé), 2 cycles, 64 swaps, 8 PTR + 2 MOD OK, 2 CLEAN, delta Chip/Fast nul ; deux TXT identiques comptés une seule fois. CI source 3/3 PASS. FPS, double DB simultané, AMOS B/C/D non qualifiés. NEXT : P4b sur accord auteur ; alpha.35/LAST_GOOD/ASC/AP20 inchangés.
 

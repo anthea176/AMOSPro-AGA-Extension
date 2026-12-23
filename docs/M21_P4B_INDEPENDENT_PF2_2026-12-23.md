@@ -77,3 +77,28 @@ transparents, aucun artefact. Deux fois
 puis CLEAN ; vérifier mémoire Chip/Fast stable.
 UNSAFE RETIRE : reset du snapshot, ne pas forcer une sortie.
 Pas de rejeu P4a. Visuel réel, timing, endurance et B/C/D à qualifier.
+
+## Retour auteur — 23/12/2026 : FAIL visuel
+
+[Journal original](evidence/M21P4B_R1_WINUAE_VISUAL_FAIL_2026-12-23.TXT),
+5109 octets, SHA256 `7bd9b89c4dda96d043fc7b79bc7b21365ffd54d523d981e6dafa89e345c7ddad`.
+Deux cycles complets, 64 swaps Safe/Disp, 8 changements PF2, deux CLEAN,
+quatre relevés identiques Chip $001D6EC8 / Fast $08632560.
+Aucun MISMATCH/UNSAFE. **Le journal ne démontre pas la stabilité graphique.**
+
+Retour auteur : « corruption gfx a environ 10 sec de la video ».
+[Image extraite à 10,700 s](evidence/M21P4B_R1_FRAME_10s700_2026-12-23.png)
+(frame 642, vidéo 60 fps, PNG SHA256
+`1a8aa6433a292813ff18a3affc0c9b01b11d550133037354853e50fcecf74275`).
+Image normale à 10,683 et 10,717 s ; bandes parasites à 10,700 s,
+alors que la mire PF2 alternative est stable depuis ~10,4 s.
+Source vidéo auteur « 2026-12-23 16-22-33.mp4 », durée 15,75 s,
+SHA256 `d613dd02b0bb996c96cebab62756f4776903cfbf9cf3b10621702de2d42e2296`,
+original conservé dans la bibliothèque auteur (non dupliqué dans Git).
+Le moment exact des appels OS n'est pas tracé ; l'anomalie est compatible
+avec une incohérence transitoire Copper pendant les swaps PF1, non une
+preuve de la cause ROM.
+
+R1 reste FAIL historique. Sur accord auteur, [P4b R2](M21_P4B_R2_REBUILD_2026-12-23.md)
+remplace uniquement la publication PF2 par une reconstruction Intuition
+complète et prolonge le banc. Ne pas retester R1.

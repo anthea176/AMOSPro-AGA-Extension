@@ -773,7 +773,11 @@ m21e_msg_variant:
     ifd M21_P4A_QUALIFY
     ifd M21_P4A_R2
     ifd M21_P4B
+    ifd M21_P4B_R2
+    dc.b "M21P4BR2 4+4 PF1 DB PF2 INDEPENDENT REBUILD STRESS",10
+    else
     dc.b "M21P4B 4+4 PF1 DB PF2 INDEPENDENT IMMUTABLE PAGES",10
+    endc
     else
     dc.b "M21P4R2 4+4 DB PF1 FIXED PF2 SCROLLVPORT",10
     endc

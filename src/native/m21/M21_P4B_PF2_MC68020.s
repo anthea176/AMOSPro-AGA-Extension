@@ -105,9 +105,20 @@ m21p4b_publish:
     move.l d2,m21p4b_front
     move.l d2,m21p2b_target+48
     jsr -138(a6)
+    ifd M21_P4B_R2
+    ; No outstanding DBI replies; rebuild and merge the complete OS lists.
+    ; Existing P1c helper: A4 context, A5 Intuition, returns 0 on success.
+    lea m21d_context,a4
+    movea.l m21d_intbase,a5
+    bsr.w m21c_make_rethink
+    tst.l d0
+    bne.w m21p4b_toggle_bad
+    movea.l m21d_gfxbase,a6
+    else
     movea.l m21d_context+12,a0
     movea.l m21d_gfxbase,a6
     jsr -588(a6)
+    endc
     jsr -270(a6)
     jsr -270(a6)
     bsr.w m21p4_check_live
@@ -117,6 +128,12 @@ m21p4b_publish:
     bsr.w m21p4r2_verify
     tst.l d0
     beq.s m21p4b_toggle_bad
+    ifd M21_P4B_R2
+    ; The full rebuild must not create unexpected PF1 acknowledgements.
+    bsr.w m21p4_empty
+    tst.l d0
+    beq.s m21p4b_toggle_bad
+    endc
     addq.l #1,m21p4b_count
     moveq #1,d0
     bra.s m21p4b_toggle_out

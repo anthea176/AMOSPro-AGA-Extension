@@ -149,7 +149,11 @@ m21p4b_skip_toggle:
     moveq #2,d1
     jsr -198(a6)
     addq.l #1,d5
+    ifd M21_P4B_R2
+    cmpi.l #128,d5
+    else
     cmpi.l #32,d5
+    endc
     blo.w m21p4_frame
     moveq #1,d6
     bra.s m21p4_finish
@@ -183,7 +187,11 @@ m21p4_retire:
     tst.l d6
     beq.s m21p4_clean_no
     ifd M21_P4B
+    ifd M21_P4B_R2
+    cmpi.l #16,m21p4b_count
+    else
     cmpi.l #4,m21p4b_count
+    endc
     bne.w m21p4_hold
     endc
     lea m21p4_pass(pc),a0
@@ -435,7 +443,11 @@ m21p4_not_empty:
 m21p4_pass:
     ifd M21_P4A_R2
     ifd M21_P4B
+    ifd M21_P4B_R2
+    dc.b "P4BR2 128 PF1 SWAPS SAFE+DISP; 16 PF2 REBUILDS; ORIGINALS RESTORED",10
+    else
     dc.b "P4B 32 PF1 SWAPS SAFE+DISP; 4 PF2 SWITCHES; ORIGINALS RESTORED",10
+    endc
     else
     dc.b "P4R2 32 SWAPS SAFE+DISP; COPPER 8 PTR + 2 MOD OK",10
     endc
