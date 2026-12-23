@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**23/12/2026 — M21-P4a R2 WinUAE ciblé PASS, visuel OK auteur.** [Journal et clôture](M21_P4A_R2_COPPER_2026-12-23.md#retour-auteur--23122026--pass-winuae-ciblé), 2 cycles, 64 swaps, 8 PTR + 2 MOD OK, 2 CLEAN, delta Chip/Fast nul ; deux TXT identiques comptés une seule fois. CI source 3/3 PASS. FPS, double DB simultané, AMOS B/C/D non qualifiés. NEXT : P4b sur accord auteur ; alpha.35/LAST_GOOD/ASC/AP20 inchangés.
+
 **23/12/2026 — P4a R1 WinUAE visuel FAIL, R2 correction prospective.** [Journal/captures R1](M21_P4A_DB_PF1_2026-12-23.md#retour-auteur-r1--23122026--visuel-fail), 64 swaps et nettoyage OK mais corruption intermittente. [R2](M21_P4A_R2_COPPER_2026-12-23.md) : WaitBOVP, ScrollVPort immédiat après ChangeScreenBuffer, Safe/Disp maintenus, témoin Copper 8 pointeurs/2 modulos, 64 corruptions injectées corrigées sous OS simulé, refus persistants retenus. NEXT M21P4R2 seul en WinUAE. Cause ROM non prouvée, aucun changement Lib/AP20/ASC/LAST_GOOD.
 
 **23/12/2026 — M21-P4a Gate A locale PASS, P2b WinUAE PASS.** [P4a DB PF1 / PF2 fixe](M21_P4A_DB_PF1_2026-12-23.md) : HUNK M21P4A 14152 o, 64 swaps/128 messages exacts, 4 refus propres, 5 états incertains retenus. P2b [TXT et capture](M21_P2B_OWNER_2026-12-22.md#retour-auteur--22122026-pass-winuae-ciblé), 2 cycles sans delta Chip/Fast. NEXT : M21P4A seul sous WinUAE 68020 cycle-exact noJIT ; pas de mesure FPS, ni Gates AMOS B/C/D, ni changement Lib/LAST_GOOD/ASC/AP20.
