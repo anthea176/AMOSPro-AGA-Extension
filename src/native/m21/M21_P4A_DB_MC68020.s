@@ -100,17 +100,45 @@ m21p4_alloc:
     ; Each frame uses only the known-safe nonvisible bitmap.
     moveq #0,d5
 m21p4_frame:
+    ifd M21_P4B_R3
+    ; Two setup swaps initialize both PF1 pages before the 256 observations.
+    cmpi.l #2,d5
+    bne.s m21p4r3_not_start
+    bsr.w m21p4r3_begin
+m21p4r3_not_start:
+    endc
     ifd M21_P4B
+    ifd M21_P4B_R3
+    ; A: unchanged PF2. B/C: same cadence, 32 rebuilds, even count
+    ; restores original at iteration 256. Nothing during setup.
+    cmpi.l #2,d5
+    blo.s m21p4b_skip_toggle
+    cmpi.l #1,m21g_cycle
+    beq.s m21p4b_skip_toggle
+    move.l d5,d0
+    andi.l #7,d0
+    cmpi.l #1,d0
+    bne.s m21p4b_skip_toggle
+    else
     ; Change PF2 alone at frames 8,16,24; restore independently at finish.
     tst.l d5
     beq.s m21p4b_skip_toggle
     move.l d5,d0
     andi.l #7,d0
     bne.s m21p4b_skip_toggle
+    endc
     bsr.w m21p4b_toggle
     tst.l d0
     bmi.w m21p4_hold
 m21p4b_skip_toggle:
+    endc
+    ifd M21_P4B_R3
+    ; B: no PF1 grant/draw/exchange after setup, same observation delay.
+    cmpi.l #2,m21g_cycle
+    bne.s m21p4r3_draw
+    cmpi.l #2,d5
+    bhs.w m21p4r3_delay
+m21p4r3_draw:
     endc
     move.l m21p4_front,d0
     eori.l #1,d0
@@ -143,6 +171,9 @@ m21p4b_skip_toggle:
     tst.l d0
     bmi.w m21p4_hold
     beq.w m21p4_abort
+    ifd M21_P4B_R3
+m21p4r3_delay:
+    endc
     ; At least one real display acknowledgement per frame, then slower
     ; visual movement for the probe only (not a performance benchmark).
     movea.l m21d_dosbase,a6
@@ -150,7 +181,11 @@ m21p4b_skip_toggle:
     jsr -198(a6)
     addq.l #1,d5
     ifd M21_P4B_R2
+    ifd M21_P4B_R3
+    cmpi.l #258,d5
+    else
     cmpi.l #128,d5
+    endc
     else
     cmpi.l #32,d5
     endc
@@ -188,7 +223,16 @@ m21p4_retire:
     beq.s m21p4_clean_no
     ifd M21_P4B
     ifd M21_P4B_R2
+    ifd M21_P4B_R3
+    moveq #32,d0
+    cmpi.l #1,m21g_cycle
+    bne.s m21p4r3_expect_switches
+    moveq #0,d0
+m21p4r3_expect_switches:
+    cmp.l m21p4b_count,d0
+    else
     cmpi.l #16,m21p4b_count
+    endc
     else
     cmpi.l #4,m21p4b_count
     endc
@@ -444,7 +488,11 @@ m21p4_pass:
     ifd M21_P4A_R2
     ifd M21_P4B
     ifd M21_P4B_R2
+    ifd M21_P4B_R3
+    dc.b "P4BR3 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
+    else
     dc.b "P4BR2 128 PF1 SWAPS SAFE+DISP; 16 PF2 REBUILDS; ORIGINALS RESTORED",10
+    endc
     else
     dc.b "P4B 32 PF1 SWAPS SAFE+DISP; 4 PF2 SWITCHES; ORIGINALS RESTORED",10
     endc
@@ -460,6 +508,33 @@ m21p4_no_end:
 m21p4_bad: dc.b "P4A UNCERTAIN: KEEP BOTH PAGES AND PORTS",10
 m21p4_bad_end:
     even
+
+    ifd M21_P4B_R3
+m21p4r3_begin:
+    cmpi.l #1,m21g_cycle
+    bne.s m21p4r3_begin_b
+    lea m21p4r3_phase_a(pc),a0
+    moveq #m21p4r3_phase_a_end-m21p4r3_phase_a,d0
+    bra.s m21p4r3_begin_log
+m21p4r3_begin_b:
+    cmpi.l #2,m21g_cycle
+    bne.s m21p4r3_begin_c
+    lea m21p4r3_phase_b(pc),a0
+    moveq #m21p4r3_phase_b_end-m21p4r3_phase_b,d0
+    bra.s m21p4r3_begin_log
+m21p4r3_begin_c:
+    lea m21p4r3_phase_c(pc),a0
+    moveq #m21p4r3_phase_c_end-m21p4r3_phase_c,d0
+m21p4r3_begin_log:
+    bra.w m21d_write
+m21p4r3_phase_a: dc.b "PHASE A: PF1 256 SWAPS; PF2 FIXED",10
+m21p4r3_phase_a_end:
+m21p4r3_phase_b: dc.b "PHASE B: PF1 FIXED; PF2 32 REBUILDS / 256 ITERATIONS",10
+m21p4r3_phase_b_end:
+m21p4r3_phase_c: dc.b "PHASE C: PF1 256 SWAPS; PF2 32 REBUILDS",10
+m21p4r3_phase_c_end:
+    even
+    endc
 
     ifd M21_P4A_R2
     include "src/native/m21/M21_P4A_R2_COPPER_MC68020.s"

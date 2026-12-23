@@ -78,8 +78,18 @@ m21g_repeat:
     tst.l d7
     bne.s m21g_finished
     addq.l #1,m21g_cycle
+    ifd M21_P4B_R3
+    cmpi.l #4,m21g_cycle
+    bcc.s m21g_finished
+    ; Visible gap separates the independent lifetime cycles.
+    movea.l m21d_dosbase,a6
+    moveq #100,d1
+    jsr -198(a6)
+    bra.s m21g_repeat
+    else
     cmpi.l #3,m21g_cycle
     bcs.s m21g_repeat
+    endc
 m21g_finished:
     else
     bsr.w m21d_visual
@@ -774,7 +784,11 @@ m21e_msg_variant:
     ifd M21_P4A_R2
     ifd M21_P4B
     ifd M21_P4B_R2
+    ifd M21_P4B_R3
+    dc.b "M21P4BR3 4+4 A PF1 ONLY / B PF2 ONLY / C COMBINED",10
+    else
     dc.b "M21P4BR2 4+4 PF1 DB PF2 INDEPENDENT REBUILD STRESS",10
+    endc
     else
     dc.b "M21P4B 4+4 PF1 DB PF2 INDEPENDENT IMMUTABLE PAGES",10
     endc
@@ -819,7 +833,11 @@ m21e_msg_live:
     ifd M21_P2B_QUALIFY
     ifd M21_P4A_QUALIFY
     ifd M21_P4B
+    ifd M21_P4B_R3
+    dc.b "VISUAL two setup swaps, then phase A/B/C; see PHASE marker",10
+    else
     dc.b "VISUAL blue PF1 moving behind alternating orange PF2 pages",10
+    endc
     else
     dc.b "VISUAL blue PF1 moving rectangle behind fixed orange PF2",10
     endc
