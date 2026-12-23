@@ -114,7 +114,11 @@ m21p4r2_complete:
     movea.l m21d_context+16,a0
     movea.l 4(a0),a4
     lea 8(a4),a4
+    ifd M21_P4B
+    movea.l m21d_context+68,a5
+    else
     movea.l m21d_context+8,a5
+    endc
     lea 8(a5),a5
     lea m21p4r2_offsets,a1
     moveq #7,d5

@@ -276,6 +276,12 @@ m21d_prepared:
     bsr.w m21p2b_prepare_scene
     tst.l d0
     beq.w m21d_draw_refused
+    ifd M21_P4B
+    bsr.w m21p4b_prepare
+    tst.l d0
+    bmi.w m21d_uncertain
+    beq.w m21d_draw_refused
+    endc
     else
     ; P1e verifies ALL effective independent bitplanes before writes.
     movea.l m21d_context+16,a0
@@ -513,6 +519,9 @@ m21d_close:
     bne.w m21d_uncertain
     tst.l m21d_context
     bne.w m21d_uncertain
+    ifd M21_P4B
+    bsr.w m21p4b_release
+    endc
     ifd M21_P2B_QUALIFY
     lea m21p2b_target,a1
     bsr.w m21p2b_retire
@@ -608,6 +617,9 @@ m21d_fill_exit:
     endc
     ifd M21_P4A_QUALIFY
     include "src/native/m21/M21_P4A_DB_MC68020.s"
+    ifd M21_P4B
+    include "src/native/m21/M21_P4B_PF2_MC68020.s"
+    endc
     endc
 
 m21d_log_status:
@@ -760,7 +772,11 @@ m21e_msg_variant:
     ifd M21_P2B_QUALIFY
     ifd M21_P4A_QUALIFY
     ifd M21_P4A_R2
+    ifd M21_P4B
+    dc.b "M21P4B 4+4 PF1 DB PF2 INDEPENDENT IMMUTABLE PAGES",10
+    else
     dc.b "M21P4R2 4+4 DB PF1 FIXED PF2 SCROLLVPORT",10
+    endc
     else
     dc.b "M21P4A 4+4 DB PF1 FIXED PF2",10
     endc
@@ -798,7 +814,11 @@ m21e_chiprev_end:
 m21e_msg_live:
     ifd M21_P2B_QUALIFY
     ifd M21_P4A_QUALIFY
+    ifd M21_P4B
+    dc.b "VISUAL blue PF1 moving behind alternating orange PF2 pages",10
+    else
     dc.b "VISUAL blue PF1 moving rectangle behind fixed orange PF2",10
+    endc
     else
     dc.b "VISUAL PF2 bands/quad/hole/line over OS PF1; static 5s",10
     endc
@@ -900,4 +920,12 @@ m21p4r2_bad: dc.b "P4R2 COPPER MISMATCH OR UNOBSERVABLE STAGE=$"
 m21p4r2_stage_hex: dc.b "00000000",10
 m21p4r2_bad_end:
     even
+    endc
+
+    ifd M21_P4B
+    even
+m21p4b_alt: dc.l 0
+m21p4b_front: dc.l 0
+m21p4b_count: dc.l 0
+m21p4b_desc: dcb.b 36,0
     endc

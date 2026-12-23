@@ -85,6 +85,12 @@ m21p4_alloc:
     bsr.w m21p4_disjoint
     tst.l d0
     beq.w m21p4_hold
+    ifd M21_P4B
+    lea m21p4b_desc,a5
+    bsr.w m21p4_disjoint
+    tst.l d0
+    beq.w m21p4_hold
+    endc
     ifd M21_P4A_R2
     moveq #0,d0
     bsr.w m21p4r2_verify
@@ -94,6 +100,18 @@ m21p4_alloc:
     ; Each frame uses only the known-safe nonvisible bitmap.
     moveq #0,d5
 m21p4_frame:
+    ifd M21_P4B
+    ; Change PF2 alone at frames 8,16,24; restore independently at finish.
+    tst.l d5
+    beq.s m21p4b_skip_toggle
+    move.l d5,d0
+    andi.l #7,d0
+    bne.s m21p4b_skip_toggle
+    bsr.w m21p4b_toggle
+    tst.l d0
+    bmi.w m21p4_hold
+m21p4b_skip_toggle:
+    endc
     move.l m21p4_front,d0
     eori.l #1,d0
     lsl.l #2,d0
@@ -140,6 +158,15 @@ m21p4_abort:
 m21p4_finish:
     lea m21p2b_target,a1
     bsr.w m21p2b_seal
+    ifd M21_P4B
+    move.l m21p4b_front,d0
+    cmp.l m21d_context+8,d0
+    beq.s m21p4b_restored
+    bsr.w m21p4b_toggle
+    tst.l d0
+    bmi.w m21p4_hold
+m21p4b_restored:
+    endc
     ; Restore original before FreeScreenBuffer and P1c detach. If refused
     ; while alternate is front, retaining is safer than freeing it.
     tst.l m21p4_front
@@ -155,6 +182,10 @@ m21p4_retire:
     move.l m21p4_original,m21p2b_target+12
     tst.l d6
     beq.s m21p4_clean_no
+    ifd M21_P4B
+    cmpi.l #4,m21p4b_count
+    bne.w m21p4_hold
+    endc
     lea m21p4_pass(pc),a0
     moveq #m21p4_pass_end-m21p4_pass,d0
     bsr.w m21d_write
@@ -264,7 +295,11 @@ m21p4_check_live:
     cmpa.l (a0),a1
     bne.s m21p4_live_bad
     move.l 4(a1),d0
+    ifd M21_P4B
+    cmp.l m21p4b_front,d0
+    else
     cmp.l m21d_context+8,d0
+    endc
     bne.s m21p4_live_bad
     tst.l (a1)
     bne.s m21p4_live_bad
@@ -399,7 +434,11 @@ m21p4_not_empty:
     rts
 m21p4_pass:
     ifd M21_P4A_R2
+    ifd M21_P4B
+    dc.b "P4B 32 PF1 SWAPS SAFE+DISP; 4 PF2 SWITCHES; ORIGINALS RESTORED",10
+    else
     dc.b "P4R2 32 SWAPS SAFE+DISP; COPPER 8 PTR + 2 MOD OK",10
+    endc
     else
     dc.b "P4A 32 SWAPS SAFE+DISP; PF2 FIXED; ORIGINAL RESTORED",10
     endc
