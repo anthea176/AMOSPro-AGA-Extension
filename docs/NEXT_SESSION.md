@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**23/12/2026 — M21-P4a Gate A locale PASS, P2b WinUAE PASS.** [P4a DB PF1 / PF2 fixe](M21_P4A_DB_PF1_2026-12-23.md) : HUNK M21P4A 14152 o, 64 swaps/128 messages exacts, 4 refus propres, 5 états incertains retenus. P2b [TXT et capture](M21_P2B_OWNER_2026-12-22.md#retour-auteur--22122026-pass-winuae-ciblé), 2 cycles sans delta Chip/Fast. NEXT : M21P4A seul sous WinUAE 68020 cycle-exact noJIT ; pas de mesure FPS, ni Gates AMOS B/C/D, ni changement Lib/LAST_GOOD/ASC/AP20.
+
 **22/12/2026 — M21-P2b propriétaire P1g/P2a : Gate A locale HUNK PASS.** [Contrat, preuve, test](M21_P2B_OWNER_2026-12-22.md). M21P2B 12632 o, deux générations, 36 RectFill/40 WaitBlit, 8 refus propres + Detach/Close incertains retenus. PF1 front intact, PF2 dessin détaché seulement, droits retirés avant Attach. M21G44 exact ; alpha.35/LAST_GOOD/ASC intacts. NEXT P4a : vrai DB PF1 et PF2 fixe, Safe/Disp et rollback. B/C/D et visuel P2b non testés.
 
 **22/12/2026 — M21-P2a noyau privé MC68020 PASS, signatures approuvées (« oui »).** [Source, ABI, preuve](M21_P2A_DRAW_TARGETS_2026-12-22.md#livraison-p2a--noyau-privé-mc68020-gate-a-ciblée), 2544 o VASM, 1378 appels CPU, 16 couples 1..4, exact noyau alpha.35 et deux cibles isolées ; DMA/OS simulés. Pas d’AP20, Lib alpha.35/LAST_GOOD/ASC intacts. NEXT P2b : raccorder au propriétaire P1g et retirer le droit writable avant publication. B/C/D et Safe matériel non qualifiés.

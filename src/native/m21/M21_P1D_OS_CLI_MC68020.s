@@ -386,9 +386,16 @@ m21d_palette_done:
     bsr.w m21p2b_check_sealed
     tst.l d0
     beq.w m21g_live_refused
+    ifd M21_P4A_QUALIFY
+    bsr.w m21p4_run
+    tst.l d0
+    bmi.w m21d_uncertain
+    beq.w m21g_live_refused
+    else
     movea.l m21d_dosbase,a6
     move.l #250,d1
     jsr -198(a6)
+    endc
     bra.s m21g_detach
 m21g_live_refused:
     moveq #10,d7
@@ -599,6 +606,9 @@ m21d_fill_exit:
     ifd M21_P2B_QUALIFY
     include "src/native/m21/M21_P2B_OWNER_MC68020.s"
     endc
+    ifd M21_P4A_QUALIFY
+    include "src/native/m21/M21_P4A_DB_MC68020.s"
+    endc
 
 m21d_log_status:
     ; Called immediately after P1b or P1c, before any DOS printing.
@@ -748,7 +758,11 @@ m21e_palette1: dcb.l 50,0
 m21e_palette2: dcb.l 50,0
 m21e_msg_variant:
     ifd M21_P2B_QUALIFY
+    ifd M21_P4A_QUALIFY
+    dc.b "M21P4A 4+4 DB PF1 FIXED PF2",10
+    else
     dc.b "M21P2B 4+4 DETACHED PF2 DRAW CM256",10
+    endc
     else
     ifd M21_P1F_SCROLL
     ifd M21_P1G_QUALIFY
@@ -779,7 +793,11 @@ m21e_chiprev_end:
     endc
 m21e_msg_live:
     ifd M21_P2B_QUALIFY
+    ifd M21_P4A_QUALIFY
+    dc.b "VISUAL blue PF1 moving rectangle behind fixed orange PF2",10
+    else
     dc.b "VISUAL PF2 bands/quad/hole/line over OS PF1; static 5s",10
+    endc
     else
     ifd M21_P1F_SCROLL
     ifd M21_P1G_QUALIFY
@@ -853,4 +871,16 @@ m21d_rows: dcb.b 768,0
     even
 m21p2b_target: dcb.b 84,0
 m21p2b_band: dc.l 0,0,20,40
+    endc
+
+    ifd M21_P4A_QUALIFY
+    even
+m21p4_sb: dc.l 0,0
+m21p4_ports: dc.l 0,0
+m21p4_original: dc.l 0
+m21p4_front: dc.l 0
+m21p4_next: dc.l 0
+m21p4_expected: dc.l 0,0
+m21p4_desc: dcb.b 36,0
+m21p4_rect: dc.l 0,0,96,200
     endc
