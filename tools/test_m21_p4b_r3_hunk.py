@@ -10,6 +10,7 @@ from test_m21_p4a_hunk import ALT, VECTORS
 
 
 class R3(R2):
+    expected_refreshes=518
     pass_marker=b"P4BR3 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED"
     markers=(b"PHASE A: PF1 256 SWAPS; PF2 FIXED",
              b"PHASE B: PF1 FIXED; PF2 32 REBUILDS / 256 ITERATIONS",
@@ -114,7 +115,7 @@ class R3(R2):
             assert self.phase_swaps==[258,2,258]
             assert self.phase_switches==[0,32,32]
             assert self.frames==774 and self.swaps==self.safe==self.disp==518
-            assert self.refreshes==self.polls==518
+            assert self.refreshes==self.expected_refreshes and self.polls==518
             assert self.pf2_makes==self.pf2_merges==64 and self.pf2_tofs==128
             assert self.alt_frees==3 and self.gaps==2
             assert self.log.count(self.pass_marker)==3

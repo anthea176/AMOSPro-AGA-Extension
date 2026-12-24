@@ -10,6 +10,9 @@ m21p4_run:
     moveq #0,d6
     moveq #0,d5
     clr.l m21p4_front
+    ifd M21_P4B_R4
+    bsr.w m21p4r4_reset
+    endc
     move.l m21p2b_target+12,m21p4_original
     movea.l m21d_intbase,a6
     cmpi.w #780,16(a6)
@@ -238,6 +241,9 @@ m21p4r3_expect_switches:
     endc
     bne.w m21p4_hold
     endc
+    ifd M21_P4B_R4
+    bsr.w m21p4r4_counts
+    endc
     lea m21p4_pass(pc),a0
     moveq #m21p4_pass_end-m21p4_pass,d0
     bsr.w m21d_write
@@ -282,6 +288,10 @@ m21p4_delete_skip:
     move.l d6,d0
     bra.s m21p4_out
 m21p4_hold:
+    ifd M21_P4B_R4
+    bsr.w m21p4r4_failure
+    bsr.w m21p4r4_counts
+    endc
     lea m21p4_bad(pc),a0
     moveq #m21p4_bad_end-m21p4_bad,d0
     bsr.w m21d_write
@@ -334,37 +344,109 @@ m21p4_alias_out:
 
 ; Integrity of the OS-owned chain after every accepted/refused swap.
 m21p4_check_live:
+    ifd M21_P4B_R4
+    bsr.w m21p4r4_chain
+    tst.l d0
+    beq.w m21p4_live_bad
+    move.l #8,m21p4r4_guard
+    bsr.w m21g_verify_palette
+    tst.l d0
+    beq.w m21p4_live_bad
+    clr.l m21p4r4_guard
+    rts
+m21p4r4_chain:
+    clr.l m21p4r4_actual
+    clr.l m21p4r4_expected
+    endc
+    ifd M21_P4B_R4
+    move.l #1,m21p4r4_guard
+    endc
     movea.l m21d_context+12,a0
     move.l 36(a0),d0
     cmp.l m21d_context+16,d0
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #2,m21p4r4_guard
+    endc
     move.w 32(a0),d0
     andi.w #$440,d0
     cmpi.w #$440,d0
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #3,m21p4r4_guard
+    endc
     movea.l m21d_context+16,a0
     lea m21d_context+64,a1
     cmpa.l (a0),a1
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #4,m21p4r4_guard
+    endc
     move.l 4(a1),d0
     ifd M21_P4B
     cmp.l m21p4b_front,d0
     else
     cmp.l m21d_context+8,d0
     endc
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #5,m21p4r4_guard
+    endc
     tst.l (a1)
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #6,m21p4r4_guard
+    endc
     tst.l 8(a1)
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #7,m21p4r4_guard
+    endc
     move.l m21p4_front,d0
     lsl.l #2,d0
     lea m21p4_sb,a1
     movea.l (a1,d0.l),a1
     move.l (a1),d0
+    ifd M21_P4B_R4
+    move.l d0,m21p4r4_expected
+    move.l 4(a0),m21p4r4_actual
+    endc
     cmp.l 4(a0),d0
+    ifd M21_P4B_R4
+    bne.w m21p4_live_bad
+    else
     bne.s m21p4_live_bad
+    endc
+    ifd M21_P4B_R4
+    clr.l m21p4r4_guard
+    moveq #1,d0
+    else
     bsr.w m21g_verify_palette
+    endc
     rts
 m21p4_live_bad:
     moveq #0,d0
@@ -373,6 +455,9 @@ m21p4_live_bad:
 ; Seal before OS call, WaitBlit, exact message identity (new buffer DBI).
 ; Refusal only clean if unchanged chain and no unexpected reply.
 m21p4_swap:
+    ifd M21_P4B_R4
+    move.l #$10,m21p4r4_where
+    endc
     lea m21p2b_target,a1
     bsr.w m21p2b_seal
     movea.l m21d_gfxbase,a6
@@ -399,12 +484,24 @@ m21p4_swap:
     beq.s m21p4_refused
     endc
     eori.l #1,m21p4_front
+    ifd M21_P4B_R4
+    move.l #$11,m21p4r4_where
+    bsr.w m21p4r4_probe
+    tst.l d0
+    bmi.w m21p4_swap_bad
+    bne.s m21p4r4_no_refresh
+    move.l #$12,m21p4r4_where
+    endc
     ifd M21_P4A_R2
     ; Recompute BOTH RasInfo from the accepted bitmap, not just patches
     ; from ChangeScreenBuffer. No direct writes to the OS lists.
     movea.l m21d_context+12,a0
     movea.l m21d_gfxbase,a6
     jsr -588(a6)
+    endc
+    ifd M21_P4B_R4
+m21p4r4_no_refresh:
+    move.l #$13,m21p4r4_where
     endc
     ; Acknowledgements may arrive in either order. Separate ports and
     ; bounded polling; timeout never grants write or permits retirement.
@@ -420,7 +517,11 @@ m21p4_get:
     tst.l d0
     beq.s m21p4_get_skip
     cmp.l (a2),d0
+    ifd M21_P4B_R4
+    bne.w m21p4_swap_bad
+    else
     bne.s m21p4_swap_bad
+    endc
     clr.l (a2)
 m21p4_get_skip:
     addq.l #4,a2
@@ -434,34 +535,74 @@ m21p4_get_skip:
     dbf d3,m21p4_poll
     bra.s m21p4_swap_bad
 m21p4_confirm:
+    ifd M21_P4B_R4
+    move.l #$14,m21p4r4_where
+    endc
     bsr.w m21p4_check_live
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4_swap_bad
+    else
     beq.s m21p4_swap_bad
+    endc
     ifd M21_P4A_R2
+    ifd M21_P4B_R4
+    move.l #$15,m21p4r4_where
+    endc
     moveq #1,d0
     bsr.w m21p4r2_verify
     tst.l d0
     beq.w m21p4_swap_bad
     endc
     ; Detect even a second queued message before any grant.
+    ifd M21_P4B_R4
+    move.l #$16,m21p4r4_where
+    endc
+    ifd M21_P4B_R4
+    bsr.w m21p4_empty
+    else
     bsr.s m21p4_empty
+    endc
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4_swap_bad
+    else
     beq.s m21p4_swap_bad
+    endc
     moveq #1,d0
     rts
 m21p4_refused:
+    ifd M21_P4B_R4
+    move.l #$17,m21p4r4_where
+    endc
     bsr.w m21p4_check_live
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4_swap_bad
+    else
     beq.s m21p4_swap_bad
+    endc
     ifd M21_P4A_R2
     moveq #1,d0
     bsr.w m21p4r2_verify
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4_swap_bad
+    else
     beq.s m21p4_swap_bad
     endc
+    endc
+    ifd M21_P4B_R4
+    bsr.w m21p4_empty
+    else
     bsr.s m21p4_empty
+    endc
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4_swap_bad
+    else
     beq.s m21p4_swap_bad
+    endc
     clr.l m21p4_expected
     clr.l m21p4_expected+4
     moveq #0,d0
@@ -489,7 +630,11 @@ m21p4_pass:
     ifd M21_P4B
     ifd M21_P4B_R2
     ifd M21_P4B_R3
+    ifd M21_P4B_R4
+    dc.b "P4BR4 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
+    else
     dc.b "P4BR3 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
+    endc
     else
     dc.b "P4BR2 128 PF1 SWAPS SAFE+DISP; 16 PF2 REBUILDS; ORIGINALS RESTORED",10
     endc
@@ -538,4 +683,8 @@ m21p4r3_phase_c_end:
 
     ifd M21_P4A_R2
     include "src/native/m21/M21_P4A_R2_COPPER_MC68020.s"
+    endc
+
+    ifd M21_P4B_R4
+    include "src/native/m21/M21_P4B_R4_DIAG_MC68020.s"
     endc

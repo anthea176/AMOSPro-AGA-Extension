@@ -71,3 +71,24 @@ Si A (sans changement PF2) échoue, investiguer le chemin PF1. Si B
 échoue, investiguer l'interaction. Résultats visuels négatifs ou positifs
 sur une exécution n'excluent pas un défaut rare. Aucun changement de Lib,
 AP20, ASC ni passage automatique à une nouvelle architecture.
+
+## Retour auteur — 23/12/2026 — FAIL visuel / rétention C
+
+A : une corruption observée, 256 échanges terminés ; B : aucune anomalie
+observée, 32 reconstructions terminées ; A/B : détachement, fermeture,
+CLEAN. Les cinq échantillons mémoire disponibles sont identiques
+(Chip `$001D6C88`, Fast `$08626DD0`). C : arrêt sur image au premier
+changement PF2 probable, après huit READBACK positifs depuis le marqueur C.
+Le journal se termine par UNCERTAIN et UNSAFE RETIRE : rétention
+volontaire sur garde échouée, pas de preuve de crash CPU ni du test exact
+ayant échoué. Aucun message de mismatch Copper. La preuve visuelle est
+cohérente avec l'alternance PF2, mais ne situe pas précisément la panne.
+C n'est pas clôturée et sa mémoire n'est pas déclarée libérée.
+CI R3 3/3 PASS ; Gate visuelle FAIL.
+
+- [TXT original](evidence/M21P4BR3_WINUAE_FAIL_2026-12-23.TXT)
+  SHA256 `41d8dacb8a77ca16c99d529c6a63dbefdd7895c7b394baae729fcc2042cc54ed`.
+- [Capture originale](evidence/M21P4BR3_PHASE_C_HOLD_2026-12-23.webp)
+  SHA256 `c7945fd6ea1a4fd33772354cfe49736dfe2d0d8100e04312c6c5a152f81f7799`.
+
+Suite autorisée : [R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md).

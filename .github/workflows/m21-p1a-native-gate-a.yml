@@ -23,6 +23,7 @@ on:
       - 'tools/test_m21_p4b_hunk.py'
       - 'tools/test_m21_p4b_r2_hunk.py'
       - 'tools/test_m21_p4b_r3_hunk.py'
+      - 'tools/test_m21_p4b_r4_hunk.py'
       - 'tools/test_m19_g015_alpha26_g12_cpu.py'
       - '.github/workflows/m21-p1a-native-gate-a.yml'
   workflow_dispatch:
@@ -218,6 +219,26 @@ jobs:
         with:
           name: m21-p4b-r3-differential-qualification
           path: ${{ runner.temp }}/m21cli/M21P4BR3
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Build P4b R4 three-phase differential probe twice
+        run: |
+          set -eu
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          SRC="src/native/m21/M21_P4B_R4_QUALIFY_MC68020.s"
+          for N in 1 2; do
+            "$VASM" -Fhunkexe -m68020 -no-opt -nosym -quiet -o "$RUNNER_TEMP/m21cli/M21P4BR4_$N" "$SRC"
+          done
+          cmp "$RUNNER_TEMP/m21cli/M21P4BR4_1" "$RUNNER_TEMP/m21cli/M21P4BR4_2"
+          cp "$RUNNER_TEMP/m21cli/M21P4BR4_1" "$RUNNER_TEMP/m21cli/M21P4BR4"
+          python3 -B tools/test_m21_p4b_r4_hunk.py --p4br4 "$RUNNER_TEMP/m21cli/M21P4BR4"
+
+      - name: Upload ONLY P4b R4 standalone HUNK (not an AMOS Lib)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m21-p4b-r4-guarded-refresh-qualification
+          path: ${{ runner.temp }}/m21cli/M21P4BR4
           retention-days: 14
           if-no-files-found: error
 

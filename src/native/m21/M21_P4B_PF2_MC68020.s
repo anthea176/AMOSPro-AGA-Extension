@@ -74,12 +74,21 @@ m21p4b_prepare_out:
 ; The two frames here are visual settling, NOT a PF2 Safe notification.
 m21p4b_toggle:
     movem.l d2-d7/a2-a6,-(sp)
+    ifd M21_P4B_R4
+    move.l #$20,m21p4r4_where
+    endc
     bsr.w m21p4_check_live
     tst.l d0
     beq.w m21p4b_toggle_bad
+    ifd M21_P4B_R4
+    move.l #$21,m21p4r4_where
+    endc
     bsr.w m21p4_empty
     tst.l d0
     beq.w m21p4b_toggle_bad
+    ifd M21_P4B_R4
+    move.l #$22,m21p4r4_where
+    endc
     moveq #1,d0
     bsr.w m21p4r2_verify
     tst.l d0
@@ -88,6 +97,9 @@ m21p4b_toggle:
     jsr -228(a6)
     movea.l m21d_context+12,a0
     jsr -402(a6)
+    ifd M21_P4B_R4
+    move.l #$23,m21p4r4_where
+    endc
     moveq #1,d0
     bsr.w m21p4r2_verify
     tst.l d0
@@ -108,11 +120,26 @@ m21p4b_publish:
     ifd M21_P4B_R2
     ; No outstanding DBI replies; rebuild and merge the complete OS lists.
     ; Existing P1c helper: A4 context, A5 Intuition, returns 0 on success.
+    ifd M21_P4B_R4
+    move.l #$24,m21p4r4_where
+    movea.l m21d_intbase,a6
+    movea.l m21d_context+4,a0
+    jsr -378(a6)
+    move.l d0,m21p4r4_osrc
+    tst.l d0
+    bne.w m21p4b_toggle_bad
+    move.l #$25,m21p4r4_where
+    jsr -390(a6)
+    move.l d0,m21p4r4_osrc
+    tst.l d0
+    bne.w m21p4b_toggle_bad
+    else
     lea m21d_context,a4
     movea.l m21d_intbase,a5
     bsr.w m21c_make_rethink
     tst.l d0
     bne.w m21p4b_toggle_bad
+    endc
     movea.l m21d_gfxbase,a6
     else
     movea.l m21d_context+12,a0
@@ -121,18 +148,39 @@ m21p4b_publish:
     endc
     jsr -270(a6)
     jsr -270(a6)
+    ifd M21_P4B_R4
+    move.l #$26,m21p4r4_where
+    endc
     bsr.w m21p4_check_live
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4b_toggle_bad
+    else
     beq.s m21p4b_toggle_bad
+    endc
+    ifd M21_P4B_R4
+    move.l #$27,m21p4r4_where
+    endc
     moveq #1,d0
     bsr.w m21p4r2_verify
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4b_toggle_bad
+    else
     beq.s m21p4b_toggle_bad
+    endc
     ifd M21_P4B_R2
     ; The full rebuild must not create unexpected PF1 acknowledgements.
+    ifd M21_P4B_R4
+    move.l #$28,m21p4r4_where
+    endc
     bsr.w m21p4_empty
     tst.l d0
+    ifd M21_P4B_R4
+    beq.w m21p4b_toggle_bad
+    else
     beq.s m21p4b_toggle_bad
+    endc
     endc
     addq.l #1,m21p4b_count
     moveq #1,d0
