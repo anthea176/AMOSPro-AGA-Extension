@@ -74,6 +74,13 @@ m21p4b_prepare_out:
 ; The two frames here are visual settling, NOT a PF2 Safe notification.
 m21p4b_toggle:
     movem.l d2-d7/a2-a6,-(sp)
+    ifd M21_P4B_R5
+    ; Never rebuild the OS lists with alternate PF1 front.
+    ; The following existing chain check proves the actual RasInfo agrees.
+    move.l #$29,m21p4r4_where
+    tst.l m21p4_front
+    bne.w m21p4b_toggle_bad
+    endc
     ifd M21_P4B_R4
     move.l #$20,m21p4r4_where
     endc

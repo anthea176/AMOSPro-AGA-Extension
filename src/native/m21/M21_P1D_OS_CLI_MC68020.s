@@ -786,7 +786,11 @@ m21e_msg_variant:
     ifd M21_P4B_R2
     ifd M21_P4B_R3
     ifd M21_P4B_R4
+    ifd M21_P4B_R5
+    dc.b "M21P4BR5 4+4 PF2 REBUILD ON ORIGINAL PF1 / A B C",10
+    else
     dc.b "M21P4BR4 4+4 CONDITIONAL PF1 REFRESH / A B C",10
+    endc
     else
     dc.b "M21P4BR3 4+4 A PF1 ONLY / B PF2 ONLY / C COMBINED",10
     endc
@@ -965,12 +969,22 @@ m21p4r4_expected: dc.l 0
 m21p4r4_osrc: dc.l 0
 m21p4r4_skip: dc.l 0
 m21p4r4_refresh: dc.l 0
-m21p4r4_countmsg: dc.b "P4BR4 CSB MATCH=$"
+m21p4r4_countmsg:
+    ifd M21_P4B_R5
+    dc.b "P4BR5 CSB MATCH=$"
+    else
+    dc.b "P4BR4 CSB MATCH=$"
+    endc
 m21p4r4_skiphex: dc.b "00000000"
     dc.b " REFRESH=$"
 m21p4r4_refreshhex: dc.b "00000000",10
 m21p4r4_countend:
-m21p4r4_failmsg: dc.b "P4BR4 FAIL PHASE=$"
+m21p4r4_failmsg:
+    ifd M21_P4B_R5
+    dc.b "P4BR5 FAIL PHASE=$"
+    else
+    dc.b "P4BR4 FAIL PHASE=$"
+    endc
 m21p4r4_phasehex: dc.b "00000000"
     dc.b " ITER=$"
 m21p4r4_iterhex: dc.b "00000000"
@@ -981,7 +995,12 @@ m21p4r4_guardhex: dc.b "00000000"
     dc.b " OSRC=$"
 m21p4r4_osrchex: dc.b "00000000",10
 m21p4r4_failend:
-m21p4r4_ptrmsg: dc.b "P4BR4 PF1 EXPECTED=$"
+m21p4r4_ptrmsg:
+    ifd M21_P4B_R5
+    dc.b "P4BR5 PF1 EXPECTED=$"
+    else
+    dc.b "P4BR4 PF1 EXPECTED=$"
+    endc
 m21p4r4_exphex: dc.b "00000000"
     dc.b " ACTUAL=$"
 m21p4r4_acthex: dc.b "00000000"

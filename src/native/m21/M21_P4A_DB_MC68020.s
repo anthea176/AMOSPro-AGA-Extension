@@ -120,7 +120,13 @@ m21p4r3_not_start:
     beq.s m21p4b_skip_toggle
     move.l d5,d0
     andi.l #7,d0
+    ifd M21_P4B_R5
+    ; After an even number of accepted PF1 swaps, the original is front.
+    ; 8..256 inclusive: 32 PF2 rebuilds, no added PF1 swap.
+    tst.l d0
+    else
     cmpi.l #1,d0
+    endc
     bne.s m21p4b_skip_toggle
     else
     ; Change PF2 alone at frames 8,16,24; restore independently at finish.
@@ -631,7 +637,11 @@ m21p4_pass:
     ifd M21_P4B_R2
     ifd M21_P4B_R3
     ifd M21_P4B_R4
+    ifd M21_P4B_R5
+    dc.b "P4BR5 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
+    else
     dc.b "P4BR4 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
+    endc
     else
     dc.b "P4BR3 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED",10
     endc

@@ -11,6 +11,7 @@ from test_m21_p4a_hunk import ALT, VECTORS
 
 class R3(R2):
     expected_refreshes=518
+    switch_modulo=1
     pass_marker=b"P4BR3 PHASE COMPLETE: 256 ITERATIONS; ORIGINALS RESTORED"
     markers=(b"PHASE A: PF1 256 SWAPS; PF2 FIXED",
              b"PHASE B: PF1 FIXED; PF2 32 REBUILDS / 256 ITERATIONS",
@@ -85,7 +86,7 @@ class R3(R2):
             self.phase_swaps[self.phase-1]+=1
         if self.pf2_switches!=old_switches:
             assert self.phase in (2,3) and self.local_frames>=2
-            assert self.local_frames%8==1
+            assert self.local_frames%8==self.switch_modulo
             self.phase_switches[self.phase-1]+=1
         if is_frame:
             self.local_frames+=1

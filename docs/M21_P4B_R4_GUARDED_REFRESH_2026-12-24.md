@@ -77,3 +77,30 @@ A : PF1 mobile/PF2 fixe ; B : PF1 fixe/PF2 alterné ; C : les deux.
 même unique, par phase ; envoyer le TXT. Si UNSAFE RETIRE, laisser les
 pages et ports retenus et reset WinUAE depuis snapshot. Pas d'installation
 de Lib, pas de benchmark FPS, pas de Gates AMOS B/C/D. R4 WinUAE non testé.
+
+## Retour auteur — 26/12/2026 — rétention C confirmée
+
+[Journal original](evidence/M21P4BR4_WINUAE_FAIL_2026-12-26.TXT),
+12993 octets SHA256 `11d6e6004f367a38cae8af47c509b8374790d160162be0171c48f871c1e0732c`.
+A et B terminées (256 observations chacune, 2 CLEAN) ; cinq échantillons
+mémoire identiques, Chip `$001BE780`, Fast `$083F5408`.
+C arrêtée lors du premier changement PF2 :
+
+```
+P4BR4 FAIL PHASE=$00000003 ITER=$00000009 WHERE=$00000026 GUARD=$00000007 OSRC=$00000000
+P4BR4 PF1 EXPECTED=$403FC69C ACTUAL=$403F9C48 COPPER_STAGE=$00000005
+P4BR4 CSB MATCH=$00000000 REFRESH=$00000009
+```
+
+WHERE 26 = contrôle de chaîne après MakeScreen/RethinkDisplay + deux
+WaitTOF, GUARD 7 = bitmap PF1 inattendu. L'OS a renvoyé 0 ; COPPER_STAGE
+5 est le dernier témoin antérieur et ne prouve pas l'état après le
+rebuild. Rétention volontaire, sans libération C. Sur cette exécution,
+269 swaps acceptés, tous avec REFRESH (258 + 2 + 9), aucun MATCH.
+Vidéo auteur 99,45 s, SHA256
+`3fb9e512468db2eba3a2094fb11f35cae6d9b18ca0f77735e526ad9f39a35e28` :
+arrêt sur première mire alternée en C. [Image extraite à 56 s](evidence/M21P4BR4_PHASE_C_HOLD_2026-12-26.png) (réduite à 800 px). La vidéo reste en bibliothèque
+auteur (pas de republication intégrale). Pas de certification visuelle
+exhaustive A/B ni de mesure FPS. CI R4 3/3 PASS. L'OS a une chaîne PF1
+incohérente après la séquence ; l'appel exact qui la modifie reste
+indéterminé. R5 autorisée : [rebuild sur PF1 originale](M21_P4B_R5_ORIGINAL_PF1_2026-12-26.md).

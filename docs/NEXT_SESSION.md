@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**24/12/2026 — M21-P4b R3 FAIL A/C, B visuel OK.** [Preuves R3](M21_P4B_R3_DIFFERENTIAL_2026-12-23.md), [R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md) témoin post-CSB et recalcul uniquement si écart, garde détaillée. NEXT M21P4BR4 seul WinUAE PAL 68020 cycle-exact noJIT, A/B/C + TXT sur HDD. Alpha.35/LAST_GOOD/ASC/AP20 inchangés ; aucune validation matérielle R4.
+**26/12/2026 — M21-P4b R4 C FAIL WHERE=26 GUARD=7 (PF1 discordant après rebuild).** [Preuves R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md), A/B terminées, 269/269 recalculs, delta Chip/Fast nul A/B. [R5](M21_P4B_R5_ORIGINAL_PF1_2026-12-26.md) décale les rebuilds PF2 sur front PF1 original, garde explicite. NEXT M21P4BR5 seul WinUAE PAL 68020 cycle-exact noJIT, A/B/C + TXT HDD. Alpha.35/LAST_GOOD/ASC/AP20 inchangés ; R5 non testé WinUAE.
 
 **23/12/2026 — M21-P4a R2 WinUAE ciblé PASS, visuel OK auteur.** [Journal et clôture](M21_P4A_R2_COPPER_2026-12-23.md#retour-auteur--23122026--pass-winuae-ciblé), 2 cycles, 64 swaps, 8 PTR + 2 MOD OK, 2 CLEAN, delta Chip/Fast nul ; deux TXT identiques comptés une seule fois. CI source 3/3 PASS. FPS, double DB simultané, AMOS B/C/D non qualifiés. NEXT : P4b sur accord auteur ; alpha.35/LAST_GOOD/ASC/AP20 inchangés.
 
