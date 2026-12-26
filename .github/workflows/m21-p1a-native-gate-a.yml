@@ -7,6 +7,7 @@ on:
       - 'src/native/m21/**'
       - 'tools/test_m21_alpha36_core_cpu.py'
       - 'tools/test_m21_alpha36_db_cpu.py'
+      - 'tools/test_m21_alpha36_r2_cpu.py'
       - 'tools/test_m21_alpha36_draw_cpu.py'
       - 'tools/test_m21_alpha36_owner_cpu.py'
       - 'tools/test_m21_alpha36_public_cpu.py'
@@ -109,6 +110,8 @@ jobs:
           python3 -B tools/test_m21_alpha36_public_db_cpu.py --vasm "$VASM"
           python3 -B tools/test_m21_alpha36_legacy_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_PUBLIC.asc
+          python3 -B tools/test_m21_alpha36_r2_cpu.py --vasm "$VASM"
+          python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R2_DIAG.asc
 
       - name: Build identical standalone AmigaOS HUNK CLI executables twice
         run: |

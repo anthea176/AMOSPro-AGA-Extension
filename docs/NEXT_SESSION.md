@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**26/12/2026 — M21 alpha.36 B FAIL ERR20, R2 diagnostic isolé autorisé (main).** [Journal, R2 et décodage](M21_ALPHA36_R2_DIAGNOSTIC_2026-12-26.md). Open 320×200 2+2 OK, premier DB refusé, zéro swap. R2 230628 o, diagnostic natif uniquement, 52 essais AP20 CPU PASS ; alpha.36 normale reconstruite exacte, alpha.35/LAST_GOOD/ASC courant intacts. NEXT : un seul passage Runtime sur R2, renvoyer DB_RC ; C/D non exécutées, aucune promotion.
+
 **26/12/2026 — M21 alpha.36 candidate publique liée en mémoire (Gate A locale PASS, activation non autorisée).** [Intégration, limite PF2, SHA et banc](M21_ALPHA36_INTEGRATION_2026-12-26.md). R5 public PF1 DB + staging PF2 one-shot (aucun Safe PF2 inventé). Deux nouveaux tokens, primitives/Palette/WaitVbl/Close, tests AP20 et mono-PF 704+218 PASS. B/C/D non exécutées ; alpha.35/LAST_GOOD/ASC courant inchangés. NEXT : autorisation de test avant installation dans snapshot, puis banc unique WinUAE.
 
 **26/12/2026 — M21-P4b R5 PASS WinUAE** (3 phases, 518 REFRESH, 64 rebuilds, Chip/Fast stables, aucune corruption auteur). [Intégration alpha.36](M21_ALPHA36_INTEGRATION_2026-12-26.md) en cours sur main sans P5 : noyau générique lié en mémoire, tokens/owner/DB R5 publics à raccorder ; aucune Lib installable, alpha.35/LAST_GOOD/ASC intouchés.

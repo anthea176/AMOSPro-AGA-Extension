@@ -207,12 +207,42 @@ m21_public_db:
     movem.l d0-d1/d4-d7/a0-a2/a4-a6,-(sp)
     bsr.w m21_public_ctx
     cmpa.w #0,a0
+    ifd M21_DB_DIAG
+    beq.w m21_public_db_noctx
+    else
     beq.w m21_public_fail
+    endc
     cmpi.l #3,(a0)
+    ifd M21_DB_DIAG
+    bne.w m21_public_db_badstate
+    else
     bne.w m21_public_fail
+    endc
     movea.l M21_INTUI(a0),a5
     movea.l M21_GFX(a0),a6
     bsr.w M21A36_DB_OPEN
+    ifd M21_DB_DIAG
+    ; Only the isolated R2 diagnostic build returns a negative trace.
+    ; Native return/ownership and production 1/0 API remain unchanged.
+    cmpi.l #1,d0
+    beq.s m21_public_db_success
+    move.l 564(a0),d3
+    mulu.w #1000,d3
+    add.l 568(a0),d3
+    cmpi.l #-211,d0
+    bne.s m21_public_db_diag_out
+    addi.l #1000000,d3
+m21_public_db_diag_out:
+    neg.l d3
+    bra.w m21_public_return
+m21_public_db_noctx:
+    moveq #-1,d3
+    bra.w m21_public_return
+m21_public_db_badstate:
+    moveq #-2,d3
+    bra.w m21_public_return
+m21_public_db_success:
+    endc
     bra.s m21_public_db_return
 m21_public_swap:
     movem.l d0-d1/d4-d7/a0-a2/a4-a6,-(sp)

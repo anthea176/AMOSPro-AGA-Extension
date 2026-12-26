@@ -162,3 +162,10 @@ succès OS ; les reopens et relevés mémoire sont nécessaires.
 Si un mode refuse, noter CASE/STAGE, ne pas forcer les paramètres.
 En cas de blocage/ownership incertain reset du snapshot. Aucune
 activation avant décision de l'auteur ; alpha.35 et LAST_GOOD préservées.
+
+## Retour auteur — 26/12/2026 : Gate B FAIL
+
+[Journal original](evidence/M21_ALPHA36_RUNTIME_FAIL_2026-12-26.TXT) :
+Open OK, ERR 20 au premier Double Buffer (320×200 2+2), aucun swap.
+Aucun PASS B/C transféré depuis R5. [R2 diagnostic](M21_ALPHA36_R2_DIAGNOSTIC_2026-12-26.md)
+autorisé, alpha.35 et LAST_GOOD inchangées.

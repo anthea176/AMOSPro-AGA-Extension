@@ -31,40 +31,60 @@ M21DB_DRAW2     equ 144
 M21DB_GRANT1    equ 140
 M21DB_GRANT2    equ 176
 
+; M21 R2 diagnostic build only. A4 is the live owner at each guarded
+; site. Trace only a taken failure; normal source assembles byte-exact.
+; +564 outer DB-open guard, +568 nested witness/descriptor detail.
+m21db_diag_guard macro
+    ifd M21_DB_DIAG
+    \2 m21db_diag_\4
+    else
+    \1 \3
+    endc
+    endm
+m21db_diag_stub macro
+m21db_diag_\1:
+    move.l #\1,\3(a4)
+    bra.w \2
+    endm
+
 M21A36_DB_OPEN:
     movem.l d2-d7/a0-a6,-(sp)
     movea.l a0,a4
+    ifd M21_DB_DIAG
+    clr.l 564(a4)
+    clr.l 568(a4)
+    endc
     tst.l M21DB_STATE(a4)
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,101
     tst.l M21DB_ALT2(a4)
-    bne.w m21db_no              ; retained post-DB close; must close Screen
+    m21db_diag_guard bne.w,bne.w,m21db_no,102              ; retained post-DB close; must close Screen
     cmpi.l #3,(a4)
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,103
     cmpi.l #1,M21DB_TARGET(a4)
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,104
     tst.l M21DB_GRANT1(a4)
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,105
     tst.l M21DB_GRANT2(a4)
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,106
     cmpi.w #780,16(a5)
-    blo.w m21db_no
+    m21db_diag_guard blo.w,blo.w,m21db_no,107
     movea.l 4.w,a0
     cmpi.w #672,16(a0)
-    blo.w m21db_no
+    m21db_diag_guard blo.w,blo.w,m21db_no,108
     movea.l 16(a4),a0
     move.l 4(a0),d0
     cmp.l M21DB_DRAW1(a4),d0
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,109
     move.l d0,M21DB_ORIGINAL(a4)
     move.l 8(a4),d0
     cmp.l M21DB_DRAW2(a4),d0
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,110
     clr.l M21DB_FRONT(a4)
     clr.l M21DB_PF2FRONT(a4)
     clr.l M21DB_DIRTY(a4)
     bsr.w m21db_live
     tst.l d0
-    beq.w m21db_no
+    m21db_diag_guard beq.w,beq.w,m21db_no,111
     ; Snapshot original owner descriptors (always sealed).
     lea M21DB_DRAW1(a4),a1
     lea M21DB_DESC1(a4),a2
@@ -76,16 +96,16 @@ M21A36_DB_OPEN:
     moveq #0,d0
     bsr.w m21db_witness
     cmpi.l #1,d0
-    bne.w m21db_no
+    m21db_diag_guard bne.w,bne.w,m21db_no,112
     movea.l 4.w,a6
     jsr -666(a6)                ; CreateMsgPort; separate exact Safe / Disp
     move.l d0,M21DB_PORTS(a4)
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,113
     jsr -666(a6)
     move.l d0,M21DB_PORTS+4(a4)
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,114
     cmp.l M21DB_PORTS(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,115
 
     lea M21DB_SB(a4),a2
     moveq #1,d2                 ; original borrowed (SB_SCREEN_BITMAP)
@@ -96,54 +116,54 @@ m21db_alloc_sb:
     move.l d2,d0
     jsr -768(a6)                ; AllocScreenBuffer
     move.l d0,(a2)+
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,116
     movea.l d0,a3
     tst.l (a3)
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,117
     tst.l 4(a3)
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,118
     movea.l 4(a3),a3
     tst.l 22(a3)
-    bne.w m21db_hold
+    m21db_diag_guard bne.w,bne.w,m21db_hold,119
     tst.l 54(a3)
-    bne.w m21db_hold
+    m21db_diag_guard bne.w,bne.w,m21db_hold,120
     move.l M21DB_PORTS(a4),22(a3)
     move.l M21DB_PORTS+4(a4),54(a3)
     dbf d2,m21db_alloc_sb
     movea.l M21DB_SB(a4),a0
     move.l (a0),d0
     cmp.l M21DB_ORIGINAL(a4),d0
-    bne.w m21db_hold
+    m21db_diag_guard bne.w,bne.w,m21db_hold,121
     movea.l M21DB_SB+4(a4),a0
     cmpa.l M21DB_SB(a4),a0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,122
     move.l (a0),d0
     cmp.l M21DB_ORIGINAL(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,123
     cmp.l 8(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,124
     movea.l d0,a3
     movea.l 48(sp),a6           ; saved GfxBase (see outer MOVEM)
     lea M21DB_DESC1ALT(a4),a2
     move.l 44(a4),d6
     bsr.w m21db_descriptor
     tst.l d0
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,125
     move.l M21DB_DESC1+16(a4),d0
     cmp.l M21DB_DESC1ALT+16(a4),d0
-    bne.w m21db_clean_open
+    m21db_diag_guard bne.w,bne.w,m21db_clean_open,126
     move.l M21DB_DESC1+20(a4),d0
     cmp.l M21DB_DESC1ALT+20(a4),d0
-    bne.w m21db_clean_open
+    m21db_diag_guard bne.w,bne.w,m21db_clean_open,127
     lea M21DB_DESC1ALT(a4),a2
     lea M21DB_DESC1(a4),a3
     bsr.w m21db_disjoint
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,128
     lea M21DB_DESC2(a4),a3
     bsr.w m21db_disjoint
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,129
 
     move.l 48(a4),d0
     move.l 52(a4),d1
@@ -152,49 +172,49 @@ m21db_alloc_sb:
     suba.l a0,a0
     jsr -918(a6)                ; AllocBitMap independent PF2 alternate
     move.l d0,M21DB_ALT2(a4)
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,130
     cmp.l M21DB_ORIGINAL(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,131
     cmp.l 8(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,132
     cmp.l M21DB_DESC1ALT(a4),d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,133
     movea.l d0,a3
     lea M21DB_DESC2ALT(a4),a2
     move.l 56(a4),d6
     bsr.w m21db_descriptor
     tst.l d0
-    beq.w m21db_clean_open
+    m21db_diag_guard beq.w,beq.w,m21db_clean_open,134
     move.l M21DB_DESC2+16(a4),d0
     cmp.l M21DB_DESC2ALT+16(a4),d0
-    bne.w m21db_clean_open
+    m21db_diag_guard bne.w,bne.w,m21db_clean_open,135
     move.l M21DB_DESC2+20(a4),d0
     cmp.l M21DB_DESC2ALT+20(a4),d0
-    bne.w m21db_clean_open
+    m21db_diag_guard bne.w,bne.w,m21db_clean_open,136
     lea M21DB_DESC2ALT(a4),a2
     lea M21DB_DESC1(a4),a3
     bsr.w m21db_disjoint
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,137
     lea M21DB_DESC1ALT(a4),a3
     bsr.w m21db_disjoint
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,138
     lea M21DB_DESC2(a4),a3
     bsr.w m21db_disjoint
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,139
     ; Keep physical witnesses synchronized before granting both fresh backs.
     bsr.w m21db_live
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,140
     moveq #1,d0
     bsr.w m21db_witness
     cmpi.l #1,d0
-    bne.w m21db_hold
+    m21db_diag_guard bne.w,bne.w,m21db_hold,141
     bsr.w m21db_empty
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,142
     move.l #1,M21DB_STATE(a4)
     bsr.w m21db_grant
     bra.w m21db_ok
@@ -204,10 +224,10 @@ m21db_clean_open:
     ; No CSB / PF2 publication ever attempted at this point.
     bsr.w m21db_live
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,151
     bsr.w m21db_empty
     tst.l d0
-    beq.w m21db_hold
+    m21db_diag_guard beq.w,beq.w,m21db_hold,152
     bsr.w m21db_free_sb
     tst.l M21DB_ALT2(a4)
     beq.s m21db_clean_open_done
@@ -380,36 +400,36 @@ m21db_copydesc_loop:
 m21db_descriptor:
     move.l a3,d0
     cmpi.l #4096,d0
-    blo.w m21db_desc_no
+    m21db_diag_guard blo.w,blo.w,m21db_desc_no,201
     btst #0,d0
-    bne.w m21db_desc_no
+    m21db_diag_guard bne.w,bne.w,m21db_desc_no,202
     movea.l a3,a0
     moveq #12,d1
     jsr -960(a6)
     andi.l #14,d0
     cmpi.l #10,d0
-    bne.w m21db_desc_no
+    m21db_diag_guard bne.w,bne.w,m21db_desc_no,203
     movea.l a3,a0
     moveq #4,d1
     jsr -960(a6)
     cmp.l d6,d0
-    bne.s m21db_desc_no
+    m21db_diag_guard bne.s,bne.w,m21db_desc_no,204
     cmp.b 5(a3),d0
-    bne.s m21db_desc_no
+    m21db_diag_guard bne.s,bne.w,m21db_desc_no,205
     movea.l a3,a0
     moveq #8,d1
     jsr -960(a6)
     cmp.l 36(a4),d0
-    blo.s m21db_desc_no
+    m21db_diag_guard blo.s,blo.w,m21db_desc_no,206
     movea.l a3,a0
     moveq #0,d1
     jsr -960(a6)
     cmp.l 40(a4),d0
-    blo.s m21db_desc_no
+    m21db_diag_guard blo.s,blo.w,m21db_desc_no,207
     moveq #0,d2
     move.w 2(a3),d2
     cmp.l d2,d0
-    bne.s m21db_desc_no
+    m21db_diag_guard bne.s,bne.w,m21db_desc_no,208
     moveq #0,d3
     move.w (a3),d3
     move.l a3,(a2)
@@ -423,6 +443,12 @@ m21db_descriptor:
     move.l M21DB_TARGET+4(a4),28(a2)
     clr.l 32(a2)
     bsr.w m21t_meta
+    ifd M21_DB_DIAG
+    tst.l d0
+    bne.s m21db_desc_done
+    move.l #219,568(a4)
+m21db_desc_done:
+    endc
     rts
 m21db_desc_no:
     moveq #0,d0
@@ -478,34 +504,39 @@ m21db_live:
     beq.s m21db_live_out
     movea.l a4,a0
     bsr.w M21A36_PALETTE_VERIFY
+    ifd M21_DB_DIAG
+    tst.l d0
+    bne.s m21db_live_out
+    move.l #230,568(a4)
+    endc
 m21db_live_out:
     rts
 m21db_chain:
     cmpi.l #3,(a4)
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,221
     movea.l 12(a4),a0
     move.l 36(a0),d0
     cmp.l 16(a4),d0
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,222
     move.w 32(a0),d0
     andi.w #$440,d0
     cmpi.w #$440,d0
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,223
     movea.l 16(a4),a0
     lea 64(a4),a1
     cmpa.l (a0),a1
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,224
     tst.l (a1)
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,225
     tst.l 8(a1)
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,226
     move.l 8(a4),d0
     tst.l M21DB_PF2FRONT(a4)
     beq.s m21db_chain_2
     move.l M21DB_ALT2(a4),d0
 m21db_chain_2:
     cmp.l 4(a1),d0
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,227
     move.l M21DB_ORIGINAL(a4),d0
     tst.l M21DB_FRONT(a4)
     beq.s m21db_chain_1
@@ -513,7 +544,7 @@ m21db_chain_2:
     move.l (a1),d0
 m21db_chain_1:
     cmp.l 4(a0),d0
-    bne.s m21db_chain_bad
+    m21db_diag_guard bne.s,bne.w,m21db_chain_bad,228
     moveq #1,d0
     rts
 m21db_chain_bad:
@@ -755,29 +786,29 @@ m21db_witness:
     movea.l 40(sp),a6
     bsr.w m21db_chain
     tst.l d0
-    beq.s m21db_witness_invalid
+    m21db_diag_guard beq.s,beq.w,m21db_witness_invalid,241
     move.l 34(a6),d0             ; gb_ActiView
     cmpi.l #4096,d0
-    blo.s m21db_witness_invalid
+    m21db_diag_guard blo.s,blo.w,m21db_witness_invalid,242
     btst #0,d0
-    bne.s m21db_witness_invalid
+    m21db_diag_guard bne.s,bne.w,m21db_witness_invalid,243
     movea.l d0,a0
     move.l (a0),d0
     cmp.l 12(a4),d0
-    bne.s m21db_witness_invalid
+    m21db_diag_guard bne.s,bne.w,m21db_witness_invalid,244
     moveq #4,d6
     and.w 16(a0),d6              ; View.Modes LACE
     moveq #4,d0
     and.w 158(a6),d0             ; gb_Modes corroborates field selection
     cmp.l d6,d0
-    bne.s m21db_witness_invalid
+    m21db_diag_guard bne.s,bne.w,m21db_witness_invalid,245
     tst.l d7
     bne.s m21db_witness_lace_cmp
     move.l d6,M21DB_LACE(a4)
     bra.s m21db_witness_lof
 m21db_witness_lace_cmp:
     cmp.l M21DB_LACE(a4),d6
-    bne.s m21db_witness_invalid
+    m21db_diag_guard bne.s,bne.w,m21db_witness_invalid,246
 m21db_witness_lof:
     movea.l 4(a0),a0             ; View.LOFCprList
     move.l 50(a6),d0             ; gb_LOFlist raw address
@@ -813,27 +844,27 @@ m21db_read_field:
     movea.l sp,a5
     move.l a0,d1
     cmpi.l #4096,d1
-    blo.w m21db_read_invalid
+    m21db_diag_guard blo.w,blo.w,m21db_read_invalid,261
     btst #0,d1
-    bne.w m21db_read_invalid
+    m21db_diag_guard bne.w,bne.w,m21db_read_invalid,262
     tst.l (a0)
-    bne.w m21db_read_invalid
+    m21db_diag_guard bne.w,bne.w,m21db_read_invalid,263
     cmp.l 4(a0),d0
-    bne.w m21db_read_invalid
+    m21db_diag_guard bne.w,bne.w,m21db_read_invalid,264
     cmpi.l #4096,d0
-    blo.w m21db_read_invalid
+    m21db_diag_guard blo.w,blo.w,m21db_read_invalid,265
     btst #0,d0
-    bne.w m21db_read_invalid
+    m21db_diag_guard bne.w,bne.w,m21db_read_invalid,266
     movea.l d0,a2
     moveq #0,d5
     move.w 8(a0),d5              ; cprlist.MaxCount, trusted live OS object
-    beq.w m21db_read_invalid
+    m21db_diag_guard beq.w,beq.w,m21db_read_invalid,267
     subq.l #1,d5
     move.l #$30000,d3           ; modulo words
     move.l 44(a4),d1
     subq.l #1,d1
     cmpi.l #3,d1
-    bhi.w m21db_read_invalid
+    m21db_diag_guard bhi.w,bhi.w,m21db_read_invalid,268
     moveq #0,d0
 m21db_mask_pf1:
     bset d0,d3
@@ -844,7 +875,7 @@ m21db_mask_pf1:
     move.l 56(a4),d1
     subq.l #1,d1
     cmpi.l #3,d1
-    bhi.w m21db_read_invalid
+    m21db_diag_guard bhi.w,bhi.w,m21db_read_invalid,269
     moveq #2,d0
 m21db_mask_pf2:
     bset d0,d3
@@ -860,7 +891,7 @@ m21db_scan:
     cmpi.w #$ffff,d0
     bne.s m21db_scan_not_end
     cmpi.w #$fffe,d1
-    beq.w m21db_read_invalid
+    m21db_diag_guard beq.w,beq.w,m21db_read_invalid,270
 m21db_scan_not_end:
     cmpi.w #$e0,d0
     blo.s m21db_scan_mod
@@ -887,7 +918,7 @@ m21db_scan_word:
     beq.s m21db_read_complete
 m21db_scan_next:
     dbf d5,m21db_scan
-    bra.w m21db_read_invalid
+    m21db_diag_guard bra.w,bra.w,m21db_read_invalid,271
 m21db_read_complete:
     moveq #0,d5                 ; physical slot index
 m21db_read_plane:
@@ -910,7 +941,7 @@ m21db_read_pf:
     tst.l d7
     bne.s m21db_read_cmp
     cmpi.l #-32,d0               ; AGA fetch alignment witness from R5
-    blt.s m21db_read_invalid
+    m21db_diag_guard blt.s,blt.w,m21db_read_invalid,281
     moveq #32,d1
     tst.l d6
     beq.s m21db_read_bound
@@ -919,14 +950,14 @@ m21db_read_pf:
     add.l d2,d1
 m21db_read_bound:
     cmp.l d1,d0
-    bgt.s m21db_read_invalid
+    m21db_diag_guard bgt.s,bgt.w,m21db_read_invalid,282
     btst #0,d0
-    bne.s m21db_read_invalid
+    m21db_diag_guard bne.s,bne.w,m21db_read_invalid,283
     move.l d0,(a3,d5.l*4)
     bra.s m21db_read_plane_next
 m21db_read_cmp:
     cmp.l (a3,d5.l*4),d0
-    bne.s m21db_read_mismatch
+    m21db_diag_guard bne.s,bne.w,m21db_read_mismatch,284
 m21db_read_plane_next:
     addq.l #1,d5
     cmpi.l #8,d5
@@ -938,7 +969,7 @@ m21db_read_plane_next:
     bra.s m21db_read_match
 m21db_read_modcmp:
     cmp.l 32(a3),d0
-    bne.s m21db_read_mismatch
+    m21db_diag_guard bne.s,bne.w,m21db_read_mismatch,285
 m21db_read_match:
     moveq #1,d0
     bra.s m21db_read_out
@@ -951,3 +982,88 @@ m21db_read_out:
     lea 36(sp),sp
     movem.l (sp)+,d2-d7/a2-a5
     rts
+
+    ifd M21_DB_DIAG
+    m21db_diag_stub 101,m21db_no,564
+    m21db_diag_stub 102,m21db_no,564
+    m21db_diag_stub 103,m21db_no,564
+    m21db_diag_stub 104,m21db_no,564
+    m21db_diag_stub 105,m21db_no,564
+    m21db_diag_stub 106,m21db_no,564
+    m21db_diag_stub 107,m21db_no,564
+    m21db_diag_stub 108,m21db_no,564
+    m21db_diag_stub 109,m21db_no,564
+    m21db_diag_stub 110,m21db_no,564
+    m21db_diag_stub 111,m21db_no,564
+    m21db_diag_stub 112,m21db_no,564
+    m21db_diag_stub 113,m21db_clean_open,564
+    m21db_diag_stub 114,m21db_clean_open,564
+    m21db_diag_stub 115,m21db_hold,564
+    m21db_diag_stub 116,m21db_clean_open,564
+    m21db_diag_stub 117,m21db_hold,564
+    m21db_diag_stub 118,m21db_hold,564
+    m21db_diag_stub 119,m21db_hold,564
+    m21db_diag_stub 120,m21db_hold,564
+    m21db_diag_stub 121,m21db_hold,564
+    m21db_diag_stub 122,m21db_hold,564
+    m21db_diag_stub 123,m21db_hold,564
+    m21db_diag_stub 124,m21db_hold,564
+    m21db_diag_stub 125,m21db_clean_open,564
+    m21db_diag_stub 126,m21db_clean_open,564
+    m21db_diag_stub 127,m21db_clean_open,564
+    m21db_diag_stub 128,m21db_hold,564
+    m21db_diag_stub 129,m21db_hold,564
+    m21db_diag_stub 130,m21db_clean_open,564
+    m21db_diag_stub 131,m21db_hold,564
+    m21db_diag_stub 132,m21db_hold,564
+    m21db_diag_stub 133,m21db_hold,564
+    m21db_diag_stub 134,m21db_clean_open,564
+    m21db_diag_stub 135,m21db_clean_open,564
+    m21db_diag_stub 136,m21db_clean_open,564
+    m21db_diag_stub 137,m21db_hold,564
+    m21db_diag_stub 138,m21db_hold,564
+    m21db_diag_stub 139,m21db_hold,564
+    m21db_diag_stub 140,m21db_hold,564
+    m21db_diag_stub 141,m21db_hold,564
+    m21db_diag_stub 142,m21db_hold,564
+    m21db_diag_stub 151,m21db_hold,564
+    m21db_diag_stub 152,m21db_hold,564
+    m21db_diag_stub 201,m21db_desc_no,568
+    m21db_diag_stub 202,m21db_desc_no,568
+    m21db_diag_stub 203,m21db_desc_no,568
+    m21db_diag_stub 204,m21db_desc_no,568
+    m21db_diag_stub 205,m21db_desc_no,568
+    m21db_diag_stub 206,m21db_desc_no,568
+    m21db_diag_stub 207,m21db_desc_no,568
+    m21db_diag_stub 208,m21db_desc_no,568
+    m21db_diag_stub 221,m21db_chain_bad,568
+    m21db_diag_stub 222,m21db_chain_bad,568
+    m21db_diag_stub 223,m21db_chain_bad,568
+    m21db_diag_stub 224,m21db_chain_bad,568
+    m21db_diag_stub 225,m21db_chain_bad,568
+    m21db_diag_stub 226,m21db_chain_bad,568
+    m21db_diag_stub 227,m21db_chain_bad,568
+    m21db_diag_stub 228,m21db_chain_bad,568
+    m21db_diag_stub 241,m21db_witness_invalid,568
+    m21db_diag_stub 242,m21db_witness_invalid,568
+    m21db_diag_stub 243,m21db_witness_invalid,568
+    m21db_diag_stub 244,m21db_witness_invalid,568
+    m21db_diag_stub 245,m21db_witness_invalid,568
+    m21db_diag_stub 246,m21db_witness_invalid,568
+    m21db_diag_stub 261,m21db_read_invalid,568
+    m21db_diag_stub 262,m21db_read_invalid,568
+    m21db_diag_stub 263,m21db_read_invalid,568
+    m21db_diag_stub 264,m21db_read_invalid,568
+    m21db_diag_stub 265,m21db_read_invalid,568
+    m21db_diag_stub 266,m21db_read_invalid,568
+    m21db_diag_stub 267,m21db_read_invalid,568
+    m21db_diag_stub 268,m21db_read_invalid,568
+    m21db_diag_stub 269,m21db_read_invalid,568
+    m21db_diag_stub 270,m21db_read_invalid,568
+    m21db_diag_stub 271,m21db_read_invalid,568
+    m21db_diag_stub 281,m21db_read_invalid,568
+    m21db_diag_stub 282,m21db_read_invalid,568
+    m21db_diag_stub 283,m21db_read_invalid,568
+    m21db_diag_stub 284,m21db_read_mismatch,568
+    m21db_diag_stub 285,m21db_read_mismatch,568
+    endc
