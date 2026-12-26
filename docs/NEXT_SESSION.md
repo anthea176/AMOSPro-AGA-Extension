@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**26/12/2026 — M21 alpha.36 candidate publique liée en mémoire (Gate A locale PASS, activation non autorisée).** [Intégration, limite PF2, SHA et banc](M21_ALPHA36_INTEGRATION_2026-12-26.md). R5 public PF1 DB + staging PF2 one-shot (aucun Safe PF2 inventé). Deux nouveaux tokens, primitives/Palette/WaitVbl/Close, tests AP20 et mono-PF 704+218 PASS. B/C/D non exécutées ; alpha.35/LAST_GOOD/ASC courant inchangés. NEXT : autorisation de test avant installation dans snapshot, puis banc unique WinUAE.
+
 **26/12/2026 — M21-P4b R5 PASS WinUAE** (3 phases, 518 REFRESH, 64 rebuilds, Chip/Fast stables, aucune corruption auteur). [Intégration alpha.36](M21_ALPHA36_INTEGRATION_2026-12-26.md) en cours sur main sans P5 : noyau générique lié en mémoire, tokens/owner/DB R5 publics à raccorder ; aucune Lib installable, alpha.35/LAST_GOOD/ASC intouchés.
 
 **26/12/2026 — M21-P4b R4 C FAIL WHERE=26 GUARD=7 (PF1 discordant après rebuild).** [Preuves R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md), A/B terminées, 269/269 recalculs, delta Chip/Fast nul A/B. [R5](M21_P4B_R5_ORIGINAL_PF1_2026-12-26.md) décale les rebuilds PF2 sur front PF1 original, garde explicite. Historique : test R5 terminé, voir résultat ci-dessus. Alpha.35/LAST_GOOD/ASC/AP20 inchangés.

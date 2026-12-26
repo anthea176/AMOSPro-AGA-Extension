@@ -6,6 +6,14 @@ on:
     paths:
       - 'src/native/m21/**'
       - 'tools/test_m21_alpha36_core_cpu.py'
+      - 'tools/test_m21_alpha36_db_cpu.py'
+      - 'tools/test_m21_alpha36_draw_cpu.py'
+      - 'tools/test_m21_alpha36_owner_cpu.py'
+      - 'tools/test_m21_alpha36_public_cpu.py'
+      - 'tools/test_m21_alpha36_public_db_cpu.py'
+      - 'tools/test_m21_alpha36_legacy_cpu.py'
+      - 'tools/build_m21_alpha36_public_in_memory.py'
+      - 'tests/proto/m21_alpha36/**'
       - 'tools/build_m21_alpha36_core_in_memory.py'
       - 'tools/test_m21_p1a_source.py'
       - 'tools/test_m21_p1a_native_cpu.py'
@@ -89,6 +97,18 @@ jobs:
         run: |
           python3 -B tools/test_m21_alpha36_core_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/build_m21_alpha36_core_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Alpha36 public candidate owner, DB, drawing and relocated AP20 gates
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/test_m21_alpha36_owner_cpu.py --vasm "$VASM"
+          python3 -B tools/test_m21_alpha36_draw_cpu.py --vasm "$VASM"
+          python3 -B tools/test_m21_alpha36_db_cpu.py --vasm "$VASM"
+          python3 -B tools/build_m21_alpha36_public_in_memory.py --vasm "$VASM"
+          python3 -B tools/test_m21_alpha36_public_cpu.py --vasm "$VASM"
+          python3 -B tools/test_m21_alpha36_public_db_cpu.py --vasm "$VASM"
+          python3 -B tools/test_m21_alpha36_legacy_cpu.py --vasm "$VASM"
+          python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_PUBLIC.asc
 
       - name: Build identical standalone AmigaOS HUNK CLI executables twice
         run: |
