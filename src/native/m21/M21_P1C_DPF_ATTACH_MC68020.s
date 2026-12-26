@@ -214,6 +214,18 @@ m21c_vb_no:
 ; extended or not exactly the documented legacy DPF variant.
 ; Candidate is checked, NEVER generated or passed to VideoControl SET.
 m21c_qualified_mode:
+    ifd M21_ALPHA36
+    movea.l M21C_VP(a4),a0
+    jsr -792(a6)
+    cmp.l M21C_MODE(a4),d0
+    bne.s m21c_alpha36_no
+    movea.l a4,a0
+    bsr.w M21A36_MODE
+    rts
+m21c_alpha36_no:
+    moveq #0,d0
+    rts
+    else
     move.l M21C_DPF_ID(a4),d5
     move.l d5,d0
     swap d0
@@ -312,6 +324,8 @@ m21c_qbadframe:
 m21c_qno:
     moveq #0,d0
     rts
+
+    endc
 
 ; A4 owner context; A5 IntuitionBase, A6 GfxBase.
 ; Interleaving OS task switch is forbidden ONLY for paired field writes.

@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - 'src/native/m21/**'
+      - 'tools/test_m21_alpha36_core_cpu.py'
+      - 'tools/build_m21_alpha36_core_in_memory.py'
       - 'tools/test_m21_p1a_source.py'
       - 'tools/test_m21_p1a_native_cpu.py'
       - 'tools/test_m21_p1b_native_cpu.py'
@@ -82,6 +84,11 @@ jobs:
           python3 -B tools/test_m21_p1c_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1e_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/test_m21_p1f_native_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+
+      - name: Alpha36 private core CPU and AP20 link (no Lib output)
+        run: |
+          python3 -B tools/test_m21_alpha36_core_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
+          python3 -B tools/build_m21_alpha36_core_in_memory.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
 
       - name: Build identical standalone AmigaOS HUNK CLI executables twice
         run: |
