@@ -537,3 +537,48 @@ mêmes 300/200/200 itérations R4 pour isoler l'effet du Bob.
   gain non promis. Les preuves B/C/D DPF2B restent à produire.
 
 Lib active alpha.36R3, LAST_GOOD alpha.28 et banc courant inchangés.
+
+### Retour DPF2B — Runtime et Compiler, 27/12/2026
+
+Journaux auteur originaux (HDD) :
+- [Runtime](evidence/HWARF_DPF2B_RUNTIME_2026-12-27.TXT), SHA256 `5d3f0b8c70db68f0b8255c8cb1e2af052cd104f4b1be2cd4354a5ee62413a793`, PRG_STATE 1.
+- [Compiler](evidence/HWARF_DPF2B_COMPILED_2026-12-27.TXT), SHA256 `236952e51fe0cc52078792f54a5624105f1951fc21615a8ff7d9c5ad70ad1b86`, PRG_STATE -1.
+
+Les deux : SOURCE_TAG HWARF_DPF2B_TEST_V1, ERR 0, STAGE 60,
+CLOSE_RETURNED 1, RESULT 1.
+
+| Phase | Itérations | R4 Runtime ticks | B Runtime ticks | B Compiler ticks | R4 Runtime FPS | B Runtime FPS | B Compiler FPS |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Static swap | 300 | 601 | 602 | 602 | 24.96 | 24.92 | 24.92 |
+| Scroll | 200 | 1199 | 462 | 403 | 8.34 | 21.65 | 24.81 |
+| Quad + scroll | 200 | 1429 | 800 | 801 | 7.00 | 12.50 | 12.48 |
+
+Cadences d'itération calculées à 50 ticks/s (PAL), non cadence de
+rafraîchissement du moniteur. Profil cible 68020 cycle-exact noJIT ;
+configuration exacte non encodée par ces journaux. Gain Runtime
+R4 -> B : x2.60 scroll, x1.79 quad+scroll ; statique inchangé.
+Pas de mesure Compiler R4 fournie. Compiler B : scroll +14.6 %
+de débit par rapport à B Runtime, quad+scroll quasi inchangé.
+
+Vidéo auteur privée `2026-12-27 16-24-00.mp4`, 45.717 s,
+SHA256 `5017339ac6fac41ee748bf2845486bdc7cf20f88d7254f23413dc729f549f63b`.
+Échantillons visuels : logo au premier plan, quad derrière, texte
+défilant, retour éditeur en fin de séquence. Aucune corruption manifeste
+sur les images examinées ; ne prouve pas l'absence de défaut intermittent.
+Palette de diagnostic, pas la palette finale HWARF. Vidéo non publiée.
+
+Gate A CI du commit 81e919d7 : quatre workflows push terminés SUCCESS
+(AGA native CPU and delivery path policies, M21 P1 isolated MC68020,
+HWARF DPF1, HWARF DPF2A immediate refresh avec DPF2B).
+B/C : PASS fonctionnel pour les deux exécutions fournies ; option
+Include Error Messages non renseignée, qualification complète non
+établie. D matériel réel non exécutée. Aucune validation de promotion.
+
+La cible scroll 50 FPS / cube 25 FPS n'est pas atteinte. Prochain
+levier proposé : chronométrer séparément effacement, Quad, Bob,
+copie PF1 et attente Swap, puis limiter l'effacement à la zone
+d'ancien dessin par page logique, sans modifier la synchronisation
+R4 ni les gardes souris. Ne pas attribuer le coût à une instruction
+sans mesure. Pas de modification de noyau à ce stade.
+
+Lib active alpha.36R3 et LAST_GOOD alpha.28 conservées.
