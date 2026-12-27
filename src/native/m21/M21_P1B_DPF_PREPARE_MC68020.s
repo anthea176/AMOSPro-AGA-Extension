@@ -110,7 +110,11 @@ m21b_prepare_body:
     bcs.w m21b_pre_refuse
 
     move.l M21B_W1(a4),d0
+    ifd M21_ALPHA36
+    cmpi.l #1,d0                 ; OS DimensionInfo qualified before Prepare
+    else
     cmpi.l #16,d0
+    endc
     bcs.w m21b_pre_refuse
     cmpi.l #32767,d0
     bhi.w m21b_pre_refuse

@@ -1,6 +1,16 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**26/12/2026 — M21-P4b R4 C FAIL WHERE=26 GUARD=7 (PF1 discordant après rebuild).** [Preuves R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md), A/B terminées, 269/269 recalculs, delta Chip/Fast nul A/B. [R5](M21_P4B_R5_ORIGINAL_PF1_2026-12-26.md) décale les rebuilds PF2 sur front PF1 original, garde explicite. NEXT M21P4BR5 seul WinUAE PAL 68020 cycle-exact noJIT, A/B/C + TXT HDD. Alpha.35/LAST_GOOD/ASC/AP20 inchangés ; R5 non testé WinUAE.
+**27/12/2026 — M21 alpha.36 R3 candidate isolée.** [Correction et banc](M21_ALPHA36_R3_2026-12-27.md). R2 2+2 PASS, 2+4 DB_RC -112270. R3 équilibre profondeurs physiques; limites logiques indépendantes, padding à zéro, R5 conservé. Tests CPU 32 Open + 32 DB PASS, B/C/D non exécutées. Alpha.35 active et LAST_GOOD inchangées. NEXT : Runtime R3 sur snapshot A1200 cycle-exact noJIT et journal RAM:M21A36R3_RUNTIME.TXT.
+
+
+
+**26/12/2026 — M21 alpha.36 B FAIL ERR20, R2 diagnostic isolé autorisé (main).** [Journal, R2 et décodage](M21_ALPHA36_R2_DIAGNOSTIC_2026-12-26.md). Open 320×200 2+2 OK, premier DB refusé, zéro swap. R2 230628 o, diagnostic natif uniquement, 52 essais AP20 CPU PASS ; alpha.36 normale reconstruite exacte, alpha.35/LAST_GOOD/ASC courant intacts. NEXT : un seul passage Runtime sur R2, renvoyer DB_RC ; C/D non exécutées, aucune promotion.
+
+**26/12/2026 — M21 alpha.36 candidate publique liée en mémoire (Gate A locale PASS, activation non autorisée).** [Intégration, limite PF2, SHA et banc](M21_ALPHA36_INTEGRATION_2026-12-26.md). R5 public PF1 DB + staging PF2 one-shot (aucun Safe PF2 inventé). Deux nouveaux tokens, primitives/Palette/WaitVbl/Close, tests AP20 et mono-PF 704+218 PASS. B/C/D non exécutées ; alpha.35/LAST_GOOD/ASC courant inchangés. NEXT : autorisation de test avant installation dans snapshot, puis banc unique WinUAE.
+
+**26/12/2026 — M21-P4b R5 PASS WinUAE** (3 phases, 518 REFRESH, 64 rebuilds, Chip/Fast stables, aucune corruption auteur). [Intégration alpha.36](M21_ALPHA36_INTEGRATION_2026-12-26.md) en cours sur main sans P5 : noyau générique lié en mémoire, tokens/owner/DB R5 publics à raccorder ; aucune Lib installable, alpha.35/LAST_GOOD/ASC intouchés.
+
+**26/12/2026 — M21-P4b R4 C FAIL WHERE=26 GUARD=7 (PF1 discordant après rebuild).** [Preuves R4](M21_P4B_R4_GUARDED_REFRESH_2026-12-24.md), A/B terminées, 269/269 recalculs, delta Chip/Fast nul A/B. [R5](M21_P4B_R5_ORIGINAL_PF1_2026-12-26.md) décale les rebuilds PF2 sur front PF1 original, garde explicite. Historique : test R5 terminé, voir résultat ci-dessus. Alpha.35/LAST_GOOD/ASC/AP20 inchangés.
 
 **23/12/2026 — M21-P4a R2 WinUAE ciblé PASS, visuel OK auteur.** [Journal et clôture](M21_P4A_R2_COPPER_2026-12-23.md#retour-auteur--23122026--pass-winuae-ciblé), 2 cycles, 64 swaps, 8 PTR + 2 MOD OK, 2 CLEAN, delta Chip/Fast nul ; deux TXT identiques comptés une seule fois. CI source 3/3 PASS. FPS, double DB simultané, AMOS B/C/D non qualifiés. NEXT : P4b sur accord auteur ; alpha.35/LAST_GOOD/ASC/AP20 inchangés.
 
