@@ -646,3 +646,48 @@ significatif, conserver le code simple B ; profilage natif copie/attente
 à concevoir séparément et à tester sans compromettre R4.
 
 Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+
+### Retour DPF2C — Runtime et Compiler, 27/12/2026
+
+Journaux auteur originaux :
+- [Runtime](evidence/HWARF_DPF2C_RUNTIME_2026-12-27.TXT) SHA256
+  `e3d442a0299ae685a858fd58b7f2d56f8340b10055cfe08fbe042052b1c462d1`.
+- [Compiler](evidence/HWARF_DPF2C_COMPILED_2026-12-27.TXT) SHA256
+  `48d00f9cf7f96b30486f0df8d965299b57aff944d8633cd107aad15808e1ee54`.
+
+SOURCE_TAG HWARF_DPF2C_ABBA_V1, PRG_STATE 1/-1 ; ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1 dans les deux modes. Tous compteurs attendus.
+CI commit 302bd814 : 3/3 SUCCESS (52130772318, 52130772246, 52130772259).
+
+| Phase | Itérations | Runtime ticks | Compiler ticks |
+|---|---:|---:|---:|
+| Swap statique | 300 | 602 | 602 |
+| Scroll seul | 200 | 460 | 402 |
+| Full A1 | 200 | 801 | 801 |
+| Partial B1 | 200 | 636 | 605 |
+| Partial B2 | 200 | 601 | 602 |
+| Full A2 | 200 | 801 | 801 |
+| Micro clear complet | 200 | 182 | 180 |
+| Micro clear partiel | 200 | 71 | 64 |
+| Micro quad | 200 | 118 | 110 |
+| Micro Bob(s) scroll | 200 | 48 | 37 |
+
+Cadences d'itérations PAL (50 ticks/s) : A 12,48 FPS dans les deux
+modes ; B Runtime 16,17 FPS (618,5 ticks, +29,5 % en débit),
+Compiler 16,57 FPS (603,5 ticks, +32,7 % en débit, -24,66 % en temps).
+Compiler vs Runtime B +2,49 % en débit. Scroll 21,74/24,88 FPS,
+Swap statique 24,92 FPS. Microbench Compiler par itération : clear
+18,0 -> 6,4 ms (x2,81), quad 11,0 ms, Bob(s) 3,7 ms.
+Microbench non additif, ne pas déduire par soustraction une durée
+exacte du Swap. A/B fonctionnel sur le périmètre du banc, pas de
+nouvelle preuve visuelle explicite, options Compiler et profil exact
+non encodés dans les logs ; D non exécutée.
+
+Recommandation : retenir le clear partiel au niveau de l'animation,
+sans nouvelle Lib. DPF2D proposé : mesurer séparément copie PF1 et
+attentes du Swap R4 puis envisager une publication de régions
+modifiées générique, avec rectangles accumulés par page et comparaison
+avec le front réel, repli copie intégrale, gardes témoins et WaitBlit
+préservés. Pas de modification native ni promotion dans ce commit.
+Objectif HWARF 50 FPS scroll / 25 FPS cube non atteint.
+Active alpha.36R3 et LAST_GOOD alpha.28 protégées.
