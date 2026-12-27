@@ -158,6 +158,11 @@ m21_bob_blit_ready:
     bhi.w m21_bob_blit_bad
     ; Existing MC68020 painter handles equal-depth Blitter and mixed-depth
     ; CPU fallback, clipping and WaitBlit. Use real physical bitmap.
+    ifd HWARF_DPF2E
+    move.l 80(sp),d0
+    move.l 12(sp),d1
+    bsr.w m21e_mark_height
+    endc
     movea.l 68(sp),a2
     lea 4(a2),a3
     movea.l (a2),a2

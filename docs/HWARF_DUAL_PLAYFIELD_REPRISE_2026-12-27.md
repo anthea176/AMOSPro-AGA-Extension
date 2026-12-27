@@ -810,3 +810,72 @@ du HWARF. Conserver PF2, padding, WaitBlit, témoins R4 et parité.
 Le coût fixe de la copie justifie cette optimisation avant une
 nouvelle campagne de profilage exact. Aucune promesse de FPS.
 Pas de modification Lib ni promotion dans cet archivage.
+
+
+## DPF2E — publication partielle PF1, 27/12/2026
+
+Autorisation auteur : développer sur main uniquement, sans activation.
+Parent non instrumenté DPF2B (240980 o, SHA256
+`937f19b65426b2a290489ed11357b7751266765356b1d2d3009c781319e7e041`).
+Candidate privée alpha.37DPF2E : 241828 o, SHA256
+`4bfdd0e59ab595ea2ddb2e267fea9831c5242ba08d79daceebdfdbe5c0f345ae`.
+Builder reproductible `tools/build_hwarf_dpf2e_in_memory.py`, VASM MC68020.
+AP20 identique (tokens, deux unités terminales vides, seule unité native
+274 modifiée par rapport à DPF2B). Aucun changement de signature.
+
+### Mécanisme
+
+Un octet de métadonnées CPU MEMF_PUBLIC par ligne logique, allocation optionnelle
+au DB Open après validation des trois surfaces, libération sur Close sûr.
+Contexte 672 o (+40 o). Chaque ligne mémorise les écarts possibles de chacune
+des deux pages avec le front physique et l'état zéro prouvé des trois surfaces.
+La page 0 initiale est BMF_CLEAR, page 1 copie l'original. Les écritures
+Line, Quad, Fill/Clear, Bob Blit et Image Region marquent conservativement les
+lignes concernées avant dessin. Image Draw intégral marque toute la page
+(ses dimensions ne sont pas connues par le wrapper). Capture Bob, palette et
+PF2 ne modifient pas les lignes PF1 ; autres commandes de dessin refusées
+par le routeur DPF existant. Un clear zéro réussi sur toute la largeur
+permet d'établir l'égalité des lignes avec le front ou l'autre page connue zéro.
+Les différences de contenus non nuls identiques ne sont pas détectées :
+conservateur, aucune comparaison coûteuse de pixels.
+
+Avant WaitBOVP, construire jusqu'à quatre bandes disjointes de lignes.
+Plus de quatre ou métadonnées indisponibles : full-copy R3 sans plafond de
+résolution ajouté. Chaque BltBitMap copie la largeur logique, tous les plans
+physiques (padding compris), WaitBlit puis contrôle du nombre de plans.
+Aucun DMA de copie si aucune différence possible ; la cadence et les deux
+témoins R4 restent. Après témoin final valide seulement, propager les écarts
+possibles à l'autre page, valider la page publiée et basculer la parité.
+Sur incertitude, conserver l'état scellé R4 et les allocations.
+PF2 one-shot et mono-PF inchangés. Pas de nouvelle limite 320x256/4+4.
+
+### Gate A locale
+
+[Preuve](evidence/HWARF_DPF2E_GATE_A_2026-12-27.TXT) : double build identique,
+32 Open/Close, 32 cycles mixed-depth (16 couples 1..4 x 2 liaisons),
+géométries 81x69, 320x256, 641x400, 2 cycles interlace/initial/edge.
+Oracle pixel indépendant sur chaque Swap (front exact par rapport à la
+page logique, y compris derniers bits de largeur impaire). Vérifie
+Line DMA et CPU, Quad, Fill, Clear, Bob et AGAPIC, absence de copie,
+bandes disjointes, repli fragmentation et allocation, canaries,
+refus parcellaire DMA et témoin post copie. CI inclut ce gate et les
+prédécesseurs. OS/DMA modélisés, pas de mesure de performance réelle.
+
+### Banc unique de test
+
+`tests/proto/hwarf_dpf2e/HWARF_DPF2E_TEST.asc` SHA256
+`1d7fe551e37aa78e92327ac85711f0412aa692c68dd6878ebdd8444bac93c46e`.
+Même ABK privées `HWARF_LOGO4.ABK` et `HWARF_SCROLL4.ABK` déjà utilisées,
+même profil A1200 PAL 68020 cycle-exact noJIT. Installer uniquement dans
+l'environnement de test, relancer AMOS et Merge ASCII.
+300 statiques, 200 scrolls, 200 quad+scroll avec clear partiel (DPF2C).
+Bouger la souris sans clic. Les journaux sont écrits après le chrono
+et le Close sur le disque du programme ; ERR 0, STAGE 60, CLOSE_RETURNED 1,
+RESULT 1 attendus, compteurs 300/200/200. Comparer les ticks au DPF2C.
+Pas de sonde raster, pas de musique. B/C/D à établir.
+Estimation du volume à copier au régime stabilisé (320x256) :
+scroll 8/256 lignes, quad+scroll jusqu'à 139/256 lignes dans ce banc,
+sous réserve des écarts accumulés. Ce ne sont pas des gains FPS mesurés.
+
+Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+Aucune promotion.

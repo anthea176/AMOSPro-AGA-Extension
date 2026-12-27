@@ -57,6 +57,17 @@ m21_image_log:
     blo.s m21_image_bad
     cmp.l 12(a2),d0
     bhi.s m21_image_bad
+    ifd HWARF_DPF2E
+    cmpi.l #12,d7
+    beq.s m21e_image_full_mark
+    move.l (a3),d0              ; destination Y
+    move.l 8(a3),d1             ; crop height
+    bsr.w m21e_mark_height
+    bra.s m21e_image_marked
+m21e_image_full_mark:
+    bsr.w m21e_mark_full
+m21e_image_marked:
+    endc
     movea.l a4,a0
     movea.l a2,a1
     cmpi.l #12,d7

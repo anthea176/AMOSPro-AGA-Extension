@@ -269,6 +269,9 @@ m21db_alloc_sb:
     bsr.w m21db_empty
     tst.l d0
     m21db_diag_guard beq.w,beq.w,m21db_hold,142
+    ifd HWARF_DPF2E
+    bsr.w m21e_init
+    endc
     move.l #1,M21DB_STATE(a4)
     bsr.w m21db_grant
     bra.w m21db_ok
@@ -365,6 +368,9 @@ m21db_close_clean:
     cmpi.l #1,d0
     bne.w m21db_hold
     bsr.w m21db_free_sb
+    ifd HWARF_DPF2E
+    bsr.w m21e_free
+    endc
     ; Restore original descriptors, both sealed. Keep PF2 alternate
     ; allocation until actual Screen Close, even if never published.
     lea M21DB_DESC1(a4),a1
@@ -739,6 +745,9 @@ m21db_exchange:
     cmpi.l #1,d0
     bne.w m21db_exchange_bad
     jsr -228(a6)                 ; previous DMA completed
+    ifd HWARF_DPF2E
+    bsr.w m21e_prepare
+    endc
     ifd HWARF_DPF2D
     clr.l M21DB_PROFILE(a4)
     jsr -384(a6)                 ; just before WaitBOVP
@@ -762,7 +771,11 @@ m21db_exchange:
     movea.l M21DB_STAGE2(a4),a0
 m21db_r3_publish:
     movea.l M21DB_ORIGINAL(a4),a1
+    ifd HWARF_DPF2E
+    bsr.w m21e_copy
+    else
     bsr.w m21db_r3_copy
+    endc
     tst.l d0
     beq.w m21db_exchange_bad
     ifd HWARF_DPF2A_R4
@@ -804,6 +817,9 @@ m21db_profile_done:
     bsr.w m21db_witness
     cmpi.l #1,d0
     bne.w m21db_exchange_bad
+    ifd HWARF_DPF2E
+    bsr.w m21e_commit
+    endc
     eori.l #1,M21DB_STAGEIDX(a4) ; only after DMA complete and witness
     moveq #1,d0
     bra.w m21db_exchange_out
@@ -1439,4 +1455,8 @@ m21db_read_out:
     m21db_diag_stub 283,m21db_read_invalid,568
     m21db_diag_stub 284,m21db_read_mismatch,568
     m21db_diag_stub 285,m21db_read_mismatch,568
+    endc
+
+    ifd HWARF_DPF2E
+    include "HWARF_DPF_DIRTY_MC68020.s"
     endc
