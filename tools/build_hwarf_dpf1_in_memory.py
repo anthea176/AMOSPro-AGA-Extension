@@ -25,7 +25,8 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
     assert not dpf2a_r4 or dpf2a_r3
     parent=build_r3(vasm,padded=True)
     assert sha256(parent).hexdigest()==ALPHA36_R3_SHA
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
+    from verify_hwarf_dpf2g_delivery import r3_reference
+    assert r3_reference(ROOT)==parent
     t,p,n=unpack_ap20(parent)
     assert p[-2:]==[b'',b'']
     oldt,oldp,_=unpack_ap20(alpha35_reference())

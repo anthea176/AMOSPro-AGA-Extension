@@ -82,7 +82,11 @@ def main():
     installed=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
     from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35, alpha35_reference
     from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
-    if sha256(installed).hexdigest()==ALPHA35_SHA:
+    from verify_hwarf_dpf2g_delivery import DPF2G_SHA, verify_pair as verify_dpf2g
+    if sha256(installed).hexdigest()==DPF2G_SHA:
+        r3=verify_dpf2g(installed,active())
+        assert verify_pair35(verify_r3_pair(r3,active()),active())==image
+    elif sha256(installed).hexdigest()==ALPHA35_SHA:
         assert verify_pair35(installed,active())==image
     elif sha256(installed).hexdigest()==ALPHA36_R3_SHA:
         assert verify_pair35(verify_r3_pair(installed,active()),active())==image

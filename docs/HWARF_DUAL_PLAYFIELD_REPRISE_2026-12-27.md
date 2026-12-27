@@ -1050,3 +1050,19 @@ Runtime puis Compiler sous A1200 PAL 68020 cycle-exact noJIT, souris
 mobile ; F 301/201/556 ticks Runtime, 301/201/515 Compiler. Cible 400
 ticks combiné, non atteinte/mesurée par G à ce stade. B/C/D à établir,
 CI étendue, Lib privée ; active alpha.36R3 / LAST_GOOD alpha.28 protégées.
+
+## DPF2G — 2026-12-27 : validation et promotion autorisée
+
+Binaire exact : 242952 octets, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`. A : CI 4/4 PASS sur b0f3c1001ec1daa95e706f6838617014b35474ed. B/C : retour auteur sans corruption graphique pour le banc partiel, ERR=0, STAGE=60, CLOSE_RETURNED=1, RESULT=1. D non testée.
+
+| Phase | Runtime PAL | Compiler PAL |
+|---|---:|---:|
+| 300 swaps statiques | 301 ticks, 49.83/s | 301 ticks, 49.83/s |
+| 200 scrolls | 201 ticks, 49.75/s | 201 ticks, 49.75/s |
+| 200 quad + scroll | 535 ticks, 18.69/s | 409 ticks, 24.45/s |
+
+Compiler DPF2F 515 ticks -> DPF2G 409 ticks (+25.9% débit). Journaux bruts : [B](evidence/HWARF_DPF2G_RUNTIME_2026-12-27.TXT), [C](evidence/HWARF_DPF2G_COMPILED_2026-12-27.TXT). Autorisation explicite de remplacer uniquement dist/AMOSPro_AGA.Lib par la DPF2G exacte. LAST_GOOD alpha.28 et ASC Mixed Depth inchangés. Ancienne R3 demeure dans l'historique Git.
+
+## HWARF DPF V1 — test complet
+
+Source : [HWARF_INTRO_DPF_V1.asc](../tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V1.asc). PF2 16 couleurs logo fixe, PF1 16 couleurs cube et scroll. Deux pages PF1, effacement borné à l'ancienne boîte du cube, scroll avec atlas/Bob natif, horloge PAL (1 px/tick, pose cube toutes les deux ticks), fondus palette hors boucle. Les ressources privées existantes restent à côté du programme; MOD facultatif. Pas de Cls ni d'écran par défaut requis. Test 68020 cycle exact noJIT, Runtime puis Compiler frais (avec et sans Include Error Messages et Create Default Screen). Bouger la souris, vérifier le passage derrière le logo, le texte, les fondus et la sortie clic gauche. Vitesse réelle à mesurer, 50/25 objectif non acquis. Le scroll est encore un atlas préparé, non éditable directement dans l'ASC.

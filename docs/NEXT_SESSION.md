@@ -1,5 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**2026-12-27 — Active alpha.37DPF2G** : promotion exacte autorisée après HWARF B/C sans corruption; LAST_GOOD alpha.28 et Mixed Depth inchangés. Vérification `tools/verify_hwarf_dpf2g_delivery.py` (R3 historique Git, tokens inchangés, deux Lib_Empty finaux). Démo complète HWARF DPF V1 : test Runtime/Compiler à faire. Voir `docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md`.
+
+
 **27/12/2026 — DPF2G candidate privée, Gate A locale PASS.** [Conception et protocole](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#dpf2g--quad-opaque-écritures-directes-des-spans-intérieurs-27122026). Parent F exact, écritures directes des spans opaques intérieurs 4 plans, bords BFINS, autres cas repli F, clear/WaitBlit/scroll inchangés. Profil CPU modélisé : -84,97 % lectures plans, -39,73 % écritures, -1,54 % instructions sur 20 quads. 242952 o SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`. NEXT : même banc Runtime/Compiler, comparer 301/201/556 et 301/201/515 ticks F ; CI à relever, B/C/D et gain FPS non établis. Active alpha.36R3 / LAST_GOOD alpha.28 inchangées.
 
 **27/12/2026 — DPF2F Runtime/Compiler fonctionnels, visuel Compiler OK, CI 4/4.** [Retour F](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#retour-dpf2f--runtime-et-compiler-27122026). Statique 49,83 FPS / scroll 49,75 / combiné 17,99 Runtime et 19,42 Compiler. D non testée. Auteur autorise DPF2G sur F, sans activation ; active alpha.36R3 / LAST_GOOD alpha.28 protégées.
