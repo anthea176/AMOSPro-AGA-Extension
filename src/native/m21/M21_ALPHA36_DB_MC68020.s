@@ -33,6 +33,9 @@ M21DB_GRANT2    equ 176
     ifd HWARF_DPF2A_R3
 M21DB_STAGE2    equ 584          ; second detached PF1 descriptor (36 bytes)
 M21DB_STAGEIDX  equ 620          ; logical page parity, physical front always original
+    ifd HWARF_DPF2D
+M21DB_PROFILE   equ 580          ; reserved 4 bytes after M21_LOG2, diagnostic only
+    endc
     endc
 
 ; M21 R2 diagnostic build only. A4 is the live owner at each guarded
@@ -736,6 +739,11 @@ m21db_exchange:
     cmpi.l #1,d0
     bne.w m21db_exchange_bad
     jsr -228(a6)                 ; previous DMA completed
+    ifd HWARF_DPF2D
+    clr.l M21DB_PROFILE(a4)
+    jsr -384(a6)                 ; just before WaitBOVP
+    bsr.w m21db_profile_sample
+    endc
     movea.l 12(a4),a0
     jsr -402(a6)                 ; start copy after visible viewport
     ifd HWARF_DPF2A_R4
@@ -743,6 +751,9 @@ m21db_exchange:
     ; interval. Keep the final WaitTOF unless a field wrap is observed
     ; across the synchronous copy. VBeamPos is public and read-only.
     jsr -384(a6)                 ; VBeamPos, signed LONG in D0
+    ifd HWARF_DPF2D
+    bsr.w m21db_profile_sample    ; after WaitBOVP
+    endc
     move.l d0,d2                 ; copy helper preserves D2
     endc
     movea.l M21DB_DESC1ALT(a4),a0
@@ -756,6 +767,10 @@ m21db_r3_publish:
     beq.w m21db_exchange_bad
     ifd HWARF_DPF2A_R4
     jsr -384(a6)                 ; after WaitBlit and full-plane acceptance
+    ifd HWARF_DPF2D
+    bsr.w m21db_profile_sample
+    moveq #0,d3                  ; WaitTOF did not run (yet)
+    endc
     cmpi.l #511,d2               ; unsigned bounds also reject negative values
     bhi.s m21db_r4_wait_tof
     cmpi.l #511,d0
@@ -764,10 +779,23 @@ m21db_r3_publish:
     cmpi.l #3,d2                 ; conservative margin over +/-1-line sampling
     bge.s m21db_r4_paced         ; earlier beam line: observed field wrap
 m21db_r4_wait_tof:
+    ifd HWARF_DPF2D
+    moveq #1,d3
+    endc
     endc
     jsr -270(a6)                 ; pace presentation, not a Safe substitute
     ifd HWARF_DPF2A_R4
 m21db_r4_paced:
+    ifd HWARF_DPF2D
+    jsr -384(a6)                 ; final observation, even if WaitTOF skipped
+    bsr.w m21db_profile_sample
+    tst.l M21DB_PROFILE(a4)
+    bmi.s m21db_profile_done
+    tst.l d3
+    beq.s m21db_profile_done
+    ori.l #$10000000,M21DB_PROFILE(a4)
+m21db_profile_done:
+    endc
     endc
     bsr.w m21db_live
     tst.l d0
@@ -1091,6 +1119,26 @@ m21db_r3_copy:
 m21db_r3_copy_out:
     movem.l (sp)+,d2-d7/a2
     rts
+    ifd HWARF_DPF2D
+; Four 7-bit samples (beam line / 4), chronological, sticky invalid.
+; Preserve raw D0 for the unchanged R4 pacing decision; D1 preserved.
+m21db_profile_sample:
+    movem.l d0-d1,-(sp)
+    move.l M21DB_PROFILE(a4),d1
+    bmi.s m21db_profile_sample_out
+    cmpi.l #511,d0
+    bhi.s m21db_profile_sample_bad
+    lsr.l #2,d0
+    lsl.l #7,d1
+    or.l d0,d1
+    move.l d1,M21DB_PROFILE(a4)
+    bra.s m21db_profile_sample_out
+m21db_profile_sample_bad:
+    move.l #-1,M21DB_PROFILE(a4)
+m21db_profile_sample_out:
+    movem.l (sp)+,d0-d1
+    rts
+    endc
     endc
 
 ; Read-only observation of complete active pointer groups. R5 capture/
