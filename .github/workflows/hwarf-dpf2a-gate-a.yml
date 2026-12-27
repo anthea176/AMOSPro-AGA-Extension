@@ -5,8 +5,10 @@ on:
     paths:
       - 'tools/*hwarf_dpf*'
       - 'src/native/m21/**'
+      - 'src/native/primitives/**'
       - 'tests/proto/hwarf_dpf2e/**'
       - 'tests/proto/hwarf_dpf2f/**'
+      - 'tests/proto/hwarf_dpf2g/**'
       - 'tests/proto/hwarf_dpf2a/**'
       - 'tests/proto/hwarf_dpf2b/**'
       - 'tests/proto/hwarf_dpf2c/**'
@@ -85,4 +87,7 @@ jobs:
           python3 -B tools/build_hwarf_dpf2f_in_memory.py --vasm "$VASM"
           python3 -B tools/test_hwarf_dpf2f_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2f/HWARF_DPF2F_TEST.asc
+          python3 -B tools/build_hwarf_dpf2g_in_memory.py --vasm "$VASM"
+          python3 -B tools/test_hwarf_dpf2g_cpu.py --vasm "$VASM"
+          python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2g/HWARF_DPF2G_TEST.asc
           git diff --exit-code -- dist tests/current

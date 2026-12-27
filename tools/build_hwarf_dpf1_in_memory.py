@@ -14,11 +14,12 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False):
     assert not (dpf2a_r2 or dpf2a_r3) or dpf2a
     assert not (dpf2a_r2 and dpf2a_r3)
     assert not (dpf2d or dpf2e) or dpf2b
     assert not (dpf2d and dpf2e)
+    assert not dpf2g or dpf2f
     assert not dpf2f or dpf2e
     assert not dpf2b or dpf2a_r4
     assert not dpf2a_r4 or dpf2a_r3
@@ -65,7 +66,7 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
             (tmp/'hwarf_dpf_bob_symbols.inc').write_text(symbols(p[250])+f"DPF_BOB_CAPTURE_ENTRY equ {lab['get_entry']}\n")
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "HWARF_DPF_BOB_MC68020.s"\n')
             bob=gate_group(vasm,tmp,250,oldp[250],dpf2b=True)
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()))
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
@@ -79,7 +80,7 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         for errors in (True,False):
             for field in ('instruction','function'):
                 assert compiler_source_index(row[field],len(parts),errors)==row[field]
-    title=n.replace(b'alpha.36R3',b'alpha.37DPF2F' if dpf2f else b'alpha.37DPF2E' if dpf2e else b'alpha.37DPF2D' if dpf2d else b'alpha.37DPF2B' if dpf2b else b'alpha.37DPF2AR4' if dpf2a_r4 else b'alpha.37DPF2AR3' if dpf2a_r3 else (b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')))
+    title=n.replace(b'alpha.36R3',b'alpha.37DPF2G' if dpf2g else b'alpha.37DPF2F' if dpf2f else b'alpha.37DPF2E' if dpf2e else b'alpha.37DPF2D' if dpf2d else b'alpha.37DPF2B' if dpf2b else b'alpha.37DPF2AR4' if dpf2a_r4 else b'alpha.37DPF2AR3' if dpf2a_r3 else (b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')))
     assert title!=n and parts[-2:]==[b'',b'']
     image=repack_ap20(parent,t,parts,title)
     assert unpack_ap20(image)==(t,parts,title)

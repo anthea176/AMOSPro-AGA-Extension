@@ -1005,3 +1005,48 @@ ciblant le coût du Quad et l'effacement, sans toucher au scroll ni
 affaiblir la sécurité DMA. 400 ticks visés / 200 frames (25 FPS) ;
 aucun engagement de performance avant essai. Active alpha.36R3 et
 LAST_GOOD alpha.28 protégées ; aucune promotion.
+
+
+### DPF2G — Quad opaque, écritures directes des spans intérieurs (27/12/2026)
+
+Parent DPF2F qualifié exact, SHA256 405d532bd05dcb6f6046d364a53bc794224439a03cb25a1126f16c0494069ad7.
+Audit : le moteur P2 utilise BFINS pour les quatre plans, même pour des
+blocs pleins de 32 bits. Les accès lecture-modification-écriture sont
+inutiles pour les pixels intérieurs opaques. DPF2G conserve le parcours
+des arêtes, le clipping, les vérifications, la sémantique du pen et le
+masquage des bords. Pour un span >=48 pixels sur BitMap physique 4 plans,
+aligne au mot, préserve la tête via BFINS, écrit les blocs pleins par
+MOVE.L/MOVE.W et masque la queue via BFINS. Aucun scratch, aucune nouvelle
+limite de résolution/profondeur ; les autres profondeurs et spans courts
+gardent F. Le seuil 48 est un choix conservateur à mesurer.
+RectFill/SetRast restent inchangés : pas de suppression de WaitBlit
+avant les écritures CPU ni après une opération Gfx ; aucune hypothèse de
+fin DMA basée sur le VBL. Publication DPF2F et scroll inchangés.
+Le coût réel du clear n'est pas isolé ici.
+
+Profil CPU modélisé de 20 quads du banc 320x256 (oracle pixel, mêmes pens,
+WinUAE non exécuté ici) :
+
+| Compteur | F | G | Réduction |
+|---|---:|---:|---:|
+| Instructions natives | 357380 | 351893 | 1,54 % |
+| Octets lus dans plans (hooks CPU) | 219796 | 33036 | 84,97 % |
+| Octets écrits dans plans (hooks CPU) | 219796 | 132476 | 39,73 % |
+
+Ces comptes de hooks Unicorn ne sont ni cycles 68020 réels ni trafic
+bus Chip mesuré ; pas une prédiction FPS, ni un profil de frame entière.
+Gate A locale PASS : [preuve](evidence/HWARF_DPF2G_GATE_A_2026-12-27.TXT).
+1168 cas frontières/alignement/pens, 138 cas clipping, 160 appels
+matrice profondeur 1..8, 1452 appels oracle dont 988 faces cube, 144
+quads larges AP20 sur les deux PF et deux dispositions,
+régression F entière (32 Open/Close, 32 mixed-depth, replis/fautes).
+Deux builds reproductibles, 242952 octets,
+SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`.
+Tokens et les deux Lib_Empty finaux exacts ; seule unité 274 modifiée.
+Preflight ASC PASS, politiques 9/9 et 19/19.
+Banc [HWARF_DPF2G_TEST.asc](../tests/proto/hwarf_dpf2g/HWARF_DPF2G_TEST.asc) :
+même charge et assets privés que F, seuls identifiants changés. Tester
+Runtime puis Compiler sous A1200 PAL 68020 cycle-exact noJIT, souris
+mobile ; F 301/201/556 ticks Runtime, 301/201/515 Compiler. Cible 400
+ticks combiné, non atteinte/mesurée par G à ce stade. B/C/D à établir,
+CI étendue, Lib privée ; active alpha.36R3 / LAST_GOOD alpha.28 protégées.

@@ -1,5 +1,12 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; Four planes only. One width decision for all four BFINS writes.
+    ifd HWARF_DPF2G
+    ; Long spans only. Short spans retain exact F backend.
+    cmpi.w #48,d2
+    blo.w p2_g_short
+    include "src/native/primitives/QUAD_P2G_PLANES.s"
+p2_g_short:
+    endc
     movem.l 8(a2),a0-a1
     movem.l 16(a2),a4/a6
     adda.l d0,a0
