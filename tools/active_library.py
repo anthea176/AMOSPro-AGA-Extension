@@ -524,6 +524,12 @@ def verify_active(root: Path):
     from build_mixed_depth_release import ALPHA34_SHA, verify_pair
     from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35
     from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
+    from verify_hwarf_dpf2g_delivery import DPF2G_SHA, verify_pair as verify_dpf2g
+    if current_sha==DPF2G_SHA:
+        from verify_g015_alpha28_delivery import verify_library
+        verify_library(good,good,root)
+        verify_dpf2g(cur,good,root)
+        return cur,good,"0.15.0-alpha.37DPF2G active; 123 names / 124 signatures / 277 AP20; HWARF A/B/C functional PASS, D untested; LAST_GOOD alpha28"
     if current_sha==ALPHA36_R3_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

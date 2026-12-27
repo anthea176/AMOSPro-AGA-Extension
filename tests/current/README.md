@@ -1,6 +1,6 @@
 # Banc unique Mixed Depth — WinUAE
 
-Lib active alpha.36R3 : M21 A/B/C fonctionnelles PASS. Ce banc demeure la référence historique mono-PF ; [banc M21 séparé et preuves](../../docs/M21_ALPHA36_R3_2026-12-27.md). Les résultats ci-dessous concernent exclusivement alpha.34. Correctif Guru sur Test.Asc confirmé par l’auteur (22/12/2026) ; qualification transversale alpha.35 non établie. Aucun changement de cet ASC Mixed Depth.
+Lib active alpha.37DPF2G : M21 A/B/C fonctionnelles PASS. Ce banc demeure la référence historique mono-PF ; [banc M21 séparé et preuves](../../docs/M21_ALPHA36_R3_2026-12-27.md). Les résultats ci-dessous concernent exclusivement alpha.34. Correctif Guru sur Test.Asc confirmé par l’auteur (22/12/2026) ; qualification transversale alpha.35 non établie. Aucun changement de cet ASC Mixed Depth.
 
 B/C fonctionnelles PASS auteur le 22/12/2026, sur le banc corrigé `MIXED_DEPTH_ALPHA34b.asc`, conservé octet pour octet sous le nom canonique `MIXED_DEPTH_ALPHA34.asc`. Lib historique alpha.34, MC68020 minimum ; LAST_GOOD alpha.28 protégée.
 

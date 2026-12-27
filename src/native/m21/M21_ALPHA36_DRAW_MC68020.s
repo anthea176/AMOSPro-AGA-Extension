@@ -61,7 +61,11 @@ m21a36d_pop:
 
     moveq #0,d0                 ; reject only after popping all AMOS args
     cmpi.l #3,(a0)
+    ifd HWARF_DPF2E
+    bne.w m21a36d_draw_done
+    else
     bne.s m21a36d_draw_done
+    endc
     cmpi.l #1,M21A36D_DBSTATE(a0)
     bne.s m21a36d_draw_done
     ifd M21_DPF_PAD
@@ -85,6 +89,13 @@ m21a36d_logdepth:
     bne.s m21a36d_draw_done
     endif
     movea.l a0,a4
+    ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_primitive_mark
+    else
+    bsr.w m21e_primitive_mark
+    endc
+    endc
     lea M21A36D_TARGET(a0),a0
     move.l d5,d0
     tst.l d6
@@ -99,6 +110,9 @@ m21a36d_not_line:
 m21a36d_rectangle:
     bsr.w m21t_fill
 m21a36d_dirty:
+    ifd HWARF_DPF2E
+    bsr.w m21e_clear_known
+    endc
     tst.l d0
     beq.s m21a36d_draw_done
     cmpi.l #2,M21A36D_SELECT(a4)

@@ -19,7 +19,8 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.36R3 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 231008 octets, SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181`, 123 commandes / 124 signatures / 277 AP20. Dual Playfield AGA 2/4/8/16 couleurs par PF ; A/B/C fonctionnelles PASS auteur, D non testée. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves et limites M21](docs/M21_ALPHA36_R3_2026-12-27.md).
+**0.15.0-alpha.37DPF2G — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 242952 octets, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`, 123 commandes / 124 signatures / 277 AP20. Dual Playfield AGA 2/4/8/16 couleurs par PF ; A/B/C fonctionnelles PASS auteur, D non testée. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves et limites M21](docs/M21_ALPHA36_R3_2026-12-27.md).
+DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
@@ -28,7 +29,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 ## Commandes AMOS principales
 Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.36R3** — **123 commandes / 124 signatures / 277 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.37DPF2G** — **123 commandes / 124 signatures / 277 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 **Dual Playfield M21 :** PF2 pen 0 transparent. PF1 double-bufferisé ; PF2 modifiable uniquement avant sa première publication. En contexte DPF, seules les commandes Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad et Palette Set/Get sont raccordées ; les autres routes sont refusées. Aucune restriction aux seules résolutions testées, sous réserve du ModeID et des limites OS.
 
 | Commande | Syntaxe exacte | Paramètres et comportement |

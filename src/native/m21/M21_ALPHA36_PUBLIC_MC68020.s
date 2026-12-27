@@ -5,7 +5,15 @@
     ifd M21_DPF_PAD
     ifd HWARF_DPF2A_R3
     ifd HWARF_DPF2B
+    ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+M21_CTX_SIZE equ 744
+    else
+M21_CTX_SIZE equ 672
+    endc
+    else
 M21_CTX_SIZE equ 632
+    endc
 M21_BOB_BASE equ 624
 M21_BOB_USED equ 628
     else

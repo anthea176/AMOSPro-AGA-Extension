@@ -1,5 +1,8 @@
 # Règles sources — AMOSPro AGA Extension
 
+**2026-12-27 — Active alpha.37DPF2G** : promotion exacte autorisée après HWARF B/C sans corruption; LAST_GOOD alpha.28 et Mixed Depth inchangés. Vérification `tools/verify_hwarf_dpf2g_delivery.py` (R3 historique Git, tokens inchangés, deux Lib_Empty finaux). Démo complète HWARF DPF V1 : test Runtime/Compiler à faire. Voir `docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md`.
+
+
 **27/12/2026 — Activation alpha.36R3 autorisée par l’auteur (main uniquement).** Lib active 231008 octets, SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181`, blob `62cd6e2492a9ea22cc6e2c7480ae53e5149827e1`. M21 A/B/C fonctionnelles PASS ; hypothèse RAM: pour delta Fast ponctuel, test ciblé disponible mais non exécuté. D non testée. LAST_GOOD alpha.28 et ASC unique inchangés. [Preuves et limites R3](docs/M21_ALPHA36_R3_2026-12-27.md). NEXT : HWARF DPF 16/16. Aucun développement natif supplémentaire activé automatiquement.
 
 **22/12/2026 — Activation TEST alpha.35 autorisée, main uniquement.** Correctif compilation sans messages : deux unités AP20 vides réservées en fin de table ; aucune modification des routines ni de l’API. 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, blob `b95c90a26d40a543c057ec0909aea292bb73b3a3`. CI préalable 51160967790 et 51160967911 PASS. LAST_GOOD alpha.28 et banc Mixed Depth inchangés ; M21 suspendu. NEXT : même Test.Asc auteur, Compiler sans puis avec messages d’erreur ; B/C/D alpha.35 à établir. Rapport : docs/QUAD_COMPILER_AP20_ALPHA35.md.

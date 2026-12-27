@@ -1,0 +1,53 @@
+DPF2G Gate A locale — 2026-12-27
+Parent DPF2F exact, AP20 token table unchanged, only unit 274 modified, final two empty units preserved.
+HWARF_DPF2G_BUILD_PASS 242952 619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48
+MC68020 pair 1494 b37badfb47c1ac54878fa76f1facbe44490ecbdfd7e9ae15c74884f38f9c0a66
+MC68020 pair 1678 723609c8afe80eb1f61f449ea243c618d34bed84923db767d48deb473436d8ec
+DPF2G span boundary oracle PASS 1168 cases
+P2 clipping / pen / width PASS 138
+P2 CPU bitmap matrix PASS 160 calls across depths 1..8
+Synthetic cube: 988 projected faces, empty or degenerate: 0
+PASS 1452 checked calls, 360 angles, two placements, mocked OS
+DPF2G modeled instructions / plane read bytes / plane write bytes [357380, 219796, 219796] [351893, 33036, 132476]
+DPF2G exact AP20 SHA256 619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48
+DPF2G public wide quad PASS 144 draws, both PF, 2 layouts, 4 logical depths
+DPF2F_CPU_PASS runtime 1 1 641 400
+DPF2F_CPU_PASS runtime 1 2 81 69
+DPF2F_CPU_PASS runtime 1 3 320 256
+DPF2F_CPU_PASS runtime 1 4 641 400
+DPF2F_CPU_PASS runtime 2 1 81 69
+DPF2F_CPU_PASS runtime 2 2 320 256
+DPF2F_CPU_PASS runtime 2 3 641 400
+DPF2F_CPU_PASS runtime 2 4 81 69
+DPF2F_CPU_PASS runtime 3 1 320 256
+DPF2F_CPU_PASS runtime 3 2 641 400
+DPF2F_CPU_PASS runtime 3 3 81 69
+DPF2F_CPU_PASS runtime 3 4 320 256
+DPF2F_CPU_PASS runtime 4 1 641 400
+DPF2F_CPU_PASS runtime 4 2 81 69
+DPF2F_CPU_PASS runtime 4 3 320 256
+DPF2F_CPU_PASS runtime 4 4 641 400
+DPF2F_CPU_PASS direct 1 1 641 400
+DPF2F_CPU_PASS direct 1 2 81 69
+DPF2F_CPU_PASS direct 1 3 320 256
+DPF2F_CPU_PASS direct 1 4 641 400
+DPF2F_CPU_PASS direct 2 1 81 69
+DPF2F_CPU_PASS direct 2 2 320 256
+DPF2F_CPU_PASS direct 2 3 641 400
+DPF2F_CPU_PASS direct 2 4 81 69
+DPF2F_CPU_PASS direct 3 1 320 256
+DPF2F_CPU_PASS direct 3 2 641 400
+DPF2F_CPU_PASS direct 3 3 81 69
+DPF2F_CPU_PASS direct 3 4 320 256
+DPF2F_CPU_PASS direct 4 1 641 400
+DPF2F_CPU_PASS direct 4 2 81 69
+DPF2F_CPU_PASS direct 4 3 320 256
+DPF2F_CPU_PASS direct 4 4 641 400
+HWARF_DPF2F_PASS 32 Open/Close, 32 mixed-depth lifecycles, 2 interlace/initial/edge lifecycles, no-copy, partial, fragmentation, allocation fallback, sticky DMA/witness faults
+HWARF_DPF2G_PASS exact F regression and independent wide quad oracle
+AMOS PREFLIGHT: PASS (controle statique uniquement; Runtime/Compiler non testes)
+CPU policy 9/9; delivery path policy 19/19
+Physical DMA, A1200 timing and AMOS runtime/compiler not executed here. Modeled memory hook counts are not physical bus cycles.
+62cd6e2492a9ea22cc6e2c7480ae53e5149827e1
+99d6dd029f828e66bc14088e746a89d5f2405015
+889d895df8ae4c1da392f6e9d3ec702e123cc1d9

@@ -810,3 +810,263 @@ du HWARF. Conserver PF2, padding, WaitBlit, témoins R4 et parité.
 Le coût fixe de la copie justifie cette optimisation avant une
 nouvelle campagne de profilage exact. Aucune promesse de FPS.
 Pas de modification Lib ni promotion dans cet archivage.
+
+
+## DPF2E — publication partielle PF1, 27/12/2026
+
+Autorisation auteur : développer sur main uniquement, sans activation.
+Parent non instrumenté DPF2B (240980 o, SHA256
+`937f19b65426b2a290489ed11357b7751266765356b1d2d3009c781319e7e041`).
+Candidate privée alpha.37DPF2E : 241828 o, SHA256
+`4bfdd0e59ab595ea2ddb2e267fea9831c5242ba08d79daceebdfdbe5c0f345ae`.
+Builder reproductible `tools/build_hwarf_dpf2e_in_memory.py`, VASM MC68020.
+AP20 identique (tokens, deux unités terminales vides, seule unité native
+274 modifiée par rapport à DPF2B). Aucun changement de signature.
+
+### Mécanisme
+
+Un octet de métadonnées CPU MEMF_PUBLIC par ligne logique, allocation optionnelle
+au DB Open après validation des trois surfaces, libération sur Close sûr.
+Contexte 672 o (+40 o). Chaque ligne mémorise les écarts possibles de chacune
+des deux pages avec le front physique et l'état zéro prouvé des trois surfaces.
+La page 0 initiale est BMF_CLEAR, page 1 copie l'original. Les écritures
+Line, Quad, Fill/Clear, Bob Blit et Image Region marquent conservativement les
+lignes concernées avant dessin. Image Draw intégral marque toute la page
+(ses dimensions ne sont pas connues par le wrapper). Capture Bob, palette et
+PF2 ne modifient pas les lignes PF1 ; autres commandes de dessin refusées
+par le routeur DPF existant. Un clear zéro réussi sur toute la largeur
+permet d'établir l'égalité des lignes avec le front ou l'autre page connue zéro.
+Les différences de contenus non nuls identiques ne sont pas détectées :
+conservateur, aucune comparaison coûteuse de pixels.
+
+Avant WaitBOVP, construire jusqu'à quatre bandes disjointes de lignes.
+Plus de quatre ou métadonnées indisponibles : full-copy R3 sans plafond de
+résolution ajouté. Chaque BltBitMap copie la largeur logique, tous les plans
+physiques (padding compris), WaitBlit puis contrôle du nombre de plans.
+Aucun DMA de copie si aucune différence possible ; la cadence et les deux
+témoins R4 restent. Après témoin final valide seulement, propager les écarts
+possibles à l'autre page, valider la page publiée et basculer la parité.
+Sur incertitude, conserver l'état scellé R4 et les allocations.
+PF2 one-shot et mono-PF inchangés. Pas de nouvelle limite 320x256/4+4.
+
+### Gate A locale
+
+[Preuve](evidence/HWARF_DPF2E_GATE_A_2026-12-27.TXT) : double build identique,
+32 Open/Close, 32 cycles mixed-depth (16 couples 1..4 x 2 liaisons),
+géométries 81x69, 320x256, 641x400, 2 cycles interlace/initial/edge.
+Oracle pixel indépendant sur chaque Swap (front exact par rapport à la
+page logique, y compris derniers bits de largeur impaire). Vérifie
+Line DMA et CPU, Quad, Fill, Clear, Bob et AGAPIC, absence de copie,
+bandes disjointes, repli fragmentation et allocation, canaries,
+refus parcellaire DMA et témoin post copie. CI inclut ce gate et les
+prédécesseurs. OS/DMA modélisés, pas de mesure de performance réelle.
+
+### Banc unique de test
+
+`tests/proto/hwarf_dpf2e/HWARF_DPF2E_TEST.asc` SHA256
+`1d7fe551e37aa78e92327ac85711f0412aa692c68dd6878ebdd8444bac93c46e`.
+Même ABK privées `HWARF_LOGO4.ABK` et `HWARF_SCROLL4.ABK` déjà utilisées,
+même profil A1200 PAL 68020 cycle-exact noJIT. Installer uniquement dans
+l'environnement de test, relancer AMOS et Merge ASCII.
+300 statiques, 200 scrolls, 200 quad+scroll avec clear partiel (DPF2C).
+Bouger la souris sans clic. Les journaux sont écrits après le chrono
+et le Close sur le disque du programme ; ERR 0, STAGE 60, CLOSE_RETURNED 1,
+RESULT 1 attendus, compteurs 300/200/200. Comparer les ticks au DPF2C.
+Pas de sonde raster, pas de musique. B/C/D à établir.
+Estimation du volume à copier au régime stabilisé (320x256) :
+scroll 8/256 lignes, quad+scroll jusqu'à 139/256 lignes dans ce banc,
+sous réserve des écarts accumulés. Ce ne sont pas des gains FPS mesurés.
+
+Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+Aucune promotion.
+
+
+### Retour DPF2E — Runtime, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2E_RUNTIME_2026-12-27.TXT),
+SHA256 `d29666afe63ac3428d2f242b10b273fba6b2e8766bc053930ab870c6f9e4dd28`.
+SOURCE_TAG HWARF_DPF2E_PARTIAL_V1, PRG_STATE 1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1 ; 300/200/200 itérations attendues.
+CI commit 1b608a4 : 4/4 SUCCESS (52161220808, 52161220794,
+52161220805, 52161220814).
+
+| Phase | Itérations | DPF2C Runtime ticks | DPF2E Runtime ticks | DPF2E FPS PAL | Gain débit |
+|---|---:|---:|---:|---:|---:|
+| Statique | 300 | 602 | 600 | 25,00 | +0,33 % |
+| Scroll | 200 | 460 | 201 | 49,75 | +128,86 % |
+| Quad+scroll clear partiel | 200 | 618,5 (moyenne B1/B2) | 599 | 16,69 | +3,26 % |
+
+Résultat fonctionnel B sur le périmètre du journal. Pas de nouvelle
+confirmation visuelle explicite, profil exact non encodé dans le log,
+C/D non exécutées. Le scroll seul atteint pratiquement la cadence
+PAL ; le combiné reste à ~60 ms/itération, gain limité. Ne pas
+attribuer ce coût à un composant unique sans nouvelle mesure.
+NEXT : même ASC et Lib candidate en Compiler, contrôle visuel souris
+et retour journal ; comparer clear partiel DPF2C compilé. Aucun
+changement de code ni activation. Active alpha.36R3 / LAST_GOOD
+alpha.28 / ASC courant inchangés.
+
+
+### Retour DPF2E — Compiler, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2E_COMPILED_2026-12-27.TXT),
+SHA256 `4946bae7ca7c38e572ee1e1dc3c1c8a6e3930da58181c2d7e810a37b5a1c6943`.
+PRG_STATE -1, SOURCE_TAG HWARF_DPF2E_PARTIAL_V1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1. Retour visuel explicite auteur : « non pas de
+corruption », en réponse au contrôle souris. Profil demandé 68020
+cycle-exact noJIT ; non encodé dans les journaux. Gate B/C fonctionnelles
+sur ce banc, visuel confirmé auteur ; Gate D non exécutée.
+
+| Phase | Itérations | DPF2C Compiler ticks | DPF2E Compiler ticks | DPF2E FPS PAL | Gain débit |
+|---|---:|---:|---:|---:|---:|
+| Statique | 300 | 602 | 601 | 24,96 | +0,17 % |
+| Scroll | 200 | 402 | 201 | 49,75 | +100,00 % |
+| Quad+scroll clear partiel | 200 | 603,5 (moyenne B1/B2) | 599 | 16,69 | +0,75 % |
+
+Le Runtime et le Compiler DPF2E ont exactement les mêmes temps en scroll
+et quad+scroll. Le palier 50/3 FPS du combiné suggère une contrainte de
+cadence/charge totale, pas une preuve de cause unique. Le gain de
+publication partielle est démontré pour le scroll ; l'objectif démo
+scroll 50 et cube 25 simultanés reste à atteindre.
+
+Proposition DPF2F (à autoriser séparément) : garder DPF2E comme référence
+stable et réduire la largeur des bandes PF1 copiées par suivi conservateur
+des bornes horizontales par ligne et page (ou rectangles équivalents),
+avec fusion et repli intégral des cas non prouvés. Marquer chaque route
+de dessin, conserver cohérence page/front, clipping, profondeurs,
+WaitBlit et témoins R4. À comparer à la DPF2E exacte ; ne pas promettre
+25 FPS sans mesure. Aucun code F ni promotion automatique.
+
+
+### DPF2F — publication PF1 rectangulaire (27/12/2026)
+
+Accord auteur : DPF2F sur DPF2E exacte, main uniquement, sans activation.
+Chaque page détachée possède un intervalle X conservateur par groupe de
+16 lignes, indépendant des flags Y exacts DPF2E. Alignement X extérieur
+sur 16 pixels, clipping à la largeur logique, dimensions LONG.
+Mémoire publique CPU facultative, 16 octets par groupe (256 octets pour
+320x256), contexte privé 744 octets. Pas de nouvelle limite de résolution
+ni de profondeur ; aucun token ajouté. Les deux Lib_Empty finaux sont
+conservés, seule l'unité AP20 274 change. Les routes ligne, quad,
+fill/clear, Bob (largeur en pixels, non stride) et image region/full
+marquent avant écriture. PF2 non modifié. E conserve les preuves zéro.
+Au plus quatre bandes Y avec union X du groupe ; fragmentation => copie
+intégrale ; échec allocation X => E ; échec allocation Y => R3.
+Les copies restent strictement synchrones, même BitMap front, même masque
+de plans, WaitBlit par copie, mêmes témoins R4 et parité. Les intervalles
+sont propagés et effacés seulement après succès et témoin final (une
+borne inconnue peut être élargie préventivement avant copie).
+Les bornes sont conservatrices : elles peuvent accumuler les écarts,
+et le coût CPU supplémentaire peut annuler le gain DMA. Aucun gain FPS
+affirmé avant mesure.
+
+Gate A locale PASS : [preuve](evidence/HWARF_DPF2F_GATE_A_2026-12-27.TXT).
+32 ouvertures/fermetures, 32 cycles combinés des profondeurs PF1/PF2 1..4,
+81x69, 320x256, 641x400, deux dispositions AP20 ; 2 cycles interlace/initial/edge,
+ligne/quad, Bob négatif clippé, image crop/full, bord droit impair,
+intervalles disjoints et mouvements alternés, absence de copie,
+fragmentation, échec des deux allocations et fautes DMA/témoin collantes.
+Oracle indépendant des pixels du front et des bits de padding. Preflight
+AMOS statique PASS, politiques 9/9 et 19/19. VASM projet, build reproductible
+242768 octets SHA256 `405d532bd05dcb6f6046d364a53bc794224439a03cb25a1126f16c0494069ad7`.
+Parent E exact vérifié. Lib privée, pas d'artefact binaire dans Git.
+Active alpha.36R3, LAST_GOOD alpha.28 et ASC courant protégés.
+
+Banc : [HWARF_DPF2F_TEST.asc](../tests/proto/hwarf_dpf2f/HWARF_DPF2F_TEST.asc),
+mêmes assets privés et charge que E (seuls identifiants changés).
+A1200 PAL 68020 cycle-exact noJIT, Runtime puis Compiler si stable,
+bouger la souris sans clic. Comparer ticks 600/201/599 (E Runtime)
+et 601/201/599 (E Compiler), cible 400 ticks max pour 200 quad+scroll
+à 25 FPS, sans régression de scroll 50 FPS. Journaux HDD après Close.
+CI étendue ; B/C/D et performance réelle restent à établir.
+
+
+### Retour DPF2F — Runtime et Compiler (27/12/2026)
+
+[Journaux Runtime](evidence/HWARF_DPF2F_RUNTIME_2026-12-27.TXT) et
+[Compiler](evidence/HWARF_DPF2F_COMPILED_2026-12-27.TXT) originaux.
+SHA256 respectifs `64164d919f23ef837a604bc713f6ae9831514a73fa5b63f1555b5eb57d4dd09b`
+et `9e2e44fbe93917db5d6561fa5db89485d23f34ec24ae00307f6f0fa60830b8d0`.
+SOURCE_TAG HWARF_DPF2F_PARTIAL_V1, PRG_STATE 1 / -1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1, 700 itérations par mode. Auteur : « pas de
+corruption graphique » en Compiler. Profil demandé A1200 PAL 68020
+cycle-exact noJIT, non encodé dans les journaux. Gates B Runtime et C
+fonctionnelles sur ce scénario, visuel Compiler confirmé ; D non testée.
+CI 116b79f 4/4 SUCCESS (52163019913, 52163019907, 52163019916, 52163019909).
+
+| Phase | Itérations | F Runtime ticks | F Runtime FPS | F Compiler ticks | F Compiler FPS | Gain Compiler vs E |
+|---|---:|---:|---:|---:|---:|---:|
+| Statique | 300 | 301 | 49,83 | 301 | 49,83 | +99,67 % |
+| Scroll | 200 | 201 | 49,75 | 201 | 49,75 | 0 % |
+| Quad+scroll | 200 | 556 | 17,99 | 515 | 19,42 | +16,31 % |
+
+DPF2F est la référence privée stable. Accord auteur pour DPF2G sur F,
+ciblant le coût du Quad et l'effacement, sans toucher au scroll ni
+affaiblir la sécurité DMA. 400 ticks visés / 200 frames (25 FPS) ;
+aucun engagement de performance avant essai. Active alpha.36R3 et
+LAST_GOOD alpha.28 protégées ; aucune promotion.
+
+
+### DPF2G — Quad opaque, écritures directes des spans intérieurs (27/12/2026)
+
+Parent DPF2F qualifié exact, SHA256 405d532bd05dcb6f6046d364a53bc794224439a03cb25a1126f16c0494069ad7.
+Audit : le moteur P2 utilise BFINS pour les quatre plans, même pour des
+blocs pleins de 32 bits. Les accès lecture-modification-écriture sont
+inutiles pour les pixels intérieurs opaques. DPF2G conserve le parcours
+des arêtes, le clipping, les vérifications, la sémantique du pen et le
+masquage des bords. Pour un span >=48 pixels sur BitMap physique 4 plans,
+aligne au mot, préserve la tête via BFINS, écrit les blocs pleins par
+MOVE.L/MOVE.W et masque la queue via BFINS. Aucun scratch, aucune nouvelle
+limite de résolution/profondeur ; les autres profondeurs et spans courts
+gardent F. Le seuil 48 est un choix conservateur à mesurer.
+RectFill/SetRast restent inchangés : pas de suppression de WaitBlit
+avant les écritures CPU ni après une opération Gfx ; aucune hypothèse de
+fin DMA basée sur le VBL. Publication DPF2F et scroll inchangés.
+Le coût réel du clear n'est pas isolé ici.
+
+Profil CPU modélisé de 20 quads du banc 320x256 (oracle pixel, mêmes pens,
+WinUAE non exécuté ici) :
+
+| Compteur | F | G | Réduction |
+|---|---:|---:|---:|
+| Instructions natives | 357380 | 351893 | 1,54 % |
+| Octets lus dans plans (hooks CPU) | 219796 | 33036 | 84,97 % |
+| Octets écrits dans plans (hooks CPU) | 219796 | 132476 | 39,73 % |
+
+Ces comptes de hooks Unicorn ne sont ni cycles 68020 réels ni trafic
+bus Chip mesuré ; pas une prédiction FPS, ni un profil de frame entière.
+Gate A locale PASS : [preuve](evidence/HWARF_DPF2G_GATE_A_2026-12-27.TXT).
+1168 cas frontières/alignement/pens, 138 cas clipping, 160 appels
+matrice profondeur 1..8, 1452 appels oracle dont 988 faces cube, 144
+quads larges AP20 sur les deux PF et deux dispositions,
+régression F entière (32 Open/Close, 32 mixed-depth, replis/fautes).
+Deux builds reproductibles, 242952 octets,
+SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`.
+Tokens et les deux Lib_Empty finaux exacts ; seule unité 274 modifiée.
+Preflight ASC PASS, politiques 9/9 et 19/19.
+Banc [HWARF_DPF2G_TEST.asc](../tests/proto/hwarf_dpf2g/HWARF_DPF2G_TEST.asc) :
+même charge et assets privés que F, seuls identifiants changés. Tester
+Runtime puis Compiler sous A1200 PAL 68020 cycle-exact noJIT, souris
+mobile ; F 301/201/556 ticks Runtime, 301/201/515 Compiler. Cible 400
+ticks combiné, non atteinte/mesurée par G à ce stade. B/C/D à établir,
+CI étendue, Lib privée ; active alpha.36R3 / LAST_GOOD alpha.28 protégées.
+
+## DPF2G — 2026-12-27 : validation et promotion autorisée
+
+Binaire exact : 242952 octets, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`. A : CI 4/4 PASS sur b0f3c1001ec1daa95e706f6838617014b35474ed. B/C : retour auteur sans corruption graphique pour le banc partiel, ERR=0, STAGE=60, CLOSE_RETURNED=1, RESULT=1. D non testée.
+
+| Phase | Runtime PAL | Compiler PAL |
+|---|---:|---:|
+| 300 swaps statiques | 301 ticks, 49.83/s | 301 ticks, 49.83/s |
+| 200 scrolls | 201 ticks, 49.75/s | 201 ticks, 49.75/s |
+| 200 quad + scroll | 535 ticks, 18.69/s | 409 ticks, 24.45/s |
+
+Compiler DPF2F 515 ticks -> DPF2G 409 ticks (+25.9% débit). Journaux bruts : [B](evidence/HWARF_DPF2G_RUNTIME_2026-12-27.TXT), [C](evidence/HWARF_DPF2G_COMPILED_2026-12-27.TXT). Autorisation explicite de remplacer uniquement dist/AMOSPro_AGA.Lib par la DPF2G exacte. LAST_GOOD alpha.28 et ASC Mixed Depth inchangés. Ancienne R3 demeure dans l'historique Git.
+
+## HWARF DPF V1 — historique, remplacé par V8-DPF (mauvaise base V6)
+
+Source : [HWARF_INTRO_DPF_V1.asc](../tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V1.asc). PF2 16 couleurs logo fixe, PF1 16 couleurs cube et scroll. Deux pages PF1, effacement borné à l'ancienne boîte du cube, scroll avec atlas/Bob natif, horloge PAL (1 px/tick, pose cube toutes les deux ticks), fondus palette hors boucle. Les ressources privées existantes restent à côté du programme; MOD facultatif. Pas de Cls ni d'écran par défaut requis. Test 68020 cycle exact noJIT, Runtime puis Compiler frais (avec et sans Include Error Messages et Create Default Screen). Bouger la souris, vérifier le passage derrière le logo, le texte, les fondus et la sortie clic gauche. Vitesse réelle à mesurer, 50/25 objectif non acquis. Le scroll est encore un atlas préparé, non éditable directement dans l'ASC.
+
+## HWARF V8-DPF — reprise sur la source exacte auteur (27/12/2026)
+
+Source de départ fournie : `HWARF_INTRO_A30(1).asc`, SHA256 `8d2ace4c3fd7d17340214774567e0149aa33c116eeca225408acfcefa2ea85ab`. La source à tester est [HWARF_INTRO_DPF_V8.asc](../tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V8.asc), SHA256 `761dd978fcbf31aacb695ad902f8c02319aad6709471a4eb26e352dcf4a772d2`. Lib active DPF2G inchangée. Aucun ancien atlas imposé : texte et mapping original `_TXT$` / `_ALPHA$` identiques, police 5x8 et génération de pages cycliques V8 conservées, géométrie/cube et progression des effets identiques. Ressources V8 privées à conserver dans le dossier courant : `HWARF_LOGO4.ABK`, `HWARF_PALETTES_V8.ABK`, `HWARF_FONT4.ABK`, `aSenseOfChaos.mod` (AMCAF). PF2 reçoit le logo une seule fois avant le premier swap, PF1 double-buffer cube + scroll, sans Bob de logo. Effacement de la zone cube alignée 96,44,128,132. DPF2G refuse Palette Apply/Fade/Fade To Black en contexte DPF : lecture des 35 slots AGAPAL RGB24 d'origine, Palette Set par pen modifié sur les deux PF, fondus 0->1 (32 pas), 2->18->34 et retour V8, sortie vers 0 (10 pas). Vitesse de l'animation conservée par swap, pas de promesse 50 FPS. Sans Cls, erreur éventuelle journalisée sur disque après retour à AMOS. Préflight strict PASS et contrôle identité du texte / projection / données cube et bornes de pages 1..2048 PASS. B/C non testées pour V8-DPF. L'ancien V1 est obsolète pour le test de la démo complète.
