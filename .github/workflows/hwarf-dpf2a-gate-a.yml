@@ -7,6 +7,7 @@ on:
       - 'src/native/m21/**'
       - 'tests/proto/hwarf_dpf2a/**'
       - 'tests/proto/hwarf_dpf2b/**'
+      - 'tests/proto/hwarf_dpf2c/**'
       - 'tests/proto/hwarf_dpf2a_mouse/**'
       - 'dist/AMOSPro_AGA.Lib'
       - '.github/workflows/hwarf-dpf2a-gate-a.yml'
@@ -68,6 +69,8 @@ jobs:
           python3 -B tools/build_hwarf_dpf2b_in_memory.py --vasm "$VASM"
           python3 -B tools/test_hwarf_dpf2b_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2b/HWARF_DPF2B_TEST.asc
+          python3 -B tools/test_hwarf_dpf2c_bounds.py
+          python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2c/HWARF_DPF2C_TEST.asc
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2a/HWARF_DPF2A_TEST.asc
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc
           git diff --exit-code -- dist tests/current
