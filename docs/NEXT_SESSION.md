@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**27/12/2026 — DPF2F Runtime/Compiler fonctionnels, visuel Compiler OK, CI 4/4.** [Retour F](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#retour-dpf2f--runtime-et-compiler-27122026). Statique 49,83 FPS / scroll 49,75 / combiné 17,99 Runtime et 19,42 Compiler. D non testée. Auteur autorise DPF2G sur F, sans activation ; active alpha.36R3 / LAST_GOOD alpha.28 protégées.
+
 **27/12/2026 — DPF2F candidate privée, Gate A locale PASS.** [Conception et protocole](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#dpf2f--publication-pf1-rectangulaire-27122026). Parent DPF2E exact, intervalles X par groupe de 16 lignes et page, Y exact E, repli E/R3, DMA/témoins R4 conservés. 242768 o SHA256 `405d532bd05dcb6f6046d364a53bc794224439a03cb25a1126f16c0494069ad7`. NEXT : même charge ASC DPF2F Runtime puis Compiler, 68020 noJIT cycle-exact avec souris. CI à relever ; B/C/D non établies, gain FPS non mesuré. Aucune activation ; active alpha.36R3 / LAST_GOOD alpha.28 inchangées.
 
 **27/12/2026 — DPF2E B/C fonctionnelles et visuel OK auteur, CI 4/4.** [Retour Compiler](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#retour-dpf2e--compiler-27122026). 700 itérations par mode, aucun ERR, Close OK, pas de corruption rapportée. En Compiler : 24,96 statique, 49,75 scroll (x2 vs DPF2C), 16,69 quad+scroll (+0,75 %). D non exécutée. DPF2E référence privée stable, NEXT proposé DPF2F réduction largeur des bandes en attente d'accord. Active alpha.36R3 et LAST_GOOD alpha.28 protégées.

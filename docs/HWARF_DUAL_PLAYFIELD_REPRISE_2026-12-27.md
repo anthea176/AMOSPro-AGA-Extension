@@ -979,3 +979,29 @@ bouger la souris sans clic. Comparer ticks 600/201/599 (E Runtime)
 et 601/201/599 (E Compiler), cible 400 ticks max pour 200 quad+scroll
 à 25 FPS, sans régression de scroll 50 FPS. Journaux HDD après Close.
 CI étendue ; B/C/D et performance réelle restent à établir.
+
+
+### Retour DPF2F — Runtime et Compiler (27/12/2026)
+
+[Journaux Runtime](evidence/HWARF_DPF2F_RUNTIME_2026-12-27.TXT) et
+[Compiler](evidence/HWARF_DPF2F_COMPILED_2026-12-27.TXT) originaux.
+SHA256 respectifs `64164d919f23ef837a604bc713f6ae9831514a73fa5b63f1555b5eb57d4dd09b`
+et `9e2e44fbe93917db5d6561fa5db89485d23f34ec24ae00307f6f0fa60830b8d0`.
+SOURCE_TAG HWARF_DPF2F_PARTIAL_V1, PRG_STATE 1 / -1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1, 700 itérations par mode. Auteur : « pas de
+corruption graphique » en Compiler. Profil demandé A1200 PAL 68020
+cycle-exact noJIT, non encodé dans les journaux. Gates B Runtime et C
+fonctionnelles sur ce scénario, visuel Compiler confirmé ; D non testée.
+CI 116b79f 4/4 SUCCESS (52163019913, 52163019907, 52163019916, 52163019909).
+
+| Phase | Itérations | F Runtime ticks | F Runtime FPS | F Compiler ticks | F Compiler FPS | Gain Compiler vs E |
+|---|---:|---:|---:|---:|---:|---:|
+| Statique | 300 | 301 | 49,83 | 301 | 49,83 | +99,67 % |
+| Scroll | 200 | 201 | 49,75 | 201 | 49,75 | 0 % |
+| Quad+scroll | 200 | 556 | 17,99 | 515 | 19,42 | +16,31 % |
+
+DPF2F est la référence privée stable. Accord auteur pour DPF2G sur F,
+ciblant le coût du Quad et l'effacement, sans toucher au scroll ni
+affaiblir la sécurité DMA. 400 ticks visés / 200 frames (25 FPS) ;
+aucun engagement de performance avant essai. Active alpha.36R3 et
+LAST_GOOD alpha.28 protégées ; aucune promotion.
