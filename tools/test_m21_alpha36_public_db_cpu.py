@@ -23,6 +23,7 @@ db.V.update({GFX-708:'vc',EXEC-534:'chip',GFX-198:'initrp',
              INTUI-66:'closescreen',EXEC-414:'closelib',EXEC-210:'freemem'})
 
 class Machine(db.Machine):
+    extra_entries=()
     def __init__(self,image,layout,w,h,d1,d2,lace=False,fault=''):
         super().__init__(b'\x4e\x75',w,h,d1,d2,lace,fault)
         self.layout=layout
@@ -31,7 +32,7 @@ class Machine(db.Machine):
         self.parts=parts
         self.entries={}
         names=('aga double buffer','aga swap','aga playfield select',
-               'aga blit fill','aga blit clear','aga screen close','aga screen open')
+               'aga blit fill','aga blit clear','aga screen close','aga screen open')+self.extra_entries
         groups={}
         for name in names:
             r=rows[name]; idx=r['instruction'] if r['signature'][0]=='I' else r['function']

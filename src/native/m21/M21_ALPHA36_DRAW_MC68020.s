@@ -64,6 +64,26 @@ m21a36d_pop:
     bne.s m21a36d_draw_done
     cmpi.l #1,M21A36D_DBSTATE(a0)
     bne.s m21a36d_draw_done
+    ifd M21_DPF_PAD
+    ; Reject padded/negative pens before any physical drawing operation.
+    move.l M21A36D_SELECT(a0),d1
+    cmpi.l #1,d1
+    beq.s m21a36d_log1
+    cmpi.l #2,d1
+    bne.s m21a36d_draw_done
+    move.l M21_LOG2(a0),d1
+    bra.s m21a36d_logdepth
+m21a36d_log1:
+    move.l M21_LOG1(a0),d1
+m21a36d_logdepth:
+    cmpi.l #1,d1
+    blo.s m21a36d_draw_done
+    cmpi.l #4,d1
+    bhi.s m21a36d_draw_done
+    move.l d5,d7
+    lsr.l d1,d7
+    bne.s m21a36d_draw_done
+    endif
     movea.l a0,a4
     lea M21A36D_TARGET(a0),a0
     move.l d5,d0

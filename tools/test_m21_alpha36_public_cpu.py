@@ -25,10 +25,11 @@ b.OS_VECTORS.update({EXEC-198:'ctxalloc',EXEC-210:'ctxfree',
                      EXEC-552:'openlib',EXEC-414:'closelib'})
 
 class Machine(owner.Machine):
+    context_size=576
     def __init__(self,image,compiled):
         super().__init__(b'\x4e\x75',320,256,4,4,0)
         self.config=b.Config(mode=0,w1=320,h1=256,d1=4,w2=320,h2=256,d2=4)
-        self.uc.mem_write(b.CTX,bytes(576))
+        self.uc.mem_write(b.CTX,bytes(self.context_size))
         self.uc.mem_write(EXEC+297,b'\x02')
         self.uc.mem_write(b.INTUI+16,pack('>H',780))
         self.alloc=False
@@ -78,10 +79,10 @@ class Machine(owner.Machine):
             assert self.reg(b.A[6])==EXEC
             out=0
             if op=='ctxalloc':
-                assert not self.alloc and self.reg(b.D[0])==576 and self.reg(b.D[1])==0x10001
-                self.uc.mem_write(b.CTX,bytes(576)); self.alloc=True; out=b.CTX
+                assert not self.alloc and self.reg(b.D[0])==self.context_size and self.reg(b.D[1])==0x10001
+                self.uc.mem_write(b.CTX,bytes(self.context_size)); self.alloc=True; out=b.CTX
             elif op=='ctxfree':
-                assert not self.libs and self.alloc and self.reg(b.A[1])==b.CTX and self.reg(b.D[0])==576
+                assert not self.libs and self.alloc and self.reg(b.A[1])==b.CTX and self.reg(b.D[0])==self.context_size
                 assert not self.screen_alive and not self.bitmap_alive and self.read(self.anchor)==0
                 self.alloc=False
             elif op=='openlib':

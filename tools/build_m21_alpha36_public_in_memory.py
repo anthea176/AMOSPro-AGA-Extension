@@ -17,6 +17,7 @@ SRC = ROOT / 'src/native/m21'
 ANCHOR_DELTA = 64926
 ALPHA36_SHA = "13891ac32b4fdefa01bf7b3ec21ccf73956200448a0511579a411d6970585774"
 ALPHA36_R2_SHA = "56d9d0f97cf5de59b5828c1b103e84c175acbe4a8f18d1826563c7ae9d1cc204"
+ALPHA36_R3_SHA = "53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181"
 ROUTED = {
     'aga screen close': 'm21_public_close',
     'aga double buffer': 'm21_public_db',
@@ -107,7 +108,8 @@ native_base:
     if g==146:assert result[len(part):len(part)+4]==bytes(4)
     return result
 
-def build(vasm, diagnostic=False):
+def build(vasm, diagnostic=False, padded=False):
+    diagnostic = diagnostic or padded
     parent=build35(vasm)
     verify_pair35(parent,active())
     assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
@@ -119,7 +121,7 @@ def build(vasm, diagnostic=False):
     with TemporaryDirectory() as work:
         tmp=Path(work)
         (tmp/'m21_public_routes.inc').write_text(routes)
-        native=asm(vasm,SRC/'M21_ALPHA36_PUBLIC_MC68020.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1',) if diagnostic else ())
+        native=asm(vasm,SRC/'M21_ALPHA36_PUBLIC_MC68020.s',tmp/'public.bin',(tmp,SRC),(('M21_DB_DIAG=1',) if diagnostic else ()) + (('M21_DPF_PAD=1',) if padded else ()))
         assert native[:2]==b'\x60\x00' and native[4:6]==b'\x60\x00'
         new=parts[:-2]
         groups=sorted({key>>16 for key in mapping})
@@ -134,7 +136,7 @@ def build(vasm, diagnostic=False):
     assert len(new)==group
     new += [DISPATCH_V2+native,b'',b'']
     table+=bytes(6)
-    name=title.replace(b'alpha.35',b'alpha.36R2' if diagnostic else b'alpha.36')
+    name=title.replace(b'alpha.35',b'alpha.36R3' if padded else b'alpha.36R2' if diagnostic else b'alpha.36')
     assert name!=title
     assert max(map(len,new))<=MAX_UNIT_BYTES
     # AP20 offset/marker validation with complete original native V2 markers
@@ -153,7 +155,9 @@ def build(vasm, diagnostic=False):
     audit=inspect(parse(image))
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     assert list(walk_tokens(table))[:-2]==list(walk_tokens(tokens))
-    if diagnostic:
+    if padded:
+        assert len(image)==231008 and sha256(image).hexdigest()==ALPHA36_R3_SHA
+    elif diagnostic:
         assert len(image)==230628 and sha256(image).hexdigest()==ALPHA36_R2_SHA
     else:
         assert len(image)==229508 and sha256(image).hexdigest()==ALPHA36_SHA
@@ -163,7 +167,8 @@ if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--vasm',required=True,type=Path)
     p.add_argument('--diagnostic',action='store_true',help='isolated R2 diagnostic, no production replacement')
+    p.add_argument("--r3",action="store_true",help="isolated padded R3 diagnostic")
     args=p.parse_args()
-    image=build(args.vasm.resolve(),args.diagnostic)
-    assert build(args.vasm.resolve(),args.diagnostic)==image
-    print('M21_ALPHA36_R2_LINK_PASS' if args.diagnostic else 'M21_ALPHA36_PUBLIC_LINK_PASS',len(image),sha256(image).hexdigest())
+    image=build(args.vasm.resolve(),args.diagnostic,args.r3)
+    assert build(args.vasm.resolve(),args.diagnostic,args.r3)==image
+    print('M21_ALPHA36_R3_LINK_PASS' if args.r3 else 'M21_ALPHA36_R2_LINK_PASS' if args.diagnostic else 'M21_ALPHA36_PUBLIC_LINK_PASS',len(image),sha256(image).hexdigest())

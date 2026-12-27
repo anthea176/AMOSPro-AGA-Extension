@@ -1,5 +1,9 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**27/12/2026 — M21 alpha.36 R3 candidate isolée.** [Correction et banc](M21_ALPHA36_R3_2026-12-27.md). R2 2+2 PASS, 2+4 DB_RC -112270. R3 équilibre profondeurs physiques; limites logiques indépendantes, padding à zéro, R5 conservé. Tests CPU 32 Open + 32 DB PASS, B/C/D non exécutées. Alpha.35 active et LAST_GOOD inchangées. NEXT : Runtime R3 sur snapshot A1200 cycle-exact noJIT et journal RAM:M21A36R3_RUNTIME.TXT.
+
+
+
 **26/12/2026 — M21 alpha.36 B FAIL ERR20, R2 diagnostic isolé autorisé (main).** [Journal, R2 et décodage](M21_ALPHA36_R2_DIAGNOSTIC_2026-12-26.md). Open 320×200 2+2 OK, premier DB refusé, zéro swap. R2 230628 o, diagnostic natif uniquement, 52 essais AP20 CPU PASS ; alpha.36 normale reconstruite exacte, alpha.35/LAST_GOOD/ASC courant intacts. NEXT : un seul passage Runtime sur R2, renvoyer DB_RC ; C/D non exécutées, aucune promotion.
 
 **26/12/2026 — M21 alpha.36 candidate publique liée en mémoire (Gate A locale PASS, activation non autorisée).** [Intégration, limite PF2, SHA et banc](M21_ALPHA36_INTEGRATION_2026-12-26.md). R5 public PF1 DB + staging PF2 one-shot (aucun Safe PF2 inventé). Deux nouveaux tokens, primitives/Palette/WaitVbl/Close, tests AP20 et mono-PF 704+218 PASS. B/C/D non exécutées ; alpha.35/LAST_GOOD/ASC courant inchangés. NEXT : autorisation de test avant installation dans snapshot, puis banc unique WinUAE.

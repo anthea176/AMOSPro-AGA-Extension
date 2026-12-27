@@ -62,6 +62,23 @@ M21A36_OWNER_OPEN:
     bsr.w m21o_bind
     tst.l d0
     beq.s m21o_open_rollback
+    ifd M21_DPF_PAD
+    ; Before attach, validate distinct physical planes and zero padding.
+    lea M21O_DESC1(a4),a2
+    lea M21O_DESC2(a4),a3
+    bsr.w m21db_disjoint
+    tst.l d0
+    beq.s m21o_open_rollback
+    move.l M21_LOG1(a4),d0
+    bsr.w m21r3_clear_padding
+    tst.l d0
+    beq.s m21o_open_rollback
+    lea M21O_DESC2(a4),a2
+    move.l M21_LOG2(a4),d0
+    bsr.w m21r3_clear_padding
+    tst.l d0
+    beq.s m21o_open_rollback
+    endif
     movea.l a4,a0
     bsr.w M21C_ATTACH
     cmpi.l #1,d0
@@ -520,13 +537,21 @@ m21o_palette_index:
     moveq #0,d4
     cmpi.l #1,d3
     bne.s m21o_index_pf2
+    ifd M21_DPF_PAD
+    move.l M21_LOG1(a4),d3
+    else
     move.l 44(a4),d3
+    endif
     bra.s m21o_index_depth
 m21o_index_pf2:
     cmpi.l #2,d3
     bne.s m21o_index_no
     moveq #16,d4
+    ifd M21_DPF_PAD
+    move.l M21_LOG2(a4),d3
+    else
     move.l 56(a4),d3
+    endif
 m21o_index_depth:
     cmpi.l #1,d3
     blo.s m21o_index_no

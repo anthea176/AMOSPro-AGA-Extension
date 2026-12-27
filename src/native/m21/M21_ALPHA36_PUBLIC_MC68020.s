@@ -2,7 +2,13 @@
 ; Public AP20 bridge. Anchor offset follows frozen alpha.35 group146 State.
 ; Context allocated MEMF_PUBLIC|CLEAR, retained on uncertain OS teardown.
 ; No new AMOS A5 slots. Old State remains entirely single-PF.
+    ifd M21_DPF_PAD
+M21_CTX_SIZE equ 584
+M21_LOG1 equ 572
+M21_LOG2 equ 576
+    else
 M21_CTX_SIZE equ 576
+    endif
 M21_ROUTE equ 540
 M21_INTUI equ 544
 M21_GFX equ 548
@@ -92,6 +98,17 @@ m21_public_open:
     move.l d3,48(a2)
     move.l d4,40(a2)
     move.l d4,52(a2)
+    ifd M21_DPF_PAD
+    ; AGA DPF physical slots alternate PF1/PF2. Use equal physical
+    ; depths, but retain the requested local pen limits independently.
+    move.l d5,M21_LOG1(a2)
+    move.l d6,M21_LOG2(a2)
+    cmp.l d5,d6
+    bls.s m21_public_pad_pf2
+    move.l d6,d5
+m21_public_pad_pf2:
+    move.l d5,d6
+    endif
     move.l d5,44(a2)
     move.l d6,56(a2)
     move.l d7,60(a2)

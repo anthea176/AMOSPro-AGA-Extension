@@ -204,6 +204,18 @@ m21db_alloc_sb:
     bsr.w m21db_disjoint
     tst.l d0
     m21db_diag_guard beq.w,beq.w,m21db_hold,139
+    ifd M21_DPF_PAD
+    lea M21DB_DESC1ALT(a4),a2
+    move.l M21_LOG1(a4),d0
+    bsr.w m21r3_clear_padding
+    tst.l d0
+    m21db_diag_guard beq.w,beq.w,m21db_hold,143
+    lea M21DB_DESC2ALT(a4),a2
+    move.l M21_LOG2(a4),d0
+    bsr.w m21r3_clear_padding
+    tst.l d0
+    m21db_diag_guard beq.w,beq.w,m21db_hold,144
+    endif
     ; Keep physical witnesses synchronized before granting both fresh backs.
     bsr.w m21db_live
     tst.l d0
@@ -495,6 +507,96 @@ m21db_alias:
 m21db_alias_out:
     movem.l (sp)+,d2-d7/a0-a5
     rts
+
+    ifd M21_DPF_PAD
+; A2 physical descriptor, D0 logical depth. Validate full allocation
+; and intra-bitmap disjointness before touching any padding plane.
+; Called only on exclusively owned planes before attach/grant.
+m21r3_clear_padding:
+    movem.l d1-d7/a0-a6,-(sp)
+    move.l d0,d7
+    cmpi.l #1,d7
+    blo.w m21r3_pad_no
+    cmp.l 12(a2),d7
+    bhi.w m21r3_pad_no
+    bsr.w m21t_meta
+    tst.l d0
+    beq.w m21r3_pad_no
+    move.l 16(a2),d2
+    mulu.w 22(a2),d2
+    cmp.l 24(a2),d2
+    bne.w m21r3_pad_no
+    movea.l (a2),a3
+    lea 8(a3),a1
+    move.l 12(a2),d6
+    subq.l #1,d6
+m21r3_pad_outer:
+    tst.l d6
+    beq.s m21r3_pad_checked
+    move.l (a1)+,d0
+    move.l d0,d1
+    add.l 24(a2),d1
+    movea.l a1,a0
+    move.l d6,d3
+    subq.l #1,d3
+m21r3_pad_inner:
+    move.l (a0)+,d2
+    cmp.l d1,d2
+    bhs.s m21r3_pad_next
+    add.l 24(a2),d2
+    cmp.l d2,d0
+    blo.s m21r3_pad_no
+m21r3_pad_next:
+    dbf d3,m21r3_pad_inner
+    subq.l #1,d6
+    bra.s m21r3_pad_outer
+m21r3_pad_checked:
+    move.l 12(a2),d6
+    sub.l d7,d6
+    beq.s m21r3_pad_ok
+    ; Check both ends of each physical allocation using Exec TypeOfMem.
+    movea.l a6,a5
+    movea.l 4.w,a6
+    cmpi.w #534,16(a6)
+    blo.s m21r3_pad_no
+    lea 8(a3),a4
+    move.l 12(a2),d4
+m21r3_pad_chip:
+    move.l (a4)+,d5
+    movea.l d5,a1
+    jsr -534(a6)
+    btst #1,d0
+    beq.s m21r3_pad_no
+    add.l 24(a2),d5
+    subq.l #1,d5
+    movea.l d5,a1
+    jsr -534(a6)
+    btst #1,d0
+    beq.s m21r3_pad_no
+    subq.l #1,d4
+    bne.s m21r3_pad_chip
+    movea.l a5,a6
+    jsr -228(a6)                ; WaitBlit before CPU writes
+    lea 8(a3,d7.l*4),a1
+m21r3_pad_plane:
+    movea.l (a1)+,a0
+    move.l 24(a2),d2
+    lsr.l #1,d2
+m21r3_pad_word:
+    clr.w (a0)+
+    subq.l #1,d2
+    bne.s m21r3_pad_word
+    subq.l #1,d6
+    bne.s m21r3_pad_plane
+m21r3_pad_ok:
+    moveq #1,d0
+    bra.s m21r3_pad_out
+m21r3_pad_no:
+    moveq #0,d0
+m21r3_pad_out:
+    movem.l (sp)+,d1-d7/a0-a6
+    rts
+    endif
 
 ; A4 owner, A5 Intuition, A6 Gfx preserved. Actual OS chain, original
 ; pointers and mode bits must agree, no inferred write grants.
@@ -1026,6 +1128,10 @@ m21db_read_out:
     m21db_diag_stub 140,m21db_hold,564
     m21db_diag_stub 141,m21db_hold,564
     m21db_diag_stub 142,m21db_hold,564
+    ifd M21_DPF_PAD
+    m21db_diag_stub 143,m21db_hold,564
+    m21db_diag_stub 144,m21db_hold,564
+    endif
     m21db_diag_stub 151,m21db_hold,564
     m21db_diag_stub 152,m21db_hold,564
     m21db_diag_stub 201,m21db_desc_no,568

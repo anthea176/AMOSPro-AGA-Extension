@@ -80,3 +80,10 @@ inutile de poursuivre en Compiler. Si rétention, récupérer le log et réiniti
 le snapshot. Si les DB passent, la campagne entière peut se terminer avec
 RESULT 1 ERR 0 OPENED 19 CLOSE RETURNED 19 SWAPS 704, à considérer uniquement
 comme preuve de cette R2. Pas de remplacement de Lib active avant validation.
+
+## Retour Runtime avec Amos To Back
+
+[Journal original](evidence/M21_ALPHA36_R2_RUNTIME_BACK_FAIL_2026-12-26.TXT).
+Case 1 2+2 PASS : 12 swaps, delta Chip/Fast 0/0. Case 2 2+4
+DB_RC -112270 : terminateur Copper avant les pointeurs attendus, RESULT 0
+ERR20. R2 non qualifiée. Suite autorisée : [R3](M21_ALPHA36_R3_2026-12-27.md).
