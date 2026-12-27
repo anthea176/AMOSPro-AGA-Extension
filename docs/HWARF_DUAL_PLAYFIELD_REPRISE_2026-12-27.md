@@ -905,3 +905,34 @@ NEXT : même ASC et Lib candidate en Compiler, contrôle visuel souris
 et retour journal ; comparer clear partiel DPF2C compilé. Aucun
 changement de code ni activation. Active alpha.36R3 / LAST_GOOD
 alpha.28 / ASC courant inchangés.
+
+
+### Retour DPF2E — Compiler, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2E_COMPILED_2026-12-27.TXT),
+SHA256 `4946bae7ca7c38e572ee1e1dc3c1c8a6e3930da58181c2d7e810a37b5a1c6943`.
+PRG_STATE -1, SOURCE_TAG HWARF_DPF2E_PARTIAL_V1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1. Retour visuel explicite auteur : « non pas de
+corruption », en réponse au contrôle souris. Profil demandé 68020
+cycle-exact noJIT ; non encodé dans les journaux. Gate B/C fonctionnelles
+sur ce banc, visuel confirmé auteur ; Gate D non exécutée.
+
+| Phase | Itérations | DPF2C Compiler ticks | DPF2E Compiler ticks | DPF2E FPS PAL | Gain débit |
+|---|---:|---:|---:|---:|---:|
+| Statique | 300 | 602 | 601 | 24,96 | +0,17 % |
+| Scroll | 200 | 402 | 201 | 49,75 | +100,00 % |
+| Quad+scroll clear partiel | 200 | 603,5 (moyenne B1/B2) | 599 | 16,69 | +0,75 % |
+
+Le Runtime et le Compiler DPF2E ont exactement les mêmes temps en scroll
+et quad+scroll. Le palier 50/3 FPS du combiné suggère une contrainte de
+cadence/charge totale, pas une preuve de cause unique. Le gain de
+publication partielle est démontré pour le scroll ; l'objectif démo
+scroll 50 et cube 25 simultanés reste à atteindre.
+
+Proposition DPF2F (à autoriser séparément) : garder DPF2E comme référence
+stable et réduire la largeur des bandes PF1 copiées par suivi conservateur
+des bornes horizontales par ligne et page (ou rectangles équivalents),
+avec fusion et repli intégral des cas non prouvés. Marquer chaque route
+de dessin, conserver cohérence page/front, clipping, profondeurs,
+WaitBlit et témoins R4. À comparer à la DPF2E exacte ; ne pas promettre
+25 FPS sans mesure. Aucun code F ni promotion automatique.
