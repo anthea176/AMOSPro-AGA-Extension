@@ -115,6 +115,7 @@ jobs:
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R2_DIAG.asc
           python3 -B tools/test_m21_alpha36_r3_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R3_DIAG.asc
+          python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R3_MEMORY.asc
 
       - name: Build identical standalone AmigaOS HUNK CLI executables twice
         run: |

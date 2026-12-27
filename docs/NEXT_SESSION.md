@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**27/12/2026 — M21 alpha.36 R3 candidate isolée.** [Correction et banc](M21_ALPHA36_R3_2026-12-27.md). R2 2+2 PASS, 2+4 DB_RC -112270. R3 équilibre profondeurs physiques; limites logiques indépendantes, padding à zéro, R5 conservé. Tests CPU 32 Open + 32 DB PASS, B/C/D non exécutées. Alpha.35 active et LAST_GOOD inchangées. NEXT : Runtime R3 sur snapshot A1200 cycle-exact noJIT et journal RAM:M21A36R3_RUNTIME.TXT.
+**27/12/2026 — M21 alpha.36 R3 A/B/C fonctionnel PASS, réserve mémoire.** [Preuves et banc mémoire](M21_ALPHA36_R3_2026-12-27.md). CI 2/2, B/C 18 cas DPF, 704 swaps, mono-PF OK. Chip delta nul; Fast -1040 au seul cas 11 en B/C. NEXT : M21_ALPHA36_R3_MEMORY.asc, 4 open/close + 12 DB 8/8, journal différé. D non testé. Alpha.35 active/LAST_GOOD protégées, aucune promotion. 
 
 
 
