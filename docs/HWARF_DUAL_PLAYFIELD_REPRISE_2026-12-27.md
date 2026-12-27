@@ -330,3 +330,68 @@ CLOSE_RETURNED 1. Noter visuel et ticks B. Si stable, rejouer
 HWARF_DPF2A_TEST.asc avec quad+scroll dynamique puis Compiler, vérifier
 tearing et performance ; sinon ne pas promouvoir. B/C/D R3 non testées.
 Lib active alpha.36R3, LAST_GOOD alpha.28, banc courant et démo inchangés.
+
+## Retour DPF2A R3 — 27/12/2026 : B/C PASS ciblées, performance insuffisante
+
+Candidate privée alpha.37DPF2AR3, source `10df2fd411433519d990bac32c12bc0c66680d6c`.
+Profil de campagne A1200 PAL 68020 cycle-exact noJIT. Journaux auteur
+originaux, CRLF conservés ; ils identifient le mode de programme et le
+source tag, pas le SHA de la Lib installée. Attribution R3 selon la
+campagne et le retour auteur.
+
+- [Souris Runtime](evidence/HWARF_DPF2A_R3_MOUSE_RUNTIME_2026-12-27.TXT),
+  SHA256 `6ee7b4a2e685fce4162bc92d18a64b02307ff0d6b6ad7c2fd56770bf1bfdc50e`.
+  A 600/600 ticks, B 300/902 (16,63 swaps/s). Retour auteur : « nickel »,
+  aucune corruption perçue. Vidéo privée du 27/12 à 15:22,
+  SHA256 `a8a98fcb74df4ff837813cf0e26f37421d426da157dbdb68018f9cb2225b1ada`
+  (conservée hors Git, ressources privées).
+- [Dynamique Runtime](evidence/HWARF_DPF2A_R3_RUNTIME_2026-12-27.TXT),
+  SHA256 `70053bab4e1d307ad7ee1c80caa374399f0d634261ea19d2921634757595f9ce`.
+- [Dynamique Compiler](evidence/HWARF_DPF2A_R3_COMPILED_2026-12-27.TXT),
+  SHA256 `959e215aecff62c0120ba99567fcf6033fda983f099e15b39270a22eab7f82cc`.
+- Les trois journaux : ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1.
+  Runtime PRG_STATE 1, Compiler -1. Retour auteur dynamique :
+  « jai pas de corruption graphique, ca ma l air juste lent ».
+  B/C fonctionnelles et visuel PASS sur ce banc selon l'auteur.
+  Ne prouve ni l'absence de tearing en toute circonstance, ni la
+  restitution mémoire, ni l'endurance, ni Gate D.
+
+### Mesures et comparaison
+
+FPS = nombre d'itérations * 50 / TICKS ; phase statique = publications/s,
+phase dynamique = itérations complètes (dessin + publication)/s.
+Une itération n'est pas nécessairement une trame vidéo distincte.
+R1 = DPF2A initiale, visuel FAIL ; R3 = publication vers PF1 fixe.
+
+| Phase | Itérations | R1 Runtime ticks / FPS | R3 Runtime ticks / FPS | R1 Compiler ticks / FPS | R3 Compiler ticks / FPS |
+|---|---:|---:|---:|---:|---:|
+| STATIC_SWAP | 300 | 600 / 25,00 | 901 / 16,65 | 602 / 24,92 | 902 / 16,63 |
+| SCROLL | 200 | 1011 / 9,89 | 1202 / 8,32 | 993 / 10,07 | 1183 / 8,45 |
+| QUAD_SCROLL | 200 | 1390 / 7,19 | 1592 / 6,28 | 1204 / 8,31 | 1404 / 7,12 |
+
+Souris B : R1 602, R2 622, R3 902 ticks pour 300 swaps ;
+débit 24,92 -> 24,12 -> 16,63 swaps/s. R3 Compiler dynamique :
+-33,3 % en statique, -16,1 % en scroll, -14,2 % en quad+scroll
+par rapport à R1. Le surcoût statique est proche d'un VBL par
+publication. Les timings agrégés ne permettent pas d'attribuer ce
+coût exclusivement à WaitTOF, au Blitter ou aux vérifications.
+Le décodage/peinture CPU de l'atlas reste une piste distincte.
+
+Gate A source : CI [DPF2A 52121692610](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52121692610),
+[CPU policy 52121692686](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52121692686),
+[DPF1 52121692650](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52121692650),
+[M21 52121692565](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52121692565) : SUCCESS.
+
+### Suite recommandée (non implémentée)
+
+Conserver R3 comme référence expérimentale stable ; aucun remplacement
+de la Lib active alpha.36R3 ni de LAST_GOOD alpha.28. La cible HWARF
+reste scroll 50 FPS et cube au moins 25 FPS, idéalement 50 FPS global.
+D'abord isoler le coût de publication R3 (cadence WaitBOVP/WaitTOF,
+copie complète PF1, témoins) ; proposer un changement unique et
+mesurer le même banc souris + dynamique, sans revenir au CSB DPF
+non atomique ni supprimer les gardes DMA. Puis DPF2B : cache planar
+Chip / copie de région Blitter du texte ; mesurer séparément l'effet.
+Étudier les zones modifiées seulement avec suivi cohérent des deux
+pages logiques et du front, sans limitation artificielle de profondeur
+ou résolution. Aucun gain annoncé avant mesure réelle.
