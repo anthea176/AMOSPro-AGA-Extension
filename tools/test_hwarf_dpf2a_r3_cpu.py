@@ -106,19 +106,19 @@ class Open(dpf1.r3.Open):
     context_size=624
 
 
-def main(vasm):
-    image=build(vasm); assert image==build(vasm)
+def main(vasm, builder=build, machine=Machine, label="R3"):
+    image=builder(vasm); assert image==builder(vasm)
     for compiled in (False,True):
         for l1,l2 in product(range(1,5),repeat=2):
             q=Open(image,compiled,l1,l2)
             q.invoke('aga dual playfield open',(320,256,1<<l1,1<<l2,0x440),1)
             q.invoke('aga screen close'); q.check_closed()
-    print('HWARF_DPF2A_R3_CONTEXT_PASS 32 public Open/Close, exact 624-byte context')
+    print(f'HWARF_DPF2A_{label}_CONTEXT_PASS 32 public Open/Close, exact 624-byte context')
     frames=0
     for layout in ('runtime','direct'):
         for l1,l2 in product(range(1,5),repeat=2):
             w,h=((81,69),(320,256),(641,400))[(l1+l2)%3]
-            q=Machine(image,layout,l1,l2,w,h)
+            q=machine(image,layout,l1,l2,w,h)
             q.invoke('aga double buffer'); assert q.c(108)==db.ALT and q.c(140)==1
             q.invoke('aga playfield select',(2,)); q.invoke('aga blit fill',(5,6,40,30,1))
             q.invoke('aga playfield select',(1,))
@@ -146,7 +146,7 @@ def main(vasm):
             q.invoke('aga screen close')
             assert q.context_freed and not q.allocations and q.copies==9 and q.rebuilds==3,(q.context_freed,q.allocations,q.copies,q.rebuilds,q.events[-20:])
         for fault in ('alloc0','alloc1','alloc2','alias'):
-            q=Machine(image,layout,4,4,320,256); q.fault=fault
+            q=machine(image,layout,4,4,320,256); q.fault=fault
             # Diagnostic guards return signed negative detail at Open; check actual state.
             q.invoke('aga double buffer',expected={'alloc0':0,'alloc1':0,'alloc2':-130000,'alias':-1000000}[fault])
             assert q.c(180)==(2 if fault=='alias' else 0)
@@ -154,12 +154,12 @@ def main(vasm):
                 assert not q.allocations and not q.pending_copy
             q.sealed()
         for fault in ('shortcopy','witness'):
-            q=Machine(image,layout,4,4,320,256); q.invoke('aga double buffer'); q.fault=fault
+            q=machine(image,layout,4,4,320,256); q.invoke('aga double buffer'); q.fault=fault
             q.invoke('aga swap',expected=0)
             assert q.c(180)==2 and not q.pending_copy and len(q.allocations)==3
             q.sealed(); q.invoke('aga screen close'); assert not q.context_freed
-    print('HWARF_DPF2A_R3_FIXED_FRONT_PASS',frames,'copies, 32 lifecycles, 8 allocation guards, 4 sticky faults')
-    dpf1.main(vasm,builder=build,machine=Machine)
+    print(f'HWARF_DPF2A_{label}_FIXED_FRONT_PASS',frames,'copies, 32 lifecycles, 8 allocation guards, 4 sticky faults')
+    dpf1.main(vasm,builder=builder,machine=machine)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__); p.add_argument('--vasm',required=True,type=Path)

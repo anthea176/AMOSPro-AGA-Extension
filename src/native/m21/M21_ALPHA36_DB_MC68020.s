@@ -738,6 +738,13 @@ m21db_exchange:
     jsr -228(a6)                 ; previous DMA completed
     movea.l 12(a4),a0
     jsr -402(a6)                 ; start copy after visible viewport
+    ifd HWARF_DPF2A_R4
+    ; A level-based WaitBOVP can return twice during the same bottom
+    ; interval. Keep the final WaitTOF unless a field wrap is observed
+    ; across the synchronous copy. VBeamPos is public and read-only.
+    jsr -384(a6)                 ; VBeamPos, signed LONG in D0
+    move.l d0,d2                 ; copy helper preserves D2
+    endc
     movea.l M21DB_DESC1ALT(a4),a0
     tst.l M21DB_STAGEIDX(a4)
     beq.s m21db_r3_publish
@@ -747,7 +754,21 @@ m21db_r3_publish:
     bsr.w m21db_r3_copy
     tst.l d0
     beq.w m21db_exchange_bad
+    ifd HWARF_DPF2A_R4
+    jsr -384(a6)                 ; after WaitBlit and full-plane acceptance
+    cmpi.l #511,d2               ; unsigned bounds also reject negative values
+    bhi.s m21db_r4_wait_tof
+    cmpi.l #511,d0
+    bhi.s m21db_r4_wait_tof
+    sub.l d0,d2
+    cmpi.l #3,d2                 ; conservative margin over +/-1-line sampling
+    bge.s m21db_r4_paced         ; earlier beam line: observed field wrap
+m21db_r4_wait_tof:
+    endc
     jsr -270(a6)                 ; pace presentation, not a Safe substitute
+    ifd HWARF_DPF2A_R4
+m21db_r4_paced:
+    endc
     bsr.w m21db_live
     tst.l d0
     beq.w m21db_exchange_bad

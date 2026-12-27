@@ -395,3 +395,81 @@ Chip / copie de région Blitter du texte ; mesurer séparément l'effet.
 Étudier les zones modifiées seulement avec suivi cohérent des deux
 pages logiques et du front, sans limitation artificielle de profondeur
 ou résolution. Aucun gain annoncé avant mesure réelle.
+
+## DPF2A R4 — optimisation isolée de la cadence Swap
+
+Accord auteur 27/12/2026, main uniquement, sans activation. Parent
+`3eab301c9ac1e7e56c4bf428979de4d15adfa218`, R3 reconstruite à
+235892 octets SHA256 `61459532858a8e4e93ca54b25108865996d87c97573e99d15befdc5628f28b3b`
+avant modification. Cible MC68020, même VASM du projet, aucune commande
+nouvelle, géométrie/profondeurs et slots AP20 inchangés.
+
+**Cause de surcoût à tester :** R3 attend le bas du viewport, effectue
+la copie entière PF1, attend sa fin, puis attend systématiquement un
+nouveau début de champ. Si la copie a déjà traversé la limite du champ,
+cette dernière attente peut rajouter un VBL sans nécessité de cadence.
+
+Références : [WaitBOVP](https://d0.se/autodocs/graphics.library/WaitBOVP),
+[VBeamPos](https://d0.se/autodocs/graphics.library/VBeamPos),
+[WaitTOF](https://d0.se/autodocs/graphics.library/WaitTOF). Le source V40
+[waitbovp.asm](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/waitbovp.asm)
+(blob `8314fc961b66007fd2f3f44ec9f954865e9ec230`, _WaitTOVP)
+montre que l'attente retourne dès que la ligne courante atteint ou
+dépasse le seuil : ce n'est pas forcément un nouvel événement de champ.
+[waittof.asm](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/waittof.asm)
+(blob `eda5c3cef4fefa854572e29552deb60278f5e1bd`) attend le prochain
+signal VBL. L'Autodoc V39/V40 VBeamPos indique 0..511 et avertit de
+l'effet du multitâche. LVO -384, D0 LONG. Aucun accès à un compteur
+privé de GfxBase ni écriture de registre matériel ajoutés.
+
+Delta R4 isolé : mesurer VBeamPos après WaitBOVP et après BltBitMap +
+WaitBlit réussi. Si les deux échantillons sont valides et le second
+est inférieur au premier d'au moins trois lignes, on interprète cela
+comme un retour du faisceau au haut d'un autre champ : pas de WaitTOF
+redondant. Sinon, conserver exactement WaitTOF R3 (y compris échantillon
+égal, proche, hors plage ou absence de débordement constaté).
+La marge est une précaution anti-jitter, pas une restriction de mode.
+Si plusieurs champs se sont écoulés sans baisse observable, on peut
+encore attendre inutilement : repli conservateur. Ne pas traiter la
+mesure de faisceau comme preuve DMA, ni comme garantie qu'une copie
+est entièrement invisible ou atomique. Un changement de contexte
+d'affichage est contrôlé par les témoins existants ; le modèle ne
+prouve pas l'absence de tearing sous WinUAE.
+
+Invariants R3 conservés : PF1 physique fixe, deux pages logiques
+détachées, PF2 one-shot, WaitBlit pré/post, retour tous plans obligatoire,
+gardes chaîne/palette/Copper avant et après publication, aucune
+réattribution de page en défaut, rétention sticky, Close inchangé.
+Aucun cache texte, aucune copie partielle ni modification des ASC.
+Contexte 624 octets inchangé, pas d'allocation Chip/Fast supplémentaire.
+
+- [Builder R4](../tools/build_hwarf_dpf2a_r4_in_memory.py) :
+  candidate privée `AMOSPro_AGA_alpha37DPF2AR4.Lib`, 235928 octets
+  (+36), SHA256 `d871474f66b3da3b8630d4d19cd08b04fbc5e519012b7b78e36cea43ca1efc61`.
+  Reconstructions déterministes, R3 et parents historiques byte-exacts,
+  123 noms / 124 signatures / 277 unités AP20, mêmes groupes hors
+  DPF, deux unités vides finales réservées, contrôle Compiler Yes/No.
+- [Banc R4](../tools/test_hwarf_dpf2a_r4_cpu.py) : 52 couples de
+  positions simulés (PAL/NTSC, marginal, négatif/hors plage, interlace,
+  deux layouts AP20), 4 défauts de témoin après copie et 2 avant copie,
+  contrôle ordre des appels et parité. Rejoue matrice R3 : 32 Open/Close,
+  256 publications/32 cycles, 8 gardes allocation, 4 rétentions,
+  1536 comparaisons image DPF et 32 appels mono-PF. OS, DMA et faisceau
+  simulés. Préflight ASC et politiques locales PASS. CI dédiée
+  [hwarf-dpf2a-gate-a.yml](../.github/workflows/hwarf-dpf2a-gate-a.yml)
+  étendue, statut distant à relever.
+- Rejouer [HWARF_DPF2A_MOUSE.asc](../tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc)
+  d'abord en Runtime avec déplacement continu de la souris A/B, puis
+  [HWARF_DPF2A_TEST.asc](../tests/proto/hwarf_dpf2a/HWARF_DPF2A_TEST.asc)
+  en Runtime et Compiler (Include Error Messages No, puis Yes pour
+  la qualification Compiler complète). Même deux ABK privées, même
+  A1200 PAL 68020 cycle-exact noJIT, journal HDD, pas de tests supplémentaires
+  si échec visuel souris. Relever les mêmes ticks, ERR0, CLOSE_RETURNED1,
+  RESULT1 attendus, corruption/tearing et fluidité. Objectif comparatif :
+  gagner jusqu'à un VBL sur les publications qui franchissent un champ ;
+  gain réel non mesuré, aucune cadence promise. La référence R3
+  Compiler est 902/1183/1404 ticks pour 300/200/200 itérations.
+  B/C/D R4 non exécutées. DPF2B reste différé.
+
+Lib active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés
+intacts. Aucun binaire expérimental ajouté à Git ni promotion.
