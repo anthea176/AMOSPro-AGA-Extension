@@ -30,6 +30,10 @@ M21DB_DRAW1     equ 108
 M21DB_DRAW2     equ 144
 M21DB_GRANT1    equ 140
 M21DB_GRANT2    equ 176
+    ifd HWARF_DPF2A_R3
+M21DB_STAGE2    equ 584          ; second detached PF1 descriptor (36 bytes)
+M21DB_STAGEIDX  equ 620          ; logical page parity, physical front always original
+    endc
 
 ; M21 R2 diagnostic build only. A4 is the live owner at each guarded
 ; site. Trace only a taken failure; normal source assembles byte-exact.
@@ -97,6 +101,29 @@ M21A36_DB_OPEN:
     bsr.w m21db_witness
     cmpi.l #1,d0
     m21db_diag_guard bne.w,bne.w,m21db_no,112
+    ifd HWARF_DPF2A_R3
+    ; No ScreenBuffer or DBI allocated: PF1 physical front never changes.
+    ; Both logical pages are owned, displayable and always detached.
+    clr.l M21DB_STAGEIDX(a4)
+    lea M21DB_DESC1ALT(a4),a2
+    lea M21DB_SB(a4),a3
+    bsr.w m21db_r3_alloc
+    tst.l d0
+    beq.w m21db_clean_open
+    bmi.w m21db_hold
+    lea M21DB_STAGE2(a4),a2
+    lea M21DB_SB+4(a4),a3
+    bsr.w m21db_r3_alloc
+    tst.l d0
+    beq.w m21db_clean_open
+    bmi.w m21db_hold
+    ; Preserve original logical page contents in the second detached page.
+    movea.l M21DB_ORIGINAL(a4),a0
+    movea.l M21DB_STAGE2(a4),a1
+    bsr.w m21db_r3_copy
+    tst.l d0
+    beq.w m21db_hold
+    else
     movea.l 4.w,a6
     jsr -666(a6)                ; CreateMsgPort; separate exact Safe / Disp
     move.l d0,M21DB_PORTS(a4)
@@ -165,6 +192,7 @@ m21db_alloc_sb:
     tst.l d0
     m21db_diag_guard beq.w,beq.w,m21db_hold,129
 
+    endc
     move.l 48(a4),d0
     move.l 52(a4),d1
     move.l 56(a4),d2
@@ -179,6 +207,10 @@ m21db_alloc_sb:
     m21db_diag_guard beq.w,beq.w,m21db_hold,132
     cmp.l M21DB_DESC1ALT(a4),d0
     m21db_diag_guard beq.w,beq.w,m21db_hold,133
+    ifd HWARF_DPF2A_R3
+    cmp.l M21DB_STAGE2(a4),d0
+    beq.w m21db_hold
+    endc
     movea.l d0,a3
     lea M21DB_DESC2ALT(a4),a2
     move.l 56(a4),d6
@@ -204,6 +236,13 @@ m21db_alloc_sb:
     bsr.w m21db_disjoint
     tst.l d0
     m21db_diag_guard beq.w,beq.w,m21db_hold,139
+    ifd HWARF_DPF2A_R3
+    lea M21DB_DESC2ALT(a4),a2
+    lea M21DB_STAGE2(a4),a3
+    bsr.w m21db_disjoint
+    tst.l d0
+    beq.w m21db_hold
+    endc
     ifd M21_DPF_PAD
     lea M21DB_DESC1ALT(a4),a2
     move.l M21_LOG1(a4),d0
@@ -383,9 +422,15 @@ m21db_seal:
 ; granted. After PF2 first publish, describe its actual immutable front.
 m21db_grant:
     lea M21DB_DESC1ALT(a4),a1
+    ifd HWARF_DPF2A_R3
+    tst.l M21DB_STAGEIDX(a4)
+    beq.s m21db_grant1
+    lea M21DB_STAGE2(a4),a1
+    else
     tst.l M21DB_FRONT(a4)
     beq.s m21db_grant1
     lea M21DB_DESC1(a4),a1
+    endc
 m21db_grant1:
     lea M21DB_DRAW1(a4),a2
     bsr.w m21db_copydesc
@@ -680,6 +725,40 @@ m21db_empty_out:
 ; Return 1 accepted / 0 proved refusal / -211 uncertain.
 m21db_exchange:
     movem.l d2-d7/a2-a6,-(sp)
+    ifd HWARF_DPF2A_R3
+    ; No physical PF1 exchange. Seal both grants at caller, verify the
+    ; original screen is still displayed, copy the selected detached page.
+    bsr.w m21db_live
+    tst.l d0
+    beq.w m21db_exchange_bad
+    moveq #1,d0
+    bsr.w m21db_witness
+    cmpi.l #1,d0
+    bne.w m21db_exchange_bad
+    jsr -228(a6)                 ; previous DMA completed
+    movea.l 12(a4),a0
+    jsr -402(a6)                 ; start copy after visible viewport
+    movea.l M21DB_DESC1ALT(a4),a0
+    tst.l M21DB_STAGEIDX(a4)
+    beq.s m21db_r3_publish
+    movea.l M21DB_STAGE2(a4),a0
+m21db_r3_publish:
+    movea.l M21DB_ORIGINAL(a4),a1
+    bsr.w m21db_r3_copy
+    tst.l d0
+    beq.w m21db_exchange_bad
+    jsr -270(a6)                 ; pace presentation, not a Safe substitute
+    bsr.w m21db_live
+    tst.l d0
+    beq.w m21db_exchange_bad
+    moveq #1,d0
+    bsr.w m21db_witness
+    cmpi.l #1,d0
+    bne.w m21db_exchange_bad
+    eori.l #1,M21DB_STAGEIDX(a4) ; only after DMA complete and witness
+    moveq #1,d0
+    bra.w m21db_exchange_out
+    else
     bsr.w m21db_live
     tst.l d0
     beq.w m21db_exchange_bad
@@ -791,6 +870,7 @@ m21db_exchange_refused:
     clr.l M21DB_EXPECTED+4(a4)
     moveq #0,d0
     bra.s m21db_exchange_out
+    endc
 m21db_exchange_bad:
     move.l #-211,d0
 m21db_exchange_out:
@@ -869,10 +949,15 @@ m21db_free_sb:
 m21db_free_loop:
     move.l (a2),d0
     beq.s m21db_free_next
+    ifd HWARF_DPF2A_R3
+    movea.l d0,a0
+    jsr -924(a6)                 ; detached PF1 allocation never displayed
+    else
     movea.l d0,a1
     movea.l 4(a4),a0
     movea.l a5,a6
     jsr -774(a6)
+    endc
     clr.l (a2)
 m21db_free_next:
     subq.l #4,a2
@@ -891,6 +976,101 @@ m21db_delete_next:
     dbf d2,m21db_delete_loop
     movem.l (sp)+,d2/a2/a6
     rts
+
+    ifd HWARF_DPF2A_R3
+; Allocate one detached PF1 page. A2 descriptor, A3 owner slot.
+; D0 1 success, 0 clean allocation/geometry failure, -1 alias/uncertain.
+m21db_r3_alloc:
+    movem.l d2-d7/a2-a3,-(sp)
+    move.l 36(a4),d0
+    move.l 40(a4),d1
+    move.l 44(a4),d2
+    moveq #3,d3                 ; BMF_CLEAR|BMF_DISPLAYABLE
+    suba.l a0,a0
+    jsr -918(a6)                ; AllocBitMap
+    move.l d0,(a3)
+    beq.w m21db_r3_alloc_no
+    cmp.l M21DB_ORIGINAL(a4),d0
+    beq.w m21db_r3_alloc_hold
+    cmp.l 8(a4),d0
+    beq.w m21db_r3_alloc_hold
+    cmp.l M21DB_SB(a4),d0
+    bne.s m21db_r3_alloc_distinct
+    lea M21DB_SB(a4),a0
+    cmpa.l a0,a3                 ; first slot naturally equals itself
+    bne.w m21db_r3_alloc_hold
+m21db_r3_alloc_distinct:
+    movea.l d0,a3
+    move.l 44(a4),d6
+    bsr.w m21db_descriptor
+    tst.l d0
+    beq.s m21db_r3_alloc_no
+    lea M21DB_DESC1(a4),a3
+    bsr.w m21db_disjoint
+    tst.l d0
+    beq.s m21db_r3_alloc_hold
+    lea M21DB_DESC2(a4),a3
+    bsr.w m21db_disjoint
+    tst.l d0
+    beq.s m21db_r3_alloc_hold
+    lea M21DB_STAGE2(a4),a0
+    cmpa.l a0,a2
+    bne.s m21db_r3_alloc_pad
+    lea M21DB_DESC1ALT(a4),a3
+    bsr.w m21db_disjoint
+    tst.l d0
+    beq.s m21db_r3_alloc_hold
+m21db_r3_alloc_pad:
+    ; Clear any padded planes only after all known allocations are disjoint.
+    ; AllocBitMap BMF_DISPLAYABLE supplies Chip; m21r3_clear_padding
+    ; additionally checks self-overlap and physical padding geometry.
+    move.l M21_LOG1(a4),d0
+    bsr.w m21r3_clear_padding
+    tst.l d0
+    beq.s m21db_r3_alloc_hold
+    moveq #1,d0
+    bra.s m21db_r3_alloc_out
+m21db_r3_alloc_no:
+    moveq #0,d0
+    bra.s m21db_r3_alloc_out
+m21db_r3_alloc_hold:
+    moveq #-1,d0
+m21db_r3_alloc_out:
+    movem.l (sp)+,d2-d7/a2-a3
+    rts
+
+; Copy distinct validated PF1 surfaces, including physical padding planes.
+; D0 returns 1 only when all planes were accepted and DMA has completed.
+; BltBitMap V39 (A0/A1, D0-D7, A2=NULL); minterm $C0 source copy.
+; Both descriptors were validated at allocation; no partial rectangles
+; or caller-supplied pointers. Fixed front copy can tear if DMA crosses
+; the beam: it does not claim atomic presentation.
+m21db_r3_copy:
+    movem.l d2-d7/a2,-(sp)
+    moveq #0,d0
+    moveq #0,d1
+    moveq #0,d2
+    moveq #0,d3
+    move.l 36(a4),d4
+    move.l 40(a4),d5
+    move.l #$c0,d6
+    moveq #1,d7
+    move.l 44(a4),d0
+    lsl.l d0,d7
+    subq.l #1,d7
+    moveq #0,d0
+    suba.l a2,a2
+    jsr -30(a6)                 ; graphics.BltBitMap
+    move.l d0,d7
+    jsr -228(a6)                ; WaitBlit even on partial acceptance
+    moveq #0,d0
+    cmp.l 44(a4),d7
+    bne.s m21db_r3_copy_out
+    moveq #1,d0
+m21db_r3_copy_out:
+    movem.l (sp)+,d2-d7/a2
+    rts
+    endc
 
 ; Read-only observation of complete active pointer groups. R5 capture/
 ; compare on LOF, and SHF if actual mode is interlaced. D0 input 0 capture

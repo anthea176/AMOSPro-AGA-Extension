@@ -3,7 +3,11 @@
 ; Context allocated MEMF_PUBLIC|CLEAR, retained on uncertain OS teardown.
 ; No new AMOS A5 slots. Old State remains entirely single-PF.
     ifd M21_DPF_PAD
+    ifd HWARF_DPF2A_R3
+M21_CTX_SIZE equ 624
+    else
 M21_CTX_SIZE equ 584
+    endc
 M21_LOG1 equ 572
 M21_LOG2 equ 576
     else

@@ -253,3 +253,80 @@ CSB incompatible DPF plutôt qu'ajouter des attentes au hasard.
   doit être mesuré, aucune cadence promise. B/C/D R2 non testées.
 
 Lib active alpha.36R3, LAST_GOOD alpha.28 et banc courant inchangés.
+
+### Retour DPF2A R2 — FAIL visuel, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2A_R2_MOUSE_RUNTIME_2026-12-27.TXT) :
+ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1 ; A 600/600 ticks ;
+B 300/622 ticks (24,12 swaps/s contre 24,92 en R1). Vidéo 33,017 s,
+SHA256 `4940e86b29105454fa14fa5534f6772ee4ee12872e5ef7906c835ae399fa68e9`.
+Version alpha.37DPF2AR2 confirmée par la capture auteur SHA256
+`5a247fd25906e2cd63d78454901985f2a4701cf53d1937a41b7794770ebbf092`.
+A : pas de corruption observée ; B débute avant 17 s, corruptions
+observées à 19,5, 24,5 et 27 s. Aucun Compiler sur ce banc R2.
+CI R2 : [52103919640](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52103919640),
+52103919711, 52103919709, 52103919647 : SUCCESS.
+L'attente supplémentaire ne corrige donc pas le défaut.
+
+## DPF2A R3 — publication Blitter vers PF1 fixe (candidate expérimentale)
+
+Accord auteur 27/12, main uniquement, sans activation.
+Parent distant `f9a30a57b5539c96f57e8e759b238c3fe4a0bc63`.
+Étude : ScrollVPort documente le double buffering par changement de
+RasInfo.BitMap, mais Intuition reste propriétaire du Screen et peut
+réinstaller l'original lors de MakeScreen/RethinkDisplay (preuve du
+mismatch R4 M21). Ni WaitTOF ni un témoin Copper ponctuel ne remplacent
+un contrat de retrait des pages. Aucun appel OS public atomique
+combinant mise à jour Intuition et échange DPF sûr n'a été établi.
+R3 choisit donc le chemin coopératif conservateur : **aucun changement de
+pointeurs PF1**, pas de prise de contrôle, pas de CSB ni ScrollVPort
+pour publier PF1. Le PF2 garde le chemin R5 (one-shot).
+
+- PF1 original reste toujours affiché, propriété Intuition. Deux
+  BitMap `BMF_CLEAR|BMF_DISPLAYABLE` détachés et disjoints servent de
+  pages logiques alternées. Le second reçoit les pixels de l'original
+  à l'ouverture, le premier est initialement clair. Les deux ne sont
+  jamais associés au RasInfo ; aucun Safe/Disp fictif ni port DBI.
+  Un descripteur supplémentaire et une parité : contexte 624 au lieu
+  de 584 octets. L'allocation PF2 et sa fermeture restent indépendantes.
+- `Aga Swap` scelle les droits, vérifie chaîne/palette/Copper R5,
+  WaitBlit puis WaitBOVP, `BltBitMap` de la page logique vers le front
+  fixe, WaitBlit avant d'évaluer le nombre de plans retournés,
+  WaitTOF pour cadence et nouveau témoin ; seulement ensuite alterne
+  la page logique et redonne le droit d'écriture. En cas de retour
+  partiel/chaîne incertaine, rétention sans grant ni Free. L'ancien
+  bitmap affiché n'est jamais donné comme surface de dessin AMOS.
+- Référence ABI [BltBitMap](https://d0.se/autodocs/graphics.library/BltBitMap)
+  : A0/A1, D0-D7, A2 TempA (NULL ici), D0 nombre de plans impliqués.
+  LVO graphics -30, minterm $C0, masque dérivé de la profondeur
+  physique, dimensions de la surface sans plafond ajouté. Pas de
+  changement des tokens, du chemin mono-PF ou des deux AP20 vides.
+- Limite : la copie vers une surface affichée ne garantit pas une
+  présentation atomique si elle dépasse la fenêtre hors affichage.
+  Elle supprime la fenêtre de pointeurs incohérents entre CSB et
+  ScrollVPort, mais peut causer du tearing et coûter du temps DMA.
+  En 320×256×4, 40960 octets de pixels par copie et environ une page
+  Chip supplémentaire par rapport à R2 (hors alignement/structures).
+  Aucune promesse 50 FPS, aucune qualification matérielle. Ce choix
+  est une candidate de stabilité, non une activation automatique.
+
+[Builder](../tools/build_hwarf_dpf2a_r3_in_memory.py) conditionnel
+MC68020 ; reconstruit alpha.36R3 / DPF1 / DPF2A R1 et R2 exacts.
+Candidate privée `AMOSPro_AGA_alpha37DPF2AR3.Lib`, 235892 octets,
+SHA256 `61459532858a8e4e93ca54b25108865996d87c97573e99d15befdc5628f28b3b`.
+277 AP20, mêmes groupes hors DPF et réserves Compiler.
+[Gate A CPU](../tools/test_hwarf_dpf2a_r3_cpu.py) : 32 cycles Open/Close
+sur contexte 624 octets, 256 publications/32 cycles DB, 8 gardes
+allocation, 4 rétentions sûres sur défaut simulé ; 1536 comparaisons
+image DPF, 32 appels mono-PF. Front fixe, contenu des pages et pixels
+hors largeur contrôlés, DMA/OS modélisés. Politique CPU/livraison,
+verify_fast et preflight ASC locaux PASS. CI étendue read-only.
+
+Test : reprendre exactement [HWARF_DPF2A_MOUSE.asc](../tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc)
+avec la R3 et les mêmes deux ABK, Runtime A1200 PAL 68020 cycle-exact
+noJIT. Déplacer la souris durant A/B, aucune autre modification.
+Attendu résultat fonctionnel 600 VBL et 300 publications, ERR 0,
+CLOSE_RETURNED 1. Noter visuel et ticks B. Si stable, rejouer
+HWARF_DPF2A_TEST.asc avec quad+scroll dynamique puis Compiler, vérifier
+tearing et performance ; sinon ne pas promouvoir. B/C/D R3 non testées.
+Lib active alpha.36R3, LAST_GOOD alpha.28, banc courant et démo inchangés.

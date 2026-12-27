@@ -60,6 +60,8 @@ jobs:
           python3 -B tools/test_hwarf_dpf2a_cpu.py --vasm "$VASM"
           python3 -B tools/build_hwarf_dpf2a_r2_in_memory.py --vasm "$VASM"
           python3 -B tools/test_hwarf_dpf2a_r2_cpu.py --vasm "$VASM"
+          python3 -B tools/build_hwarf_dpf2a_r3_in_memory.py --vasm "$VASM"
+          python3 -B tools/test_hwarf_dpf2a_r3_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2a/HWARF_DPF2A_TEST.asc
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc
           git diff --exit-code -- dist tests/current

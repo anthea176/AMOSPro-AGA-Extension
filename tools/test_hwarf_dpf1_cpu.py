@@ -69,14 +69,14 @@ class Machine(r3.DB):
     def pages(self):
         return {bm:self.page(bm) for bm in db.BM}
 
-def main(vasm, builder=build):
+def main(vasm, builder=build, machine=Machine):
     image=builder(vasm)
     assert image==builder(vasm)
     checks=0
     for layout in ('runtime','direct'):
         for l1,l2 in product(range(1,5),repeat=2):
             w,h=((81,69),(320,200),(641,400))[(l1+l2)%3]
-            q=Machine(image,layout,l1,l2,w,h)
+            q=machine(image,layout,l1,l2,w,h)
             q.invoke('aga bank image draw',(10,0,0,0),0)
             q.invoke('aga double buffer')
             for pf,logical in ((2,l2),(1,l1)):

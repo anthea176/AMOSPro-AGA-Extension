@@ -14,8 +14,9 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False):
-    assert not dpf2a_r2 or dpf2a
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False):
+    assert not (dpf2a_r2 or dpf2a_r3) or dpf2a
+    assert not (dpf2a_r2 and dpf2a_r3)
     parent=build_r3(vasm,padded=True)
     assert sha256(parent).hexdigest()==ALPHA36_R3_SHA
     assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
@@ -42,7 +43,7 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False):
         (tmp/'hwarf_dpf_crop.bin').write_bytes(emit(False))
         s=(SRC/'M21_ALPHA36_PUBLIC_MC68020.s').read_text()
         (tmp/'hwarf.s').write_text(s+'\n    include "HWARF_DPF_IMAGE_MC68020.s"\n')
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()))
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
@@ -55,7 +56,7 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False):
         for errors in (True,False):
             for field in ('instruction','function'):
                 assert compiler_source_index(row[field],len(parts),errors)==row[field]
-    title=n.replace(b'alpha.36R3',b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1'))
+    title=n.replace(b'alpha.36R3',b'alpha.37DPF2AR3' if dpf2a_r3 else (b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')))
     assert title!=n and parts[-2:]==[b'',b'']
     image=repack_ap20(parent,t,parts,title)
     assert unpack_ap20(image)==(t,parts,title)
