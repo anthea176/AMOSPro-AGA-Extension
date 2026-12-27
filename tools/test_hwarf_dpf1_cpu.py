@@ -69,9 +69,9 @@ class Machine(r3.DB):
     def pages(self):
         return {bm:self.page(bm) for bm in db.BM}
 
-def main(vasm):
-    image=build(vasm)
-    assert image==build(vasm)
+def main(vasm, builder=build):
+    image=builder(vasm)
+    assert image==builder(vasm)
     checks=0
     for layout in ('runtime','direct'):
         for l1,l2 in product(range(1,5),repeat=2):

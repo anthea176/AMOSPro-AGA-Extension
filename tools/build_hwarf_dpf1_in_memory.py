@@ -14,7 +14,7 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm):
+def build(vasm, *, dpf2a=False):
     parent=build_r3(vasm,padded=True)
     assert sha256(parent).hexdigest()==ALPHA36_R3_SHA
     assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
@@ -41,7 +41,7 @@ def build(vasm):
         (tmp/'hwarf_dpf_crop.bin').write_bytes(emit(False))
         s=(SRC/'M21_ALPHA36_PUBLIC_MC68020.s').read_text()
         (tmp/'hwarf.s').write_text(s+'\n    include "HWARF_DPF_IMAGE_MC68020.s"\n')
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1'))
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
@@ -54,12 +54,12 @@ def build(vasm):
         for errors in (True,False):
             for field in ('instruction','function'):
                 assert compiler_source_index(row[field],len(parts),errors)==row[field]
-    title=n.replace(b'alpha.36R3',b'alpha.37DPF1')
+    title=n.replace(b'alpha.36R3',b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')
     assert title!=n and parts[-2:]==[b'',b'']
     image=repack_ap20(parent,t,parts,title)
     assert unpack_ap20(image)==(t,parts,title)
     a=inspect(parse(image)); assert not a['issues'] and not token_role_issues(a['tokens'])
-    assert len(image)==236000 and sha256(image).hexdigest()=="526cac0293767453189efba8c869bc6583e298217df53d720352bddc2e743019"
+    if not dpf2a: assert len(image)==236000 and sha256(image).hexdigest()=="526cac0293767453189efba8c869bc6583e298217df53d720352bddc2e743019"
     return image
 
 if __name__=='__main__':

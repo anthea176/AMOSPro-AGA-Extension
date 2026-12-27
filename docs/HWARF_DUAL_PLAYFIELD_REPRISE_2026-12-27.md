@@ -100,3 +100,60 @@ Gate A/Runtime/Compiler avant autorisation d'activation.
 scroll ; comparer temps/frame Compiler sur 68020 noJIT. Ajouter fondus
 et texte modifiable sans complexifier la boucle. Ne pas annoncer 50 fps
 sans mesure. R3 reste la base de repli.
+
+## Retour DPF1 — 27/12/2026 : fonctionnel, visuel FAIL
+
+[Journaux Runtime](evidence/HWARF_DPF1_RUNTIME_2026-12-27.TXT) et
+[Compiler](evidence/HWARF_DPF1_COMPILED_2026-12-27.TXT), octets originaux.
+ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1 dans les deux modes.
+200 frames par phase. PAL 50 Hz : Runtime 1010/1396 ticks
+(9,90/7,16 FPS), Compiler 947/1203 ticks (10,56/8,31 FPS).
+La vidéo auteur 50,633 s montre notamment la disparition momentanée
+du quad/scroll et des stries à 35,330 s, retour normal à 35,363 s.
+L'image après retour est correcte, logo PF2 devant le quad PF1.
+Aucune preuve de restitution mémoire dans ces deux journaux. Gate B/C
+fonctionnelles seulement, visuel non qualifié ; D non testée.
+CI DPF1 [52085516415](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52085516415)
+PASS, politique [52085516404](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52085516404)
+PASS, M21 [52085516418](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52085516418) PASS.
+
+## DPF2A — correction prospective isolée du swap
+
+Accord auteur 27/12. Avant optimisation du texte, isoler la corruption
+par un seul changement natif : ScrollVPort immédiatement après CSB
+accepté, comme séquence P4a R2, sans inspection intermédiaire des listes
+Copper. La vérification avant CSB, WaitBlit/WaitBOVP, les deux messages
+exactement identifiés et la vérification finale du témoin R5 restent
+obligatoires. Refus inchangé ; rétention sur défaut de message ou
+témoin final. Pas de modification directe Copper, ni de prise de contrôle.
+Hypothèse : fenêtre de publication transitoire avant ScrollVPort ; le
+mécanisme de corruption réel reste à prouver sous WinUAE.
+La condition de build HWARF_DPF2A laisse les anciens builders byte-exacts.
+
+- [Builder](../tools/build_hwarf_dpf2a_in_memory.py) : candidate privée
+  235988 octets, SHA256
+  `b88a4ca10a17f060a7bffe8323e696fc6e978a2036f525fefe0a27b5cebb4a68`.
+  Source MC68020, même VASM, mêmes tokens/AP20, mêmes groupes hors M21,
+  deux unités finales réservées. Active alpha.36R3, LAST_GOOD alpha.28
+  et banc historique Mixed Depth inchangés.
+- [Banc CPU](../tools/test_hwarf_dpf2a_cpu.py) : 256 échanges,
+  32 cycles, 2 refus propres et 10 rétentions sur défaut injecté,
+  vérification ordre CSB/ScrollVPort. Matrice 1536 comparaisons DPF et
+  32 appels mono-PF repassés PASS sur candidate exacte ; OS/Copper simulés.
+- [ASC](../tests/proto/hwarf_dpf2a/HWARF_DPF2A_TEST.asc) : deux ABK
+  privées DPF1 inchangées. Nouveau SOURCE_TAG HWARF_DPF2A_TEST_V1,
+  300 swaps sur deux pages PF1 identiques (quad fixe, sans décodage),
+  puis 200 scrolls et 200 quad+scroll identiques à DPF1.
+  Journal écrit seulement après Close dans dossier HDD.
+  Vérifier chaque phase visuellement ; STATIC_SWAP 300, SCROLL 200,
+  QUAD_SCROLL 200, ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1.
+  La phase statique peut révéler une corruption même sans aucun dessin.
+  Runtime puis vrai Compiler, Include Error Messages No, profil
+  A1200 PAL 68020 cycle-exact noJIT.
+- [CI DPF2A](../.github/workflows/hwarf-dpf2a-gate-a.yml) : source/CPU
+  read-only. B/C/D et visuel non exécutés pour cette candidate.
+
+DPF2B (après ce test discriminant) : optimiser le scrolling via cache
+planar Chip explicitement préparé, copie Blitter vers le Safe PF1 ;
+ne pas coupler modification de cadence et changement de renderer tant
+que le clignotement n'est pas isolé. Aucune promesse de FPS.

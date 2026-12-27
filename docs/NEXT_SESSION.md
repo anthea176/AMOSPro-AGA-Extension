@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**27/12/2026 — HWARF DPF1 visuel FAIL, DPF2A candidate isolée.** [Retour et protocole](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md#dpf2a--correction-prospective-isol%C3%A9e-du-swap). DPF1 ERR 0 ferme correctement, Compiler 10,56/8,31 FPS, corruption intermittente vidéo. DPF2A : ScrollVPort immédiat après CSB accepté, R5 Safe/Disp et vérification finale conservés, ASC phase statique 300 swaps puis deux phases historiques. B/C/D à établir. DPF2B cache/Blitter différé jusqu’à isolation visuelle. Active alpha.36R3 et LAST_GOOD alpha.28 non modifiées.
+
 **27/12/2026 — alpha.36R3 active sur main, accord auteur.** [Preuves R3](M21_ALPHA36_R3_2026-12-27.md). A/B/C fonctionnelles PASS, 704 swaps, mémoire Chip stable ; Fast -1040 probablement journal RAM:, test isolé disponible non exécuté. LAST_GOOD alpha.28 et ASC unique intacts. NEXT : [HWARF DPF 16/16](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md), import logo et scroll à raccorder sans compromettre R5.
 
 

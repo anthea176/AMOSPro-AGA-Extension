@@ -710,6 +710,13 @@ m21db_exchange:
     beq.w m21db_exchange_refused
     eori.l #1,M21DB_FRONT(a4)
     movea.l 40(sp),a6
+    ifd HWARF_DPF2A
+    ; Experimental R2-style immediate refresh. Avoid walking the active
+    ; Copper list between CSB success and ScrollVPort. Keep R5's pre-CSB
+    ; witness and final post-Safe/Disp witness. Never refresh a refused CSB.
+    movea.l 12(a4),a0
+    jsr -588(a6)
+    else
     moveq #1,d0
     bsr.w m21db_witness
     tst.l d0
@@ -718,6 +725,7 @@ m21db_exchange:
     ; R4/R5: only recompute if actual observed pointer/modulo mismatch.
     movea.l 12(a4),a0
     jsr -588(a6)                 ; ScrollVPort
+    endc
 m21db_exchange_poll:
     move.w #149,d3
 m21db_poll:
