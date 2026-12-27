@@ -6,7 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from build_m21_alpha36_public_in_memory import (
-    build as build_r3, asm, SRC, ROOT, make_routes, ALPHA36_R3_SHA)
+    build as build_r3, asm, SRC, ROOT, make_routes, ALPHA36_R3_SHA, gate_group)
 from build_quad_compiler_alpha35 import alpha35_reference, compiler_source_index
 from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
 from compiler_relocation import unpack_ap20, repack_ap20
@@ -14,9 +14,10 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False):
     assert not (dpf2a_r2 or dpf2a_r3) or dpf2a
     assert not (dpf2a_r2 and dpf2a_r3)
+    assert not dpf2b or dpf2a_r4
     assert not dpf2a_r4 or dpf2a_r3
     parent=build_r3(vasm,padded=True)
     assert sha256(parent).hexdigest()==ALPHA36_R3_SHA
@@ -26,17 +27,27 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False):
     oldt,oldp,_=unpack_ap20(alpha35_reference())
     routes,mapping=make_routes(oldt,oldp)
     names={'aga bank image draw':'m21_image_bank','aga image region':'m21_image_region'}
+    if dpf2b:
+        names.update({'aga bob bank':'m21_bob_bank','get aga bob':'m21_bob_get',
+                      'make aga bob mask':'m21_bob_mask','aga bob blit':'m21_bob_blit'})
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
         seen.add(row['name'])
-        stub=oldp[row['function']]
+        stub=oldp[row['instruction'] if row['signature'].startswith('I') else row['function']]
         key=int.from_bytes(stub[2:6],'big')
         original=f'dc.l ${key:08x},{mapping[key]}-m21_routes'
         replacement=f'dc.l ${key:08x},{names[row["name"]]}-m21_routes'
         assert routes.count(original)==1
         routes=routes.replace(original,replacement)
     assert seen==set(names)
+    if dpf2b:
+        # Keep hot one-shot Bob route adjacent to existing frequent draws.
+        lines=routes.splitlines()
+        selected=[line for line in lines if line.endswith(',m21_bob_blit-m21_routes')]
+        assert len(selected)==1
+        lines.remove(selected[0]); lines.insert(lines.index('m21_routes:')+1,selected[0])
+        routes='\n'.join(lines)+'\n'
     with TemporaryDirectory() as work:
         tmp=Path(work)
         (tmp/'m21_public_routes.inc').write_text(routes)
@@ -44,11 +55,19 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False):
         (tmp/'hwarf_dpf_crop.bin').write_bytes(emit(False))
         s=(SRC/'M21_ALPHA36_PUBLIC_MC68020.s').read_text()
         (tmp/'hwarf.s').write_text(s+'\n    include "HWARF_DPF_IMAGE_MC68020.s"\n')
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()))
+        if dpf2b:
+            from hwarf_dpf_bob_emit import capture, symbols
+            raw,lab=capture()
+            (tmp/'hwarf_dpf_bob_capture.bin').write_bytes(raw)
+            (tmp/'hwarf_dpf_bob_symbols.inc').write_text(symbols(p[250])+f"DPF_BOB_CAPTURE_ENTRY equ {lab['get_entry']}\n")
+            with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "HWARF_DPF_BOB_MC68020.s"\n')
+            bob=gate_group(vasm,tmp,250,oldp[250],dpf2b=True)
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
-    assert native.count(GETADR_MARKER)==2
+    assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
     assert parts[:-3]==p[:-3] and len(parts)==277
+    if dpf2b: parts[250]=bob
     # Gate-modified dispatch prefixes restored in audit view only (R3 rule).
     for view in (parts,p):
         shape=[DISPATCH_V2+part[len(DISPATCH_V2):] if part[:18]==DISPATCH_V2[:18] and part[18:20]==b'\x60\xff' else part for part in view]
@@ -57,7 +76,7 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False):
         for errors in (True,False):
             for field in ('instruction','function'):
                 assert compiler_source_index(row[field],len(parts),errors)==row[field]
-    title=n.replace(b'alpha.36R3',b'alpha.37DPF2AR4' if dpf2a_r4 else b'alpha.37DPF2AR3' if dpf2a_r3 else (b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')))
+    title=n.replace(b'alpha.36R3',b'alpha.37DPF2B' if dpf2b else b'alpha.37DPF2AR4' if dpf2a_r4 else b'alpha.37DPF2AR3' if dpf2a_r3 else (b'alpha.37DPF2AR2' if dpf2a_r2 else (b'alpha.37DPF2A' if dpf2a else b'alpha.37DPF1')))
     assert title!=n and parts[-2:]==[b'',b'']
     image=repack_ap20(parent,t,parts,title)
     assert unpack_ap20(image)==(t,parts,title)

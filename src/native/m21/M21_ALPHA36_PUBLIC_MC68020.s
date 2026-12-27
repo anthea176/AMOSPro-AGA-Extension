@@ -4,7 +4,13 @@
 ; No new AMOS A5 slots. Old State remains entirely single-PF.
     ifd M21_DPF_PAD
     ifd HWARF_DPF2A_R3
+    ifd HWARF_DPF2B
+M21_CTX_SIZE equ 632
+M21_BOB_BASE equ 624
+M21_BOB_USED equ 628
+    else
 M21_CTX_SIZE equ 624
+    endc
     else
 M21_CTX_SIZE equ 584
     endc
@@ -21,6 +27,9 @@ M21_END1 equ 556
 M21_END2 equ 560
 M21_ANCHOR equ 64926
 
+    ifd HWARF_DPF2B
+    include "hwarf_dpf_bob_symbols.inc"
+    endc
     bra.w m21_public_open
     bra.w m21_public_select
 
@@ -313,6 +322,18 @@ m21_public_close_once:
     cmpa.w #0,a0
     beq.s m21_public_close_no
     movea.l a0,a2
+    ifd HWARF_DPF2B
+    tst.l M21_BOB_USED(a2)
+    beq.s m21_public_close_no_bob
+    movea.l M21_GFX(a2),a4
+    movea.l M21_BOB_BASE(a2),a0
+    jsr DPF_BOB_P2B_CLOSE_ENTRY(a0)
+    tst.l d3
+    beq.s m21_public_close_no
+    clr.l M21_BOB_USED(a2)
+m21_public_close_no_bob:
+    movea.l a2,a0
+    endc
     movea.l a5,a4
     movea.l M21_INTUI(a2),a5
     movea.l M21_GFX(a2),a6

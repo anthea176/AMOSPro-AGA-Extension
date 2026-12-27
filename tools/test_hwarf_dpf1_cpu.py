@@ -19,6 +19,7 @@ db.V[db.EXEC-534]='chip'
 
 class Machine(r3.DB):
     extra_entries=('aga bank image draw','aga image region')
+    getadr_count=2
     def __init__(self,image,layout,l1,l2,w,h):
         d=max(l1,l2)
         r3.r2.pub.Machine.__init__(self,image,layout,w,h,d,d)
@@ -39,7 +40,7 @@ class Machine(r3.DB):
         table,_=main_table(self.m)
         base=self.c(540)-42
         part=unpack_ap20(image)[1][-3]
-        assert part.count(GETADR_MARKER)==2
+        assert part.count(GETADR_MARKER)==self.getadr_count
         relocated=relocate(part,base,{},self.m)
         assert relocated.count(GETADR_MARKER)==0
         self.m.mem_write(base,relocated)

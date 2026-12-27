@@ -85,7 +85,7 @@ def make_routes(tokens,parts):
     lines+=['    dc.l 0,0','']
     return '\n'.join(lines), mapping
 
-def gate_group(vasm,tmp,g,part):
+def gate_group(vasm,tmp,g,part,*,dpf2b=False):
     assert part.startswith(DISPATCH_V2)
     raw=tmp/f'old{g}.bin'; raw.write_bytes(part[len(DISPATCH_V2):])
     # Prefix length and original dispatcher fallback exactly preserved.
@@ -101,7 +101,7 @@ native_base:
     if g==146:text+='    dc.l 0\n' # anchor is at exact end of old native unit
     text+='    include "M21_ALPHA36_GROUP_GATE_MC68020.s"\n'
     s=tmp/f'gate{g}.s';s.write_text(text)
-    result=asm(vasm,s,tmp/f'gate{g}.bin',(SRC,))
+    result=asm(vasm,s,tmp/f'gate{g}.bin',(SRC,),('HWARF_DPF2B=1',) if dpf2b else ())
     assert result[:18]==part[:18] and result[18:20]==b'\x60\xff'
     assert result[24:len(part)]==part[24:]
     assert len(result)<=MAX_UNIT_BYTES

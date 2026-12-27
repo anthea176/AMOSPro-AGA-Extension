@@ -23,6 +23,15 @@ m21_group_gate:
     movea.l M21_GATE_ANCHOR(a0),a0
     move.l a0,d0
     beq.s m21_group_fallback
+    ifd HWARF_DPF2B
+    if M21_GATE_GROUP=250
+    move.l a0,-(sp)
+    lea native_base(pc),a0
+    move.l a0,d0
+    movea.l (sp)+,a0
+    move.l d0,624(a0)
+    endc
+    endc
     movea.l 540(a0),a0               ; live owner route resolver
     move.l (sp)+,d0
     ori.l #M21_GATE_GROUP*65536,d0

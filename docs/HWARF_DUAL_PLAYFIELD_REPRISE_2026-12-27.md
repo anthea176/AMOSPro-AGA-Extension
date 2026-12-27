@@ -473,3 +473,67 @@ Contexte 624 octets inchangé, pas d'allocation Chip/Fast supplémentaire.
 
 Lib active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés
 intacts. Aucun binaire expérimental ajouté à Git ni promotion.
+
+### Retour R4 — mesure Runtime auteur, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2A_R4_RUNTIME_2026-12-27.TXT) :
+ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1. 300 swaps statiques / 601
+ticks ; 200 scrolls / 1199 ; 200 quad+scrolls / 1429. Le gain statique
+ne résout pas le coût de rendu du texte ; l'auteur ne valide pas
+l'optimisation globale. Ne pas conclure de gain Compiler R4 ni de
+qualification matérielle. CI R4 : 52123544706, 52123544707, 52123544793,
+52123544703 SUCCESS.
+
+## DPF2B — Bob natif sur le DPF R4
+
+Autorisation auteur 27/12/2026, main uniquement, sans activation.
+Parent `bbc9447314a3c6e3313bba54a9b1f1d3bd430543` (R4 exacte).
+Principe de la V8 auteur : texte préparé en pages 320x8 dans une banque
+AGBO ; capture `Get Aga Bob` au démarrage puis `Aga Bob Blit` à
+X négatif, deuxième page à 320-décalage. Pas de décodage AGAPIC dans la
+boucle d'animation. Le test garde le même effacement quad et les
+mêmes 300/200/200 itérations R4 pour isoler l'effet du Bob.
+
+- `Aga Bob Bank`, `Get Aga Bob`, `Make Aga Bob Mask`, `Aga Bob Blit`
+  raccordées au DPF sans nouveau token ni changement de signatures.
+  Le moteur M19 réel est réutilisé : sélection/transaction AGBO,
+  notification Bnk.Change, registre Chip, resolver d'image epoch-aware,
+  peintre natif Blitter et repli CPU mixte. L'adaptateur G4 de capture
+  utilise le descripteur détaché et la profondeur LOGIQUE du PF ; aucun
+  faux SafePort ni écriture de l'ancien State mono-PF.
+- Le gate AP20 du groupe 250 transmet son adresse de code relogée, pas
+  une adresse absolue. La voie mono-PF reste le fallback initial.
+  Le cache est préparé à la première demande, relu par le resolver
+  epoch-aware sur les appels suivants, reconstruit uniquement si obsolète.
+  Les mêmes limites M19 (IDs 1..4096, géométrie signée, taille AGBO)
+  et les limites physiques AGA s'appliquent ; pas de plafond 320x256
+  ni de profondeur 4 codé dans le noyau. PF1/PF2 1..4 plans logiques
+  chacun, 1..8 plans en mono-PF inchangé.
+- Contrôles de génération/grants/descripteurs disjoints, refus PF2 après
+  sa publication, clipping, WaitBlit. PF1 physique fixe et pacing R4
+  inchangés. Contexte 632 octets (+8 : base code et ownership cache).
+  Close/End libèrent le cache et désarment l'epoch AVANT de fermer Gfx.
+  Aucun Bob persistant, aucune extension AMAL ni suppression de gardes
+  souris dans cette étape. Poke/Compact non notifiés restent hors contrat.
+- [Builder](../tools/build_hwarf_dpf2b_in_memory.py) : candidate privée
+  `AMOSPro_AGA_alpha37DPF2B.Lib`, 240980 octets, SHA256
+  `937f19b65426b2a290489ed11357b7751266765356b1d2d3009c781319e7e041`.
+  R4 reconstruite et vérifiée bit à bit ; seulement groupes 250 et 274
+  changés, titres distincts, mêmes tokens et 277 unités AP20, 2 dernières
+  vides. Aucune Lib candidate sur Git.
+- [Gate A](../tools/test_hwarf_dpf2b_cpu.py) : 32 Open/Close publics,
+  32 matrices (16 combinaisons profondeur, deux dispositions AP20,
+  81x69/320x256/641x400), capture, masque, 3 positions clippées,
+  comparaison pixel de tous plans, repli mixte, renouvellement cache
+  après recapture, échec alloc Chip, refus PF2 publié, cache et contexte
+  libérés. OS/DMA simulés. Pas de mesure de cadence réelle.
+- [Banc AMOS](../tests/proto/hwarf_dpf2b/HWARF_DPF2B_TEST.asc) :
+  même LOGO4 et SCROLL4 privés que DPF2A. Les trois pages 320x8 suffisent
+  aux 400 offsets du banc fini ; ce n'est pas encore le scroll cyclique
+  complet de l'intro. A1200 PAL 68020 cycle-exact noJIT, Runtime puis
+  Compiler (Include Error Messages No puis Yes). Journal HDD
+  HWARF_DPF2B_RUNTIME/COMPILED.TXT, comparer 601/1199/1429 ticks R4
+  Runtime. ERR0/RESULT1, absence de corruption et sortie propre attendus,
+  gain non promis. Les preuves B/C/D DPF2B restent à produire.
+
+Lib active alpha.36R3, LAST_GOOD alpha.28 et banc courant inchangés.
