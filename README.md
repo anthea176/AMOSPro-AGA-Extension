@@ -20,7 +20,6 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 ## Libraries and tests
 
 **0.15.0-alpha.37DPF2G — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 242952 bytes, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`, 123 commands / 124 signatures / 277 AP20. AGA Dual Playfield 2/4/8/16 colours per PF; A/B/C functional PASS, D untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28. [M21 evidence and limits](docs/M21_ALPHA36_R3_2026-12-27.md).
-
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
