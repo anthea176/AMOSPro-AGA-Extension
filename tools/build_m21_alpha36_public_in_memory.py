@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 from audit_ap20 import inspect, parse, token, token_role_issues, walk_tokens
 from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displacements
 from compiler_relocation import GETP, RBSR, repack_ap20, unpack_ap20
-from build_quad_compiler_alpha35 import build as build35, verify_pair35, compiler_source_index
+from build_quad_compiler_alpha35 import build as build35, verify_pair35, compiler_source_index, alpha35_reference
 from build_primitives_in_memory import ROOT, active
 
 SRC = ROOT / 'src/native/m21'
@@ -112,7 +112,7 @@ def build(vasm, diagnostic=False, padded=False):
     diagnostic = diagnostic or padded
     parent=build35(vasm)
     verify_pair35(parent,active())
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
+    assert alpha35_reference()==parent
     tokens,parts,title=unpack_ap20(parent)
     assert parts[-2:]==[b'',b'']
     assert len(parts[146])-len(DISPATCH_V2)-0x1a0==ANCHOR_DELTA
@@ -162,6 +162,23 @@ def build(vasm, diagnostic=False, padded=False):
     else:
         assert len(image)==229508 and sha256(image).hexdigest()==ALPHA36_SHA
     return image
+
+def verify_r3_pair(image, good, root=ROOT):
+    """Fast exact active-slot verification, independent of the VASM build."""
+    assert len(image)==231008 and sha256(image).hexdigest()==ALPHA36_R3_SHA
+    parent=alpha35_reference(root)
+    verify_pair35(parent,good,root)
+    t,p,n=unpack_ap20(image)
+    pt,pp,pn=unpack_ap20(parent)
+    assert n==pn.replace(b'alpha.35',b'alpha.36R3')
+    assert len(p)==277 and p[-2:]==[b'',b'']
+    rows=list(walk_tokens(t))
+    assert rows[:-2]==list(walk_tokens(pt))
+    assert [(r['name'],r['signature']) for r in rows[-2:]]==[(name,sig) for name,sig,_ in NEW]
+    audit=inspect(parse(image))
+    assert not audit['issues'] and not token_role_issues(audit['tokens'])
+    return parent
+
 
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)

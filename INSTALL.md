@@ -1,7 +1,7 @@
 # Installing AMOSPro AGA Extension
 
 
-**0.15.0-alpha.30 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 205712 bytes, SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6`, 121 commands / 122 signatures / 268 AP20. Line and Quad await WinUAE Runtime and Compiler tests. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.36R3 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 231008 bytes, SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181`, 123 commands / 124 signatures / 277 AP20. AGA Dual Playfield 2/4/8/16 colours per PF; A/B/C functional PASS, D untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28. [M21 evidence and limits](docs/M21_ALPHA36_R3_2026-12-27.md).
 
 **English** | [Français](INSTALL.fr.md) · [Examples](examples/README.md)
 
@@ -10,7 +10,7 @@ This is an **unofficial** extension for AMOS Professional on AGA Amiga systems (
 ## 1. Install the extension
 
 1. **Make backups** of your current AMOS Professional configuration and any existing extension library. In particular, keep a copy of the interpreter configuration (typically `S:AMOSPro_Interpreter_Config`).
-2. For alpha.30 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `6f303b9c4d5d69f62b272a969d40b5a4cc9de8ae2574703b52d16f4d0829cac6` on the installed copy. Restart WinUAE (AGA PAL, 68030, JIT ON per functional test policy; document any different configuration). No save state. [Standalone ASC](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
+2. For alpha.36R3 qualification, back up the installed Lib and copy the **only** [dist/AMOSPro_AGA.Lib](dist/AMOSPro_AGA.Lib) into the same APSystem slot. Verify SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181` on the installed copy. Restart WinUAE (AGA PAL, 68020 cycle-exact, noJIT; document any different configuration). No save state. [Standalone ASC](tests/current/README.md); re-Merge ASCII into an empty program, then create a fresh AMOS Compiler executable.
 3. Start **AMOS Professional**. Choose **Config → Set Interpreter**, load your existing interpreter configuration, then select **Set Loaded Extensions**.
 4. Register `AMOSPro_AGA.Lib` in **extension slot 14 if it is free** (the project's historical AMOS tests use slot 14). If slot 14 is occupied, do not overwrite someone else's extension; choose a free slot and remember that tokenized AMOS programs depend on their original slot. Enter the exact library filename or its full AmigaDOS path if your setup requires one.
 5. **Save the interpreter configuration** (not only the editor preferences), exit AMOS Professional, and restart it. Under **AMOS → About Loaded Extensions**, confirm that the AGA extension is loaded.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Alpha.35: reserve AP20's two final error entries, without changing native code."""
 import argparse
+from subprocess import check_output
 from hashlib import sha256
 from pathlib import Path
 from struct import unpack_from
@@ -12,6 +13,15 @@ from build_primitives_in_memory import active, ROOT
 
 
 ALPHA35_SHA = 'b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208'
+
+
+def alpha35_reference(root=ROOT):
+    """Pinned historical alpha35; never depend on the mutable active slot."""
+    raw=(root/'dist/AMOSPro_AGA.Lib').read_bytes()
+    if sha256(raw).hexdigest()!=ALPHA35_SHA:
+        raw=check_output(['git','cat-file','blob','b95c90a26d40a543c057ec0909aea292bb73b3a3'],cwd=root)
+    assert sha256(raw).hexdigest()==ALPHA35_SHA
+    return raw
 
 
 def compiler_source_index(index, count, include_errors):
@@ -74,7 +84,7 @@ def main():
     args = parser.parse_args()
     image = build(args.vasm.resolve())
     assert build(args.vasm.resolve()) == image
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes() == image
+    assert alpha35_reference() == image
     verify_pair35(image, active())
     print('ALPHA35 AP20 ERROR TAIL PASS', len(image), sha256(image).hexdigest())
 

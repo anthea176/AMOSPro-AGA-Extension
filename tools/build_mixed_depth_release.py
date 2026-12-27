@@ -80,9 +80,12 @@ def main():
     assert build(args.vasm)==image
     verify_pair(image,active())
     installed=(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
-    from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35
+    from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35, alpha35_reference
+    from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
     if sha256(installed).hexdigest()==ALPHA35_SHA:
         assert verify_pair35(installed,active())==image
+    elif sha256(installed).hexdigest()==ALPHA36_R3_SHA:
+        assert verify_pair35(verify_r3_pair(installed,active()),active())==image
     else:
         assert installed==image
     print('ALPHA34 EXACT SOURCE LINK PASS',len(image),ALPHA34_SHA,ASC_SHA)

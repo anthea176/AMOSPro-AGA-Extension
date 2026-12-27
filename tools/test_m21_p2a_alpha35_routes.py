@@ -8,7 +8,7 @@ import argparse
 from pathlib import Path
 from audit_ap20 import walk_tokens
 from compiler_relocation import unpack_ap20
-from build_quad_compiler_alpha35 import build, verify_pair35
+from build_quad_compiler_alpha35 import build, verify_pair35, alpha35_reference
 from build_primitives_in_memory import ROOT, active
 from test_m19_g015_alpha26_g12_cpu import route, primitive_tests
 
@@ -36,7 +36,7 @@ def main():
     parser.add_argument('--vasm', required=True, type=Path)
     args = parser.parse_args()
     raw = build(args.vasm.resolve())
-    assert raw == (ROOT / 'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert raw == alpha35_reference()
     verify_pair35(raw, active())
     tok, parts, _ = unpack_ap20(raw)
     assert parts[-2:] == [b'', b'']

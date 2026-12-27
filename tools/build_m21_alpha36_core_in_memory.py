@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from audit_ap20 import inspect, parse, token_role_issues
 from ap20_v2_island_dispatch import DISPATCH_V2, pc16_displacements, MAX_UNIT_BYTES
 from compiler_relocation import RBSR, unpack_ap20, repack_ap20
-from build_quad_compiler_alpha35 import build as build35, verify_pair35
+from build_quad_compiler_alpha35 import build as build35, verify_pair35, alpha35_reference
 from build_primitives_in_memory import ROOT, active
 
 SRC = ROOT / 'src/native/m21/M21_ALPHA36_CORE_MC68020.s'
@@ -29,7 +29,7 @@ def assemble(vasm):
 def build(vasm):
     parent = build35(vasm)
     verify_pair35(parent, active())
-    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes() == parent
+    assert alpha35_reference() == parent
     tokens, parts, title = unpack_ap20(parent)
     assert parts[-2:] == [b'', b'']
     native = assemble(vasm)

@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.35 — [Test Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 bytes, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commands / 122 signatures / 272 AP20. Mixed-depth AGAPIC and AGBO (source depth <= screen depth), AP20 compiler-tail fix; Gate A CPU passed. Alpha.34 author B/C PASS is historical; alpha.35 targeted compiler fix confirmed by the author; full B/C and D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28.
+**0.15.0-alpha.36R3 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 231008 bytes, SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181`, 123 commands / 124 signatures / 277 AP20. AGA Dual Playfield 2/4/8/16 colours per PF; A/B/C functional PASS, D untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28. [M21 evidence and limits](docs/M21_ALPHA36_R3_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
@@ -28,18 +28,22 @@ Mixed-depth drawing: source planes must not exceed destination planes. For opaqu
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.35** — **121 commands / 122 signatures / 272 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.36R3** — **123 commands / 124 signatures / 277 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed; other commands are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
+
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | No arguments. Returns a nonzero value when AGA is available; do not assume TRUE is always exactly 1. |
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Pixel dimensions; `nbCouleurs` is a **colour count**, not a bitplane count (indexed modes: 2, 4, 8, 16, 32, 64, 128 or 256). Pass an AmigaOS ModeID, e.g. `$00021000` for PAL LowRes. Returns 1 on success, 0 on failure. |
+| `Aga Dual Playfield Open` | `_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)` | Open an AGA DPF screen; independent 2/4/8/16 colours per PF; DPF ModeID, e.g. $440. Returns 1/0. |
+| `Aga Playfield Select` | `_OK=Aga Playfield Select(_PF)` | Select PF1 or PF2 for palette and primitives; returns 1/0. |
 | `Aga Screen Close` | `Aga Screen Close` | No arguments. Closes the AGA screen only after pending Safe/Disp messages are acknowledged; does not free ScreenBuffers or ports still in use. P0 Runtime: CLOSE_RETURNED 2 after the 405-frame test; P0 Compiler not tested. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | No arguments. Enables double buffering. Returns 1 on success or 0 on failure. |
 | `Aga Swap` | `_SW=Aga Swap` | No arguments. Presents the prepared back buffer, returns 1/0. B7 refuses a DIRTY frame without calling `ChangeScreenBuffer`. P0 Runtime: SWAP_FAILS 0 during 405 frames; P0 Compiler not tested. |
 | `Aga Pic Info` | `_V=Aga Pic Info(fichier$,champ)` | ILBM file path and field index 0..7 (see reference table below). Returns the selected value, or -1 on error. |
 | `Aga Iff Load` | `_OK=Aga Iff Load(fichier$)` | Loads IFF/ILBM pixels and palette on a compatible AGA screen. L2 checks Safe before writes; returns 0 without drawing when unavailable, 1 on success. Gate A PASS, B/C PASS reported for focused SafePort. |
 | `Aga Palette Load` | `_OK=Aga Palette Load(_FILE$)` | Read **standard IFF FORM ILBM** palette `CMAP` only, including palette-only PPaint/DPaint files without `BODY`/`BMHD`. Never copy pixels. Return 1 success or 0 invalid IFF/screen. |
-| `Aga Palette Set` | `_OK=Aga Palette Set(_PEN,_R,_G,_B)` | Set one indexed palette entry of the private AGA Intuition screen using 8-bit R/G/B components (`0..255`), through `LoadRGB32`. Returns 1 or 0. No VBL wait. HAM/EHB/dual playfield modes are not supported. |
+| `Aga Palette Set` | `_OK=Aga Palette Set(_PEN,_R,_G,_B)` | Set one indexed palette entry of the private AGA Intuition screen using 8-bit R/G/B components (`0..255`), through `LoadRGB32`. Returns 1 or 0. No VBL wait. In DPF, local pen of selected PF; HAM/EHB refused. |
 | `Aga Palette Get` | `_RGB=Aga Palette Get(_PEN)` | Read active `ColorMap` via `GetRGB32`. Packed RGB24 `$00RRGGBB`, or -1 when invalid; black = 0. No change to bitmap. |
 | `Aga Palette Save` | `_OK=Aga Palette Save(_FILE$)` | Save the current indexed AGA screen `ColorMap` to an IFF `FORM ILBM` containing `BMHD`+`CMAP`, no `BODY`. Filename: AMOS string (1–255 bytes), ordinary AmigaDOS path. **Overwrites an existing file** (`MODE_NEWFILE`). Returns integer **1** on complete write/close, **0** for invalid screen/file/allocation/write. Reads 1–256 colors, RGB24, no bitmap changes; no HAM/EHB/dual playfield. A write error after overwrite may destroy the old file. |
 | `Aga Bank Palette Init` | `_OK=Aga Bank Palette Init(_B,_N)` | Initialize a precisely-sized existing AMOS DATA bank by **bank number** (5..65535) as AGAPAL v1, with `_N` = 1..256 palette slots, length `16+776×N` bytes. Returns 1/0 without changing screen colours. |

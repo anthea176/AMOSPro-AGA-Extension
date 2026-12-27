@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.35 — [Lib de test](dist/AMOSPro_AGA.Lib)** MC68020+, 216308 octets, SHA256 `b509a8e53f55f59dd9b7260f961d7efc4fc4faeecf36f80fcf9f07925b1f0208`, 121 commandes / 122 signatures / 272 AP20. AGAPIC et AGBO à profondeur source <= écran ; Correctif AP20 Compiler ; Gate A CPU PASS. B/C alpha.34 historiques ; correctif Compiler alpha.35 validé par l’auteur ; B/C transversales et D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste sur alpha.28.
+**0.15.0-alpha.36R3 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 231008 octets, SHA256 `53c0d705abe83661768400ae7d1d2c4c0ddb0f01b5016c6eac42ebec6f0e1181`, 123 commandes / 124 signatures / 277 AP20. Dual Playfield AGA 2/4/8/16 couleurs par PF ; A/B/C fonctionnelles PASS auteur, D non testée. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves et limites M21](docs/M21_ALPHA36_R3_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
 
@@ -28,18 +28,22 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 ## Commandes AMOS principales
 Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.35** — **121 commandes / 122 signatures / 272 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.36R3** — **123 commandes / 124 signatures / 277 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**Dual Playfield M21 :** PF2 pen 0 transparent. PF1 double-bufferisé ; PF2 modifiable uniquement avant sa première publication. En contexte DPF, seules les commandes Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad et Palette Set/Get sont raccordées ; les autres routes sont refusées. Aucune restriction aux seules résolutions testées, sous réserve du ModeID et des limites OS.
+
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|
 | `Aga Detect` | `_AGA=Aga Detect` | Sans argument ; résultat non nul si AGA est présent (ne pas supposer que TRUE vaut toujours `1`). |
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Dimensions en pixels ; **nombre de couleurs**, pas nombre de bitplanes (`2,4,8,16,32,64,128,256` en mode indexé) ; identifiant vidéo AmigaOS, par exemple `$00021000` en PAL LowRes. Retour `1`/`0`. |
+| `Aga Dual Playfield Open` | `_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)` | Ouvre un écran DPF AGA ; couleurs indépendantes 2/4/8/16 par PF ; ModeID DPF, par ex. $440. Retour 1/0. |
+| `Aga Playfield Select` | `_OK=Aga Playfield Select(_PF)` | Sélectionne PF1 ou PF2 pour palette et primitives ; 1/0. |
 | `Aga Screen Close` | `Aga Screen Close` | Sans argument ; ferme l'écran AGA si les notifications Safe/Disp ont été acquittées ; ne libère pas les ports ni les buffers encore attendus. P0 Runtime : CLOSE_RETURNED 2 après 405 frames ; Compiler P0 non testé. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | Sans argument ; active les deux buffers. Retour `1`/`0`. |
 | `Aga Swap` | `_SW=Aga Swap` | Sans argument ; présente le back buffer préparé. Retour `1`/`0` ; en B7, refuse toute frame marquée DIRTY sans appeler `ChangeScreenBuffer`. P0 Runtime : SWAP_FAILS 0 sur 405 frames ; Compiler P0 non testé. |
 | `Aga Pic Info` | `_V=Aga Pic Info(fichier$,champ)` | Chemin ILBM puis numéro de champ `0..7` (voir tableau suivant) ; renvoie une valeur ou `-1` en cas d'erreur. |
 | `Aga Iff Load` | `_OK=Aga Iff Load(fichier$)` | Charge les pixels et la palette IFF/ILBM sur un écran AGA compatible. L2 vérifie Safe avant écriture ; retour 0 sans dessin si indisponible, 1 en cas de succès. Gate A PASS, B/C PASS rapportés pour SafePort ciblé. |
 | `Aga Palette Load` | `_OK=Aga Palette Load(_FILE$)` | Importe uniquement le `CMAP` d'un **IFF standard FORM ILBM**, y compris les palettes PPaint/DPaint sans `BODY` ni `BMHD` ; ne modifie aucun pixel. Retour 1 succès, 0 en cas de refus. |
-| `Aga Palette Set` | `_OK=Aga Palette Set(_PEN,_R,_G,_B)` | Définit un index de palette du `ColorMap` Intuition AGA avec R/V/B sur 8 bits (`0..255`) via `LoadRGB32` ; retour 1 ou 0, sans attente VBL. Les modes HAM, EHB et dual playfield ne sont pas pris en charge. |
+| `Aga Palette Set` | `_OK=Aga Palette Set(_PEN,_R,_G,_B)` | Définit un index de palette du `ColorMap` Intuition AGA avec R/V/B sur 8 bits (`0..255`) via `LoadRGB32` ; retour 1 ou 0, sans attente VBL. En DPF, pen local du PF sélectionné ; HAM/EHB refusés. |
 | `Aga Palette Get` | `_RGB=Aga Palette Get(_PEN)` | Lit le `ColorMap` par `GetRGB32`. Renvoie le RGB24 empaqueté `$00RRGGBB` ou -1 en cas d'erreur ; noir = 0. Aucun pixel modifié. |
 | `Aga Palette Save` | `_OK=Aga Palette Save(_FILE$)` | Sauvegarde le `ColorMap` indexé de l'écran AGA Intuition en IFF `FORM ILBM` avec `BMHD` et `CMAP`, **sans BODY**. Chaîne AMOS de 1 à 255 octets (chemin AmigaDOS). **Écrase le fichier existant** via `MODE_NEWFILE`. Résultat entier 1 si écriture/fermeture réussies, 0 si écran/fichier/mémoire/écriture invalides. 1 à 256 couleurs RGB24, sans modifier les pixels ; HAM/EHB/dual playfield refusés. Un échec après ouverture peut détruire l'ancien fichier. |
 | `Aga Bank Palette Init` | `_OK=Aga Bank Palette Init(_B,_N)` | Initialise une banque DATA AMOS existante (numéro `_B` de 5 à 65535) au format AGAPAL v1 ; `_N` = 1..256 emplacements, banque de taille exacte `16+776×N` octets. Retour 1/0. N'altère pas la palette écran. |

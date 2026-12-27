@@ -523,6 +523,12 @@ def verify_active(root: Path):
     from build_primitives_in_memory import ALPHA29_SHA, ALPHA30_SHA
     from build_mixed_depth_release import ALPHA34_SHA, verify_pair
     from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35
+    from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
+    if current_sha==ALPHA36_R3_SHA:
+        from verify_g015_alpha28_delivery import verify_library
+        verify_library(good,good,root)
+        verify_r3_pair(cur,good,root)
+        return cur,good,"0.15.0-alpha.36R3 M21 active, 123 names / 124 signatures / 277 AP20; A/B/C functional PASS, D untested; LAST_GOOD alpha28"
     if current_sha==ALPHA35_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

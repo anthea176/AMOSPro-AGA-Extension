@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'dist/AMOSPro_AGA.Lib'
       - 'src/native/m21/**'
       - 'tools/test_m21_alpha36_core_cpu.py'
       - 'tools/test_m21_alpha36_db_cpu.py'
@@ -80,9 +81,9 @@ jobs:
       - name: Install same pinned MC68020 emulator used by previous source gates
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9
 
-      - name: Confirm active alpha35 and protected alpha28 / ASC unchanged
+      - name: Confirm active alpha36R3 and protected alpha28 / ASC unchanged
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = b95c90a26d40a543c057ec0909aea292bb73b3a3
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 62cd6e2492a9ea22cc6e2c7480ae53e5149827e1
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
 
@@ -114,6 +115,7 @@ jobs:
           python3 -B tools/test_m21_alpha36_r2_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R2_DIAG.asc
           python3 -B tools/test_m21_alpha36_r3_cpu.py --vasm "$VASM"
+          VASM="$VASM" PYTHONPATH=tools python3 -B -c 'from pathlib import Path; from build_m21_alpha36_public_in_memory import build; assert build(Path(__import__("os").environ["VASM"]).resolve(),padded=True)==Path("dist/AMOSPro_AGA.Lib").read_bytes()'
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R3_DIAG.asc
           python3 -B tools/amos_preflight.py tests/proto/m21_alpha36/M21_ALPHA36_R3_MEMORY.asc
 

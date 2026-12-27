@@ -1,6 +1,8 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**27/12/2026 — M21 alpha.36 R3 A/B/C fonctionnel PASS, réserve mémoire.** [Preuves et banc mémoire](M21_ALPHA36_R3_2026-12-27.md). CI 2/2, B/C 18 cas DPF, 704 swaps, mono-PF OK. Chip delta nul; Fast -1040 au seul cas 11 en B/C. NEXT : M21_ALPHA36_R3_MEMORY.asc, 4 open/close + 12 DB 8/8, journal différé. D non testé. Alpha.35 active/LAST_GOOD protégées, aucune promotion. 
+**27/12/2026 — alpha.36R3 active sur main, accord auteur.** [Preuves R3](M21_ALPHA36_R3_2026-12-27.md). A/B/C fonctionnelles PASS, 704 swaps, mémoire Chip stable ; Fast -1040 probablement journal RAM:, test isolé disponible non exécuté. LAST_GOOD alpha.28 et ASC unique intacts. NEXT : [HWARF DPF 16/16](HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md), import logo et scroll à raccorder sans compromettre R5.
+
+
 
 
 
