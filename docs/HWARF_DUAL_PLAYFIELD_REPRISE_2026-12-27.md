@@ -157,3 +157,37 @@ DPF2B (après ce test discriminant) : optimiser le scrolling via cache
 planar Chip explicitement préparé, copie Blitter vers le Safe PF1 ;
 ne pas coupler modification de cadence et changement de renderer tant
 que le clignotement n'est pas isolé. Aucune promesse de FPS.
+
+## DPF2A retour auteur — corruption au mouvement souris
+
+[Journaux Runtime](evidence/HWARF_DPF2A_RUNTIME_2026-12-27.TXT) et
+[Compiler](evidence/HWARF_DPF2A_COMPILED_2026-12-27.TXT) : ERR 0,
+STAGE 60, CLOSE_RETURNED 1, RESULT 1. STATIC_SWAP 300, 600/602 ticks
+(25,00/24,92 FPS). SCROLL 200, 1011/993 ticks (9,89/10,07 FPS).
+QUAD_SCROLL 200, 1390/1204 ticks (7,19/8,31 FPS).
+Vidéo auteur 66,95 s : corruption nette à 14,091 s pendant la phase
+statique, sans dessin ni Image Region. L'auteur signale une corruption
+lors du mouvement souris. Hypothèse Intuition/Copper concurrent avec
+Swap, non démontrée. B/C fonctionnelles, visuel FAIL. D non testée.
+CI DPF2A [52088287332](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52088287332)
+PASS, politique 52088287223, DPF1 52088287569, M21 52088287262 PASS.
+
+### Test discriminant souris — même alpha.37 DPF2A
+
+[HWARF_DPF2A_MOUSE.asc](../tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc).
+Même initialisation DPF1/DPF2A, deux ABK précédentes, mêmes palettes,
+logo PF2 fixe et quad PF1 fixe sur les deux pages. Un carré bleu en bas
+en phase A, deux en phase B. Les marqueurs sont préparés sur les deux
+pages AVANT chaque observation avec quatre VBL de stabilisation.
+A : 600 Aga Wait Vbl, aucun swap ni dessin ni palette. B : 300 Aga Swap,
+aucun dessin ni palette. Déplacer continuellement la souris sans cliquer
+dans les deux phases et signaler précisément A/B. Ne pas masquer le
+pointeur. Environ 12 s chacune sur PAL cycle exact noJIT.
+Attendu : A_NO_SWAP 600, B_SWAP_ONLY 300, ERR 0, STAGE 60,
+CLOSE_RETURNED 1, RESULT 1. Journal HDD après Close, source tag
+HWARF_DPF2A_MOUSE_V1. Préflight statique PASS, exécution réelle non testée.
+Si A corrompt : investigation Intuition/pointeur indépendamment du swap ;
+si B seul corrompt : investiguer concurrence de publication DB/Copper.
+Les deux résultats négatifs n'excluent pas une corruption intermittente.
+Pas de modification native ni de binaire, candidate DPF2A inchangée,
+active R3 et LAST_GOOD alpha.28 protégées. DPF2B cache/Blitter différé.
