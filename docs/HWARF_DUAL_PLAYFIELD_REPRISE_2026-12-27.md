@@ -191,3 +191,65 @@ si B seul corrompt : investiguer concurrence de publication DB/Copper.
 Les deux résultats négatifs n'excluent pas une corruption intermittente.
 Pas de modification native ni de binaire, candidate DPF2A inchangée,
 active R3 et LAST_GOOD alpha.28 protégées. DPF2B cache/Blitter différé.
+
+### Retour souris DPF2A — FAIL visuel en phase B seule
+
+[Journal original](evidence/HWARF_DPF2A_MOUSE_RUNTIME_2026-12-27.TXT) :
+ERR 0, STAGE 60, CLOSE_RETURNED 1, RESULT 1 ; A 600/600 ticks ;
+B 300/602 ticks (24,92 swaps/s). Vidéo 32,95 s, SHA256
+`bfb5ac8e53db3c4b1176e568a87d395b4a6fea0a9ec350c97f4caa6ff4266deb`.
+A (environ 5,4–17,4 s) : aucune corruption perçue par l'auteur.
+B commence vers 17,5 s : deuxième marqueur visible mais il disparaît
+par intermittence ; corruptions à 17,5, 18,5, 20,3 et 27 s. Ne pas
+classer les images B selon le seul marqueur (lui-même corrompu).
+Preuve de dépendance au chemin Swap dans cet essai, pas preuve de la
+cause interne ni exclusion de défaut rare en A. Compiler non rejoué.
+
+## DPF2A R2 — alignement temporel de la publication PF1
+
+Autorisation auteur 27/12, main uniquement, sans activation.
+Parent distant `d0885fa89acd19511541bef14f3427ab7c7824a5`.
+Source historique V40 [`changevpbitmap.asm`](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/changevpbitmap.asm)
+blob `f638d05bd7cab2aa5cab88904e5772d8f0b95e70` : `pl_loop` applique des
+deltas indexés par numéro physique de bitplane, sans branche DPF ;
+`ScrollVPort`, [`scrollvport.asm`](https://github.com/Arquivotheca/amiga-os-src/blob/3.1/os-source/v40_src/kickstart/graphics/a/scrollvport.asm)
+blob `7b14610ec43ebcaabf304e3643a5bd5972904216`, branche `is_dual`,
+reconstitue l'entrelacement PF1/PF2 et actualise les listes hardware et
+intermédiaires. La CSB peut donc produire des pointeurs transitoires
+incorrects ; les deux fonctions prennent séparément le sémaphore
+Copper. C'est un mécanisme plausible, pas une preuve d'exécution de ce
+Kickstart exact chez l'auteur. Ne pas verrouiller le sémaphore privé,
+ni LockIBase autour des appels, ni désactiver souris/interruptions.
+
+R2 ajoute uniquement `WaitTOF` après `WaitBOVP` et préparation DBI, juste
+avant CSB puis ScrollVPort immédiat (A2 préserve le ScreenBuffer à travers
+l'appel Gfx). Objectif : exécuter le couple de publication en début de
+trame, plutôt qu'en fin de fenêtre BOVP ou à un instant arbitraire.
+Aucun délai PAL codé en dur, aucune restriction résolutions/profondeurs,
+aucun grant basé sur WaitTOF : Safe/Disp exacts, vérification finale,
+refus et rétention R5 intacts. Pas de modification PF2, API, palette,
+code HWARF ni souris. Cette correction temporelle ne rend PAS les deux
+appels atomiques ; un changement de tâche ou une latence OS peut encore
+faire rater la fenêtre. Si corruption persiste, réexaminer le mécanisme
+CSB incompatible DPF plutôt qu'ajouter des attentes au hasard.
+
+- [Builder R2](../tools/build_hwarf_dpf2a_r2_in_memory.py), même VASM
+  MC68020, compile flag isolé ; R3/DPF1/DPF2A exacts reconstruits.
+  Candidate privée `AMOSPro_AGA_alpha37DPF2AR2.Lib` 236000 octets, SHA256
+  `28c1c67a7b17506792fa509c15ef6d13d2da6844232904d8c7d274bedd5df13a`.
+  277 AP20, mêmes tokens et groupes hors DPF, deux unités vides finales.
+- [Gate A CPU](../tools/test_hwarf_dpf2a_r2_cpu.py) PASS locale :
+  256 swaps / 32 cycles, ordre BOVP/TOF/CSB/ScrollVPort contrôlé,
+  2 refus sans refresh, 10 défauts avec rétention ; 1536 comparaisons
+  image DPF, 32 appels mono-PF, deux routes AP20. OS/Copper simulés.
+  Politiques CPU et livraison, verify_fast et preflight ASC PASS.
+- [CI](../.github/workflows/hwarf-dpf2a-gate-a.yml) ajoute R2 au gate
+  existant, sans publication binaire ni écriture de dist.
+- Rejouer exactement [HWARF_DPF2A_MOUSE.asc](../tests/proto/hwarf_dpf2a_mouse/HWARF_DPF2A_MOUSE.asc)
+  avec les mêmes banques privées, Runtime puis Compiler si visuel OK,
+  A1200 PAL 68020 cycle-exact noJIT. Déplacer la souris pendant les deux
+  phases. Renvoyer le journal HDD et signaler A/B, corruption et cadence.
+  Si stable, rejouer HWARF_DPF2A_TEST avant DPF2B. Le coût de WaitTOF
+  doit être mesuré, aucune cadence promise. B/C/D R2 non testées.
+
+Lib active alpha.36R3, LAST_GOOD alpha.28 et banc courant inchangés.

@@ -703,6 +703,16 @@ m21db_exchange:
     move.l a2,M21DB_EXPECTED(a4)
     lea 40(a0),a2
     move.l a2,M21DB_EXPECTED+4(a4)
+    ifd HWARF_DPF2A_R2
+    ; V40 ChangeVPBitMap applies single-bitmap plane deltas before
+    ; ScrollVPort repairs DPF interleaving. Start the two public calls
+    ; at the next top of frame, not at an arbitrary point after BOVP.
+    ; WaitTOF may yield; preserve the selected ScreenBuffer in A2.
+    ; No Forbid, private semaphore, or replacement of Safe/Disp.
+    movea.l a1,a2
+    jsr -270(a6)                 ; WaitTOF, GfxBase still in A6
+    movea.l a2,a1
+    endc
     movea.l 4(a4),a0
     movea.l a5,a6
     jsr -780(a6)                 ; ChangeScreenBuffer
