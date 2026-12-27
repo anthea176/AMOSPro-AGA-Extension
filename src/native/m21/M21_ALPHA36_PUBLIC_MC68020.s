@@ -284,6 +284,16 @@ m21_public_swap:
     movea.l M21_INTUI(a0),a5
     movea.l M21_GFX(a0),a6
     bsr.w M21A36_DB_SWAP
+    ifd HWARF_DPF2D
+    ; Private profiling build ONLY: successful DPF Swap carries samples.
+    ; 0 remains failure, 1 means success but sample invalid.
+    cmpi.l #1,d0
+    bne.w m21_public_fail
+    move.l M21DB_PROFILE(a0),d3
+    bmi.s m21_public_db_return
+    ori.l #$40000000,d3
+    bra.w m21_public_return
+    endc
 m21_public_db_return:
     cmpi.l #1,d0
     bne.w m21_public_fail

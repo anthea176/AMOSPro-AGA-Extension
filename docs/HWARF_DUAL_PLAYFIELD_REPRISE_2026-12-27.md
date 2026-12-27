@@ -646,3 +646,167 @@ significatif, conserver le code simple B ; profilage natif copie/attente
 à concevoir séparément et à tester sans compromettre R4.
 
 Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+
+### Retour DPF2C — Runtime et Compiler, 27/12/2026
+
+Journaux auteur originaux :
+- [Runtime](evidence/HWARF_DPF2C_RUNTIME_2026-12-27.TXT) SHA256
+  `e3d442a0299ae685a858fd58b7f2d56f8340b10055cfe08fbe042052b1c462d1`.
+- [Compiler](evidence/HWARF_DPF2C_COMPILED_2026-12-27.TXT) SHA256
+  `48d00f9cf7f96b30486f0df8d965299b57aff944d8633cd107aad15808e1ee54`.
+
+SOURCE_TAG HWARF_DPF2C_ABBA_V1, PRG_STATE 1/-1 ; ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1 dans les deux modes. Tous compteurs attendus.
+CI commit 302bd814 : 3/3 SUCCESS (52130772318, 52130772246, 52130772259).
+
+| Phase | Itérations | Runtime ticks | Compiler ticks |
+|---|---:|---:|---:|
+| Swap statique | 300 | 602 | 602 |
+| Scroll seul | 200 | 460 | 402 |
+| Full A1 | 200 | 801 | 801 |
+| Partial B1 | 200 | 636 | 605 |
+| Partial B2 | 200 | 601 | 602 |
+| Full A2 | 200 | 801 | 801 |
+| Micro clear complet | 200 | 182 | 180 |
+| Micro clear partiel | 200 | 71 | 64 |
+| Micro quad | 200 | 118 | 110 |
+| Micro Bob(s) scroll | 200 | 48 | 37 |
+
+Cadences d'itérations PAL (50 ticks/s) : A 12,48 FPS dans les deux
+modes ; B Runtime 16,17 FPS (618,5 ticks, +29,5 % en débit),
+Compiler 16,57 FPS (603,5 ticks, +32,7 % en débit, -24,66 % en temps).
+Compiler vs Runtime B +2,49 % en débit. Scroll 21,74/24,88 FPS,
+Swap statique 24,92 FPS. Microbench Compiler par itération : clear
+18,0 -> 6,4 ms (x2,81), quad 11,0 ms, Bob(s) 3,7 ms.
+Microbench non additif, ne pas déduire par soustraction une durée
+exacte du Swap. A/B fonctionnel sur le périmètre du banc, pas de
+nouvelle preuve visuelle explicite, options Compiler et profil exact
+non encodés dans les logs ; D non exécutée.
+
+Recommandation : retenir le clear partiel au niveau de l'animation,
+sans nouvelle Lib. DPF2D proposé : mesurer séparément copie PF1 et
+attentes du Swap R4 puis envisager une publication de régions
+modifiées générique, avec rectangles accumulés par page et comparaison
+avec le front réel, repli copie intégrale, gardes témoins et WaitBlit
+préservés. Pas de modification native ni promotion dans ce commit.
+Objectif HWARF 50 FPS scroll / 25 FPS cube non atteint.
+Active alpha.36R3 et LAST_GOOD alpha.28 protégées.
+
+## DPF2D — Sonde raster privée du Swap R4 (27/12/2026)
+
+Accord auteur : poursuivre sur main, ne pas activer la Lib. DPF2B exacte
+(240980 o, SHA256 937f19b65426b2a290489ed11357b7751266765356b1d2d3009c781319e7e041)
+reconstruite par son builder ; DPF2C B/C fonctionnelles, 16,57 FPS en
+compilé. Cette étape **ne change pas le rendu** ni la cadence voulue :
+diagnostic préalable à la copie partielle générique, pas une optimisation.
+
+- Source MC68020 `M21_ALPHA36_DB_MC68020.s` et
+  `M21_ALPHA36_PUBLIC_MC68020.s`, gardée par `HWARF_DPF2D`.
+  Contexte 632 octets inchangé : 580..583, réservé entre M21_LOG2 et
+  M21DB_STAGE2, sert uniquement au paquet de diagnostic. Aucun timer,
+  nouvel IO, interruption, accès direct chipset ni allocation.
+- Relevés VBeamPos (graphics.library LVO -384, déjà utilisé par R4)
+  après WaitBlit préalable / avant WaitBOVP, après WaitBOVP / avant
+  BltBitMap, après BltBitMap + WaitBlit + retour tous plans, après
+  WaitTOF éventuel (ou branche sans WaitTOF). D0 brut préservé pour
+  la décision R4 existante (baisse >=3). Deux appels VBeamPos de plus,
+  plus instructions de stockage. Pas de changement de géométrie,
+  témoins, ordonnancement, retour interne, politique PF2, grants
+  ou Clear/Quad/Bob. VBeamPos non extrapolé en preuve DMA.
+- **Uniquement candidate privée DPF2D** : Aga Swap DPF retourne 0
+  en refus comme avant, 1 si succès et échantillon invalide, sinon
+  paquet positif : bit30 marqueur, bit28 WaitTOF exécuté, bits 27..21 /
+  20..14 / 13..7 / 6..0 = 4 positions raster successives divisées par
+  4. Bornes brutes 0..511 conformes au test R4 ; invalidité sticky
+  locale au Swap. Aucun nouveau token/signature ni changement du
+  retour des builds existants (DPF2B reconstruite byte-exact).
+  Ne jamais utiliser la Lib de diagnostic pour un programme normal.
+- Décodeur [hwarf_dpf2d_decode.py](../tools/hwarf_dpf2d_decode.py) :
+  écarts modulo 313 lignes sur profil PAL non entrelacé seulement,
+  quantification 4 lignes, incertitude sur ligne du wrap 312/313 et
+  latence de l'échantillonnage. Un écart long peut contenir un ou
+  plusieurs champs supplémentaires, une petite baisse peut être
+  ambiguë autour d'une limite quantifiée. Les données brutes/compteurs
+  WaitTOF et Timer global permettent de détecter les incohérences,
+  pas de promettre une mesure exacte de cycles ni de séparer la durée
+  de tous les témoins pré/post. Les trois intervalles sont estimés
+  indépendamment ; ne pas en déduire une garantie de sécurité.
+  NDK/OS : graphics.library VBeamPos déjà qualifié par R4 ; contexte
+  privé, aucune commande timer.device ajoutée.
+
+[Builder](../tools/build_hwarf_dpf2d_in_memory.py), candidate privée
+`AMOSPro_AGA_alpha37DPF2D.Lib` 241100 octets, SHA256
+`927122d8158fe3973dd61dde97da60443ba868bb7e3d9af3259f7375390aeeca`,
+277 unités AP20, seuls groupe DPF 274 + titre modifiés vs DPF2B,
+table tokens intacte, 2 Lib_Empty terminales intactes, 250 Bob inchangé.
+[Gate CPU ciblée](../tools/test_hwarf_dpf2d_cpu.py) : 42 publications
+réussies (deux layouts, 4+4/1+3/2+1, 320x256/641x400/81x69), échantillons
+normaux, invalides, wrap et branches WaitTOF ; six refus injectés
+(avant copie, acceptation partielle, témoin final); vérifie parité,
+ordre OS/DMA simulé, préservation registres/AP20, retenue sur faute.
+Preflight AMOS + Oracle strict PASS ; politiques 9/9 et 19/19.
+CI dédiée étendue, B/C/D non exécutées.
+
+Banc [HWARF_DPF2D_TEST.asc](../tests/proto/hwarf_dpf2d/HWARF_DPF2D_TEST.asc)
+SHA256 `5f2107997a30d2c954865fd894c67b974ffb863b1afbe68331bd7f3ce4628027`.
+Même ABK privées, même profil A1200 PAL 68020 cycle-exact noJIT.
+Utiliser la Lib DPF2D dans l'installation de test UNIQUEMENT,
+redémarrer AMOS et Merge ASCII. 300 swaps statiques, 200 scrolls,
+200 quad+scroll avec clear partiel DPF2C. Déplacer la souris sans clic.
+700 paquets stockés en RAM durant le chrono, écrits uniquement
+après Close sur HDD ; journal HWARF_DPF2D_RUNTIME/COMPILED.TXT.
+ERR0 STAGE60 CLOSE_RETURNED1 RESULT1 INVALID_PACKETS0 attendus.
+ERR61 indique un paquet invalide ou mauvaise Lib.
+Premier essai Runtime puis Compiler si résultat propre ; le Timer
+global inclut le léger coût du stockage des paquets et de la sonde,
+ne pas le traiter comme un gain ou une perte du futur moteur.
+Le prochain changement natif sera décidé à partir des mesures.
+Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+
+### Retour DPF2D — Runtime, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2D_RUNTIME_2026-12-27.TXT),
+SHA256 `e97527a550a848ca23a8e9d5b1125fe227f588f5660895559ac819a9e4a7a8e5`.
+SOURCE_TAG HWARF_DPF2D_RASTER_V1, PRG_STATE 1, ERR0, STAGE60,
+CLOSE_RETURNED1, INVALID_PACKETS0, RESULT1, 700 paquets dans l'ordre.
+CI commit 7036cee : 4/4 SUCCESS (52132741206, 52132741169,
+52132741171, 52132741236).
+
+| Phase | Itérations | Ticks | FPS PAL | BOVP médiane lignes | Copie médiane lignes | Tail médiane lignes | WaitTOF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Statique | 300 | 603 | 24,88 | 64 | 157 | 0 | 1 |
+| Scroll | 200 | 512 | 19,53 | 252 | 161 | 0 | 0 |
+| Quad+scroll | 200 | 614 | 16,29 | 16 | 157 | 0 | 1 |
+
+Écarts modulo 313, quantifiés par 4 lignes : copie PF1 médiane
+10,03 / 10,29 / 10,03 ms au **minimum** (modulo un champ, avec
+incertitude de quantification), indépendante de la charge de dessin.
+Retours de faisceau pendant copie : 299/300, 200/200, 199/200.
+WaitTOF exécuté 2/700 : supprimer cette attente ne résoudrait pas
+le problème et perdrait une protection existante.
+
+Contrôle de cohérence : délai global Timer par itération
+40,2 / 51,2 / 61,4 ms ; somme moyenne des trois écarts modulo
+14,16 / 20,36 / 12,33 ms, écart modulo entre la fin d'un Swap et
+le début du suivant 5,97 / 10,86 / 8,96 ms. Résidu global moyen
+20,07 / 19,99 / 40,11 ms, soit environ 1/1/2 champs complets
+non comptés par itération. **Ne pas attribuer ces champs à la seule
+copie, à WaitBOVP ou aux témoins** : sonde raster insuffisante
+pour cette attribution. Mesures de cadence incluent surcharge
+de stockage et de sondage ; pas de comparaison de gain direct
+avec DPF2C. B fonctionnelle PASS sur ce banc ; C/D non exécutées,
+pas de nouveau retour visuel explicite.
+
+Suite proposée DPF2E, sur base DPF2B non instrumentée avec ASC clear
+partiel DPF2C : publication des régions modifiées PF1, générique.
+Maintenir pour chacune des deux pages une enveloppe (ou plusieurs
+bandes conservatrices) de différences possibles par rapport au
+front physique, marquer tous les chemins d'écriture, élargir
+l'enveloppe de l'autre page après publication réussie, vider celle
+publiée uniquement après DMA et témoin validés. Cas non prouvés,
+changement de contexte, chemins non traçables : repli full copy.
+Ne jamais se limiter au rectangle du quad seul ni aux coordonnées
+du HWARF. Conserver PF2, padding, WaitBlit, témoins R4 et parité.
+Le coût fixe de la copie justifie cette optimisation avant une
+nouvelle campagne de profilage exact. Aucune promesse de FPS.
+Pas de modification Lib ni promotion dans cet archivage.
