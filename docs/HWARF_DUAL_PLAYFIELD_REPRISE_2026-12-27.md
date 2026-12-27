@@ -582,3 +582,67 @@ R4 ni les gardes souris. Ne pas attribuer le coût à une instruction
 sans mesure. Pas de modification de noyau à ce stade.
 
 Lib active alpha.36R3 et LAST_GOOD alpha.28 conservées.
+
+## DPF2C — Effacement partiel et profilage isolé (27/12/2026)
+
+Accord auteur : poursuivre l'optimisation, main uniquement, sans activation.
+[ASC unique DPF2C](../tests/proto/hwarf_dpf2c/HWARF_DPF2C_TEST.asc)
+SHA256 `4eacf8078b32d9b1be9da6e72beab6e960bebe742034b68453daecb39a912335`.
+Utiliser **la même** candidate privée DPF2B (240980 octets, SHA256
+`937f19b65426b2a290489ed11357b7751266765356b1d2d3009c781319e7e041`),
+reconstruite byte-exact via son builder. Pas de nouvelle Lib à installer
+si DPF2B est déjà installée, pas de changement native, tokens, API, ABI,
+cache, synchronisation ou gardes souris. Les deux ABK privées inchangées.
+
+Audit du chemin : `src/native/m21/M21_ALPHA36_DB_MC68020.s`,
+`m21db_exchange` / `m21db_r3_copy` : WaitBlit, WaitBOVP, BltBitMap sur
+la totalité de PF1 physique (y compris les plans de padding), WaitBlit,
+WaitTOF conditionnel R4 et témoin final, puis bascule de STAGEIDX.
+La copie + attente restent groupées dans Aga Swap : le Timer AMOS ne
+permet pas de les mesurer séparément. Ne pas supprimer les protections
+ni prétendre que le retour d'une copie est une preuve d'atomicité.
+
+Le nouveau banc conserve 300 swaps statiques et 200 scrolls, puis
+4 passes visibles de 200 quad+scroll (A B B A) :
+- A : clear intégral 320x200.
+- B : clear 160x131, X aligné 16, Y=12, sur l'ancien quad de la page
+  logique réutilisée (position de l'itération i-2). Premier dessin
+  des deux pages après clear initial, pas d'ancien quad à effacer.
+  Bornes inclusives du quad [X,X+130] et [12,142] ; X évolue 8..107,
+  y compris rebouclage 107 -> 8. La zone 160x131 couvre intégralement
+  ces bornes, reste dans PF1 et exclut le texte à Y=228. Surface
+  effacée 20960 contre 64000 (-67,25 %), ce n'est pas un gain FPS mesuré.
+- Même quad, même Bob natif, même décalage 200..399 et même Swap,
+  2 pages remises à zéro dans la zone quad entre les passes, hors chrono.
+  Aucun dirty tracking interne nouveau, aucune limite de mode/profondeur
+  de la Lib. Le rectangle de test est spécifique à cette animation.
+- Puis microbench non affiché, 200 itérations par lot sur page détachée :
+  clear complet, clear partiel, quad et ensemble des Bob(s) du scrolling,
+  sans Swap/VBL ajouté ; mesure Timer comprenant appels, calculs BASIC et
+  éventuels WaitBlit internes. Ce sont des estimations isolées non
+  additives, pas des cycles CPU. Ne pas soustraire la somme des lots du
+  temps animation pour prétendre mesurer la copie ou la synchro.
+
+Gate A locale : reconstruction exacte DPF2B, AMOS preflight 0 erreur /
+0 avertissement, Oracle preflight strict PASS, politiques native et
+delivery self-tests 9/9 et 19/19, [oracle géométrique](../tools/test_hwarf_dpf2c_bounds.py)
+1600 frames modélisées, deux parités initiales ; vérifie les rectangles
+conservateurs et les deux pages, pas le raster ni le DMA réel.
+CI dédiée étendue. B/C/D DPF2C non exécutées.
+
+Protocole : même A1200 PAL 68020 cycle-exact noJIT, même options Compiler,
+même ABK privées `HWARF_LOGO4.ABK`, `HWARF_SCROLL4.ABK`, banques
+20/26/28 libres, Merge ASCII dans un programme neuf, sauver sur HDD
+dans le dossier des ABK. Déplacer la souris pendant les passes visibles,
+sans clic. Aucune action pendant les microbench finaux (image fixe
+normale). Tester Runtime puis Compiler après retour visuel correct.
+Renvoyer `HWARF_DPF2C_RUNTIME.TXT` et `HWARF_DPF2C_COMPILED.TXT`
+(ou INTERPRETED si Prg State=0). ERR0, STAGE60, CLOSE_RETURNED1, RESULT1,
+300/200/200/200/200/200 et MICRO_ITERATIONS200 attendus.
+Comparer A1/A2 et B1/B2, moyennes des deux temps (médiane de deux),
+puis cadence 10000 / ticks par passe à 50 Hz. Noter toute trace ou
+corruption au passage 107 -> 8 ou au mouvement souris. Si aucun gain
+significatif, conserver le code simple B ; profilage natif copie/attente
+à concevoir séparément et à tester sans compromettre R4.
+
+Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
