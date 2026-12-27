@@ -271,6 +271,9 @@ m21db_alloc_sb:
     m21db_diag_guard beq.w,beq.w,m21db_hold,142
     ifd HWARF_DPF2E
     bsr.w m21e_init
+    ifd HWARF_DPF2F
+    bsr.w m21f_init
+    endc
     endc
     move.l #1,M21DB_STATE(a4)
     bsr.w m21db_grant
@@ -369,6 +372,9 @@ m21db_close_clean:
     bne.w m21db_hold
     bsr.w m21db_free_sb
     ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_free
+    endc
     bsr.w m21e_free
     endc
     ; Restore original descriptors, both sealed. Keep PF2 alternate
@@ -746,7 +752,11 @@ m21db_exchange:
     bne.w m21db_exchange_bad
     jsr -228(a6)                 ; previous DMA completed
     ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_prepare
+    else
     bsr.w m21e_prepare
+    endc
     endc
     ifd HWARF_DPF2D
     clr.l M21DB_PROFILE(a4)
@@ -772,7 +782,11 @@ m21db_exchange:
 m21db_r3_publish:
     movea.l M21DB_ORIGINAL(a4),a1
     ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_copy
+    else
     bsr.w m21e_copy
+    endc
     else
     bsr.w m21db_r3_copy
     endc
@@ -818,7 +832,11 @@ m21db_profile_done:
     cmpi.l #1,d0
     bne.w m21db_exchange_bad
     ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_commit
+    else
     bsr.w m21e_commit
+    endc
     endc
     eori.l #1,M21DB_STAGEIDX(a4) ; only after DMA complete and witness
     moveq #1,d0
@@ -1459,4 +1477,8 @@ m21db_read_out:
 
     ifd HWARF_DPF2E
     include "HWARF_DPF_DIRTY_MC68020.s"
+    endc
+
+    ifd HWARF_DPF2F
+    include "HWARF_DPF_RECT_DIRTY_MC68020.s"
     endc

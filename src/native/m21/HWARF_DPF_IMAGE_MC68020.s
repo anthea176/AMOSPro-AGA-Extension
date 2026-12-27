@@ -60,12 +60,26 @@ m21_image_log:
     ifd HWARF_DPF2E
     cmpi.l #12,d7
     beq.s m21e_image_full_mark
+    ifd HWARF_DPF2F
+    movem.l d0-d3,-(sp)          ; preserve incoming mode in D3
+    move.l 4(a3),d0             ; destination X
+    move.l (a3),d1              ; destination Y
+    move.l 12(a3),d2            ; crop width
+    move.l 8(a3),d3             ; crop height
+    bsr.w m21f_mark_size
+    movem.l (sp)+,d0-d3
+    else
     move.l (a3),d0              ; destination Y
     move.l 8(a3),d1             ; crop height
     bsr.w m21e_mark_height
+    endc
     bra.s m21e_image_marked
 m21e_image_full_mark:
+    ifd HWARF_DPF2F
+    bsr.w m21f_mark_full
+    else
     bsr.w m21e_mark_full
+    endc
 m21e_image_marked:
     endc
     movea.l a4,a0

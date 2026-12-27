@@ -90,7 +90,11 @@ m21a36d_logdepth:
     endif
     movea.l a0,a4
     ifd HWARF_DPF2E
+    ifd HWARF_DPF2F
+    bsr.w m21f_primitive_mark
+    else
     bsr.w m21e_primitive_mark
+    endc
     endc
     lea M21A36D_TARGET(a0),a0
     move.l d5,d0

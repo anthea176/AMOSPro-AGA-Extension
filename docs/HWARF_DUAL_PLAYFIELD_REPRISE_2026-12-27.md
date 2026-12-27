@@ -936,3 +936,46 @@ avec fusion et repli intégral des cas non prouvés. Marquer chaque route
 de dessin, conserver cohérence page/front, clipping, profondeurs,
 WaitBlit et témoins R4. À comparer à la DPF2E exacte ; ne pas promettre
 25 FPS sans mesure. Aucun code F ni promotion automatique.
+
+
+### DPF2F — publication PF1 rectangulaire (27/12/2026)
+
+Accord auteur : DPF2F sur DPF2E exacte, main uniquement, sans activation.
+Chaque page détachée possède un intervalle X conservateur par groupe de
+16 lignes, indépendant des flags Y exacts DPF2E. Alignement X extérieur
+sur 16 pixels, clipping à la largeur logique, dimensions LONG.
+Mémoire publique CPU facultative, 16 octets par groupe (256 octets pour
+320x256), contexte privé 744 octets. Pas de nouvelle limite de résolution
+ni de profondeur ; aucun token ajouté. Les deux Lib_Empty finaux sont
+conservés, seule l'unité AP20 274 change. Les routes ligne, quad,
+fill/clear, Bob (largeur en pixels, non stride) et image region/full
+marquent avant écriture. PF2 non modifié. E conserve les preuves zéro.
+Au plus quatre bandes Y avec union X du groupe ; fragmentation => copie
+intégrale ; échec allocation X => E ; échec allocation Y => R3.
+Les copies restent strictement synchrones, même BitMap front, même masque
+de plans, WaitBlit par copie, mêmes témoins R4 et parité. Les intervalles
+sont propagés et effacés seulement après succès et témoin final (une
+borne inconnue peut être élargie préventivement avant copie).
+Les bornes sont conservatrices : elles peuvent accumuler les écarts,
+et le coût CPU supplémentaire peut annuler le gain DMA. Aucun gain FPS
+affirmé avant mesure.
+
+Gate A locale PASS : [preuve](evidence/HWARF_DPF2F_GATE_A_2026-12-27.TXT).
+32 ouvertures/fermetures, 32 cycles combinés des profondeurs PF1/PF2 1..4,
+81x69, 320x256, 641x400, deux dispositions AP20 ; 2 cycles interlace/initial/edge,
+ligne/quad, Bob négatif clippé, image crop/full, bord droit impair,
+intervalles disjoints et mouvements alternés, absence de copie,
+fragmentation, échec des deux allocations et fautes DMA/témoin collantes.
+Oracle indépendant des pixels du front et des bits de padding. Preflight
+AMOS statique PASS, politiques 9/9 et 19/19. VASM projet, build reproductible
+242768 octets SHA256 `405d532bd05dcb6f6046d364a53bc794224439a03cb25a1126f16c0494069ad7`.
+Parent E exact vérifié. Lib privée, pas d'artefact binaire dans Git.
+Active alpha.36R3, LAST_GOOD alpha.28 et ASC courant protégés.
+
+Banc : [HWARF_DPF2F_TEST.asc](../tests/proto/hwarf_dpf2f/HWARF_DPF2F_TEST.asc),
+mêmes assets privés et charge que E (seuls identifiants changés).
+A1200 PAL 68020 cycle-exact noJIT, Runtime puis Compiler si stable,
+bouger la souris sans clic. Comparer ticks 600/201/599 (E Runtime)
+et 601/201/599 (E Compiler), cible 400 ticks max pour 200 quad+scroll
+à 25 FPS, sans régression de scroll 50 FPS. Journaux HDD après Close.
+CI étendue ; B/C/D et performance réelle restent à établir.
