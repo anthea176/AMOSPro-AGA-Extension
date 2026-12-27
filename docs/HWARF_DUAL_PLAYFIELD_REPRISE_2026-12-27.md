@@ -762,3 +762,51 @@ global inclut le léger coût du stockage des paquets et de la sonde,
 ne pas le traiter comme un gain ou une perte du futur moteur.
 Le prochain changement natif sera décidé à partir des mesures.
 Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
+
+### Retour DPF2D — Runtime, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2D_RUNTIME_2026-12-27.TXT),
+SHA256 `e97527a550a848ca23a8e9d5b1125fe227f588f5660895559ac819a9e4a7a8e5`.
+SOURCE_TAG HWARF_DPF2D_RASTER_V1, PRG_STATE 1, ERR0, STAGE60,
+CLOSE_RETURNED1, INVALID_PACKETS0, RESULT1, 700 paquets dans l'ordre.
+CI commit 7036cee : 4/4 SUCCESS (52132741206, 52132741169,
+52132741171, 52132741236).
+
+| Phase | Itérations | Ticks | FPS PAL | BOVP médiane lignes | Copie médiane lignes | Tail médiane lignes | WaitTOF |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Statique | 300 | 603 | 24,88 | 64 | 157 | 0 | 1 |
+| Scroll | 200 | 512 | 19,53 | 252 | 161 | 0 | 0 |
+| Quad+scroll | 200 | 614 | 16,29 | 16 | 157 | 0 | 1 |
+
+Écarts modulo 313, quantifiés par 4 lignes : copie PF1 médiane
+10,03 / 10,29 / 10,03 ms au **minimum** (modulo un champ, avec
+incertitude de quantification), indépendante de la charge de dessin.
+Retours de faisceau pendant copie : 299/300, 200/200, 199/200.
+WaitTOF exécuté 2/700 : supprimer cette attente ne résoudrait pas
+le problème et perdrait une protection existante.
+
+Contrôle de cohérence : délai global Timer par itération
+40,2 / 51,2 / 61,4 ms ; somme moyenne des trois écarts modulo
+14,16 / 20,36 / 12,33 ms, écart modulo entre la fin d'un Swap et
+le début du suivant 5,97 / 10,86 / 8,96 ms. Résidu global moyen
+20,07 / 19,99 / 40,11 ms, soit environ 1/1/2 champs complets
+non comptés par itération. **Ne pas attribuer ces champs à la seule
+copie, à WaitBOVP ou aux témoins** : sonde raster insuffisante
+pour cette attribution. Mesures de cadence incluent surcharge
+de stockage et de sondage ; pas de comparaison de gain direct
+avec DPF2C. B fonctionnelle PASS sur ce banc ; C/D non exécutées,
+pas de nouveau retour visuel explicite.
+
+Suite proposée DPF2E, sur base DPF2B non instrumentée avec ASC clear
+partiel DPF2C : publication des régions modifiées PF1, générique.
+Maintenir pour chacune des deux pages une enveloppe (ou plusieurs
+bandes conservatrices) de différences possibles par rapport au
+front physique, marquer tous les chemins d'écriture, élargir
+l'enveloppe de l'autre page après publication réussie, vider celle
+publiée uniquement après DMA et témoin validés. Cas non prouvés,
+changement de contexte, chemins non traçables : repli full copy.
+Ne jamais se limiter au rectangle du quad seul ni aux coordonnées
+du HWARF. Conserver PF2, padding, WaitBlit, témoins R4 et parité.
+Le coût fixe de la copie justifie cette optimisation avant une
+nouvelle campagne de profilage exact. Aucune promesse de FPS.
+Pas de modification Lib ni promotion dans cet archivage.
