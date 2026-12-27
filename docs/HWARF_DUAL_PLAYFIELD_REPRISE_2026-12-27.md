@@ -879,3 +879,29 @@ sous réserve des écarts accumulés. Ce ne sont pas des gains FPS mesurés.
 
 Active alpha.36R3, LAST_GOOD alpha.28, banc courant et assets privés intacts.
 Aucune promotion.
+
+
+### Retour DPF2E — Runtime, 27/12/2026
+
+[Journal original](evidence/HWARF_DPF2E_RUNTIME_2026-12-27.TXT),
+SHA256 `d29666afe63ac3428d2f242b10b273fba6b2e8766bc053930ab870c6f9e4dd28`.
+SOURCE_TAG HWARF_DPF2E_PARTIAL_V1, PRG_STATE 1, ERR0, STAGE60,
+CLOSE_RETURNED1, RESULT1 ; 300/200/200 itérations attendues.
+CI commit 1b608a4 : 4/4 SUCCESS (52161220808, 52161220794,
+52161220805, 52161220814).
+
+| Phase | Itérations | DPF2C Runtime ticks | DPF2E Runtime ticks | DPF2E FPS PAL | Gain débit |
+|---|---:|---:|---:|---:|---:|
+| Statique | 300 | 602 | 600 | 25,00 | +0,33 % |
+| Scroll | 200 | 460 | 201 | 49,75 | +128,86 % |
+| Quad+scroll clear partiel | 200 | 618,5 (moyenne B1/B2) | 599 | 16,69 | +3,26 % |
+
+Résultat fonctionnel B sur le périmètre du journal. Pas de nouvelle
+confirmation visuelle explicite, profil exact non encodé dans le log,
+C/D non exécutées. Le scroll seul atteint pratiquement la cadence
+PAL ; le combiné reste à ~60 ms/itération, gain limité. Ne pas
+attribuer ce coût à un composant unique sans nouvelle mesure.
+NEXT : même ASC et Lib candidate en Compiler, contrôle visuel souris
+et retour journal ; comparer clear partiel DPF2C compilé. Aucun
+changement de code ni activation. Active alpha.36R3 / LAST_GOOD
+alpha.28 / ASC courant inchangés.
