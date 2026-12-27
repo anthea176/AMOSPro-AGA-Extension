@@ -12,7 +12,7 @@ from unicorn import m68k_const as reg
 from test_primitive_line_cpu import Line, A, D, GFX, STACK, STOP, ARGS, CUSTOM, OWN, WAIT, DISOWN
 from test_primitive_quad_cpu import coverage
 from test_m15_draw_r41 import raster
-from build_quad_compiler_alpha35 import build
+from build_quad_compiler_alpha35 import build, alpha35_reference
 from build_primitives_in_memory import ROOT
 from compiler_relocation import unpack_ap20
 
@@ -32,7 +32,7 @@ def assemble(vasm):
         a,b = [p.read_bytes() for p in paths]
     assert a==b
     image=build(vasm)
-    assert image==(ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()
+    assert image==alpha35_reference()
     native=unpack_ap20(image)[1][269]
     assert a[-1494:]==native[-1494:], 'exact alpha35 kernel'
     print('P2a assembled twice',len(a),sha256(a).hexdigest(),

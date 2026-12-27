@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# AGA_NATIVE_MIN_CPU: MC68020
+"""Rebuild exact R3 then replace only public DPF native group and title."""
+import argparse
+from hashlib import sha256
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from build_m21_alpha36_public_in_memory import (
+    build as build_r3, asm, SRC, ROOT, make_routes, ALPHA36_R3_SHA)
+from build_quad_compiler_alpha35 import alpha35_reference, compiler_source_index
+from audit_ap20 import inspect, parse, token_role_issues, walk_tokens
+from compiler_relocation import unpack_ap20, repack_ap20
+from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displacements
+from m18_image_region_v2_emit import GETADR_MARKER
+from hwarf_dpf_image_emit import emit
+
+def build(vasm):
+    parent=build_r3(vasm,padded=True)
+    assert sha256(parent).hexdigest()==ALPHA36_R3_SHA
+    assert (ROOT/'dist/AMOSPro_AGA.Lib').read_bytes()==parent
+    t,p,n=unpack_ap20(parent)
+    assert p[-2:]==[b'',b'']
+    oldt,oldp,_=unpack_ap20(alpha35_reference())
+    routes,mapping=make_routes(oldt,oldp)
+    names={'aga bank image draw':'m21_image_bank','aga image region':'m21_image_region'}
+    seen=set()
+    for row in walk_tokens(oldt):
+        if row['name'] not in names: continue
+        seen.add(row['name'])
+        stub=oldp[row['function']]
+        key=int.from_bytes(stub[2:6],'big')
+        original=f'dc.l ${key:08x},{mapping[key]}-m21_routes'
+        replacement=f'dc.l ${key:08x},{names[row["name"]]}-m21_routes'
+        assert routes.count(original)==1
+        routes=routes.replace(original,replacement)
+    assert seen==set(names)
+    with TemporaryDirectory() as work:
+        tmp=Path(work)
+        (tmp/'m21_public_routes.inc').write_text(routes)
+        (tmp/'hwarf_dpf_full.bin').write_bytes(emit(True))
+        (tmp/'hwarf_dpf_crop.bin').write_bytes(emit(False))
+        s=(SRC/'M21_ALPHA36_PUBLIC_MC68020.s').read_text()
+        (tmp/'hwarf.s').write_text(s+'\n    include "HWARF_DPF_IMAGE_MC68020.s"\n')
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1'))
+    assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
+    assert native.count(GETADR_MARKER)==2
+    parts=p.copy(); parts[-3]=DISPATCH_V2+native
+    assert parts[:-3]==p[:-3] and len(parts)==277
+    # Gate-modified dispatch prefixes restored in audit view only (R3 rule).
+    for view in (parts,p):
+        shape=[DISPATCH_V2+part[len(DISPATCH_V2):] if part[:18]==DISPATCH_V2[:18] and part[18:20]==b'\x60\xff' else part for part in view]
+        pc16_displacements(shape)
+    for row in walk_tokens(t):
+        for errors in (True,False):
+            for field in ('instruction','function'):
+                assert compiler_source_index(row[field],len(parts),errors)==row[field]
+    title=n.replace(b'alpha.36R3',b'alpha.37DPF1')
+    assert title!=n and parts[-2:]==[b'',b'']
+    image=repack_ap20(parent,t,parts,title)
+    assert unpack_ap20(image)==(t,parts,title)
+    a=inspect(parse(image)); assert not a['issues'] and not token_role_issues(a['tokens'])
+    assert len(image)==236000 and sha256(image).hexdigest()=="526cac0293767453189efba8c869bc6583e298217df53d720352bddc2e743019"
+    return image
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--vasm',required=True,type=Path)
+    p.add_argument('--candidate',type=Path)
+    args=p.parse_args()
+    image=build(args.vasm.resolve())
+    assert image==build(args.vasm.resolve())
+    if args.candidate:
+        assert args.candidate.name=='AMOSPro_AGA_alpha37DPF1.Lib'
+        assert not args.candidate.exists()
+        args.candidate.write_bytes(image)
+    print('HWARF_DPF1_BUILD_PASS',len(image),sha256(image).hexdigest())
