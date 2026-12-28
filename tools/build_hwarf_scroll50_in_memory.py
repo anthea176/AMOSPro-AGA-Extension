@@ -45,8 +45,8 @@ def build(vasm):
         for errors in (True,False):
             for field in ('instruction','function'):
                 assert compiler_source_index(row[field],len(new),errors)==row[field]
-    out=repack_ap20(parent,table,new,n.replace(b'alpha.37DPF2G',b'alpha.38SCROLL50'))
-    assert unpack_ap20(out)==(table,new,n.replace(b'alpha.37DPF2G',b'alpha.38SCROLL50'))
+    out=repack_ap20(parent,table,new,n.replace(b'alpha.37DPF2G',b'alpha.38SCROLL50R2'))
+    assert unpack_ap20(out)==(table,new,n.replace(b'alpha.37DPF2G',b'alpha.38SCROLL50R2'))
     a=inspect(parse(out))
     assert not a['issues'] and not token_role_issues(a['tokens'])
     return out
@@ -55,6 +55,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--vasm',required=True,type=Path);p.add_argument('--candidate',type=Path);a=p.parse_args()
     image=build(a.vasm.resolve());assert image==build(a.vasm.resolve())
     if a.candidate:
-        assert a.candidate.name=='AMOSPro_AGA_alpha38SCROLL50.Lib' and not a.candidate.exists()
+        assert a.candidate.name=='AMOSPro_AGA_alpha38SCROLL50R2.Lib' and not a.candidate.exists()
         a.candidate.write_bytes(image)
     print('HWARF_SCROLL50_BUILD_PASS',len(image),sha256(image).hexdigest())
