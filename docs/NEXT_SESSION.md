@@ -1,8 +1,10 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**28/12/2026 — G3A autorisé, G3A1 source (6/9 routes) :** [preuves et builder](M21_G3A1_BANKS_2026-12-28.md). Candidate alpha.41G3A1 248448 o, SHA256 `3a7e3ffd1095038440dceb24d6a0f469252d20fde7bed20e56db0e6ec167072f`, reconstruction exacte, 248 cibles CPU PASS, HWARF Scroll50 PASS ; pas de Gate B/C/D ni qualification complète des opérations. G3A2 à réaliser ; Lib active alpha.40G2B, LAST_GOOD, ASC, Mixed Depth et archives inchangés.
+
 **28/12/2026 — M21-G2 clôturé fonctionnellement, accord auteur.** Alpha.40G2B : Gate A 9/9 CI du commit `0d24552afb13b8359bcd7bc73faf2107f905dcde` PASS, B Runtime (`Prg State=1`) et C Compiler (`-1`, sans Include Error Messages) PASS. Les deux journaux donnent RESULT 1, ERR 0, STAGE 50, CLOSED 3 ; aucun problème graphique selon l'auteur. Chip delta 0 dans les deux modes, Fast -232 o Runtime / 0 compilé (cause non établie, pas une preuve de fuite). IFF palette PF1 16 RGB24 exactes. Strict0, D et configuration exacte non documentés. **Décision auteur : ne plus exiger le test manuel Compiler avec Include Error Messages.** Les contrôles statiques AP20 des deux configurations et les deux Lib_Empty restent impératifs. [Preuves G2](M21_G2_PALETTE_2026-12-28.md#clôture-bc-le-28122026). G3 : audit/contrat préalable, aucune implémentation ni bascule. Lib active, LAST_GOOD, ASC et archives inchangés.
 
-**NEXT : [G3 audit et contrat proposé](M21_G3_IMAGES_AUDIT_2026-12-28.md), attendre accord avant implémentation.**
+**NEXT : G3A2 — les trois routes AGAPIC restantes, selon le contrat G3A approuvé.**
 
 **28/12/2026 — Correction de l’organisation du banc actif, demandée par l’auteur.** `tests/current/M21_G2_PALETTE.asc` devient l’unique ASC courant (blob `b11eb580eeb988deb94fff120f701d4c5cecde40`, SHA256 `bc302cd57a65d109576b11d12e93adb6d70dfce47153e4ca4d04794b4890a7de`). `tests/passed/MIXED_DEPTH_ALPHA34.asc` est archivé byte-exact (blob `889d895df8ae4c1da392f6e9d3ec702e123cc1d9`). Les deux anciens chemins sont retirés, aucune modification ASC ni Lib. G2B active, LAST_GOOD alpha.28 et archives existantes intactes. CI de bascule 9/9 PASS (`3be7990115c2d58f28b324035c15a7f09413d1eb`). NEXT : Runtime et Compiler G2, B/C/D non établies.
 

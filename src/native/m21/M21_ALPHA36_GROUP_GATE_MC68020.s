@@ -14,6 +14,26 @@ m21_group_gate:
     tst.l d0                         ; initializer must not inspect old A5
     beq.s m21_group_fallback
     endc
+    ifd M21_G3A_BANKONLY
+    ; Only source-audited screen-independent public routes. Preserve the
+    ; native target already placed in the dispatcher stack by this gate.
+    if M21_GATE_GROUP=146
+    cmpi.l #$15b6,d0             ; Pic Info
+    beq.w m21_group_fallback
+    cmpi.l #$9406,d0             ; F Icon Bank Create
+    beq.w m21_group_fallback
+    cmpi.l #$9542,d0             ; F Icon Bank Put
+    beq.w m21_group_fallback
+    cmpi.l #$990e,d0             ; F Chip Bank Create
+    beq.w m21_group_fallback
+    cmpi.l #$9a7c,d0             ; F Chip Stage
+    beq.w m21_group_fallback
+    endc
+    if M21_GATE_GROUP=251
+    cmpi.l #$0004,d0             ; Bank Image Info
+    beq.w m21_group_fallback
+    endc
+    endc
     movea.l 456(a5),a0
     move.l a0,d0
     cmpi.l #4096,d0

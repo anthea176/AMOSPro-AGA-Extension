@@ -1,0 +1,53 @@
+name: M21 G3A1 independent banks source audit
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m21_g3a_banks_in_memory.py'
+      - 'tools/test_m21_g3a_banks_cpu.py'
+      - 'tools/build_m21_alpha36_public_in_memory.py'
+      - 'src/native/m21/M21_ALPHA36_GROUP_GATE_MC68020.s'
+      - '.github/workflows/m21-g3a1-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Verify source candidate and protected inputs
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 3dc5a4e7da49be94952f774c37f6def732ca2e51
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/current/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/verify_fast.py
+          python3 -B tools/build_m21_g3a_banks_in_memory.py --vasm "$VASM"
+          python3 -B tools/test_m21_g3a_banks_cpu.py --vasm "$VASM"
+          git diff --exit-code -- dist tests/current tests/passed
