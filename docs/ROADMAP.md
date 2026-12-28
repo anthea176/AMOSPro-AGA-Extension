@@ -61,6 +61,26 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 **Réserves avant publication 0.15 :** End Runtime ; Fast RAM -17024 octets sur alpha.27 ; AGPC/Playfield V2 B/C fonctionnelles PASS, retour visuel sans mesure indépendante ; strict0 et D non testés. [Inventaire](FUTURE_LIMITS_OS_COMPATIBILITY.md).
 
+## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
+
+Référence active : alpha.38SCROLL50R2, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
+
+| Lot | Périmètre | Statut | Difficulté / risque estimés |
+| --- | --- | --- | --- |
+| M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
+| M21-G2 | Palette Apply, Fade, Fade To Black et indépendance des palettes | À engager en premier | Faible / faible |
+| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | Audit des routes puis raccordements manquants | Moyenne / moyen |
+| M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
+| M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
+| M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
+| M21-G7 | PF2 dynamique, double buffering indépendant et synchronisation DMA | Étude structurelle séparée, avant toute implémentation | Très élevée / très élevé |
+
+G1 : scroll 49,96 FPS et cube 23,07 FPS en Compiler PAL 68020 cycle-exact noJIT, ERR 0, aucune corruption signalée. Le scroll autonome de bande n'est pas un moteur de scrolling matériel général. PF2 reste statique après publication dans le contrat initial ; vérifier les routes actuelles avant extension. P5 historique reste omis ; G7 ne réactive pas automatiquement P5.
+
+Ordre retenu : G2, G3, G4, G5, G6, G7. Préparer les fonctions images/cache utiles à M20 ; ne pas lancer M20 avant décision de clôture M21. Pour chaque lot : inventaire des signatures et routes exactes, contrat mono-PF/DPF et refus sûrs, proposition technique avant implémentation, tests ciblés et régressions. Aucun nouveau token sans contrôle AP20.
+
+Critères transversaux : préserver le scroll HWARF proche de 50 FPS et les performances cube (référence 23,07 FPS), le mono-PF 256 couleurs, le pointeur OS, la sécurité DMA, les deux Lib_Empty finaux et LAST_GOOD alpha.28. Gates A/B/C distinctes sur chaque candidate, D séparée ; tester Compiler Include Error Messages Yes/No si AP20 évolue. Aucune promotion automatique. Conserver l'ASC Mixed Depth actif et les preuves historiques.
+
 ## 5. Règles et historique
 
 ASC unique ; tests/passed protégés ; prototypes tests/proto, exemples examples. [Règles](../EXTENSION_SOURCE_RULES.md). [Archive 17/11](ROADMAP_HISTORY_2026-11-17.md) · [archive 23/11](history/ROADMAP_BEFORE_PROTOTYPE_SPLIT_2026-11-23.md) · [état antérieur](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/e7216b51960220d03561c1a6874849bdf104fec4/docs/ROADMAP.md). Preuves dans les rapports et NEXT_SESSION.md ; journaux exclus de cette roadmap.
