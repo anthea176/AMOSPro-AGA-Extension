@@ -1,8 +1,8 @@
 ---
-title: "AMOSPro AGA Extension — 119-command reference manual — version 0.15"
-subtitle: "AMOS Professional reference • G0–G6 / 0.15.0-alpha.28 • LAST_GOOD • 68020+"
+title: "AMOSPro AGA Extension — 123-command reference manual — version 0.15"
+subtitle: "AMOS Professional reference • 0.15.0-alpha.37DPF2G • active candidate • 68020+"
 author: "AMOSPro-AGA-Extension — API reference"
-date: "15 December 2026"
+date: "28 December 2026"
 lang: en-GB
 colorlinks: true
 linkcolor: NavyBlue
@@ -10,12 +10,12 @@ urlcolor: NavyBlue
 toc-title: "Contents"
 ---
 
-> **Document revision :** 2026-12-15 • **Library :** `0.15.0-alpha.28 (internal LAST_GOOD)` • **API :** `119` commands / `120` signatures / `263` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
+> **Document revision :** 2026-12-28 • **Library :** `0.15.0-alpha.37DPF2G` • **API :** `123` commands / `124` signatures / `277` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
 > **Library SHA256 :**  
-> `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`  
-> **Verified repository revision :** [`ab9c8a056958`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/ab9c8a0569587ae864a8d3c04a7677651c862b7c) (`main`).
+> `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`  
+> **Verified repository revision :** [`b710eedc774d`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/b710eedc774d2de7d6acad1c6e957e4bc3f7649c) (`main`).
 
-This manual documents the **API actually exposed by reference library 0.15.0-alpha.28**. It adds no proposed commands. It is not a replacement for the AMOS Professional manual: `Aga` calls manage a private Intuition screen and are not aliases of native AMOS instructions.
+This manual documents the **API actually exposed by active library 0.15.0-alpha.37DPF2G**. It adds no proposed commands. It is not a replacement for the AMOS Professional manual: `Aga` calls manage a private Intuition screen and are not aliases of native AMOS instructions.
 
 ## How to use this manual
 Every entry specifies the **exact token name**, **AMOS form** (function or statement), **parameters**, **behaviour and limits**, **an isolated call** and **preconditions**. Individual snippets assume the screen, banks and resources are ready. Only the full appendix listings are complete programs.
@@ -23,7 +23,7 @@ Listings use **AMOS Professional** syntax, not generic BASIC: block `If … End 
 
 ### Validation scope
 
-The reference library for this edition is **0.15.0-alpha.28**, 203,680 bytes, identified by the SHA256 above. The API has **119 commands, 120 signatures and 263 AP20 entries**. The final two generalizations (Cache Blit and Sprite Playfield) are integrated and 0.15 is closed within the approved functional scope. This is not a public 0.15.0 release announcement.
+The active library described here is **0.15.0-alpha.37DPF2G**, 242,952 bytes. Auditing its actual bytes gives **123 commands, 124 signatures and 277 AP20 entries**, including two final empty entries reserved for the Compiler. Aga Sprite has two signatures. **LAST_GOOD remains alpha.28**; no new promotion or public release. The 18 Sprite commands (101–118) are experimental and excluded from the 0.14.1 package; Copper RGB (119), Line/Quad (120–121) and Dual Playfield (122–123) also belong to the 0.15 test series. Historical evidence below applies to the stated versions.
 
 | Qualification | Result and scope |
 |---|---|
@@ -33,11 +33,15 @@ The reference library for this edition is **0.15.0-alpha.28**, 203,680 bytes, id
 | WinUAE alpha.27 | Functional B with End exception; C and visual PASS. 1/4/8-plane modes, Batch 513, 64 Bobs, two Bank Swap operations with re-registration, expected refusals and five successful explicit Close operations. End alone: FAIL in Runtime (screen remains open), PASS in Compiler. READY_FOR_END does not prove return. |
 | CPU/source alpha.28 | 2,612 targeted checks PASS: 856 AGPC, 1,632 variable Playfield, 124 historical Playfield regressions. Modelled OS/AMOS/DMA, not native execution. |
 | WinUAE alpha.28 V2 | Runtime B and actual Compiler C: functional PASS. Each: 3 caches staged in Chip, 55 Playfield settings, 76 pixel-exact captures, 78 Cache Blit successes and 16 expected refusals, 20 Swaps, 11/11 Close, Chip/Fast Δ0, RESULT 1 ERR 0 CLEAN_ERR 0. Two Sprite sequences executed; no independent detailed visual report. |
+| Alpha.30–.32 | Line/Quad: historical functional B/C, 4- and 8-plane profiles. [Line / Quad](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/P3A_QUAD_HYBRID_ALPHA31.md) |
+| Alpha.34–.35 | Mixed Depth B/C PASS, 18 probes, six closes; author-confirmed Compiler fix without error messages on Quad (targeted C). [Mixed Depth](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md) · [AP20 alpha.35](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/QUAD_COMPILER_AP20_ALPHA35.md) |
+| Alpha.36R3 | A CI, functional B/C PASS; 16 colour pairs at 320×200, 16+16 at 320×256 and 640×256; 704 swaps, 19 Close returns including single PF. Fast −1040 bytes in one case, cause not established. [M21 R3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_R3_2026-12-27.md) |
+| DPF2G | Local A and CI 4/4 PASS; partial HWARF B/C author-reported PASS, no reported corruption, 700 iterations per mode, ERR 0 / RESULT 1. PAL: static 49.83/s, scroll 49.75/s, quad+scroll 18.69/s Runtime and 24.45/s Compiler. Full V8-DPF qualification separate from benchmark. [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md) |
 | Physical hardware | Gate D, strict interpreter Prg State 0, 68020 performance and general endurance are not qualified by this evidence. |
 
 [API matrix alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_API_MATRIX_2026-12-14.md) · [G0–G6 source coverage](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md) · [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) · [CI alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) · [Preflight alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074) · [G0–G6 alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/tests/current/README.md).
 
-**Internal LAST_GOOD since 15 Dec 2026.** The two files `dist/AMOSPro_AGA.Lib` and `dist/AMOSPro_AGA_LAST_GOOD.Lib` are identical (203,680 bytes, same SHA256). Promotion authorized after both V2 PASS results, without rebuilding the binary. The first V1 Runtime test failed; V2 corrected AGPC Chip staging and logging without changing the library. V2 Chip/Fast deltas are zero at measurement points after explicit closures, not an endurance proof. The alpha.27 Runtime End caveat still applies: call **Aga Screen Close, then Amos To Front, then End**. Alpha.27 Fast delta −17,024 bytes before End remains a historical observation, not a demonstrated leak. Internal promotion is not a public release or exhaustive certification. [Promotion report, B/C logs and limitations](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Both corrections](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md) · [V2 protocol](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/tests/current/README.md).
+**Internal LAST_GOOD since 15 Dec 2026.** The file `dist/AMOSPro_AGA_LAST_GOOD.Lib` remains alpha.28 (203,680 bytes, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`), distinct from the active candidate. Promotion authorized after both V2 PASS results, without rebuilding the binary. The first V1 Runtime test failed; V2 corrected AGPC Chip staging and logging without changing the library. V2 Chip/Fast deltas are zero at measurement points after explicit closures, not an endurance proof. The alpha.27 Runtime End caveat still applies: call **Aga Screen Close, then Amos To Front, then End**. Alpha.27 Fast delta −17,024 bytes before End remains a historical observation, not a demonstrated leak. Internal promotion is not a public release or exhaustive certification. [Promotion report, B/C logs and limitations](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/docs/G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Both corrections](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/docs/G015_RESIDUAL_AGPC_PLAYFIELD_2026-12-15.md) · [V2 protocol](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/tests/current/README.md).
 
 ## Installation and runtime environment
 1. Use an **AGA A1200/A4000** or WinUAE configured for AGA and a **68020/68EC020 or later**. AMOS Professional must already be installed. Check free Chip RAM.
@@ -85,17 +89,18 @@ The reference library for this edition is **0.15.0-alpha.28**, 203,680 bytes, id
 
 Do not modify, load or erase a bank while a routine holds a reference. Fast source if permitted by format/consumer; DMA resources genuinely Chip. The range 5..65535 is not a promise of the total allocatable banks. For AGBO, additionally obey the 256 prepared-bank ceiling.
 
-## Index of all 119 commands
+## Index of all 123 commands
 
-Original reference numbers 001–119 and anchors retained; thematic reading order.
+Original reference numbers 001–119 and anchors retained; thematic reading order; new entries 120–123.
 
 ### 1. AGA screens, buffers and synchronization
-[Open chapter](#ch-01) · 7 commands
+[Open chapter](#ch-01) · 9 commands
 
 [001 Aga Detect](#cmd-001) · [002 Aga Screen Open](#cmd-002)
 [003 Aga Screen Close](#cmd-003) · [004 Aga Double Buffer](#cmd-004)
 [005 Aga Swap](#cmd-005) · [021 Aga Wait Vbl](#cmd-021)
 [093 Aga Back Fill](#cmd-093)
+[122 Aga Dual Playfield Open](#cmd-122) · [123 Aga Playfield Select](#cmd-123)
 
 ### 2. IFF/ILBM images and AGAPIC banks
 [Open chapter](#ch-02) · 8 commands
@@ -118,12 +123,13 @@ Original reference numbers 001–119 and anchors retained; thematic reading orde
 [097 Aga Fade To Bank](#cmd-097)
 
 ### 4. 2D drawing and Blitter
-[Open chapter](#ch-04) · 7 commands
+[Open chapter](#ch-04) · 9 commands
 
 [022 Aga Blit Copy](#cmd-022) · [023 Aga Blit Fill](#cmd-023)
 [024 Aga Blit Clear](#cmd-024) · [041 Aga Plot](#cmd-041)
 [042 Aga Draw](#cmd-042) · [043 Aga Box](#cmd-043)
 [044 Aga Circle](#cmd-044)
+[120 Aga Blit Line](#cmd-120) · [121 Aga Blit Quad](#cmd-121)
 
 ### 5. Copper and raster effects
 [Open chapter](#ch-05) · 7 commands
@@ -223,7 +229,19 @@ Original reference numbers 001–119 and anchors retained; thematic reading orde
 
 **Sources for limits :** [M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/src/native/m19_p2d/M19_UNIT142_LEGACY_OPEN_HEAD_MC68020.s) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
 
-**Command entries (7)**
+**Dual Playfield (DPF2G candidate) —** See entries 122–123. Routed calls in an open DPF context are limited:
+
+| Family | Commands |
+|---|---|
+| Screen | Aga Playfield Select, Aga Double Buffer, Aga Swap, Aga Wait Vbl, Aga Screen Close |
+| Primitives | Aga Blit Fill, Aga Blit Clear, Aga Blit Line, Aga Blit Quad |
+| Palette | Aga Palette Set/Get (local pens, PF1 base 0 / PF2 base 16) |
+| Images | Aga Bank Image Draw, Aga Image Region |
+| One-shot Bob | Aga Bob Bank, Get AGA Bob, Make AGA Bob Mask, Aga Bob Blit |
+
+Other historical routes refused in DPF, notably IFF, AGAPIC capture, pointer Aga Image Draw, bank palettes/fades, Blit Copy, text, Copper, sprites, persistent Bobs and C2P. Read AGAPIC metadata before Open. Prepare PF2 before first Swap; then fixed PF2, PF1-only publication. No atomic two-PF Swap or independent scroll command. Palettes editable via Set; invalid Get = −1. Safe/Disp and Copper verification take precedence over VBL; do not force an uncertain close. DPF2G conservatively copies changed PF1 areas with full-copy fallback. [M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md) · [HWARF_DPF2G_TEST.asc](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/tests/proto/hwarf_dpf2g/HWARF_DPF2G_TEST.asc).
+
+**Command entries (9)**
 
 ### 001. Aga Detect {#cmd-001}
 
@@ -288,6 +306,8 @@ Aga Screen Close
 
 ### 004. Aga Double Buffer {#cmd-004}
 
+**DPF: enables PF1 double buffering and PF2 staging; no drawing before success.**
+
 **AMOS form :** Numeric function (assign result)
 
 ```amos
@@ -306,6 +326,8 @@ _DB=Aga Double Buffer
 [Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/README.md).
 
 ### 005. Aga Swap {#cmd-005}
+
+**DPF: one-time PF2 publication then PF1 only.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -360,6 +382,57 @@ Aga Back Fill couleur
 ```amos
 Aga Back Fill 0
 ```
+
+### 122. Aga Dual Playfield Open {#cmd-122}
+
+**Status: experimental — 0.15 test API.**
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)
+```
+
+**Purpose and behaviour —** Opens a private AGA Dual Playfield screen: PF1 behind, PF2 in front (pen 0 transparent). PF1 double-buffered, PF2 writable staging before first publication, immutable afterwards. No drawing before Double Buffer; PF1 initially selected.
+
+**Parameters :**
+- `_W,_H` — positive pixel dimensions, max 32767 per axis and OS/mode/DMA limits.
+- `_COL1,_COL2` — 2/4/8/16 colours per PF; asymmetric modes use max(d1,d2) physical planes per PF, padding zeroed.
+- `_MODEID` — OS-validated DPF mode, high word zero; $440 example PAL LowRes, $8440 HiRes. Alice/Lisa required.
+
+**Return / effect —** 1 / 0.
+
+**Sample call :**
+```amos
+_OK=Aga Dual Playfield Open(320,256,16,16,$440)
+```
+*Isolated fragment: check return and preconditions.*
+[M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [M21 R3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_R3_2026-12-27.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
+
+### 123. Aga Playfield Select {#cmd-123}
+
+**Status: experimental — 0.15 test API.**
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Playfield Select(_PF)
+```
+
+**Purpose and behaviour —** Selects the PF for routed calls, without drawing or Swap. Selecting PF2 after publication is permitted for palette access; does not restore bitmap write rights.
+
+**Parameters :**
+- `_PF` — 1 or 2; other values refused.
+
+**Return / effect —** 1 / 0.
+
+**Sample call :**
+```amos
+_OK=Aga Playfield Select(2)
+```
+*Isolated fragment: check return and preconditions.*
+[M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
+
 
 ## 2. IFF/ILBM images and AGAPIC banks {#ch-02}
 
@@ -428,6 +501,8 @@ _OK=Aga Iff Load(_FILE$)
 
 ### 046. Aga Bank Image Draw {#cmd-046}
 
+**DPF2G: AGAPIC source 1..4 planes ≤ PF logical depth; v2 accepts requested standard ModeID or exact verified DPF. DB/Safe required, PF2 refused after publication; independent mask, clipping, RLE validation.**
+
 **AMOS form :** Numeric function (assign result)
 
 ```amos
@@ -452,6 +527,8 @@ _OK=Aga Bank Image Draw(10,32,32,0)
 [Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/README.md).
 
 ### 047. Aga Image Region {#cmd-047}
+
+**DPF2G: AGAPIC source 1..4 planes ≤ PF logical depth; v2 accepts requested standard ModeID or exact verified DPF. DB/Safe required, PF2 refused after publication; independent mask, clipping, RLE validation.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -596,7 +673,7 @@ _OK=Aga Image Capture(10,0,0,32,32,0)
 | AGAPIC v2 | Embedded palette at index 0 only; matching ModeID, sufficient colour capacity. Palette capture to AGAPAL only. |
 | Transitions | Fade 1..255 VBL, blocking, exact final step. Cycle: First<Last, inclusive bounds, direction +1/-1; one step per call. |
 | Files | IFF FORM ILBM CMAP, palette-only accepted; Palette Save path 1..255 bytes, overwrites file. |
-| Restrictions | No HAM/EHB/dual playfield. Do not modify hardware pens used by active sprites. |
+| Restrictions | No HAM/EHB; in DPF, only Palette Set/Get are routed. Do not modify hardware pens used by active sprites. |
 
 **Usage guidance —** Distinguish bank number, slot index and pen. Pointer forms are grouped here with Bank forms; size AGAPAL before Init.
 
@@ -650,6 +727,8 @@ _OK=Aga Palette Set(1,255,0,0)
 *Isolated fragment: create the required screen/bank and check status before continuing.*
 
 ### 010. Aga Palette Get {#cmd-010}
+
+**DPF: local pen of selected PF; −1 if invalid.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -958,7 +1037,7 @@ _OK=Aga Fade To Bank(Start(10),0,32)
 
 **Sources for limits :** [README.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/README.md) · [FUTURE_LIMITS_OS_COMPATIBILITY.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/FUTURE_LIMITS_OS_COMPATIBILITY.md)
 
-**Command entries (7)**
+**Command entries (9)**
 
 ### 022. Aga Blit Copy {#cmd-022}
 
@@ -991,6 +1070,8 @@ _OK=Aga Blit Copy(16,24,152,24,104,68)
 
 ### 023. Aga Blit Fill {#cmd-023}
 
+**DPF: selected PF; PF2 cannot be written after publication.**
+
 **AMOS form :** Numeric function (assign result)
 
 ```amos
@@ -1018,6 +1099,8 @@ _OK=Aga Blit Fill(16,24,104,68,63)
 [Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/README.md).
 
 ### 024. Aga Blit Clear {#cmd-024}
+
+**DPF: local pen 0, transparent on PF2; PF2 cannot be written after publication.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -1143,6 +1226,57 @@ _OK=Aga Circle(80,80,24,4)
 ```
 *Isolated fragment: create the required screen/bank and check status before continuing.*
 
+### 120. Aga Blit Line {#cmd-120}
+
+**Status: experimental — 0.15 test API.**
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Blit Line(X1,Y1,X2,Y2,Pen)
+```
+
+**Purpose and behaviour —** One-pixel segment, endpoints included, clipped to actual geometry, Safe page/selected PF. No implicit Swap/VBL. Returns 0 if invisible, invalid or not Safe.
+
+**Parameters :**
+- `X1,Y1,X2,Y2` — endpoint coordinates in pixels.
+- `Pen` — colour index 0..2^logical depth−1.
+
+**Return / effect —** 1 / 0.
+
+**Sample call :**
+```amos
+_OK=Aga Blit Line(10,10,80,40,1)
+```
+*Isolated fragment: check return and preconditions.*
+[Line / Quad](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/P3A_QUAD_HYBRID_ALPHA31.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
+
+### 121. Aga Blit Quad {#cmd-121}
+
+**Status: experimental — 0.15 test API.**
+
+**AMOS form :** Numeric function (assign result)
+
+```amos
+_OK=Aga Blit Quad(X1,Y1,X2,Y2,X3,Y3,X4,Y4,Pen)
+```
+
+**Purpose and behaviour —** Opaque convex face, vertices in perimeter order; no self-crossing, concave or degenerate polygon. Clipping, half-open coverage (top inclusive, bottom exclusive; ceil left inclusive, ceil right exclusive). Local pen, no implicit Swap/VBL. 0 if invisible/invalid/not Safe. DPF2G optimizes interior writes of wide spans on four physical planes without changing coverage.
+
+**Parameters :**
+- `X1,Y1,...,X4,Y4` — four pixel-coordinate pairs, in perimeter order.
+- `Pen` — colour index 0..2^logical depth−1.
+
+**Return / effect —** 1 / 0.
+
+**Sample call :**
+```amos
+_OK=Aga Blit Quad(30,12,160,40,145,142,38,112,12)
+```
+*Isolated fragment: check return and preconditions.*
+[Line / Quad](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/P3A_QUAD_HYBRID_ALPHA31.md) · [AP20 alpha.35](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/QUAD_COMPILER_AP20_ALPHA35.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
+
+
 ## 5. Copper and raster effects {#ch-05}
 
 ### Capabilities and limits
@@ -1215,6 +1349,8 @@ _OK=Aga Copper Wait(20,0)
 *Isolated fragment: create the required screen/bank and check status before continuing.*
 
 ### 119. Aga Copper RGB {#cmd-119}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -1966,7 +2102,7 @@ _OK=Aga C Block Restore(14,2)
 | Persistent Bobs | 64 simultaneous objects maximum, IDs 1..64; N=0 reserved for global limit. 64 retained for 0.15; 128-Bob project cancelled 12 Dec 2026. |
 | Prepared banks | 256 AGBO banks maximum in Chip registry. The 257th is rejected before allocation; fix integrated since alpha.26, CPU-verified (255/256/257, release/reinsert). Available memory may reduce practical capacity. |
 | AGBO v1 | DATA 5..65535, 0..4096 images per bank, stable IDs 1..4096. No renumbering after Del or overwrite by Ins. |
-| Geometry | Axes 1..32767 px, max area 4,194,304 pixels per image, 1..8 planes; depth matches destination for AGBO drawing. Inclusive capture corners in Safe page. |
+| Geometry | Axes 1..32767 px, max area 4,194,304 pixels per image, 1..8 planes; source depth ≤ destination (Mixed Depth alpha.34) for AGBO drawing. Inclusive capture corners in Safe page. |
 | Positions / limits | Signed Bob X/Y -32768..32767; X/Y/I=-32769 missing. Limit Bob N=0 global or 1..64, signed X/Y, positive W/H; four zeros clear. Intersects screen, far edges excluded. |
 | Memory budgets | AGBO payload 32 bytes..16 MiB (32+40×N+pixels+masks); 16 MiB stage; B8 background 2 MiB per page. Free Chip may limit well before these caps. |
 | Pixels / mask | Per-plane AGBO stride 2×ceil(W/16), 2..4096 bytes/row; even physical destination stride ≤28670 (graphics/Blitter guard). Pen 0 opaque without mask; Bob Planes 0..255, default 255; 0 preserves all planes without changing collision. |
@@ -1990,9 +2126,13 @@ Perform these changes outside a frame transaction, in CLEAN state. No automatic 
 
 **Sources for limits :** [M19_P0A_ABK_FORMAT_2026-11-15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P0A_ABK_FORMAT_2026-11-15.md) · [M19_P2C_BOB_PLANES_MODEL.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/M19_P2C_BOB_PLANES_MODEL.md) · [G5_BOB_GEOMETRY_2026-12-07.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BOB_GEOMETRY_2026-12-07.md) · [G5_BATCH_WORD_CAPACITY_2026-12-08.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/G5_BATCH_WORD_CAPACITY_2026-12-08.md) · [GENERALISATION_API_0_15.md](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/7ea7234c7723d9d5afa317659b47c812628c1fa8/docs/GENERALISATION_API_0_15.md)
 
+**Single-PF Mixed Depth (since alpha.34) —** AGBO and AGAPIC: source ≤ destination, indices preserved; extra selected planes zeroed on opaque pixels, transparent pixels and unselected planes preserved. Deeper source refused before writing. Equal-depth Blitter, mixed-depth MC68020 CPU path; no speed guarantee. [Mixed Depth](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
+
 **Command entries (23)**
 
 ### 062. Aga Bob Bank {#cmd-062}
+
+**DPF2G: one-shot Bob route; capture at logical depth and native Chip cache for Blit. No persistent Bobs; PF2 cannot be written after publication.**
 
 **AMOS form :** Statement (no assignment)
 
@@ -2037,6 +2177,8 @@ Aga Bob Bank Free 24
 
 ### 064. Get AGA Bob {#cmd-064}
 
+**DPF2G: one-shot Bob route; capture at logical depth and native Chip cache for Blit. No persistent Bobs; PF2 cannot be written after publication.**
+
 **AMOS form :** Statement (no assignment)
 
 ```amos
@@ -2063,6 +2205,8 @@ Get AGA Bob 1,0,0,31,31
 [Public contract and further details](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/ab9c8a0569587ae864a8d3c04a7677651c862b7c/README.md).
 
 ### 065. Make AGA Bob Mask {#cmd-065}
+
+**DPF2G: one-shot Bob route; capture at logical depth and native Chip cache for Blit. No persistent Bobs; PF2 cannot be written after publication.**
 
 **AMOS form :** Statement (no assignment)
 
@@ -2106,6 +2250,8 @@ No AGA Bob Mask 1
 ```
 
 ### 067. Aga Bob Blit {#cmd-067}
+
+**DPF2G: one-shot Bob route; capture at logical depth and native Chip cache for Blit. No persistent Bobs; PF2 cannot be written after publication.**
 
 **AMOS form :** Numeric function (assign result)
 
@@ -2526,6 +2672,8 @@ _OK=Aga Bob Batch(15,4)
 
 ## 11. AGA hardware sprites {#ch-11}
 
+**Experimental status:** 18 commands, 19 signatures, excluded from 0.14.1. No Sprite route in DPF. Historical evidence does not exhaustively qualify DPF2G.
+
 Sprites are hardware DMA objects independent of the playfield and its double-buffer pages. They are neither AGBO software Bobs nor native AMOS OCS sprites. The supported mode is **classic, Intuition-cooperative**.
 
 ### Capabilities and limits — configuration
@@ -2593,6 +2741,8 @@ Clean up with `Aga Sprite Off` or `Aga Sprite Bank Free` (check returns), then `
 
 ### 101. Aga Sprite Bank {#cmd-101}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Statement
 
 ```amos
@@ -2608,6 +2758,8 @@ Aga Sprite Bank 29
 
 ### 102. Get AGA Sprite {#cmd-102}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Statement
 
 ```amos
@@ -2622,6 +2774,8 @@ Get AGA Sprite 1,0,0,15,15,0
 ```
 
 ### 103. Aga Sprite {#cmd-103}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2639,6 +2793,8 @@ _OK=Aga Sprite(17,96,80,17,1)
 
 ### 104. Aga Sprite Playfield {#cmd-104}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2653,6 +2809,8 @@ _OK=Aga Sprite Playfield(2)
 ```
 
 ### 105. Aga X Sprite {#cmd-105}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2669,6 +2827,8 @@ _X=Aga X Sprite(17)
 
 ### 106. Aga Y Sprite {#cmd-106}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2683,6 +2843,8 @@ _Y=Aga Y Sprite(17)
 ```
 
 ### 107. Aga I Sprite {#cmd-107}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2699,6 +2861,8 @@ _I=Aga I Sprite(17)
 
 ### 108. Aga Sprite Layer {#cmd-108}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2713,6 +2877,8 @@ _L=Aga Sprite Layer(17)
 ```
 
 ### 109. Aga Sprite Hotspot {#cmd-109}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2729,6 +2895,8 @@ _OK=Aga Sprite Hotspot(1,8,8)
 
 ### 110. Aga Del Sprite {#cmd-110}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2743,6 +2911,8 @@ _OK=Aga Del Sprite(10,12)
 ```
 
 ### 111. Aga Ins Sprite {#cmd-111}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2759,6 +2929,8 @@ _OK=Aga Ins Sprite(10,32,24,2)
 
 ### 112. Aga Sprite Palette {#cmd-112}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2773,6 +2945,8 @@ _RGB=Aga Sprite Palette(1,1)
 ```
 
 ### 113. Aga Sprite Flip {#cmd-113}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2789,6 +2963,8 @@ _OK=Aga Sprite Flip(17,1)
 
 ### 114. Aga Limit Sprite {#cmd-114}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2803,6 +2979,8 @@ _OK=Aga Limit Sprite(17,0,0,320,128)
 ```
 
 ### 115. Aga Sprite Col {#cmd-115}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -2819,6 +2997,8 @@ _C=Aga Sprite Col(17,42,1)
 
 ### 116. Aga Sprite Bob Col {#cmd-116}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2834,6 +3014,8 @@ _C=Aga Sprite Bob Col(17,17,1)
 
 ### 117. Aga Sprite Off {#cmd-117}
 
+**Status: experimental — 0.15 test API.**
+
 **AMOS form :** Numeric function (assign the result)
 
 ```amos
@@ -2848,6 +3030,8 @@ _OK=Aga Sprite Off(17)
 ```
 
 ### 118. Aga Sprite Bank Free {#cmd-118}
+
+**Status: experimental — 0.15 test API.**
 
 **AMOS form :** Numeric function (assign the result)
 
@@ -3296,3 +3480,5 @@ Detect AGA -> Open -> Double Buffer
 ---
 
 **Method note:** syntax and signatures cross-checked against both public READMEs at a pinned commit. Short examples illustrate calls but were **not independently run under AMOS**. This edition changes only the manual; no native change or library promotion.
+
+- [M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [M21 R3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_R3_2026-12-27.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md) · [Mixed Depth](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md) · [AP20 alpha.35](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/QUAD_COMPILER_AP20_ALPHA35.md).
