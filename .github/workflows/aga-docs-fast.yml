@@ -9,6 +9,8 @@ on:
       - 'README.md'
       - 'README.fr.md'
       - 'docs/ROADMAP.md'
+      - 'docs/manuals/**'
+      - 'tools/verify_hwarf_scroll50_delivery.py'
       - 'docs/ROADMAP_HISTORY_2026-11-17.md'
       - 'tools/test_roadmap_focus.py'
       - 'INSTALL.md'

@@ -525,6 +525,10 @@ def verify_active(root: Path):
     from build_quad_compiler_alpha35 import ALPHA35_SHA, verify_pair35
     from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
     from verify_hwarf_dpf2g_delivery import DPF2G_SHA, verify_pair as verify_dpf2g
+    from verify_hwarf_scroll50_delivery import SCROLL50R2_SHA, verify_pair as verify_scroll50
+    if current_sha==SCROLL50R2_SHA:
+        verify_scroll50(cur,good,root)
+        return cur,good,"0.15.0-alpha.38SCROLL50R2 active; 126 names / 127 signatures / 283 AP20; HWARF Compiler C and visual PASS; R2 B/D untested; LAST_GOOD alpha28"
     if current_sha==DPF2G_SHA:
         from verify_g015_alpha28_delivery import verify_library
         verify_library(good,good,root)

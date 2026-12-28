@@ -50,7 +50,11 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith("G015 0.15.0-alpha.27"):
+    if active.startswith("0.15.0-alpha.38SCROLL50R2"):
+        from verify_hwarf_scroll50_delivery import verify_pair
+        verify_pair(current,LAST_GOOD.read_bytes(),ROOT)
+        print("CURRENT:",active)
+    elif active.startswith("G015 0.15.0-alpha.27"):
         from verify_g015_alpha27_delivery import verify_library, verify_asc, ASC_NAME
         verify_library(current, LAST_GOOD.read_bytes(), ROOT)
         path=ROOT/"tests/current"

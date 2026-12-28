@@ -1,8 +1,8 @@
 # HWARF V9 R2 — priorité VBL et copie optimisée
-Date 2026-12-28. Candidate MC68020 `0.15.0-alpha.38SCROLL50R2` non activée.
-Parent actif exact alpha.37DPF2G ; première candidate alpha.38SCROLL50
+Date 2026-12-28. Candidate MC68020 `0.15.0-alpha.38SCROLL50R2` activée sur main avec accord explicite auteur.
+Parent historique exact alpha.37DPF2G ; première candidate alpha.38SCROLL50
 figée au commit 1104177be32339c020eae8ac5e597ba0ef17e2a5.
-Active et LAST_GOOD indépendants, non modifiés.
+Active remplacée par les octets exacts R2 ; LAST_GOOD alpha.28 inchangée.
 
 ## Retour Compiler de V9 (auteur)
 WinUAE PAL A1200 68020 cycle-exact sans JIT. Les enregistrements à 60 FPS
@@ -52,9 +52,9 @@ V9 non qualifiée, pas de promotion.
   400 champs indépendants dont 200 swaps, frontière raster, échecs
   et libération, exclusion bande : PASS.
 - Préflight strict V9R2 : PASS statique. Politique CPU self-test 9/9.
-- CI R2 déclenchée sur main. B/C/D et preuve réelle 50 Hz en attente.
+- CI R2 52263716430 et 52263716432 PASS. B et D R2 non testées.
 
-## Essai à demander
+## Protocole d'essai (historique)
 Importer V9R2, recompiler sous un nom distinct avec candidate R2 installée
 dans l'environnement de test. Même profil WinUAE 68020 cycle-exact sans JIT.
 Filmer au moins 20 secondes en régime établi, puis clic gauche pour quitter.
@@ -64,4 +64,16 @@ Comparer aux fréquences visibles ; cible scroll ~50, cube >=23,6
 (tolérance de capture). Si le compteur atteint 50 mais l'image ne suit pas,
 investiguer la publication visible plutôt que l'IRQ. Si seul STARTED
 est présent, vérifier la sortie normale/compilation exacte.
-Aucune activation tant que le retour B/C et l'accord auteur manquent.
+Activation autorisée par l'auteur le 28/12/2026 après retour Compiler et contrôle visuel.
+
+## Résultats définitifs Compiler C — 28/12/2026
+
+- [Journal original CRLF](evidence/HWARF_V9R2_COMPILED_2026-12-28.TXT), SHA256 `f0ecee25759cef9f788b19341f623129e8c5cbff2de7153342a754db0022b5d6`.
+- PRG_STATE -1, ERR 0, STAGE 70, FINISHED ; 1216 ticks PAL, 24,32 s.
+- CUBE 561 = 23,07 FPS ; SCROLL 1215 = 49,96 FPS (99,92 % de 50 Hz).
+- V8 vidéo : 23,6 FPS cube / 23,2 scroll ; gain scroll +115,3 %, cube écart apparent -2,3 % (méthodes non identiques).
+- Auteur : « pas de corruption graphique, je valide la R2 » ; autorisation de remplacer la seule Lib active sur main.
+- [CI intégration](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52263716430) et [politique native](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52263716432) PASS avant activation. Runtime B spécifique R2 et Amiga physique D non testés.
+- Lib active exacte `9ae691b594ec3a5ef6dc6f3f6a8934d54e3d7f86` ; LAST_GOOD alpha.28 et ASC Mixed Depth intacts.
+
+Contrat Stop précisé : 1 si contexte existant, également si déjà arrêté ; 0 sans contexte.

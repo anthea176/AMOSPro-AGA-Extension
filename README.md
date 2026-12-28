@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.37DPF2G — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 242952 bytes, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`, 123 commands / 124 signatures / 277 AP20. AGA Dual Playfield 2/4/8/16 colours per PF; A/B/C functional PASS, D untested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) stays at alpha.28. [M21 evidence and limits](docs/M21_ALPHA36_R3_2026-12-27.md).
+**0.15.0-alpha.38SCROLL50R2 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
@@ -29,7 +29,7 @@ Mixed-depth drawing: source planes must not exceed destination planes. For opaqu
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.37DPF2G** — **123 commands / 124 signatures / 277 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**Current library API 0.15.0-alpha.38SCROLL50R2** — **126 commands / 127 signatures / 283 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
 **M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed; other commands are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
 
 | Command | Exact syntax | Parameters and behaviour |
@@ -38,6 +38,9 @@ Mixed-depth drawing: source planes must not exceed destination planes. For opaqu
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Pixel dimensions; `nbCouleurs` is a **colour count**, not a bitplane count (indexed modes: 2, 4, 8, 16, 32, 64, 128 or 256). Pass an AmigaOS ModeID, e.g. `$00021000` for PAL LowRes. Returns 1 on success, 0 on failure. |
 | `Aga Dual Playfield Open` | `_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)` | Open an AGA DPF screen; independent 2/4/8/16 colours per PF; DPF ModeID, e.g. $440. Returns 1/0. |
 | `Aga Playfield Select` | `_OK=Aga Playfield Select(_PF)` | Select PF1 or PF2 for palette and primitives; returns 1/0. |
+| `Aga Scroll Start` | `_OK=Aga Scroll Start(_BANK,_Y,_PERIOD)` | Experimental: independent VBL scroll on PF1; opaque AGBO pages of identical screen width, height and logical depth; period in pixels. Requires progressive DPF, PF2 published, word-aligned width, private raster/memory checks. Returns 1/0. |
+| `Aga Scroll Position` | `_POS=Aga Scroll Position` | Last published pixel offset modulo period (0 before first tick); -1 if inactive. |
+| `Aga Scroll Stop` | `_OK=Aga Scroll Stop` | Stops and releases the private snapshot; 1 with an existing context (also if already stopped), 0 without context. Close/End or failed Swap disarms automatically. |
 | `Aga Screen Close` | `Aga Screen Close` | No arguments. Closes the AGA screen only after pending Safe/Disp messages are acknowledged; does not free ScreenBuffers or ports still in use. P0 Runtime: CLOSE_RETURNED 2 after the 405-frame test; P0 Compiler not tested. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | No arguments. Enables double buffering. Returns 1 on success or 0 on failure. |
 | `Aga Swap` | `_SW=Aga Swap` | No arguments. Presents the prepared back buffer, returns 1/0. B7 refuses a DIRTY frame without calling `ChangeScreenBuffer`. P0 Runtime: SWAP_FAILS 0 during 405 frames; P0 Compiler not tested. |

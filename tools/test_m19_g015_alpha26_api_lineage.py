@@ -226,7 +226,8 @@ def check_repo() -> None:
         from build_quad_compiler_alpha35 import ALPHA35_SHA
         from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA
         from verify_hwarf_dpf2g_delivery import DPF2G_SHA
-        if sha256(installed).hexdigest() in (ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
+        from verify_hwarf_scroll50_delivery import SCROLL50R2_SHA
+        if sha256(installed).hexdigest() in (SCROLL50R2_SHA, ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
             from active_library import verify_active
             assert verify_active(ROOT)[0] == installed
         elif sha256(installed).hexdigest()==ALPHA28_SHA:

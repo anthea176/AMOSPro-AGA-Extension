@@ -1,6 +1,6 @@
 ---
-title: "AMOSPro AGA Extension — 123-command reference manual — version 0.15"
-subtitle: "AMOS Professional reference • 0.15.0-alpha.37DPF2G • active candidate • 68020+"
+title: "AMOSPro AGA Extension — 126-command reference manual — version 0.15"
+subtitle: "AMOS Professional reference • 0.15.0-alpha.38SCROLL50R2 • active candidate • 68020+"
 author: "AMOSPro-AGA-Extension — API reference"
 date: "28 December 2026"
 lang: en-GB
@@ -10,12 +10,12 @@ urlcolor: NavyBlue
 toc-title: "Contents"
 ---
 
-> **Document revision :** 2026-12-28 • **Library :** `0.15.0-alpha.37DPF2G` • **API :** `123` commands / `124` signatures / `277` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
+> **Document revision :** 2026-12-28 • **Library :** `0.15.0-alpha.38SCROLL50R2` • **API :** `126` commands / `127` signatures / `283` AP20 entries • **Minimum CPU :** `MC68020 / 68EC020` • **Chipset :** `AGA`.
 > **Library SHA256 :**  
-> `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`  
-> **Verified repository revision :** [`b710eedc774d`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/b710eedc774d2de7d6acad1c6e957e4bc3f7649c) (`main`).
+> `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`  
+> **Qualified source revision:** [9cb4b42a9373](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/9cb4b42a9373c33d625773a30dc213a5c79bbdb8) (`main`).
 
-This manual documents the **API actually exposed by active library 0.15.0-alpha.37DPF2G**. It adds no proposed commands. It is not a replacement for the AMOS Professional manual: `Aga` calls manage a private Intuition screen and are not aliases of native AMOS instructions.
+This manual documents the **API actually exposed by active library 0.15.0-alpha.38SCROLL50R2**. It adds no proposed commands. It is not a replacement for the AMOS Professional manual: `Aga` calls manage a private Intuition screen and are not aliases of native AMOS instructions.
 
 ## How to use this manual
 Every entry specifies the **exact token name**, **AMOS form** (function or statement), **parameters**, **behaviour and limits**, **an isolated call** and **preconditions**. Individual snippets assume the screen, banks and resources are ready. Only the full appendix listings are complete programs.
@@ -23,7 +23,7 @@ Listings use **AMOS Professional** syntax, not generic BASIC: block `If … End 
 
 ### Validation scope
 
-The active library described here is **0.15.0-alpha.37DPF2G**, 242,952 bytes. Auditing its actual bytes gives **123 commands, 124 signatures and 277 AP20 entries**, including two final empty entries reserved for the Compiler. Aga Sprite has two signatures. **LAST_GOOD remains alpha.28**; no new promotion or public release. The 18 Sprite commands (101–118) are experimental and excluded from the 0.14.1 package; Copper RGB (119), Line/Quad (120–121) and Dual Playfield (122–123) also belong to the 0.15 test series. Historical evidence below applies to the stated versions.
+The active library described here is **0.15.0-alpha.38SCROLL50R2**, 244,920 bytes. Auditing its actual bytes gives **126 commands, 127 signatures and 283 AP20 entries**, including two final empty entries reserved for the Compiler. Aga Sprite has two signatures. **LAST_GOOD remains alpha.28**; R2 active with author approval; no public release. The 18 Sprite commands (101–118) are experimental and excluded from the 0.14.1 package; Copper RGB (119), Line/Quad (120–121) and Dual Playfield (122–123) also belong to the 0.15 test series. Historical evidence below applies to the stated versions.
 
 | Qualification | Result and scope |
 |---|---|
@@ -37,6 +37,7 @@ The active library described here is **0.15.0-alpha.37DPF2G**, 242,952 bytes. Au
 | Alpha.34–.35 | Mixed Depth B/C PASS, 18 probes, six closes; author-confirmed Compiler fix without error messages on Quad (targeted C). [Mixed Depth](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md) · [AP20 alpha.35](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/QUAD_COMPILER_AP20_ALPHA35.md) |
 | Alpha.36R3 | A CI, functional B/C PASS; 16 colour pairs at 320×200, 16+16 at 320×256 and 640×256; 704 swaps, 19 Close returns including single PF. Fast −1040 bytes in one case, cause not established. [M21 R3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_R3_2026-12-27.md) |
 | DPF2G | Local A and CI 4/4 PASS; partial HWARF B/C author-reported PASS, no reported corruption, 700 iterations per mode, ERR 0 / RESULT 1. PAL: static 49.83/s, scroll 49.75/s, quad+scroll 18.69/s Runtime and 24.45/s Compiler. Full V8-DPF qualification separate from benchmark. [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md) |
+| HWARF V9 R2 | A/CI and Compiler C PASS, visual no corruption. Scroll 49.96 FPS, cube 23.07 FPS. R2 B and D untested. [Evidence](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md) |
 | Physical hardware | Gate D, strict interpreter Prg State 0, 68020 performance and general endurance are not qualified by this evidence. |
 
 [API matrix alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_API_MATRIX_2026-12-14.md) · [G0–G6 source coverage](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/G015_ALPHA26_SOURCE_COVERAGE_AND_BC_PLAN_2026-12-14.md) · [G5/G6 B/C alpha.26](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/M19_G5G6_ALPHA26_NATIVE_BC_2026-12-14.md) · [CI alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49403443493) · [Preflight alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/49405794074) · [G0–G6 alpha.27](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/tests/current/README.md).
@@ -89,18 +90,20 @@ The active library described here is **0.15.0-alpha.37DPF2G**, 242,952 bytes. Au
 
 Do not modify, load or erase a bank while a routine holds a reference. Fast source if permitted by format/consumer; DMA resources genuinely Chip. The range 5..65535 is not a promise of the total allocatable banks. For AGBO, additionally obey the 256 prepared-bank ceiling.
 
-## Index of all 123 commands
+## Index of all 126 commands
 
-Original reference numbers 001–119 and anchors retained; thematic reading order; new entries 120–123.
+Original reference numbers 001–119 and anchors retained; thematic reading order; new entries 120–126.
 
 ### 1. AGA screens, buffers and synchronization
-[Open chapter](#ch-01) · 9 commands
+[Open chapter](#ch-01) · 12 commands
 
 [001 Aga Detect](#cmd-001) · [002 Aga Screen Open](#cmd-002)
 [003 Aga Screen Close](#cmd-003) · [004 Aga Double Buffer](#cmd-004)
 [005 Aga Swap](#cmd-005) · [021 Aga Wait Vbl](#cmd-021)
 [093 Aga Back Fill](#cmd-093)
 [122 Aga Dual Playfield Open](#cmd-122) · [123 Aga Playfield Select](#cmd-123)
+
+[124 Aga Scroll Start](#cmd-124) · [125 Aga Scroll Position](#cmd-125) · [126 Aga Scroll Stop](#cmd-126)
 
 ### 2. IFF/ILBM images and AGAPIC banks
 [Open chapter](#ch-02) · 8 commands
@@ -433,6 +436,48 @@ _OK=Aga Playfield Select(2)
 *Isolated fragment: check return and preconditions.*
 [M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
+
+### 124. Aga Scroll Start {#cmd-124}
+
+**Status: experimental — 0.15 test API, HWARF Compiler C validated.**
+
+**AMOS form:** Numeric function.
+
+```amos
+_OK=Aga Scroll Start(_BANK,_Y,_PERIOD)
+```
+
+Prepares an owned snapshot of opaque AGBO pages and reserves a PF1 band for the VBL server. Pages must share the screen width, height and logical depth; `_BANK` (5..65535), `_Y` (PF1 row), `_PERIOD` (positive pixel period covered by pages). Requires progressive DPF, active double buffer, PF2 already published, width multiple of 16. Band must fit PF1 with raster margin: Y ≥ 96 + floor(planar band bytes / 16). Snapshot ≤16 MiB. 1 success, 0 refusal. No concurrent drawing of this band.
+
+[Contract and evidence](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
+
+### 125. Aga Scroll Position {#cmd-125}
+
+**Status: experimental — 0.15 test API, HWARF Compiler C validated.**
+
+**AMOS form:** Numeric function.
+
+```amos
+_POS=Aga Scroll Position
+```
+
+Returns last published offset modulo the period, 0 before first tick, -1 when inactive. No wait or extra publication.
+
+[Contract and evidence](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
+
+### 126. Aga Scroll Stop {#cmd-126}
+
+**Status: experimental — 0.15 test API, HWARF Compiler C validated.**
+
+**AMOS form:** Numeric function.
+
+```amos
+_OK=Aga Scroll Stop
+```
+
+Disarms the server before freeing the snapshot and restores normal PF1 publication. Returns 1 with an existing context, also if already stopped, 0 without context. Close/End and failed Swap also disarm.
+
+[Contract and evidence](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/main/docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 
 ## 2. IFF/ILBM images and AGAPIC banks {#ch-02}
 
@@ -3479,6 +3524,6 @@ Detect AGA -> Open -> Double Buffer
 
 ---
 
-**Method note:** syntax and signatures cross-checked against both public READMEs at a pinned commit. Short examples illustrate calls but were **not independently run under AMOS**. This edition changes only the manual; no native change or library promotion.
+**Method note:** syntax and signatures cross-checked against both public READMEs at a pinned commit. Short examples illustrate calls but were **not independently run under AMOS**. This edition documents the exact author-approved R2 activation; historical evidence remains version-specific.
 
 - [M21 API](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_INTEGRATION_2026-12-26.md) · [M21 R3](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/M21_ALPHA36_R3_2026-12-27.md) · [DPF2G](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md) · [Mixed Depth](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md) · [AP20 alpha.35](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/b710eedc774d2de7d6acad1c6e957e4bc3f7649c/docs/QUAD_COMPILER_AP20_ALPHA35.md).
