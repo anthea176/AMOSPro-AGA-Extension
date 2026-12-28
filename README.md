@@ -23,7 +23,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 **0.15.0-alpha.38SCROLL50R2 — historical** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
-[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
+[M21_G2_PALETTE.asc](tests/current/M21_G2_PALETTE.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G2_RUNTIME.TXT · RAM:M21_G2_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 Mixed-depth drawing: source planes must not exceed destination planes. For opaque drawing all additional destination planes are cleared inside the clipped rectangle; for masked drawing they are cleared only at covered pixels. Equal-depth fast paths are retained. The source bank and palette are not changed. See [alpha.34 B/C evidence](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).

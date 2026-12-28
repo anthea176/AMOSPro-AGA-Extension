@@ -67,9 +67,13 @@ def verify_pair(image,good,root=ROOT):
     tokens,parts,title=unpack_ap20(image)
     assert title.count(b'alpha.34')==2
     assert sha256(repack_ap20(image,tokens,parts,title.replace(b'alpha.34',b'alpha.30'))).hexdigest()==SOURCE_SHA
-    paths=list((root/'tests/current').glob('*.asc'))
-    assert [p.name for p in paths]==[ASC_NAME]
-    assert sha256(paths[0].read_bytes()).hexdigest()==ASC_SHA
+    # Historical alpha.34 proof: preserve exact archived ASC after G2 activation.
+    path=root/'tests/passed'/ASC_NAME
+    if not path.is_file():
+        paths=list((root/'tests/current').glob('*.asc'))
+        assert [p.name for p in paths]==[ASC_NAME]
+        path=paths[0]
+    assert sha256(path.read_bytes()).hexdigest()==ASC_SHA
     verify_bc_evidence(root)
 
 def main():

@@ -206,11 +206,31 @@ def exact_alpha28_promotion(base: str, head: str) -> bool:
     return True
 
 
+def exact_mixed_g2_campaign_move(base: str, head: str) -> bool:
+    """Author-approved byte-identical archive/add and active campaign move."""
+    moves=(
+        ('tests/current/MIXED_DEPTH_ALPHA34.asc','tests/passed/MIXED_DEPTH_ALPHA34.asc',
+         '889d895df8ae4c1da392f6e9d3ec702e123cc1d9'),
+        ('tests/proto/m21_g2/M21_G2_PALETTE.asc','tests/current/M21_G2_PALETTE.asc',
+         'b11eb580eeb988deb94fff120f701d4c5cecde40'),
+    )
+    def blob(ref,path):
+        r=subprocess.run(['git','rev-parse','--verify',f'{ref}:{path}'],
+                         capture_output=True,text=True,check=False)
+        return r.stdout.strip() if r.returncode==0 else None
+    return all(blob(base,src)==sha and blob(base,dst) is None
+               and blob(head,src) is None and blob(head,dst)==sha
+               for src,dst,sha in moves)
+
+
 def run_check(base: str, head: str) -> int:
     issues = []
     paths=changed_files(base, head)
     approved=PROTECTED_LIB in paths and (exact_p0_promotion(base, head) or exact_p1e_promotion(base, head) or exact_p2d_promotion(base, head) or exact_p2dl2b_promotion(base, head) or exact_alpha27_promotion(base, head) or exact_alpha28_promotion(base, head))
+    archive_move=exact_mixed_g2_campaign_move(base,head)
     for path in paths:
+        if path=='tests/passed/MIXED_DEPTH_ALPHA34.asc' and archive_move:
+            continue
         issues.extend((path, msg) for msg in path_errors(
             path, deleted=not Path(path).exists(),
             approved_promotion=(path==PROTECTED_LIB and approved)))
@@ -232,6 +252,26 @@ def run_check(base: str, head: str) -> int:
 
 
 class DeliveryPolicyTests(unittest.TestCase):
+    def test_exact_mixed_g2_campaign_move_only(self):
+        from unittest.mock import patch
+        pins={
+            'old:tests/current/MIXED_DEPTH_ALPHA34.asc':'889d895df8ae4c1da392f6e9d3ec702e123cc1d9',
+            'new:tests/passed/MIXED_DEPTH_ALPHA34.asc':'889d895df8ae4c1da392f6e9d3ec702e123cc1d9',
+            'old:tests/proto/m21_g2/M21_G2_PALETTE.asc':'b11eb580eeb988deb94fff120f701d4c5cecde40',
+            'new:tests/current/M21_G2_PALETTE.asc':'b11eb580eeb988deb94fff120f701d4c5cecde40',
+        }
+        def invoke(cmd, **kwargs):
+            result=pins.get(cmd[-1])
+            return subprocess.CompletedProcess(cmd,0 if result else 1,(result or '')+'\n','')
+        with patch.object(subprocess,'run',side_effect=invoke):
+            self.assertTrue(exact_mixed_g2_campaign_move('old','new'))
+            pins['new:tests/passed/MIXED_DEPTH_ALPHA34.asc']='0'*40
+            self.assertFalse(exact_mixed_g2_campaign_move('old','new'))
+            pins['new:tests/passed/MIXED_DEPTH_ALPHA34.asc']=pins['old:tests/current/MIXED_DEPTH_ALPHA34.asc']
+            pins['old:tests/passed/MIXED_DEPTH_ALPHA34.asc']=pins['old:tests/current/MIXED_DEPTH_ALPHA34.asc']
+            self.assertFalse(exact_mixed_g2_campaign_move('old','new'))
+        self.assertTrue(path_errors('tests/passed/MIXED_DEPTH_ALPHA34.asc'))
+
     def test_canonical_delivery_paths(self):
         for path in ('dist/AMOSPro_AGA.Lib', 'tests/current/NEW.asc',
                      'tools/build_m19.py', 'docs/STATUS.md'):

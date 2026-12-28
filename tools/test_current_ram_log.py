@@ -33,6 +33,21 @@ def has_normal_program_end(executable):
 
 
 def verify(source):
+    if "SOURCE_TAG M21_G2B_V1" in source:
+        from hashlib import sha256
+        from verify_m21_g2b_delivery import ASC_SHA
+        assert sha256(source.encode("ascii")).hexdigest()==ASC_SHA
+        for marker in ('_LOG$="RAM:M21_G2_"+_MODE$+".TXT"',
+                       'Trap Open Out 1,_LOG$', 'Trap Close 1',
+                       'Print #1,"CLOSED ";_CLOSED;" VERDICT ";_VERDICT$',
+                       'If _RESULT=1 and _ERR=0 and _CLOSED=3',
+                       'Print #1,"RESULT ";_RESULT;" ERR ";_ERR;" STAGE ";_STAGE'):
+            assert marker in source
+        assert source.count('Aga Screen Close')==3
+        assert source.count('Inc _CLOSED')==3
+        assert has_normal_program_end([l.strip() for l in source.splitlines()
+                                       if l.strip() and not l.lstrip().startswith("'")])
+        return
     if "SOURCE_TAG G015_ALPHA28_RESIDUAL_V2" in source:
         # Exact preflighted explicit-close campaign uses SYS: and DATA
         # tables after End. All identity, log and closure guards remain.

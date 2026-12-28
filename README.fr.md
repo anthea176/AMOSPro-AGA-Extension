@@ -23,7 +23,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 **0.15.0-alpha.38SCROLL50R2 — historique** MC68020+, 244920 octets, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commandes / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C et visuel PASS : scroll 49,96 FPS / cube 23,07 FPS ; Runtime B spécifique R2 et D physique non testés. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
-[MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
+[M21_G2_PALETTE.asc](tests/current/M21_G2_PALETTE.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G2_RUNTIME.TXT · RAM:M21_G2_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 

@@ -12,7 +12,7 @@ ROOT=Path(__file__).resolve().parents[1]
 G2B_SHA='d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194'
 G2B_BLOB='3dc5a4e7da49be94952f774c37f6def732ca2e51'
 ASC_SHA='bc302cd57a65d109576b11d12e93adb6d70dfce47153e4ca4d04794b4890a7de'
-ASC_PATH='tests/proto/m21_g2/M21_G2_PALETTE.asc'
+ASC_PATH='tests/current/M21_G2_PALETTE.asc'
 MIXED_SHA='78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a'
 
 def verify_pair(image, good, root=ROOT):
@@ -44,6 +44,7 @@ def verify_pair(image, good, root=ROOT):
     rows=[r for r in walk_tokens(t) if r['signature']]
     assert len(rows)==127 and len({r['name'] for r in rows})==126
     assert sha256(good).hexdigest()=='393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9'
-    assert sha256((root/'tests/current/MIXED_DEPTH_ALPHA34.asc').read_bytes()).hexdigest()==MIXED_SHA
+    assert sha256((root/'tests/passed/MIXED_DEPTH_ALPHA34.asc').read_bytes()).hexdigest()==MIXED_SHA
+    assert [p.name for p in (root/'tests/current').glob('*.asc')]==[Path(ASC_PATH).name]
     assert sha256((root/ASC_PATH).read_bytes()).hexdigest()==ASC_SHA
     return parent

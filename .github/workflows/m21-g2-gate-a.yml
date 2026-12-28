@@ -12,7 +12,8 @@ on:
       - 'tools/test_m21_g2b_palette_cpu.py'
       - 'tools/test_m21_g2_palette_cpu.py'
       - 'tools/test_hwarf_scroll50_cpu.py'
-      - 'tests/proto/m21_g2/**'
+      - 'tests/current/M21_G2_PALETTE.asc'
+      - 'tests/passed/MIXED_DEPTH_ALPHA34.asc'
       - '.github/workflows/m21-g2-gate-a.yml'
   workflow_dispatch:
 permissions:
@@ -51,7 +52,8 @@ jobs:
           CAND="$RUNNER_TEMP/AMOSPro_AGA_alpha39G2A.Lib"
           test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 3dc5a4e7da49be94952f774c37f6def732ca2e51
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          test "$(git hash-object tests/current/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/verify_fast.py
           python3 -B tools/build_hwarf_scroll50_in_memory.py --vasm "$VASM" --palette-g2 --candidate "$CAND"
@@ -65,5 +67,5 @@ jobs:
           python3 -B tools/test_m21_g2b_palette_cpu.py --vasm "$VASM" --image "$CAND_B"
           python3 -B tools/test_m21_g2_palette_cpu.py --vasm "$VASM" --image "$CAND_B" --g2b
           python3 -B tools/test_hwarf_scroll50_cpu.py --vasm "$VASM" --image "$CAND_B"
-          python3 -B tools/amos_preflight.py tests/proto/m21_g2/M21_G2_PALETTE.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G2_PALETTE.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current

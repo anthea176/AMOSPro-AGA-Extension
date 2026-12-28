@@ -14,7 +14,7 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 | --- | --- |
 | Lib active | [alpha.40G2B](../dist/AMOSPro_AGA.Lib), 248384 octets, SHA256 `d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194`, 126 noms/127 signatures/283 AP20. Gate A PASS, B/C/D à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [MIXED_DEPTH_ALPHA34.asc](../tests/current/MIXED_DEPTH_ALPHA34.asc) · [protocole sans ABK](../tests/current/README.md). |
+| ASC unique | [M21_G2_PALETTE.asc](../tests/current/M21_G2_PALETTE.asc) · Mixed Depth archivé · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -64,7 +64,7 @@ G1 : scroll 49,96 FPS et cube 23,07 FPS en Compiler PAL 68020 cycle-exact noJIT,
 
 Ordre retenu : G2, G3, G4, G5, G6, G7. Préparer les fonctions images/cache utiles à M20 ; ne pas lancer M20 avant décision de clôture M21. Pour chaque lot : inventaire des signatures et routes exactes, contrat mono-PF/DPF et refus sûrs, proposition technique avant implémentation, tests ciblés et régressions. Aucun nouveau token sans contrôle AP20.
 
-Critères transversaux : préserver le scroll HWARF proche de 50 FPS et les performances cube (référence 23,07 FPS), le mono-PF 256 couleurs, le pointeur OS, la sécurité DMA, les deux Lib_Empty finaux et LAST_GOOD alpha.28. Gates A/B/C distinctes sur chaque candidate, D séparée ; tester Compiler Include Error Messages Yes/No si AP20 évolue. Aucune promotion automatique. Conserver l'ASC Mixed Depth actif et les preuves historiques.
+Critères transversaux : préserver le scroll HWARF proche de 50 FPS et les performances cube (référence 23,07 FPS), le mono-PF 256 couleurs, le pointeur OS, la sécurité DMA, les deux Lib_Empty finaux et LAST_GOOD alpha.28. Gates A/B/C distinctes sur chaque candidate, D séparée ; tester Compiler Include Error Messages Yes/No si AP20 évolue. Aucune promotion automatique. Conserver l'ASC Mixed Depth archivé actif et les preuves historiques.
 
 ## 5. Règles et historique
 

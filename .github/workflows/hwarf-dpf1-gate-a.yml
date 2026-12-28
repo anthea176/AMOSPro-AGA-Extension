@@ -47,7 +47,8 @@ jobs:
         run: |
           test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 3dc5a4e7da49be94952f774c37f6def732ca2e51
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          test "$(git hash-object tests/current/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
 
       - name: Verify source policies, exact candidate and relocated pixel matrix
         run: |

@@ -6,7 +6,7 @@ Autorisation auteur : clôturer sur main, ne modifier ni la Lib active ni LAST_G
 
 - Lib active alpha.34 : 216304 octets, SHA256 `9b0f23e649cc1d49fe6945137142440d2419dabe41e6e407691ae83996b74007`, blob `44b3f2810b09d47f885c55fde88a009cb09a294b`. [Activation Gate A](MIXED_DEPTH_ALPHA34_ACTIVATION_2026-12-22.md).
 - LAST_GOOD alpha.28 : blob `99d6dd029f828e66bc14088e746a89d5f2405015`, inchangé.
-- ASC fourni `MIXED_DEPTH_ALPHA34b.asc`, 7630 octets, SHA256 `78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a`, blob `889d895df8ae4c1da392f6e9d3ec702e123cc1d9`. Octets exacts conservés sous [le nom canonique](../tests/current/MIXED_DEPTH_ALPHA34.asc), y compris espaces de fin de ligne et SOURCE_TAG d'origine. Le banc initial reste dans Git au commit `77ee90dee634593f1758c71f1264bbc9555dd126`.
+- ASC fourni `MIXED_DEPTH_ALPHA34b.asc`, 7630 octets, SHA256 `78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a`, blob `889d895df8ae4c1da392f6e9d3ec702e123cc1d9`. Octets exacts conservés dans [le banc archivé](../tests/passed/MIXED_DEPTH_ALPHA34.asc), y compris espaces de fin de ligne et SOURCE_TAG d'origine. Le banc initial reste dans Git au commit `77ee90dee634593f1758c71f1264bbc9555dd126`.
 - Diff : label CHECKPIXEL et 18 GOSUB renommés _CHECKPIXEL, casse Aga/and et espaces AMOS (dont If sans espace avant parenthèse). Après normalisation de ces différences, mêmes instructions, mêmes 18 sondes et mêmes critères PASS. Le préflight initial n'a pas détecté le label fautif ; régression ciblée ajoutée.
 
 | Mode | Prg State | RESULT | ERR | STAGE | PIXELS | OPENED/CLOSED | Verdict |
