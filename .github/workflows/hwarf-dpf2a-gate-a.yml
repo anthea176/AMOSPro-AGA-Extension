@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - 'tools/*hwarf_dpf*'
+      - 'tools/*hwarf_scroll50*'
+      - 'tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V9.asc'
       - 'src/native/m21/**'
       - 'src/native/primitives/**'
       - 'tests/proto/hwarf_dpf2e/**'
@@ -92,4 +94,7 @@ jobs:
           python3 -B tools/test_hwarf_dpf_scroll_vbl_cpu.py --vasm "$VASM"
           python3 -B tools/amos_preflight.py tests/proto/hwarf_dpf2g/HWARF_DPF2G_TEST.asc
           python3 -B tools/amos_preflight.py tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V1.asc --strict-target --fail-on-warnings
+          python3 -B tools/build_hwarf_scroll50_in_memory.py --vasm "$VASM"
+          python3 -B tools/test_hwarf_scroll50_cpu.py --vasm "$VASM"
+          python3 -B tools/amos_preflight.py tests/proto/hwarf_cracktro/HWARF_INTRO_DPF_V9.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current
