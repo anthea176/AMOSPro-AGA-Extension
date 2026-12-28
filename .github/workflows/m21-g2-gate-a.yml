@@ -1,0 +1,58 @@
+name: M21 G2A palette native Gate A
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/native/m21/M21_G2_PALETTE_MC68020.s'
+      - 'tools/build_hwarf_dpf1_in_memory.py'
+      - 'tools/build_hwarf_scroll50_in_memory.py'
+      - 'tools/test_m21_g2_palette_cpu.py'
+      - 'tools/test_hwarf_scroll50_cpu.py'
+      - 'tests/proto/m21_g2/**'
+      - '.github/workflows/m21-g2-gate-a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Verify G2A and frozen R2
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          CAND="$RUNNER_TEMP/AMOSPro_AGA_alpha39G2A.Lib"
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 9ae691b594ec3a5ef6dc6f3f6a8934d54e3d7f86
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/current/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/verify_fast.py
+          python3 -B tools/build_hwarf_scroll50_in_memory.py --vasm "$VASM" --palette-g2 --candidate "$CAND"
+          echo "17957d40e697f0d8ddab40baeec3cc3771dfc7d4ef4a7de6a0ad751415d9281a  $CAND" | sha256sum -c
+          python3 -B tools/test_m21_g2_palette_cpu.py --vasm "$VASM" --image "$CAND"
+          python3 -B tools/test_hwarf_scroll50_cpu.py --vasm "$VASM" --image "$CAND"
+          python3 -B tools/amos_preflight.py tests/proto/m21_g2/M21_G2_PALETTE.asc --strict-target --fail-on-warnings
+          git diff --exit-code -- dist tests/current

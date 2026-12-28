@@ -74,8 +74,8 @@ def fixture(w,h,logical,period):
         imgs.append(BobImage(j+1,w,h,logical,w//8,raw))
     return _build(tuple(imgs),1),rows
 
-def main(vasm):
-    image=build(vasm);cases=0
+def main(vasm, image_path=None):
+    image=image_path.read_bytes() if image_path else build(vasm);cases=0
     from itertools import product
     class Open(f.b.r4.r3.Open):context_size=848
     for compiled in (False,True):
@@ -145,4 +145,4 @@ def main(vasm):
             assert q.context_freed and not q.server and not q.snapshot
     print('HWARF_SCROLL50_CPU_PASS',cases,'IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, deadline boundary, 400 independent fields with 200 swaps, stop/close, allocation failure, band exclusion')
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--vasm',required=True,type=Path);main(p.parse_args().vasm.resolve())
+    p=argparse.ArgumentParser();p.add_argument('--vasm',required=True,type=Path);p.add_argument('--image',type=Path);a=p.parse_args();main(a.vasm.resolve(),a.image)

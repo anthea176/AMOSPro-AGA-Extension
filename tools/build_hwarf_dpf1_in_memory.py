@@ -14,7 +14,8 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False):
+    assert not palette_g2 or scroll
     assert not (dpf2a_r2 or dpf2a_r3) or dpf2a
     assert not (dpf2a_r2 and dpf2a_r3)
     assert not (dpf2d or dpf2e) or dpf2b
@@ -36,6 +37,12 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
     if dpf2b:
         names.update({'aga bob bank':'m21_bob_bank','get aga bob':'m21_bob_get',
                       'make aga bob mask':'m21_bob_mask','aga bob blit':'m21_bob_blit'})
+    if palette_g2:
+        names.update({
+            "aga bank palette apply":"m21_g2_apply", "aga bank palette fade":"m21_g2_fade",
+            "aga palette bank apply":"m21_g2_apply_ptr", "aga fade to bank":"m21_g2_fade_ptr",
+            "aga fade to black":"m21_g2_black", "aga fade to white":"m21_g2_white",
+        })
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
@@ -71,9 +78,12 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         if scroll:
             with (tmp/'hwarf.s').open('a') as f:
                 f.write('\n    include "HWARF_DPF_SCROLL_OWNER_MC68020.s"\n    bra.w m21_scroll_start\n    bra.w m21_scroll_position\n    bra.w m21_scroll_stop\n')
+        if palette_g2:
+            with (tmp/'hwarf.s').open('a') as f:
+                f.write('\n    include "M21_G2_PALETTE_MC68020.s"\n')
         native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
-    assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)
+    assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
     assert parts[:-3]==p[:-3] and len(parts)==277
     if dpf2b: parts[250]=bob
