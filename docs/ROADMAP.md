@@ -12,7 +12,7 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.40G2B](../dist/AMOSPro_AGA.Lib), 248384 octets, SHA256 `d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194`, 126 noms/127 signatures/283 AP20. Gate A PASS, B/C/D à établir. |
+| Lib active | [alpha.40G2B](../dist/AMOSPro_AGA.Lib), 248384 octets, SHA256 `d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194`, 126 noms/127 signatures/283 AP20. A/B/C fonctionnelles et visuel PASS, D non documentée. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
 | ASC unique | [M21_G2_PALETTE.asc](../tests/current/M21_G2_PALETTE.asc) · Mixed Depth archivé · [protocole sans ABK](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
@@ -48,13 +48,13 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Référence active : alpha.38SCROLL50R2, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
+Référence active : alpha.40G2B, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
 
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
-| M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : active TEST, Gate A PASS ; B/C/D à établir | Faible / faible |
-| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | Audit des routes puis raccordements manquants | Moyenne / moyen |
+| M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
+| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | [Audit et contrat proposé](M21_G3_IMAGES_AUDIT_2026-12-28.md), en attente d'accord | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
@@ -64,7 +64,7 @@ G1 : scroll 49,96 FPS et cube 23,07 FPS en Compiler PAL 68020 cycle-exact noJIT,
 
 Ordre retenu : G2, G3, G4, G5, G6, G7. Préparer les fonctions images/cache utiles à M20 ; ne pas lancer M20 avant décision de clôture M21. Pour chaque lot : inventaire des signatures et routes exactes, contrat mono-PF/DPF et refus sûrs, proposition technique avant implémentation, tests ciblés et régressions. Aucun nouveau token sans contrôle AP20.
 
-Critères transversaux : préserver le scroll HWARF proche de 50 FPS et les performances cube (référence 23,07 FPS), le mono-PF 256 couleurs, le pointeur OS, la sécurité DMA, les deux Lib_Empty finaux et LAST_GOOD alpha.28. Gates A/B/C distinctes sur chaque candidate, D séparée ; tester Compiler Include Error Messages Yes/No si AP20 évolue. Aucune promotion automatique. Conserver l'ASC Mixed Depth archivé actif et les preuves historiques.
+Critères transversaux : préserver le scroll HWARF proche de 50 FPS et les performances cube (référence 23,07 FPS), le mono-PF 256 couleurs, le pointeur OS, la sécurité DMA, les deux Lib_Empty finaux et LAST_GOOD alpha.28. Gates A/B/C distinctes sur chaque candidate, D séparée ; Compiler réel sans Include Error Messages ; vérifier les deux modes statiquement dans AP20. Aucune promotion automatique. Conserver l'ASC Mixed Depth archivé et les preuves historiques.
 
 ## 5. Règles et historique
 
