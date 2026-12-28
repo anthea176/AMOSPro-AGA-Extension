@@ -6,7 +6,7 @@ M21SC equ 744
 M21SC_NODE equ 804
 M21SC_Y equ 828
 M21SC_BYTES equ 832
-M21SC_COUNT equ 836
+M21SC_DEADLINE equ 836  ; exclusive raster line, derived from band workload
 M21SC_BANK equ 840
 M21SC_BANKPTR equ 844
 
@@ -132,7 +132,6 @@ sc_flags_ok:
     bne.w sc_start_no
     cmp.l d7,d0
     bhi.w sc_start_no
-    move.l d6,M21SC_COUNT(a4)
     move.l d6,d1
     mulu.l 36(a4),d1
     cmp.l M21SC+SC_PERIOD(a4),d1
@@ -162,6 +161,13 @@ sc_flags_ok:
     addi.l #96,d2
     cmp.l M21SC_Y(a4),d2
     bhi.w sc_start_no
+    ; Y - (64 + bytes/16), at least 32. Keep a conservative guard
+    ; instead of rejecting every server delayed beyond line 31.
+    subi.l #32,d2
+    move.l M21SC_Y(a4),d3
+    sub.l d2,d3
+    lsl.l #8,d3
+    move.l d3,M21SC_DEADLINE(a4)
     lea 32(a2),a0
     moveq #1,d2
 sc_validate:
@@ -261,7 +267,7 @@ sc_planes:
     lea M21SC_NODE(a4),a1
     clr.l (a1)
     clr.l 4(a1)
-    move.w #$0200,8(a1)        ; NT_INTERRUPT, priority zero
+    move.w #$026e,8(a1)        ; NT_INTERRUPT, priority 110 (AMOS VBL is 100)
     lea sc_irq_name(pc),a0
     move.l a0,10(a1)
     lea M21SC(a4),a0
@@ -391,10 +397,11 @@ sc_phase_word:
     rts
 
 sc_irq:
-    ; Late server invocation: skip rather than start close to visible band.
+    ; A1 is the owned scroll context, as specified by Exec.
+    ; Run before AMOS VBL (100), and accept bounded late arrivals.
     move.l $dff004,d0
     andi.l #$0001ff00,d0
-    cmpi.l #$00002000,d0
+    cmp.l M21SC_DEADLINE-M21SC(a1),d0
     blo.w HWARF_SCROLL_VBL
     moveq #0,d0
     rts
