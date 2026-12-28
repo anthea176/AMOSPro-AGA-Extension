@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.37DPF2G — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 242952 octets, SHA256 `619c841a0cd2151819ea3615577ff6c92141052082a39319ed4de59c6f937c48`, 123 commandes / 124 signatures / 277 AP20. Dual Playfield AGA 2/4/8/16 couleurs par PF ; A/B/C fonctionnelles PASS auteur, D non testée. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves et limites M21](docs/M21_ALPHA36_R3_2026-12-27.md).
+**0.15.0-alpha.38SCROLL50R2 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 244920 octets, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commandes / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C et visuel PASS : scroll 49,96 FPS / cube 23,07 FPS ; Runtime B spécifique R2 et D physique non testés. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
@@ -29,7 +29,7 @@ DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 
 ## Commandes AMOS principales
 Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.37DPF2G** — **123 commandes / 124 signatures / 277 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**API de la bibliothèque courante 0.15.0-alpha.38SCROLL50R2** — **126 commandes / 127 signatures / 283 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
 **Dual Playfield M21 :** PF2 pen 0 transparent. PF1 double-bufferisé ; PF2 modifiable uniquement avant sa première publication. En contexte DPF, seules les commandes Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad et Palette Set/Get sont raccordées ; les autres routes sont refusées. Aucune restriction aux seules résolutions testées, sous réserve du ModeID et des limites OS.
 
 | Commande | Syntaxe exacte | Paramètres et comportement |
@@ -38,6 +38,9 @@ Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la dest
 | `Aga Screen Open` | `_OK=Aga Screen Open(largeur,hauteur,nbCouleurs,modeID)` | Dimensions en pixels ; **nombre de couleurs**, pas nombre de bitplanes (`2,4,8,16,32,64,128,256` en mode indexé) ; identifiant vidéo AmigaOS, par exemple `$00021000` en PAL LowRes. Retour `1`/`0`. |
 | `Aga Dual Playfield Open` | `_OK=Aga Dual Playfield Open(_W,_H,_COL1,_COL2,_MODEID)` | Ouvre un écran DPF AGA ; couleurs indépendantes 2/4/8/16 par PF ; ModeID DPF, par ex. $440. Retour 1/0. |
 | `Aga Playfield Select` | `_OK=Aga Playfield Select(_PF)` | Sélectionne PF1 ou PF2 pour palette et primitives ; 1/0. |
+| `Aga Scroll Start` | `_OK=Aga Scroll Start(_BANK,_Y,_PERIOD)` | Expérimental : scroll VBL indépendant sur PF1 ; pages AGBO opaques de largeur écran, hauteur et profondeur logique identiques ; période en pixels. DPF progressif, PF2 publié, largeur alignée mot et gardes raster/mémoire. Retour 1/0. |
+| `Aga Scroll Position` | `_POS=Aga Scroll Position` | Dernier décalage pixel publié modulo période (0 avant le premier tick) ; -1 si inactif. |
+| `Aga Scroll Stop` | `_OK=Aga Scroll Stop` | Arrête et libère le snapshot privé ; 1 si contexte existant (même déjà arrêté), 0 sans contexte. Close/End ou échec de Swap désarme automatiquement. |
 | `Aga Screen Close` | `Aga Screen Close` | Sans argument ; ferme l'écran AGA si les notifications Safe/Disp ont été acquittées ; ne libère pas les ports ni les buffers encore attendus. P0 Runtime : CLOSE_RETURNED 2 après 405 frames ; Compiler P0 non testé. |
 | `Aga Double Buffer` | `_DB=Aga Double Buffer` | Sans argument ; active les deux buffers. Retour `1`/`0`. |
 | `Aga Swap` | `_SW=Aga Swap` | Sans argument ; présente le back buffer préparé. Retour `1`/`0` ; en B7, refuse toute frame marquée DIRTY sans appeler `ChangeScreenBuffer`. P0 Runtime : SWAP_FAILS 0 sur 405 frames ; Compiler P0 non testé. |

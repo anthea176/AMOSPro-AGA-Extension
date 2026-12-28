@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**2026-12-28 — Active alpha.38SCROLL50R2** : activation exacte autorisée par l'auteur après Compiler C et visuel PASS (aucune corruption), 49,96 FPS scroll / 23,07 FPS cube sur A1200 PAL 68020 cycle-exact noJIT, 561/1215/1216 ticks, ERR 0. Gate A CI 52263716430 et 52263716432 PASS ; B spécifique R2 et D non testées. 126 commandes / 127 signatures / 283 AP20 ; SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`. LAST_GOOD alpha.28 et Mixed Depth inchangés. [Preuves](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
+
 **2026-12-27 — Active alpha.37DPF2G** : promotion exacte autorisée après HWARF B/C sans corruption; LAST_GOOD alpha.28 et Mixed Depth inchangés. Vérification `tools/verify_hwarf_dpf2g_delivery.py` (R3 historique Git, tokens inchangés, deux Lib_Empty finaux). Démo complète HWARF DPF V1 : test Runtime/Compiler à faire. Voir `docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md`.
 
 

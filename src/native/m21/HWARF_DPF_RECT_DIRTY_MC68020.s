@@ -208,6 +208,9 @@ m21f_mark_out:
 ; by each run; gap rows are never copied. Invalid/empty X union falls
 ; back to full width for that run (conservative also on unknown state).
 m21f_prepare:
+    ifd HWARF_DPF_SCROLL
+    bsr.w sc_protect_rows
+    endc
     bsr.w m21e_prepare
     tst.l M21F_XROWS(a4)
     beq.w m21f_prepare_out
@@ -285,6 +288,9 @@ m21f_prepare_store:
     bne.w m21f_prepare_run
     movem.l (sp)+,d0-d7/a0-a3
 m21f_prepare_out:
+    ifd HWARF_DPF_SCROLL
+    bsr.w sc_split_full
+    endc
     rts
 
 ; A0 selected stage, A1 fixed front, A6 graphics. Same synchronous

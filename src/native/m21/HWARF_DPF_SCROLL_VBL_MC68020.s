@@ -41,6 +41,10 @@ HWARF_SCROLL_VBL:
     lea SC_PLANES(a4),a5
     move.l SC_DEPTH(a4),d7
     subq.l #1,d7
+    ; Common 40-byte row (320 Lores) is one MOVEM burst each way.
+    ; Other widths retain the generic bounded unrolled copy below.
+    cmpi.l #40,SC_ROWBYTES(a4)
+    beq.w sc_plane40
 sc_plane:
     movea.l (a5)+,a3
     move.l SC_HEIGHT(a4),d6
@@ -49,14 +53,28 @@ sc_row:
     movea.l a2,a0
     movea.l a3,a1
     move.l SC_ROWBYTES(a4),d5
+    ; Generic unrolled 16-byte chunks reduce branch overhead, with
+    ; exact 0..14-byte tail for every legal word-aligned row width.
     move.l d5,d4
-    lsr.l #2,d5
+    lsr.l #4,d5
     beq.s sc_tail
     subq.l #1,d5
 sc_long:
     move.l (a0)+,(a1)+
+    move.l (a0)+,(a1)+
+    move.l (a0)+,(a1)+
+    move.l (a0)+,(a1)+
     dbf d5,sc_long
 sc_tail:
+    btst #3,d4
+    beq.s sc_tail4
+    move.l (a0)+,(a1)+
+    move.l (a0)+,(a1)+
+sc_tail4:
+    btst #2,d4
+    beq.s sc_tail2
+    move.l (a0)+,(a1)+
+sc_tail2:
     btst #1,d4
     beq.s sc_next
     move.w (a0)+,(a1)+
@@ -65,6 +83,21 @@ sc_next:
     adda.l SC_DSTSTRIDE(a4),a3
     dbf d6,sc_row
     dbf d7,sc_plane
+    bra.s sc_advance
+sc_plane40:
+    movea.l (a5)+,a3
+    move.l a5,-(sp)          ; preserve plane pointer across the burst
+    move.l SC_HEIGHT(a4),d6
+    subq.l #1,d6
+sc_row40:
+    movem.l (a2),d0-d5/a0-a1/a5-a6
+    movem.l d0-d5/a0-a1/a5-a6,(a3)
+    adda.l SC_SRCSTRIDE(a4),a2
+    adda.l SC_DSTSTRIDE(a4),a3
+    dbf d6,sc_row40
+    movea.l (sp)+,a5
+    dbf d7,sc_plane40
+sc_advance:
     addq.l #1,SC_OFFSET(a4)
     move.l SC_OFFSET(a4),d0
     cmp.l SC_PERIOD(a4),d0
