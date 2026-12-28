@@ -25,7 +25,7 @@ HEAP=0xb50000
 
 class Machine(G2A):
     extra_entries=G2A.extra_entries+(INIT,INITP,CAP,CAPP,CYCLE,LOAD,SAVE)
-    def __init__(self,image,layout,l1,l2):
+    def __init__(self,image,layout,l1,l2,w=64,h=32):
         self.g2b_heap={}; self.next=HEAP; self.alloc_calls=0; self.fail_at=0
         self.dos_open=False; self.handle=0; self.files={}; self.path=None
         self.cursor=0; self.read_calls=0; self.fail_read=0
@@ -33,7 +33,7 @@ class Machine(G2A):
         self.fail_write=False;self.short_write=False;self.deletes=0
         db.V.update({db.EXEC-552:'g2dos',DOS-30:'g2open',DOS-36:'g2close',
                      DOS-42:'g2read',DOS-48:'g2write',DOS-72:'g2delete'})
-        super().__init__(image,layout,l1,l2)
+        super().__init__(image,layout,l1,l2,w,h)
     def cstring(self,p):
         b=bytearray()
         for i in range(65536):

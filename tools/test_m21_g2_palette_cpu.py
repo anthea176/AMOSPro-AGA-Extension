@@ -25,12 +25,12 @@ SCRATCH=0xb50000
 
 class Machine(ScrollMachine):
     extra_entries=ScrollMachine.extra_entries+(APPLY,FADE,APTR,FPTR,BLACK,WHITE)
-    def __init__(self,image,layout,l1,l2):
+    def __init__(self,image,layout,l1,l2,w=64,h=32):
         self.colors=[tuple((i*0x1020304+j*0x1010101)&0xffffffff for j in range(3)) for i in range(256)]
         self.loads=[]; self.reads=[]; self.scratch=0; self.fail_alloc=False
         self.mode=0x440
         db.V.update({db.GFX-882:'g2load',db.GFX-900:'g2get',db.GFX-792:'g2mode'})
-        super().__init__(image,layout,l1,l2,64,32)
+        super().__init__(image,layout,l1,l2,w,h)
     def fixture(self,raw,label=b'AGAPAL  '):
         self.put(f.b.HEAD,NODE)
         self.m.mem_write(NODE,pack('>IIIHH8s',0,len(raw)+16,BANK,1,0,label)+raw)
