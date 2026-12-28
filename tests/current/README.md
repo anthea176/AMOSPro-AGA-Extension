@@ -1,17 +1,16 @@
-# Banc unique M21-G2 — WinUAE
+# Banc unique M21-G3A — WinUAE
 
-Lib active de TEST **0.15.0-alpha.40G2B**, Gate A 9/9 CI, B Runtime et C Compiler sans Include Error Messages PASS, visuel OK auteur ; D non documentée. Banc qualifié conservé pour régression jusqu'à bascule G3 autorisée.
-[ASC actif M21_G2_PALETTE.asc](M21_G2_PALETTE.asc), source tag M21_G2B_V1.
-[Rapport et protocole complet](../../docs/M21_G2_PALETTE_2026-12-28.md).
+Lib active de TEST **0.15.0-alpha.42G3A2**, 251192 octets, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`. Gate A source PASS ; B/C/D à établir.
+[ASC actif M21_G3A_AGAPIC.asc](M21_G3A_AGAPIC.asc), source tag M21_G3A2_V1.
+[Contrat et preuves G3A2](../../docs/M21_G3A2_AGAPIC_2026-12-28.md).
 
-- AMOS Pro, programme neuf, banque 20 libre, aucune ABK externe ; Merge ASCII.
+- AMOS Pro, programme neuf, banques 20..24 libres, Merge ASCII ; aucune ressource externe.
 - A1200 PAL AGA 68020 cycle-exact sans JIT (configuration à relever).
-- Runtime puis vrai AMOS Compiler sans Include Error Messages (décision auteur ; pas d'essai manuel Yes requis).
-- Observer les fondus indépendants PF1/PF2, le pointeur et le retour AMOS.
-- Attendu : RESULT 1, ERR 0, STAGE 50, CLOSED 3, VERDICT PASS.
-- Journaux RAM:M21_G2_RUNTIME.TXT, RAM:M21_G2_COMPILED.TXT, RAM:M21_G2_INTERPRETED.TXT (mode strict).
-- Le test écrase RAM:M21_G2_PALETTE.IFF ; aucune ressource externe.
-- G2B SHA256 d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194.
+- Runtime puis vrai AMOS Compiler **sans Include Error Messages**.
+- Deux écrans DPF 16/4 et 4/16 ; PF2 avant publication, PF1 double-bufferisé. FICON/FICHIP, capture v1/v2 opaque/masquée, métadonnées, RGB24 local, comparaison RLE et roundtrip, Save/Load, draw pointeur v1 et bank, région, collisions de banque, refus PF2 après publication, retour AMOS.
+- Observer les motifs des deux PF et le pointeur ; chaque écran est affiché 100 VBL.
+- Attendu : RESULT 1, ERR 0, STAGE 60, CASES 4, CLOSE_RETURNED 2, VERDICT PASS.
+- Journaux RAM:M21_G3_RUNTIME.TXT, RAM:M21_G3_COMPILED.TXT (mode strict éventuel RAM:M21_G3_INTERPRETED.TXT).
+- Le test écrase RAM:M21_G3_V1.ABK et RAM:M21_G3_V2.ABK. Relever les deltas Chip/Fast ; aucun delta n'est présumé.
 
-Ancien banc [Mixed Depth alpha.34](../passed/MIXED_DEPTH_ALPHA34.asc) archivé sans modification, B/C fonctionnelles historiques PASS. [Preuves](../../docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
-[Audit G3 et contrat proposé](../../docs/M21_G3_IMAGES_AUDIT_2026-12-28.md). LAST_GOOD alpha.28 et archives existantes protégées. Aucune promotion.
+[G2](../passed/M21_G2_PALETTE.asc) et [Mixed Depth](../passed/MIXED_DEPTH_ALPHA34.asc) archivés byte-exact ; LAST_GOOD alpha.28 et toutes archives existantes protégées. Aucune promotion.

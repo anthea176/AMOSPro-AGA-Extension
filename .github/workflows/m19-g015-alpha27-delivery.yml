@@ -8,6 +8,7 @@ on:
       - 'tools/test_g015_alpha28_bc_evidence.py'
       - 'tests/current/MIXED_DEPTH_ALPHA34.asc'
       - 'tests/current/M21_G2_PALETTE.asc'
+      - 'tests/current/M21_G3A_AGAPIC.asc'
       - 'tests/passed/MIXED_DEPTH_ALPHA34.asc'
       - 'tools/build_mixed_depth_release.py'
       - 'docs/evidence/MIXED_A34_*_2026-12-22.TXT'
@@ -35,7 +36,7 @@ jobs:
         run: |
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
-          if [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
+          if [ -f tests/current/M21_G3A_AGAPIC.asc ] || [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
             python3 -B tools/verify_fast.py
             python3 -B tools/test_current_ram_log.py
           elif [ -f tests/current/LQ_ALPHA30.asc ]; then
@@ -66,6 +67,9 @@ jobs:
           fi
           if [ -f tests/current/M21_G2_PALETTE.asc ]; then
             ASC=tests/current/M21_G2_PALETTE.asc
+          fi
+          if [ -f tests/current/M21_G3A_AGAPIC.asc ]; then
+            ASC=tests/current/M21_G3A_AGAPIC.asc
           fi
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$ASC"
       - name: No automatic changes to protected files

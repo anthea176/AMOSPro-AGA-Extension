@@ -223,12 +223,32 @@ def exact_mixed_g2_campaign_move(base: str, head: str) -> bool:
                for src,dst,sha in moves)
 
 
+def exact_g2_g3_campaign_move(base,head):
+    """Only the author-approved exact G2 archive and G3A2 activation."""
+    def blob(ref,path):
+        r=subprocess.run(['git','rev-parse','--verify',f'{ref}:{path}'],
+                         capture_output=True,text=True,check=False)
+        return r.stdout.strip() if r.returncode==0 else None
+    src='tests/current/M21_G2_PALETTE.asc'
+    dst='tests/passed/M21_G2_PALETTE.asc'
+    new='tests/current/M21_G3A_AGAPIC.asc'
+    oldsha='b11eb580eeb988deb94fff120f701d4c5cecde40'
+    return (blob(base,src)==oldsha and blob(base,dst) is None
+            and blob(head,src) is None and blob(head,dst)==oldsha
+            and blob(base,new) is None and blob(head,new)=='ad63e29656accf4de96ee823b7b47d82f48eed0f'
+            and blob(base,CANONICAL_LIB)=='3dc5a4e7da49be94952f774c37f6def732ca2e51'
+            and blob(head,CANONICAL_LIB)=='eb9b41529f0bc4fdbc66c43c28853a5a425a16c0'
+            and blob(base,PROTECTED_LIB)==blob(head,PROTECTED_LIB)==PROMOTION_ALPHA28_BLOB)
+
+
 def run_check(base: str, head: str) -> int:
     issues = []
     paths=changed_files(base, head)
     approved=PROTECTED_LIB in paths and (exact_p0_promotion(base, head) or exact_p1e_promotion(base, head) or exact_p2d_promotion(base, head) or exact_p2dl2b_promotion(base, head) or exact_alpha27_promotion(base, head) or exact_alpha28_promotion(base, head))
     archive_move=exact_mixed_g2_campaign_move(base,head)
     for path in paths:
+        if path=='tests/passed/M21_G2_PALETTE.asc' and exact_g2_g3_campaign_move(base,head):
+            continue
         if path=='tests/passed/MIXED_DEPTH_ALPHA34.asc' and archive_move:
             continue
         issues.extend((path, msg) for msg in path_errors(

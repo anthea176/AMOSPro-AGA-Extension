@@ -12,9 +12,9 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.40G2B](../dist/AMOSPro_AGA.Lib), 248384 octets, SHA256 `d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194`, 126 noms/127 signatures/283 AP20. A/B/C fonctionnelles et visuel PASS, D non documentée. |
+| Lib active | [alpha.42G3A2](../dist/AMOSPro_AGA.Lib), 251192 o, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`, 126 noms/127 signatures/283 AP20. A source PASS ; B/C/D à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [M21_G2_PALETTE.asc](../tests/current/M21_G2_PALETTE.asc) · Mixed Depth archivé · [protocole sans ABK](../tests/current/README.md). |
+| ASC unique | [M21_G3A_AGAPIC.asc](../tests/current/M21_G3A_AGAPIC.asc) · G2 et Mixed Depth archivés · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -48,13 +48,13 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Référence active : alpha.40G2B, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
+Référence active : alpha.42G3A2, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
 
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
-| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | [Contrat G3](M21_G3_IMAGES_AUDIT_2026-12-28.md) ; [G3A source 9/9](M21_G3A2_AGAPIC_2026-12-28.md), CI/B/C à établir | Moyenne / moyen |
+| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | [Contrat G3](M21_G3_IMAGES_AUDIT_2026-12-28.md) ; [G3A source 9/9](M21_G3A2_AGAPIC_2026-12-28.md), A source PASS, B/C à établir | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |

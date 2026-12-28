@@ -15,7 +15,7 @@ ASC_SHA='bc302cd57a65d109576b11d12e93adb6d70dfce47153e4ca4d04794b4890a7de'
 ASC_PATH='tests/current/M21_G2_PALETTE.asc'
 MIXED_SHA='78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a'
 
-def verify_pair(image, good, root=ROOT):
+def verify_pair(image, good, root=ROOT, *, archived=False):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',SCROLL50R2_BLOB],cwd=root)
     assert sha256(parent).hexdigest()==SCROLL50R2_SHA
@@ -45,6 +45,8 @@ def verify_pair(image, good, root=ROOT):
     assert len(rows)==127 and len({r['name'] for r in rows})==126
     assert sha256(good).hexdigest()=='393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9'
     assert sha256((root/'tests/passed/MIXED_DEPTH_ALPHA34.asc').read_bytes()).hexdigest()==MIXED_SHA
-    assert [p.name for p in (root/'tests/current').glob('*.asc')]==[Path(ASC_PATH).name]
-    assert sha256((root/ASC_PATH).read_bytes()).hexdigest()==ASC_SHA
+    if not archived:
+        assert [p.name for p in (root/'tests/current').glob('*.asc')]==[Path(ASC_PATH).name]
+    path='tests/passed/M21_G2_PALETTE.asc' if archived else ASC_PATH
+    assert sha256((root/path).read_bytes()).hexdigest()==ASC_SHA
     return parent

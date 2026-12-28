@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**28/12/2026 — Activation TEST alpha.42G3A2 autorisée.** 251192 o, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`. CI source 6/6 PASS, documentation PASS, double build exact. [Rapport](M21_G3A2_AGAPIC_2026-12-28.md) ; [ASC courant](../tests/current/M21_G3A_AGAPIC.asc), G2 archivé byte-exact. LAST_GOOD alpha.28 et Mixed Depth intacts. NEXT : Runtime puis Compiler sans Include Error Messages, journaux G3 et contrôle visuel. B/C/D non établis, G3B non engagé.
+
 **28/12/2026 — G3A2 source réalisée sur autorisation auteur.** [Rapport](M21_G3A2_AGAPIC_2026-12-28.md), alpha.42G3A2 251192 o, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`, 9/9 routes source G3A. 384 roundtrips CPU, 248 cibles G3A1 et Scroll50 PASS local ; CI distante et B/C/D à établir. Lib active alpha.40G2B, LAST_GOOD, ASC G2, Mixed Depth et archives inchangés. NEXT : vérifier CI, demander bascule avant banc G3A, G3B sur accord séparé.
 
 **28/12/2026 — G3A autorisé, G3A1 source (6/9 routes) :** [preuves et builder](M21_G3A1_BANKS_2026-12-28.md). Candidate alpha.41G3A1 248448 o, SHA256 `3a7e3ffd1095038440dceb24d6a0f469252d20fde7bed20e56db0e6ec167072f`, reconstruction exacte, 248 cibles CPU PASS, HWARF Scroll50 PASS ; pas de Gate B/C/D ni qualification complète des opérations. G3A2 à réaliser ; Lib active alpha.40G2B, LAST_GOOD, ASC, Mixed Depth et archives inchangés.
