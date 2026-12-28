@@ -84,6 +84,9 @@ def main():
     from build_m21_alpha36_public_in_memory import ALPHA36_R3_SHA, verify_r3_pair
     from verify_hwarf_dpf2g_delivery import DPF2G_SHA, verify_pair as verify_dpf2g
     from verify_hwarf_scroll50_delivery import SCROLL50R2_SHA, verify_pair as verify_scroll50
+    from verify_m21_g2b_delivery import G2B_SHA, verify_pair as verify_g2b
+    if sha256(installed).hexdigest()==G2B_SHA:
+        installed=verify_g2b(installed,active())
     if sha256(installed).hexdigest()==SCROLL50R2_SHA:
         dpf2g=verify_scroll50(installed,active())
         r3=verify_dpf2g(dpf2g,active())

@@ -19,7 +19,8 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.38SCROLL50R2 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
+**0.15.0-alpha.40G2B — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 248384 bytes, SHA256 `d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194`, 126 commands / 127 signatures / 283 AP20. Gate A PASS; B/C/D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [G2 campaign](docs/M21_G2_PALETTE_2026-12-28.md).
+**0.15.0-alpha.38SCROLL50R2 — historical** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [MIXED_DEPTH_ALPHA34.asc](tests/current/MIXED_DEPTH_ALPHA34.asc) · [WinUAE](tests/current/README.md) · RAM:MIXED_A34_RUNTIME.TXT · RAM:MIXED_A34_COMPILED.TXT
@@ -29,8 +30,8 @@ Mixed-depth drawing: source planes must not exceed destination planes. For opaqu
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.38SCROLL50R2** — **126 commands / 127 signatures / 283 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
-**M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed; other commands are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
+**Current library API 0.15.0-alpha.40G2B** — **126 commands / 127 signatures / 283 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed, along with Scroll Start/Position/Stop and the 13 G2 palette operations (apply, fade, init, capture, cycle and IFF import/export). Other unsupported routes are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
 
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|
