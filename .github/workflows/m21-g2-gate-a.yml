@@ -1,4 +1,4 @@
-name: M21 G2A palette native Gate A
+name: M21 G2 palette native Gate A
 on:
   push:
     branches: [main]
@@ -6,6 +6,8 @@ on:
       - 'src/native/m21/M21_G2_PALETTE_MC68020.s'
       - 'tools/build_hwarf_dpf1_in_memory.py'
       - 'tools/build_hwarf_scroll50_in_memory.py'
+      - 'src/native/m21/M21_G2B_PALETTE_MC68020.s'
+      - 'tools/test_m21_g2b_palette_cpu.py'
       - 'tools/test_m21_g2_palette_cpu.py'
       - 'tools/test_hwarf_scroll50_cpu.py'
       - 'tests/proto/m21_g2/**'
@@ -54,5 +56,11 @@ jobs:
           echo "17957d40e697f0d8ddab40baeec3cc3771dfc7d4ef4a7de6a0ad751415d9281a  $CAND" | sha256sum -c
           python3 -B tools/test_m21_g2_palette_cpu.py --vasm "$VASM" --image "$CAND"
           python3 -B tools/test_hwarf_scroll50_cpu.py --vasm "$VASM" --image "$CAND"
+          CAND_B="$RUNNER_TEMP/AMOSPro_AGA_alpha40G2B.Lib"
+          python3 -B tools/build_hwarf_scroll50_in_memory.py --vasm "$VASM" --palette-g2b --candidate "$CAND_B"
+          echo "d27ef301884dba8148b7057601abfd134adecd5a26070c6618ae69d758f33194  $CAND_B" | sha256sum -c
+          python3 -B tools/test_m21_g2b_palette_cpu.py --vasm "$VASM" --image "$CAND_B"
+          python3 -B tools/test_m21_g2_palette_cpu.py --vasm "$VASM" --image "$CAND_B" --g2b
+          python3 -B tools/test_hwarf_scroll50_cpu.py --vasm "$VASM" --image "$CAND_B"
           python3 -B tools/amos_preflight.py tests/proto/m21_g2/M21_G2_PALETTE.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current

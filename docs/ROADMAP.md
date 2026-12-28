@@ -53,7 +53,7 @@ Référence active : alpha.38SCROLL50R2, 126 commandes / 127 signatures / 283 AP
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
-| M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a alpha.39G2A](M21_G2_PALETTE_2026-12-28.md) : source/build/CPU locaux PASS, CI et B/C/D à établir ; G2b à implémenter | Faible / faible |
+| M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : source/build/CPU locaux PASS, CI G2b et B/C/D à établir | Faible / faible |
 | M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | Audit des routes puis raccordements manquants | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |

@@ -127,12 +127,12 @@ def check(q,name,args,first,target,vbl=0,expected=1,bank=None):
     if vbl:
         assert [x for x in q.events[events:] if x in ('tof','g2load')]==['tof','g2load']*vbl
 
-def main(vasm,image_path=None):
-    image=image_path.read_bytes() if image_path else build(vasm,palette_g2=True)
+def main(vasm,image_path=None, g2b=False):
+    image=image_path.read_bytes() if image_path else build(vasm,palette_g2=True,palette_g2b=g2b)
     old=build(vasm)
     t,p,n=unpack_ap20(image); ot,op,on=unpack_ap20(old)
     assert t==ot and p[:-3]==op[:-3] and p[-2:]==op[-2:]==[b'',b'']
-    assert n==on.replace(b'alpha.38SCROLL50R2',b'alpha.39G2A')
+    assert n==on.replace(b'alpha.38SCROLL50R2',b'alpha.40G2B' if g2b else b'alpha.39G2A')
     checks=0
     for layout in ('runtime','direct'):
         for l1,l2 in product(range(1,5),repeat=2):
@@ -179,5 +179,6 @@ if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('--vasm',required=True,type=Path)
     p.add_argument('--image',type=Path)
+    p.add_argument('--g2b',action='store_true')
     a=p.parse_args()
-    main(a.vasm.resolve(),a.image)
+    main(a.vasm.resolve(),a.image,a.g2b)
