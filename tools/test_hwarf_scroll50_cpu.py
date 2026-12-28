@@ -35,6 +35,7 @@ class Machine(f.Machine):
         elif op=='addint':
             assert not self.server and self.snapshot and a1==db.CTX+804 and self.rg(db.D[0])==5
             assert self.get(a1+14)==db.CTX+SC
+            assert bytes(m.mem_read(a1+8,2))==b"\x02\x6e"
             self.server=a1
         elif op=='remint':
             assert self.server==a1 and self.rg(db.D[0])==5 and self.c(SC)==0
@@ -49,9 +50,9 @@ class Machine(f.Machine):
         n=0xe00000
         self.put(f.b.HEAD,n)
         self.m.mem_write(n,pack('>IIIHH8s',0,len(raw)+16,28,1,0,b'AGABOBS ')+raw)
-    def tick(self,late=False):
+    def tick(self,line=0):
         assert self.server
-        m=self.m;m.mem_write(0xdff004,pack('>I',0x2000 if late else 0))
+        m=self.m;m.mem_write(0xdff004,pack('>I',line<<8))
         m.reg_write(UC_M68K_REG_SR,0)
         m.reg_write(db.A[1],db.CTX+SC);m.reg_write(db.A[7],db.STACK)
         self.put(db.STACK,db.STOP)
@@ -106,8 +107,11 @@ def main(vasm):
             for i in offsets:
                 q.ctx(SC+4,i%period)
                 before=q.page(db.BMP1)
-                q.tick(late=True);assert q.page(db.BMP1)==before
-                q.tick();after=q.page(db.BMP1)
+                deadline=q.c(836)>>8
+                assert deadline==y-64-(w//8*bh*physical)//16
+                q.tick(line=deadline);assert q.page(db.BMP1)==before
+                # Deadline-1 deliberately includes late line 32+ for V9.
+                q.tick(line=deadline-1 if i%2 else 0);after=q.page(db.BMP1)
                 for p in range(physical):
                     expect=bytearray(before[p])
                     for r in range(bh):
@@ -123,6 +127,13 @@ def main(vasm):
                     q.active_swap()
                     after_swap=q.page(db.BMP1)
                     assert all(p[y*pitch:(y+bh)*pitch]==a[y*pitch:(y+bh)*pitch] for p,a in zip(after_swap,after))
+            q.ctx(SC+4,0)
+            for field in range(50):
+                q.tick(line=0 if field%2 else min(40,(q.c(836)>>8)-1))
+                if field%2==1:
+                    q.invoke('aga blit fill',(0,1,16,5,1))
+                    q.active_swap()
+                q.invoke('aga scroll position',expected=field%period)
             if layout=='runtime':
                 q.invoke('aga scroll stop');q.invoke('aga scroll stop')
                 q.invoke('aga scroll position',expected=-1)
@@ -132,6 +143,6 @@ def main(vasm):
                 assert any(ry<=y<ry+rh for _,ry,_,rh in q.rects)
             q.invoke('aga screen close')
             assert q.context_freed and not q.server and not q.snapshot
-    print('HWARF_SCROLL50_CPU_PASS',cases,'IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, late skip, stop/close, allocation failure, band exclusion')
+    print('HWARF_SCROLL50_CPU_PASS',cases,'IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, deadline boundary, 400 independent fields with 200 swaps, stop/close, allocation failure, band exclusion')
 if __name__=='__main__':
     p=argparse.ArgumentParser();p.add_argument('--vasm',required=True,type=Path);main(p.parse_args().vasm.resolve())
