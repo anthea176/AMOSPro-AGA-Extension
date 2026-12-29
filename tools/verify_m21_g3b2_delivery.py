@@ -50,6 +50,24 @@ def verify_campaign(root=ROOT):
                 assert row==bytes([255*((a>>k)&1)])*20+bytes([255*((c>>k)&1)])*20
         assert off==len(b)
 
+def verify_bc_evidence(root=ROOT):
+    """Authenticate the two submitted AMOS logs (not a new execution)."""
+    evidence=Path(root)/'docs/evidence'
+    for mode,state,size,digest in (
+        ('RUNTIME',1,300,'121270115c2d9354dc14c6a84c75ba95692fd76a81f3ebca478b977cda63f2a3'),
+        ('COMPILED',-1,301,'4f0a6e16390d3cc6e33799de711cc35a7f565a185f70803a0d482f1b9991b1b1'),
+    ):
+        raw=(evidence/f'M21_G3B_{mode}_2026-12-29.TXT').read_bytes()
+        assert len(raw)==size and sha256(raw).hexdigest()==digest
+        assert [' '.join(l.split()) for l in raw.decode('ascii').splitlines()]==[
+            'SOURCE_TAG M21_G3B2_V1','VERSION 0.15.0-alpha.44G3B2',
+            f'RUN_MODE {mode} PRG_STATE {state}','CPU_ATTNFLAGS 32823',
+            'RESULT 1 ERR 0 STAGE 60 PASS 3 PF 0',
+            'PIXELS 80 PALETTE 86 REFUSALS 16 SWAPS 4',
+            'LAST PIXEL 319, 0 GOT 2 WANT 2',
+            'CASES 4 CLOSE_RETURNED 2','VERDICT PASS','CHIP_DELTA 0 FAST_DELTA 0',
+        ]
+
 def verify_pair(image, good, root=ROOT):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',G3A2_BLOB],cwd=root)
@@ -69,6 +87,7 @@ def verify_pair(image, good, root=ROOT):
     a=inspect(parse(image)); assert not a['issues'] and not token_role_issues(a['tokens'])
     rows=[r for r in walk_tokens(t) if r['signature']]; assert len(rows)==127 and len({r['name'] for r in rows})==126
     verify_campaign(root)
+    verify_bc_evidence(root)
     return parent
 
 if __name__=='__main__':

@@ -12,7 +12,7 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.44G3B2](../dist/AMOSPro_AGA.Lib), 254148 o, SHA256 `ffa8df245e167b007cb03d1b7bd9e461122c284d5d96d890280d2d6213ffd3b3`, 126 noms/127 signatures/283 AP20. A ciblée PASS ; B/C/D et visuel à établir. |
+| Lib active | [alpha.44G3B2](../dist/AMOSPro_AGA.Lib), 254148 o, SHA256 `ffa8df245e167b007cb03d1b7bd9e461122c284d5d96d890280d2d6213ffd3b3`, 126 noms/127 signatures/283 AP20. A/B/C et visuel PASS ; D à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
 | ASC unique | [M21_G3B_RECT_IFF.asc](../tests/current/M21_G3B_RECT_IFF.asc) · G2 et Mixed Depth archivés · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
@@ -54,7 +54,7 @@ Référence active : alpha.44G3B2, 126 commandes / 127 signatures / 283 AP20. [P
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
-| M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A clos](M21_G3A2_AGAPIC_2026-12-28.md) ; [G3B1 source A PASS](M21_G3B1_RECT_2026-12-29.md) ; [G3B2 source A PASS](M21_G3B2_IFF_2026-12-29.md) ; banc BC prêt | Moyenne / moyen |
+| M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A clos](M21_G3A2_AGAPIC_2026-12-28.md) ; [G3B1/B2 clos A/B/C + visuel](M21_G3B2_IFF_2026-12-29.md) ; G3C audit à faire | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
