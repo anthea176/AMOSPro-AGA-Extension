@@ -15,7 +15,7 @@ ROOT=Path(__file__).resolve().parents[1]
 ASC_PATH='tests/current/M21_G3A_AGAPIC.asc'
 ASC_SHA='1dd8ca7ddc20e84f0177e6b458499f98dc19329143b80ca7345ba0ad0da85536'
 
-def verify_pair(image, good, root=ROOT):
+def verify_pair(image, good, root=ROOT, *, archived=False):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',G2B_BLOB],cwd=root)
     verify_g2b(parent,good,root,archived=True)
@@ -38,8 +38,12 @@ def verify_pair(image, good, root=ROOT):
     assert not audit['issues'] and not token_role_issues(audit['tokens'])
     rows=[r for r in walk_tokens(t) if r['signature']]
     assert len(rows)==127 and len({r['name'] for r in rows})==126
-    assert [p.name for p in (root/'tests/current').glob('*.asc')]==[Path(ASC_PATH).name]
-    assert sha256((root/ASC_PATH).read_bytes()).hexdigest()==ASC_SHA
+    if archived:
+        raw=check_output(['git','cat-file','blob','ad63e29656accf4de96ee823b7b47d82f48eed0f'],cwd=root)
+    else:
+        assert [p.name for p in (root/'tests/current').glob('*.asc')]==[Path(ASC_PATH).name]
+        raw=(root/ASC_PATH).read_bytes()
+    assert sha256(raw).hexdigest()==ASC_SHA
     verify_bc_evidence(root)
     return parent
 

@@ -46,7 +46,7 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = eb9b41529f0bc4fdbc66c43c28853a5a425a16c0
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 88fe0469bf7ebcf767c0d4487557c153f8be42c9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
@@ -58,17 +58,18 @@ jobs:
           from tempfile import TemporaryDirectory
           from hashlib import sha256
           import os
+          from subprocess import check_output
           from build_m21_g3a2_in_memory import build
           from test_m21_g3a2_cpu import run
           from test_m21_g3a_banks_cpu import run as gate
           from test_hwarf_scroll50_cpu import main as scroll
           vasm=Path(os.environ['VASM'])
-          image=build(vasm); assert image==build(vasm)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          image=build(vasm); assert image==build(vasm)==check_output(["git","cat-file","blob","eb9b41529f0bc4fdbc66c43c28853a5a425a16c0"])
           print('M21_G3A2_BUILD_PASS',len(image),sha256(image).hexdigest())
           run(image); gate(image)
           with TemporaryDirectory() as work:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G3A_AGAPIC.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G3B_RECT_IFF.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

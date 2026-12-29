@@ -46,11 +46,11 @@ jobs:
           make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
       - name: Install pinned CPU models
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
-      - name: Verify G2A/G2B and exact active G3A2
+      - name: Verify G2A/G2B and exact active G3B2
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           CAND="$RUNNER_TEMP/AMOSPro_AGA_alpha39G2A.Lib"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = eb9b41529f0bc4fdbc66c43c28853a5a425a16c0
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 88fe0469bf7ebcf767c0d4487557c153f8be42c9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9

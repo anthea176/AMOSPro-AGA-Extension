@@ -1,16 +1,14 @@
-# Banc unique M21-G3A — WinUAE
+# Banc unique M21-G3B — WinUAE
 
-Lib active de TEST **0.15.0-alpha.42G3A2**, 251192 octets, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`. Gate A source PASS ; B Runtime et C Compiler fonctionnelles + visuel PASS auteur le 29/12/2026 ; D non testée.
-[ASC actif M21_G3A_AGAPIC.asc](M21_G3A_AGAPIC.asc), source tag M21_G3A2_V1.
-[Contrat et preuves G3A2](../../docs/M21_G3A2_AGAPIC_2026-12-28.md). Banc conservé à l’identique jusqu’à bascule autorisée de G3B.
+Lib active de TEST **0.15.0-alpha.44G3B2**, 254148 octets, SHA256 `ffa8df245e167b007cb03d1b7bd9e461122c284d5d96d890280d2d6213ffd3b3`. Gate A source PASS (8/8 CI du commit 6748242). B/C/D et visuel G3B non testés.
 
-- AMOS Pro, programme neuf, banques 20..24 libres, Merge ASCII ; aucune ressource externe.
-- A1200 PAL AGA 68020 cycle-exact sans JIT (configuration à relever).
-- Runtime puis vrai AMOS Compiler **sans Include Error Messages**.
-- Deux écrans DPF 16/4 et 4/16 ; PF2 avant publication, PF1 double-bufferisé. FICON/FICHIP, capture v1/v2 opaque/masquée, métadonnées, RGB24 local, comparaison RLE et roundtrip, Save/Load, draw pointeur v1 et bank, région, collisions de banque, refus PF2 après publication, retour AMOS.
-- Observer les motifs des deux PF et le pointeur ; chaque écran est affiché 100 VBL.
-- Attendu : RESULT 1, ERR 0, STAGE 60, CASES 4, CLOSE_RETURNED 2, VERDICT PASS.
-- Journaux RAM:M21_G3_RUNTIME.TXT, RAM:M21_G3_COMPILED.TXT (mode strict éventuel RAM:M21_G3_INTERPRETED.TXT).
-- Le test écrase RAM:M21_G3_V1.ABK et RAM:M21_G3_V2.ABK. Relever les deltas Chip/Fast ; aucun delta n'est présumé.
+1. Installer [dist/AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib) dans APSystem et redémarrer AMOS Pro.
+2. Copier les trois IFF dans `RAM:` : [G3B_4C.IFF](G3B_4C.IFF) (2 plans brut), [G3B_16C.IFF](G3B_16C.IFF) (4 plans ByteRun1), [G3B_BAD.IFF](G3B_BAD.IFF) (volontairement tronqué). Garder les noms exacts. Banque 23 libre ; aucune autre extension requise. Fast RAM nécessaire.
+3. Programme neuf, Project -> Merge ASCII : [M21_G3B_RECT_IFF.asc](M21_G3B_RECT_IFF.asc), tag `M21_G3B2_V1`.
+4. Runtime, puis vrai AMOS Compiler **sans Include Error Messages**. A1200 PAL AGA 68020 cycle-exact sans JIT recommandé ; relever la config effective.
 
-[G2](../passed/M21_G2_PALETTE.asc) et [Mixed Depth](../passed/MIXED_DEPTH_ALPHA34.asc) archivés byte-exact ; LAST_GOOD alpha.28 et toutes archives existantes protégées. Aucune promotion.
+Deux écrans DPF 16/4 et 4/16, quatre cibles ; Back Fill, Pattern et palette locale, Copy overlap horizontal/vertical/identité, IFF brut et ByteRun1, invalides sans mutation, couleur témoin PF2 conservée, deux swaps PF1 par écran, PF2 avant publication et refus après. Captures AGAPIC v1 de pixels, palette RGB24, retour AMOS. PF2 moitié gauche effacée avant publication pour laisser voir PF1. Observer deux présentations de 100 VBL par écran, absence de scintillement/corruption et retour AMOS.
+
+Attendu : RESULT 1, ERR 0, STAGE 60, PIXELS 80, PALETTE 86, REFUSALS 16, SWAPS 4, CASES 4, CLOSE_RETURNED 2, VERDICT PASS. Journaux `RAM:M21_G3B_RUNTIME.TXT` et `RAM:M21_G3B_COMPILED.TXT` ; mode strict éventuel `RAM:M21_G3B_INTERPRETED.TXT`. Relever deltas Chip/Fast sans présumer leur cause. Les résultats visuels et la compilation réelle restent à établir.
+
+[G3A2 historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/674824256636b45145333d8de3df52cb516bbe19/tests/current/M21_G3A_AGAPIC.asc) conservé octet pour octet dans Git, preuves existantes inchangées ; aucune archive ajoutée. [G2](../passed/M21_G2_PALETTE.asc) et [Mixed Depth](../passed/MIXED_DEPTH_ALPHA34.asc) intacts. LAST_GOOD alpha.28 protégée. [Rapport G3B2](../../docs/M21_G3B2_IFF_2026-12-29.md).

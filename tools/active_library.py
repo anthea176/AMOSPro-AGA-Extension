@@ -528,6 +528,10 @@ def verify_active(root: Path):
     from verify_hwarf_scroll50_delivery import SCROLL50R2_SHA, verify_pair as verify_scroll50
     from verify_m21_g2b_delivery import G2B_SHA, verify_pair as verify_g2b
     from verify_m21_g3a2_delivery import G3A2_SHA, verify_pair as verify_g3a2
+    from verify_m21_g3b2_delivery import G3B2_SHA, verify_pair as verify_g3b2
+    if current_sha==G3B2_SHA:
+        verify_g3b2(cur,good,root)
+        return cur,good,"0.15.0-alpha.44G3B2 active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS, B/C/D pending; LAST_GOOD alpha28"
     if current_sha==G3A2_SHA:
         verify_g3a2(cur,good,root)
         return cur,good,"0.15.0-alpha.42G3A2 active TEST; 126 names / 127 signatures / 283 AP20; targeted A and author B/C/visual PASS, D untested; LAST_GOOD alpha28"
