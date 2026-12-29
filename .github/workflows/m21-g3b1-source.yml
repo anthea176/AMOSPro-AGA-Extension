@@ -1,17 +1,5 @@
 name: M21 G3B1 selected PF Copy Fill Pattern source CPU
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tools/build_m21_g3b1_in_memory.py'
-      - 'tools/build_m21_g3a2_in_memory.py'
-      - 'tools/build_hwarf_dpf1_in_memory.py'
-      - 'tools/test_m21_g3b1_cpu.py'
-      - 'tools/test_m21_g3a2_cpu.py'
-      - 'tools/test_m21_g3a_banks_cpu.py'
-      - 'tools/test_m21_g2b_palette_cpu.py'
-      - 'src/native/m21/M21_G3B1_RECT_MC68020.s'
-      - '.github/workflows/m21-g3b1-source.yml'
   workflow_dispatch:
 permissions:
   contents: read
