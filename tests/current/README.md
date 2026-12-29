@@ -2,7 +2,7 @@
 
 Bibliothèque de TEST : [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib), MC68020+, 256596 octets, SHA256 `2271e8b57090111a8dbb29f937f5872f21337972d2c108fcc669d29b1a0de83f`.
 ASC unique : [M21_G3C1_CBLOCK.asc](M21_G3C1_CBLOCK.asc), SHA256 `a3d30e3c2490e2a47b30681f239534e2c2a62baa338dac30479774acd9b18808`.
-A source CI 9/9 PASS ; exécution AMOS B/C, contrôle visuel et D non établis. LAST_GOOD reste alpha.28.
+A CI 13/13, Runtime B et Compiler C PASS (18/18 cas, mémoire nette nulle), visuel auteur « ras ». D et strict0 non testés. LAST_GOOD reste alpha.28.
 
 ## Test WinUAE
 

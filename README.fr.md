@@ -19,7 +19,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.45G3C1 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 256596 octets, SHA256 `2271e8b57090111a8dbb29f937f5872f21337972d2c108fcc669d29b1a0de83f`, 126 commandes / 127 signatures / 283 AP20. Gate A source PASS ; B/C/D et visuel à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Campagne G3C1](tests/current/README.md).
+**0.15.0-alpha.45G3C1 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 256596 octets, SHA256 `2271e8b57090111a8dbb29f937f5872f21337972d2c108fcc669d29b1a0de83f`, 126 commandes / 127 signatures / 283 AP20. Gate A CI 13/13, B/C ciblées et visuel auteur PASS ; D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Campagne G3C1](tests/current/README.md).
 **0.15.0-alpha.38SCROLL50R2 — historique** MC68020+, 244920 octets, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commandes / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C et visuel PASS : scroll 49,96 FPS / cube 23,07 FPS ; Runtime B spécifique R2 et D physique non testés. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
