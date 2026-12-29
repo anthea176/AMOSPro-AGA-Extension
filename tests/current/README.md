@@ -1,8 +1,8 @@
 # Banc unique M21-G3A — WinUAE
 
-Lib active de TEST **0.15.0-alpha.42G3A2**, 251192 octets, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`. Gate A source PASS ; B/C/D à établir.
+Lib active de TEST **0.15.0-alpha.42G3A2**, 251192 octets, SHA256 `81d6900ace34ac66261d143269897d03ee03a6f015ff88036caff41a1c175612`. Gate A source PASS ; B Runtime et C Compiler fonctionnelles + visuel PASS auteur le 29/12/2026 ; D non testée.
 [ASC actif M21_G3A_AGAPIC.asc](M21_G3A_AGAPIC.asc), source tag M21_G3A2_V1.
-[Contrat et preuves G3A2](../../docs/M21_G3A2_AGAPIC_2026-12-28.md).
+[Contrat et preuves G3A2](../../docs/M21_G3A2_AGAPIC_2026-12-28.md). Banc conservé à l’identique jusqu’à bascule autorisée de G3B.
 
 - AMOS Pro, programme neuf, banques 20..24 libres, Merge ASCII ; aucune ressource externe.
 - A1200 PAL AGA 68020 cycle-exact sans JIT (configuration à relever).

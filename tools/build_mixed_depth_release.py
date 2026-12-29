@@ -89,7 +89,11 @@ def main():
     from verify_hwarf_dpf2g_delivery import DPF2G_SHA, verify_pair as verify_dpf2g
     from verify_hwarf_scroll50_delivery import SCROLL50R2_SHA, verify_pair as verify_scroll50
     from verify_m21_g2b_delivery import G2B_SHA, verify_pair as verify_g2b
-    if sha256(installed).hexdigest()==G2B_SHA:
+    from verify_m21_g3a2_delivery import G3A2_SHA, verify_pair as verify_g3a2
+    if sha256(installed).hexdigest()==G3A2_SHA:
+        installed=verify_g3a2(installed,active())
+        installed=verify_g2b(installed,active(),archived=True)
+    elif sha256(installed).hexdigest()==G2B_SHA:
         installed=verify_g2b(installed,active())
     if sha256(installed).hexdigest()==SCROLL50R2_SHA:
         dpf2g=verify_scroll50(installed,active())
