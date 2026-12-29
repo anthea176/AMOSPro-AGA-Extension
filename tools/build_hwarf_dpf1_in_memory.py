@@ -14,7 +14,8 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False):
+    assert not g3c1 or g3b2
     assert not g3b2 or g3b1
     assert not g3b1 or g3a2
     assert not g3a2 or palette_g2b
@@ -59,6 +60,8 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         names.update({"aga blit copy":"m21_g3b_copy","aga back fill":"m21_g3b_fill","aga screen pattern":"m21_g3b_pattern"})
     if g3b2:
         names.update({"aga iff load":"m21_g3b_iff"})
+    if g3c1:
+        names.update({"aga c block capture":"m21_g3c_capture", "aga c block draw":"m21_g3c_draw", "aga c block restore":"m21_g3c_restore"})
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
@@ -108,9 +111,17 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G3B1_RECT_MC68020.s"\n')
         if g3b2:
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G3B2_IFF_MC68020.s"\n')
+        if g3c1:
+            from m19_g5_cblock_geometry_source import pairs
+            # Reuse the exact G5 source-emitted core (signed geometry <=32767).
+            bodies=pairs()
+            cores=[new[labels['copy_core']:] for _,_,new,labels in bodies]
+            assert cores[0]==cores[1]==cores[2]
+            (tmp/'m21_g3c1_copy.bin').write_bytes(cores[0])
+            with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G3C1_CBLOCK_MC68020.s"\n')
         native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
-    assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)+int(palette_g2b)+3*int(g3a2)
+    assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)+int(palette_g2b)+3*int(g3a2)+int(g3c1)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native
     assert parts[:-3]==p[:-3] and len(parts)==277
     if dpf2b: parts[250]=bob
