@@ -155,6 +155,10 @@ def main(vasm,image_path=None):
     t,p,n=unpack_ap20(image); ot,op,on=unpack_ap20(old)
     assert t==ot and p[:-3]==op[:-3] and p[-2:]==op[-2:]==[b'',b'']
     assert n==on.replace(b'alpha.39G2A',b'alpha.40G2B')
+    run(image)
+
+def run(image):
+    # Also callable after a later source-only builder has proved its own exact lineage.
     cases=0;faults=0
     for layout in ('runtime','direct'):
         for l1,l2 in product(range(1,5),repeat=2):

@@ -54,7 +54,7 @@ Référence active : alpha.42G3A2, 126 commandes / 127 signatures / 283 AP20. [P
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
-| M21-G3 | AGAPIC, IFF, régions, CBlock, Cache Chip/Blit, Batch Blit, capture et sauvegarde | [Contrat G3](M21_G3_IMAGES_AUDIT_2026-12-28.md) ; [G3A clos](M21_G3A2_AGAPIC_2026-12-28.md) ; [G3B contrat](M21_G3B_IFF_COPY_PATTERN_AUDIT_2026-12-29.md) à valider | Moyenne / moyen |
+| M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A clos](M21_G3A2_AGAPIC_2026-12-28.md) ; [G3B1 source A PASS](M21_G3B1_RECT_2026-12-29.md) ; [G3B2 IFF à valider](M21_G3B_IFF_COPY_PATTERN_AUDIT_2026-12-29.md) | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
