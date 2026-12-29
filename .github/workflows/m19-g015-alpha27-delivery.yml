@@ -36,7 +36,7 @@ jobs:
         run: |
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
-          if [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ] || [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
+          if [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ] || [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
             python3 -B tools/verify_fast.py
             python3 -B tools/test_current_ram_log.py
           elif [ -f tests/current/LQ_ALPHA30.asc ]; then
@@ -73,6 +73,9 @@ jobs:
           fi
           if [ -f tests/current/M21_G3B_RECT_IFF.asc ]; then
             ASC=tests/current/M21_G3B_RECT_IFF.asc
+          fi
+          if [ -f tests/current/M21_G3C1_CBLOCK.asc ]; then
+            ASC=tests/current/M21_G3C1_CBLOCK.asc
           fi
           python3 -B tools/amos_preflight.py --strict-target --fail-on-warnings "$ASC"
       - name: No automatic changes to protected files

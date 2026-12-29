@@ -21,16 +21,26 @@ FIXTURES={
  'G3B_BAD.IFF':(4199,'ee880a49c352d4838599f55ceea121c35700deb2e40dfbf70d69868d6c5cea0a'),
 }
 
-def verify_campaign(root=ROOT):
+HISTORICAL_CAMPAIGN={
+    Path(ASC_PATH).name:'dfb9d27aa7d25d6040f0f52160a0e14c4a458373',
+    'G3B_16C.IFF':'1a8d41287fc4cfec61d729def8bcbea494caed4f',
+    'G3B_4C.IFF':'c03c26829bd596ee8f43957a627bb7312896eea9',
+    'G3B_BAD.IFF':'afa3e5745f1eca6817f9f0e55242068456fc533e',
+}
+
+def verify_campaign(root=ROOT, archived=False):
     root=Path(root); current=root/'tests/current'
-    assert sorted(p.name for p in current.glob('*.asc'))==[Path(ASC_PATH).name]
-    assert sha256((root/ASC_PATH).read_bytes()).hexdigest()==ASC_SHA
+    if not archived:
+        assert sorted(p.name for p in current.glob('*.asc'))==[Path(ASC_PATH).name]
+    def read(name):
+        return check_output(['git','cat-file','blob',HISTORICAL_CAMPAIGN[name]],cwd=root) if archived else (current/name).read_bytes()
+    assert sha256(read(Path(ASC_PATH).name)).hexdigest()==ASC_SHA
     for name,(size,digest) in FIXTURES.items():
-        data=(current/name).read_bytes(); assert len(data)==size and sha256(data).hexdigest()==digest
-    assert (current/'G3B_BAD.IFF').read_bytes()==(current/'G3B_16C.IFF').read_bytes()[:-1]
+        data=read(name); assert len(data)==size and sha256(data).hexdigest()==digest
+    assert read('G3B_BAD.IFF')==read('G3B_16C.IFF')[:-1]
     # Parse the exact fixture and independently check every expected planar row.
     for colors in (4,16):
-        d=colors.bit_length()-1; raw=(current/f'G3B_{colors}C.IFF').read_bytes()
+        d=colors.bit_length()-1; raw=read(f'G3B_{colors}C.IFF')
         assert raw[:4]==b'FORM' and raw[8:12]==b'ILBM' and unpack_from('>I',raw,4)[0]==len(raw)-8
         i=12; chunks={}
         while i<len(raw):
@@ -68,7 +78,7 @@ def verify_bc_evidence(root=ROOT):
             'CASES 4 CLOSE_RETURNED 2','VERDICT PASS','CHIP_DELTA 0 FAST_DELTA 0',
         ]
 
-def verify_pair(image, good, root=ROOT):
+def verify_pair(image, good, root=ROOT, archived=False):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',G3A2_BLOB],cwd=root)
     verify_g3a2(parent,good,root,archived=True)
@@ -86,7 +96,7 @@ def verify_pair(image, good, root=ROOT):
     assert all(i in permitted for i,(a,b) in enumerate(zip(pp[280],p[280])) if a!=b)
     a=inspect(parse(image)); assert not a['issues'] and not token_role_issues(a['tokens'])
     rows=[r for r in walk_tokens(t) if r['signature']]; assert len(rows)==127 and len({r['name'] for r in rows})==126
-    verify_campaign(root)
+    verify_campaign(root,archived=archived)
     verify_bc_evidence(root)
     return parent
 
