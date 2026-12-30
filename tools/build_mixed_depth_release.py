@@ -92,9 +92,13 @@ def main():
     from verify_m21_g3a2_delivery import G3A2_SHA, verify_pair as verify_g3a2
     from verify_m21_g3b2_delivery import G3B2_SHA, verify_pair as verify_g3b2
     from verify_m21_g3c1_delivery import G3C1_SHA, verify_pair as verify_g3c1
+    from verify_m21_g3c2_delivery import G3C2_SHA, verify_pair as verify_g3c2
+    is_g3c2=sha256(installed).hexdigest()==G3C2_SHA
+    if is_g3c2:
+        installed=verify_g3c2(installed,active())
     is_g3c1=sha256(installed).hexdigest()==G3C1_SHA
     if is_g3c1:
-        installed=verify_g3c1(installed,active())
+        installed=verify_g3c1(installed,active(),archived=is_g3c2)
     if sha256(installed).hexdigest()==G3B2_SHA:
         installed=verify_g3b2(installed,active(),archived=is_g3c1)
         installed=verify_g3a2(installed,active(),archived=True)

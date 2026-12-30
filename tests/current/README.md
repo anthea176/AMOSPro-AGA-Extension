@@ -1,28 +1,15 @@
-# M21-G3C1 — CBlocks Dual Playfield / alpha.45G3C1
+# M21-G3C2 — alpha.46G3C2 TEST
 
-Bibliothèque de TEST : [AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib), MC68020+, 256596 octets, SHA256 `2271e8b57090111a8dbb29f937f5872f21337972d2c108fcc669d29b1a0de83f`.
-ASC unique : [M21_G3C1_CBLOCK.asc](M21_G3C1_CBLOCK.asc), SHA256 `a3d30e3c2490e2a47b30681f239534e2c2a62baa338dac30479774acd9b18808`.
-A CI 13/13, Runtime B et Compiler C PASS (18/18 cas, mémoire nette nulle), visuel auteur « ras ». D et strict0 non testés. LAST_GOOD reste alpha.28.
+- Lib unique [dist/AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib), 259348 octets, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, MC68020+.
+- ASC unique [M21_G3C2_CACHE.asc](M21_G3C2_CACHE.asc), SHA256 `8c449969aa3813bd32271c652b2cc891abd0da60e88c6018e7db6cafedd15c3b`.
+- Gate A source CI PASS ; B/C/D et rendu non exécutés. LAST_GOOD alpha.28 intacte.
 
-## Test WinUAE
+1. Installer la Lib exacte dans APSystem et redémarrer AMOS. AGA/68020 minimum ; idéalement A1200 PAL cycle-exact, sans JIT. Banques 21 à 25 libres, aucun ABK externe ni autre extension requis.
+2. Project -> Merge ASCII. Lancer en Runtime (Prg State 1), récupérer `RAM:M21_G3C2_RUNTIME.TXT`.
+3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G3C2_COMPILED.TXT`.
+4. Vérifier visuellement les motifs et le clipping, la transparence distincte AGPC, et le retour AMOS après trois écrans.
 
-1. Installer la Lib active (pas LAST_GOOD) ; démarrer AMOS et vérifier que les banques 23 et 24 sont libres. Aucune fixture ni autre extension requise. PAL AGA 68020+, cycle-exact, sans JIT, Chip/Fast RAM.
-2. Charger l'ASC. Exécuter avec AMOS Runtime (Prg State 1), récupérer `RAM:M21_G3C1_RUNTIME.TXT`.
-3. Compiler réellement **sans Include Error Messages** (Prg State -1), exécuter, récupérer `RAM:M21_G3C1_COMPILED.TXT`. Mode interprété distinct, ne remplace pas B/C.
-4. Vérifier les écrans aux deux publications de chaque cas (PF1 16/PF2 4, PF1 4/PF2 16, PF1 4/PF2 4). Pas de corruption, clignotement, bavure au bord droit/bas, palette anormale, Guru ou blocage ; retour AMOS normal.
+Attendu : RESULT 1, ERR 0, VERDICT PASS, PIXELS 126, REFUSALS 39, SWAPS 6, CAPTURES 6, DRAWS 57, CASES 6, CLOSE_RETURNED 3. Chip/Fast deltas tracés avant ouverture des journaux, sans exiger zéro comme critère de verdict.
 
-## Attendus par mode
-
-| Compteur | Valeur |
-| --- | ---: |
-| RESULT / ERR / VERDICT | 1 / 0 / PASS |
-| CASES / CLOSE_RETURNED | 18 / 3 |
-| CAPTURES / RECAPTURES | 39 / 18 |
-| DRAWS / RESTORES | 21 / 19 |
-| PIXELS / PALETTE | 477 / 48 |
-| PADDING / CROSS_PF | 192 / 1 |
-| REFUSALS / SWAPS | 86 / 6 |
-
-Les trois méthodes CPU8/CPU16/Blitter, les largeurs 8/16/24, les bords droit et bas, les recaptures sans réallocation, le padding, l'index 0 opaque, les palettes, les refus d'alignement/géométrie/méthode/profondeur et PF2 publié sont vérifiés. Les pixels sont relus via AGAPIC, pas via les mêmes CBlocks. Le log mesure Chip/Fast net : signaler tout delta, même en cas de PASS. Pas de mesure de performance ni de preuve D.
-
-[Rapport technique G3C1](../../docs/M21_G3C1_CBLOCK_2026-12-29.md) ; [banc G3B précédent et IFF exacts dans Git](https://github.com/anthea176/AMOSPro-AGA-Extension/tree/24e0c6d474a580c2c38b9d7e63a61e6de2870b85/tests/current). Mixed Depth et G2 archivés intacts.
+Mire AGPC incorporée : payload et nom exacts de G015_A28_AGPC_LOW_BANK10.ABK existante ; pen 0 opaque sous alpha visible, pen 1 masqué si alpha absent. FICON8/FICHIP8 construits en mémoire ; trois couples (16/4,4/16,4/4) ; PF2 figé après Swap, PF1 continue.
+[Rapport G3C2](../../docs/M21_G3C2_CACHE_2026-12-30.md) ; [G3C1 validé archivé](../passed/M21_G3C1_CBLOCK.asc).

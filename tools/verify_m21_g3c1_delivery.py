@@ -39,7 +39,7 @@ def verify_bc_evidence(root=ROOT):
             'CASES 18 CLOSE_RETURNED 3','VERDICT PASS','CHIP_DELTA 0 FAST_DELTA 0',
         ]
 
-def verify_pair(image, good, root=ROOT):
+def verify_pair(image, good, root=ROOT, *, archived=False):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',G3B2_BLOB],cwd=root)
     verify_g3b2(parent,good,root,archived=True)
@@ -60,7 +60,10 @@ def verify_pair(image, good, root=ROOT):
     a=inspect(parse(image)); assert not a['issues'] and not token_role_issues(a['tokens'])
     rows=[r for r in walk_tokens(t) if r['signature']]
     assert len(rows)==127 and len({r['name'] for r in rows})==126
-    verify_campaign(root)
+    if archived:
+        assert sha256((root/"tests/passed/M21_G3C1_CBLOCK.asc").read_bytes()).hexdigest()==ASC_SHA
+    else:
+        verify_campaign(root)
     verify_bc_evidence(root)
     return parent
 

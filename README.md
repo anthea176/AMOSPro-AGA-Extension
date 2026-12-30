@@ -19,19 +19,19 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.45G3C1 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 256596 bytes, SHA256 `2271e8b57090111a8dbb29f937f5872f21337972d2c108fcc669d29b1a0de83f`, 126 commands / 127 signatures / 283 AP20. Gate A CI 13/13, focused author Runtime/Compiler and visuals PASS; D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [G3C1 campaign](tests/current/README.md).
+**0.15.0-alpha.46G3C2 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 259348 bytes, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, 126 commands / 127 signatures / 283 AP20. Gate A source CI PASS; Runtime/Compiler, visuals and D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [G3C2 campaign](tests/current/README.md).
 **0.15.0-alpha.38SCROLL50R2 — historical** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
-[M21_G3C1_CBLOCK.asc](tests/current/M21_G3C1_CBLOCK.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G3C1_RUNTIME.TXT · RAM:M21_G3C1_COMPILED.TXT
+[M21_G3C2_CACHE.asc](tests/current/M21_G3C2_CACHE.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G3C2_RUNTIME.TXT · RAM:M21_G3C2_COMPILED.TXT
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 Mixed-depth drawing: source planes must not exceed destination planes. For opaque drawing all additional destination planes are cleared inside the clipped rectangle; for masked drawing they are cleared only at covered pixels. Equal-depth fast paths are retained. The source bank and palette are not changed. See [alpha.34 B/C evidence](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
 ## Main AMOS commands
 
-**Current library API 0.15.0-alpha.45G3C1** — **126 commands / 127 signatures / 283 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
-**M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed, along with Scroll Start/Position/Stop and the 13 G2 palette operations (apply, fade, init, capture, cycle and IFF import/export). G3A adds nine image/bank routes (AGAPIC and independent Pic Info/FICON/FICHIP). G3B adds Copy/Back Fill/Pattern and transactional IFF Load; G3C1 adds CBlock Capture/Draw/Restore on the selected safe PF. Other unsupported routes are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
+**Current library API 0.15.0-alpha.46G3C2** — **126 commands / 127 signatures / 283 AP20 entries**, MC68020 minimum. Eighteen test-only Sprite commands, not included in 0.14.1.
+**M21 Dual Playfield:** PF2 pen 0 is transparent. PF1 is double-buffered; PF2 writable only before its initial publication. In DPF context only Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad and Palette Set/Get are routed, along with Scroll Start/Position/Stop and the 13 G2 palette operations (apply, fade, init, capture, cycle and IFF import/export). G3A adds nine image/bank routes (AGAPIC and independent Pic Info/FICON/FICHIP). G3B adds Copy/Back Fill/Pattern and transactional IFF Load; G3C1 adds CBlock Capture/Draw/Restore on the selected safe PF. G3C2 adds F Icon, F Blit, F Icon Capture and Cache Blit on the selected Safe PF. Other unsupported routes are refused. Resolution is subject to ModeID and OS constraints, not limited to tested modes.
 
 | Command | Exact syntax | Parameters and behaviour |
 |---|---|---|

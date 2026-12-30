@@ -530,6 +530,10 @@ def verify_active(root: Path):
     from verify_m21_g3a2_delivery import G3A2_SHA, verify_pair as verify_g3a2
     from verify_m21_g3b2_delivery import G3B2_SHA, verify_pair as verify_g3b2
     from verify_m21_g3c1_delivery import G3C1_SHA, verify_pair as verify_g3c1
+    from verify_m21_g3c2_delivery import G3C2_SHA, verify_pair as verify_g3c2
+    if current_sha==G3C2_SHA:
+        verify_g3c2(cur,good,root)
+        return cur,good,"0.15.0-alpha.46G3C2 active TEST; 126 names / 127 signatures / 283 AP20; Gate A source PASS, B/C/D pending; LAST_GOOD alpha28"
     if current_sha==G3C1_SHA:
         verify_g3c1(cur,good,root)
         return cur,good,"0.15.0-alpha.45G3C1 active TEST; 126 names / 127 signatures / 283 AP20; Gate A CI 13/13, author B/C and visual PASS, D untested; LAST_GOOD alpha28"
