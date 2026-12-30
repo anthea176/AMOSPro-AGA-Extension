@@ -19,19 +19,19 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.46G3C2 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 259348 octets, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, 126 commandes / 127 signatures / 283 AP20. Gate A CI 14/14 + 7/7, B/C et visuel auteur PASS ; D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Campagne G3C2](tests/current/README.md).
+**0.15.0-alpha.47G3D — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 260008 octets, SHA256 `e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f`, 126 commandes / 127 signatures / 283 AP20. Gate A source CI 11/11 ; B/C, visuel et D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Campagne G3D](tests/current/README.md).
 **0.15.0-alpha.38SCROLL50R2 — historique** MC68020+, 244920 octets, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commandes / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C et visuel PASS : scroll 49,96 FPS / cube 23,07 FPS ; Runtime B spécifique R2 et D physique non testés. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
-[M21_G3C2_CACHE.asc](tests/current/M21_G3C2_CACHE.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G3C2_RUNTIME.TXT · RAM:M21_G3C2_COMPILED.TXT
+[M21_G3D_BATCH.asc](tests/current/M21_G3D_BATCH.asc) · [WinUAE](tests/current/README.md) · RAM:M21_G3D_RUNTIME.TXT · RAM:M21_G3D_COMPILED.TXT
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 
 ## Commandes AMOS principales
 Profondeurs mixtes : la profondeur source ne doit pas dépasser celle de la destination. En opaque les plans supplémentaires sont effacés dans le rectangle clippé ; en masqué seulement aux pixels couverts. Les chemins rapides à profondeur égale sont conservés. Banque source et palette inchangées. Voir [preuves B/C alpha.34](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
 
-**API de la bibliothèque courante 0.15.0-alpha.46G3C2** — **126 commandes / 127 signatures / 283 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
-**Dual Playfield M21 :** PF2 pen 0 transparent. PF1 double-bufferisé ; PF2 modifiable uniquement avant sa première publication. En contexte DPF, seules les commandes Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad et Palette Set/Get sont raccordées, ainsi que Scroll Start/Position/Stop et les 13 routes G2 (apply, fade, init, capture, cycle et IFF). G3A ajoute neuf routes images/banques (AGAPIC et Pic Info/FICON/FICHIP indépendants). G3B ajoute Copy/Back Fill/Pattern et IFF Load transactionnel ; G3C1 ajoute CBlock Capture/Draw/Restore sur le PF Safe sélectionné. G3C2 ajoute F Icon, F Blit, F Icon Capture et Cache Blit sur le PF Safe sélectionné. Les autres routes non supportées sont refusées. Aucune restriction aux seules résolutions testées, sous réserve du ModeID et des limites OS.
+**API de la bibliothèque courante 0.15.0-alpha.47G3D** — **126 commandes / 127 signatures / 283 entrées AP20**, MC68020 minimum. Dix-huit commandes Sprite de test, absentes de la 0.14.1.
+**Dual Playfield M21 :** PF2 pen 0 transparent. PF1 double-bufferisé ; PF2 modifiable uniquement avant sa première publication. En contexte DPF, seules les commandes Open/Close, Select, Double Buffer, Swap, Wait Vbl, Blit Fill/Clear/Line/Quad et Palette Set/Get sont raccordées, ainsi que Scroll Start/Position/Stop et les 13 routes G2 (apply, fade, init, capture, cycle et IFF). G3A ajoute neuf routes images/banques (AGAPIC et Pic Info/FICON/FICHIP indépendants). G3B ajoute Copy/Back Fill/Pattern et IFF Load transactionnel ; G3C1 ajoute CBlock Capture/Draw/Restore sur le PF Safe sélectionné. G3C2 ajoute F Icon, F Blit, F Icon Capture et Cache Blit sur le PF Safe sélectionné. G3D ajoute Aga Bob Batch sur le PF Safe sélectionné ; en cas d’échec tardif, ne pas Swap et reconstruire le fond. Les autres routes non supportées sont refusées. Aucune restriction aux seules résolutions testées, sous réserve du ModeID et des limites OS.
 
 | Commande | Syntaxe exacte | Paramètres et comportement |
 |---|---|---|

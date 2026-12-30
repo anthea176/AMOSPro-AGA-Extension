@@ -1,17 +1,15 @@
-# M21-G3C2 — alpha.46G3C2 TEST
+# M21-G3D — alpha.47G3D TEST
 
-- Lib unique [dist/AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib), 259348 octets, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, MC68020+.
-- ASC unique [M21_G3C2_CACHE.asc](M21_G3C2_CACHE.asc), SHA256 `522b9610c9cd6aa752d24c2c877ed406ec8901b50900769b4b6af4221be57ded`.
-- Gate A CI 14/14 + 7/7 ; B/C et rendu auteur PASS ; D non testé. LAST_GOOD alpha.28 intacte.
+- Lib unique [dist/AMOSPro_AGA.Lib](../../dist/AMOSPro_AGA.Lib), 260008 octets, SHA256 `e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f`, MC68020+.
+- ASC unique [M21_G3D_BATCH.asc](M21_G3D_BATCH.asc), SHA256 `6706720e9e4c7275040c2d5690bbb98f2983f34fccec587ab12590fa5a0ef9bf`.
+- Gate A source CI 11/11 PASS ; B/C, visuel et D à qualifier. LAST_GOOD alpha.28 intacte.
 
-1. Installer la Lib exacte dans APSystem et redémarrer AMOS. AGA/68020 minimum ; idéalement A1200 PAL cycle-exact, sans JIT. Banques 21 à 25 libres, aucun ABK externe ni autre extension requis.
-2. Project -> Merge ASCII. Lancer en Runtime (Prg State 1), récupérer `RAM:M21_G3C2_RUNTIME.TXT`.
-3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G3C2_COMPILED.TXT`.
-4. Vérifier visuellement les motifs et le clipping, la transparence distincte AGPC, et le retour AMOS après trois écrans.
+1. Installer la Lib exacte dans APSystem et redémarrer AMOS. AGA/68020 minimum ; idéalement A1200 PAL cycle-exact, sans JIT. Banques 21 à 26 libres ; aucun ABK externe ni autre extension requis.
+2. Project -> Merge ASCII. Lancer en Runtime (Prg State 1), récupérer `RAM:M21_G3D_RUNTIME.TXT`.
+3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G3D_COMPILED.TXT`.
+4. Vérifier visuellement les motifs PF1 à gauche, PF2 à droite, clipping, absence de corruption et retour AMOS après trois écrans.
 
-Attendu : RESULT 1, ERR 0, VERDICT PASS, PIXELS 126, REFUSALS 39, SWAPS 6, CAPTURES 6, DRAWS 57, CASES 6, CLOSE_RETURNED 3. Chip/Fast deltas tracés avant ouverture des journaux, sans exiger zéro comme critère de verdict.
+Attendu : RESULT 1, ERR 0, VERDICT PASS, PIXELS 54, REFUSALS 36, SWAPS 6, BATCHES 9, CASES 6, CLOSE_RETURNED 3. Chip/Fast deltas tracés avant ouverture des journaux ; zéro souhaité, non imposé dans le verdict.
 
-Mire AGPC incorporée : payload et nom exacts de G015_A28_AGPC_LOW_BANK10.ABK existante ; pen 0 opaque sous alpha visible, pen 1 masqué si alpha absent. FICON8/FICHIP8 construits en mémoire ; trois couples (16/4,4/16,4/4) ; PF2 figé après Swap, PF1 continue. Visuel : motifs PF1 à gauche et PF2 à droite, clipping aux bords.
-[Rapport G3C2](../../docs/M21_G3C2_CACHE_2026-12-30.md) ; [G3C1 validé archivé](../passed/M21_G3C1_CBLOCK.asc).
-
-**Résultats du 30/12/2026** : [Runtime](../../docs/evidence/M21_G3C2_RUNTIME_2026-12-30.TXT) et [Compiler](../../docs/evidence/M21_G3C2_COMPILED_2026-12-30.TXT) PASS, compteurs attendus exacts, CHIP/FAST delta 0 chacun, aucun problème graphique signalé par l'auteur.
+Mire autonome AGAPIC v1/v2 et FICON8 : trois couples 16/4, 4/16, 4/4 ; ordre des quatre dessins, opaque/masqué, clipping, refus structurels sans dessin, échec tardif volontaire sur banque 26 absente (fond reconstruit avant Swap), PF2 figé après publication, PF1 continue.
+[Rapport G3D](../../docs/M21_G3D_BATCH_2026-12-30.md) ; [G3C2 validé archivé](../passed/M21_G3C2_CACHE.asc).

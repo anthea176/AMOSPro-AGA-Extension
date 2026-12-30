@@ -34,11 +34,11 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = b42c833862e6adbd444e7f81e11cea6b2096a971
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 05bf233aea06947b177ad9c6827fa2ed609412e7
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G3C2_CACHE.asc)" = e0248e58ee537ddda079f22e2ce711fff5db6ca9
+          test "$(git hash-object tests/current/M21_G3D_BATCH.asc)" = 0e6e2b4b8509c7d0232998aee1986238b1b94d79
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/verify_fast.py
           export VASM
@@ -61,5 +61,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G3C2_CACHE.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G3D_BATCH.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed
