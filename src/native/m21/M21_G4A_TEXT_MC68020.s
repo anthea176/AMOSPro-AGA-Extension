@@ -87,7 +87,11 @@ g4_zero:
     dbf d0,g4_zero
     movea.l C1_GFX(a2),a6
     lea G4_RP(a2),a1
+    ifd M21_G4B1
+    bsr.w g4b_init_rp           ; same 4 bytes, SetFont before metrics
+    else
     jsr -198(a6)
+    endc
     lea C1_SCREEN(a2),a0
     move.l a0,G4_RP+4(a2)
     movea.l G4_RP+52(a2),a0

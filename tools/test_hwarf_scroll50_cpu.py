@@ -8,17 +8,22 @@ from struct import pack
 import argparse
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from build_hwarf_scroll50_in_memory import build
+from compiler_relocation import unpack_ap20
 from m19_p0a_multi_bob_abk import BobImage,_build
 from test_hwarf_dpf_scroll_vbl_cpu import bits
 import test_hwarf_dpf2f_cpu as f
 db=f.db
 db.V[db.EXEC-168]='addint'
 db.V[db.EXEC-174]='remint'
+def context_size(image):
+    return 860 if b"alpha.49G4B1" in unpack_ap20(image)[2] else 848
+
 SC=744
 BUF=0xb20000
 class Machine(f.Machine):
     extra_entries=f.Machine.extra_entries+('aga scroll start','aga scroll position','aga scroll stop')
     def __init__(self,*args):
+        self.context_size=context_size(args[0])
         self.server=0;self.snapshot=0;self.alloc_fail_scroll=False
         super().__init__(*args)
     def os(self,m,addr,*args):
@@ -41,7 +46,7 @@ class Machine(f.Machine):
             assert self.server==a1 and self.rg(db.D[0])==5 and self.c(SC)==0
             self.server=0
         elif op=='freemem' and a1==db.CTX:
-            assert not self.server and not self.snapshot and self.rg(db.D[0])==848 and not self.x_alloc and not self.row_alloc
+            assert not self.server and not self.snapshot and self.rg(db.D[0])==self.context_size and not self.x_alloc and not self.row_alloc
             return f.Public.os(self,m,addr,*args)
         else:return super().os(m,addr,*args)
         self.events.append(op)
@@ -77,7 +82,8 @@ def fixture(w,h,logical,period):
 def main(vasm, image_path=None):
     image=image_path.read_bytes() if image_path else build(vasm);cases=0
     from itertools import product
-    class Open(f.b.r4.r3.Open):context_size=848
+    class Open(f.b.r4.r3.Open):pass
+    Open.context_size=context_size(image)
     for compiled in (False,True):
         for l1,l2 in product(range(1,5),repeat=2):
             q=Open(image,compiled,l1,l2)

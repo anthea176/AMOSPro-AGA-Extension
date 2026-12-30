@@ -1,0 +1,92 @@
+name: M21 G4B1 AmigaOS DPF font source CPU
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dist/AMOSPro_AGA.Lib'
+      - 'tools/build_m21_g4b1_in_memory.py'
+      - 'tools/build_m21_g4a_in_memory.py'
+      - 'tools/test_m21_g4b1_cpu.py'
+      - 'tools/test_m21_g4a_cpu.py'
+      - 'tools/test_hwarf_scroll50_cpu.py'
+      - 'tools/build_hwarf_dpf1_in_memory.py'
+      - 'src/native/m21/M21_G4A_TEXT_MC68020.s'
+      - 'src/native/m21/M21_ALPHA36_PUBLIC_MC68020.s'
+      - 'src/native/m21/M21_G4B1_FONT_MC68020.s'
+      - '.github/workflows/m21-g4b1-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Verify source candidate and protected inputs
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = ff58f1e141f91d3a53600ef0785546372a37c21b
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          test "$(git hash-object tests/current/M21_G4A_TEXT.asc)" = 8e6d3cbfb230dc3abe1f378db6f6c078fe19493f
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/check_aga_delivery_paths.py --self-test
+          python3 -B tools/verify_fast.py
+          python3 -B tools/verify_m21_g4a_delivery.py
+          export VASM
+          PYTHONPATH=tools python3 -B - <<'PYTHON'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from hashlib import sha256
+          import os
+          from build_m21_g4a_in_memory import build as parent,G4A_SHA
+          from build_m21_g4b1_in_memory import build,G4B1_SHA
+          from test_m21_g4b1_cpu import run as fonts
+          from test_m21_g4a_cpu import run as text
+          from test_m21_g3d_cpu import run as batch
+          from test_m21_g3c2_cpu import run as caches
+          from test_m21_g3c1_cpu import run
+          from test_m21_g3b2_cpu import run as iff,run_legacy
+          from test_m21_g3b1_cpu import run as rect
+          from test_m21_g3a2_cpu import run as capture
+          from test_m21_g2b_palette_cpu import run as palette
+          from test_m21_g3a_banks_cpu import run as gate
+          from test_hwarf_scroll50_cpu import main as scroll
+          vasm=Path(os.environ['VASM'])
+          assert parent(vasm)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          image=build(vasm); assert image==build(vasm) and sha256(image).hexdigest()==G4B1_SHA
+          print('M21_G4B1_BUILD_PASS',len(image),sha256(image).hexdigest())
+          fonts(image); text(image); batch(image); caches(image); run(image); iff(image); run_legacy(); rect(image); capture(image); gate(image); palette(image)
+          with TemporaryDirectory() as work:
+              p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
+              scroll(vasm,p)
+          PYTHON
+          python3 -B tools/test_m14_font_select_r37.py
+          python3 -B tools/test_m14_font_bank_r38.py
+          python3 -B tools/test_m16_bank_api_r54.py
+          python3 -B tools/amos_preflight.py tests/current/M21_G4A_TEXT.asc --strict-target --fail-on-warnings
+          git diff --exit-code -- dist tests/current tests/passed

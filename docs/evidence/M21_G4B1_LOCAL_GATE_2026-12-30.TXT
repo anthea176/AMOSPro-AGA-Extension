@@ -1,0 +1,90 @@
+M21 G4B1 local Gate A — final source candidate, MC68020, 2026-12-30 20:19 UTC
+SHA256 35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d
+Candidate in-memory; local transient fixture for CPU only
+
+250 0000035c
+946 61ff0000a6bc
+984 0000035c
+1778 0000a26a
+42390 610004bc
+unit 43684
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+image 261576 35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d
+M21_G4B1_ROUTE_PASS 16 exact destinations
+M21_G4B1_CPU_PASS 320 selections 896 refusals 128 draws; both layouts; Open/Close retry/End/reopen
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+FINAL_SECOND_BUILD_IDENTICAL 261576
+test_accept_020_asm (__main__.NativePolicyTests.test_accept_020_asm) ... ok
+test_accept_020_emitter_with_68000_compatible_instructions (__main__.NativePolicyTests.test_accept_020_emitter_with_68000_compatible_instructions) ... ok
+test_allow_explicitly_audit_only_disassembly (__main__.NativePolicyTests.test_allow_explicitly_audit_only_disassembly) ... ok
+test_do_not_retroactively_block_historical_tests (__main__.NativePolicyTests.test_do_not_retroactively_block_historical_tests) ... ok
+test_reject_68000_even_if_marker_is_020 (__main__.NativePolicyTests.test_reject_68000_even_if_marker_is_020) ... ok
+test_reject_double_target_in_header (__main__.NativePolicyTests.test_reject_double_target_in_header) ... ok
+test_reject_unmarked_68000_emitter (__main__.NativePolicyTests.test_reject_unmarked_68000_emitter) ... ok
+test_require_audit_marker_for_decoder (__main__.NativePolicyTests.test_require_audit_marker_for_decoder) ... ok
+test_require_marker_for_new_raw_asm (__main__.NativePolicyTests.test_require_marker_for_new_raw_asm) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.001s
+
+OK
+/workspace/scratch/13bdba2e9dc2/g4b1work/tools/check_aga_delivery_paths.py:80: SyntaxWarning: invalid escape sequence '\/'
+  release_related = any(x in content for x in ('AMOSPro_AGA', 'dist/', 'dist\/'))
+test_allow_log_artifact (__main__.DeliveryPolicyTests.test_allow_log_artifact) ... ok
+test_allow_only_one_s0b_design_probe (__main__.DeliveryPolicyTests.test_allow_only_one_s0b_design_probe) ... ok
+test_allow_version_free_public_examples_and_old_name_cleanup (__main__.DeliveryPolicyTests.test_allow_version_free_public_examples_and_old_name_cleanup) ... ok
+test_canonical_delivery_paths (__main__.DeliveryPolicyTests.test_canonical_delivery_paths) ... ok
+test_cleanup_of_misplaced_unprotected_asc (__main__.DeliveryPolicyTests.test_cleanup_of_misplaced_unprotected_asc) ... ok
+test_exact_alpha27_promotion_only (__main__.DeliveryPolicyTests.test_exact_alpha27_promotion_only) ... ok
+test_exact_alpha28_promotion_only (__main__.DeliveryPolicyTests.test_exact_alpha28_promotion_only) ... ok
+test_exact_mixed_g2_campaign_move_only (__main__.DeliveryPolicyTests.test_exact_mixed_g2_campaign_move_only) ... ok
+test_only_pinned_promotion_blobs_exist (__main__.DeliveryPolicyTests.test_only_pinned_promotion_blobs_exist) ... ok
+test_protect_histories (__main__.DeliveryPolicyTests.test_protect_histories) ... ok
+test_protect_last_good (__main__.DeliveryPolicyTests.test_protect_last_good) ... ok
+test_prototypes_not_in_shipped_examples (__main__.DeliveryPolicyTests.test_prototypes_not_in_shipped_examples) ... ok
+test_read_only_workflow_accepted (__main__.DeliveryPolicyTests.test_read_only_workflow_accepted) ... ok
+test_reject_experimental_library (__main__.DeliveryPolicyTests.test_reject_experimental_library) ... ok
+test_reject_library_artifact (__main__.DeliveryPolicyTests.test_reject_library_artifact) ... ok
+test_reject_renamed_library (__main__.DeliveryPolicyTests.test_reject_renamed_library) ... ok
+test_reject_test_in_examples (__main__.DeliveryPolicyTests.test_reject_test_in_examples) ... ok
+test_reject_zip_artifact (__main__.DeliveryPolicyTests.test_reject_zip_artifact) ... ok
+test_reject_zip_substitute (__main__.DeliveryPolicyTests.test_reject_zip_substitute) ... ok
+test_self_publishing_workflow_rejected (__main__.DeliveryPolicyTests.test_self_publishing_workflow_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.077s
+
+OK
+SHA256/HUNK PASS: 53 official and frozen binary artifacts
+ACTIVE AP20 PASS: 0.15.0-alpha.48G4A active TEST; 126 names / 127 signatures / 283 AP20; local Gate A PASS; GitHub CI pending; B/C/D pending; LAST_GOOD alpha28 ; R46 C1 archive compiler bridge immutable, reversible
+M21_G4A_DELIVERY_PASS a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e 88cefce636ba83a3780c1f969e0de3c721fb5490af94c48ba129a63e7797ea25
+AMOS PREFLIGHT: PASS (controle statique uniquement; Runtime/Compiler non testes)
+M21_G4A_GATE_PASS 4 exact destinations
+M21_G4A_CPU_PASS 290 draws 1248 refusals; 16 depth pairs, two layouts
+M21_G3D_GATE_PASS 4 exact destinations
+M21_G3D_CPU_PASS 260 successes 1858 refusals
+M21_G3C2_CPU_PASS 3328 successes 2144 refusals
+M21_G3C1_CPU_PASS 1588 successes 2842 refusals; both AP20 layouts, 16 pairs, 3 methods, bank/pixel/padding/rollback
+M21_G3B2_CPU_PASS 398 imports, 488 refusals; both AP20 layouts, 16 depth pairs, local RGB24, masks, compression, atomic refusals and cleanup
+GENERIC_R2_IFF_COMPARATIVE_PASS 6 imports (historical mono; current mono path byte-exact)
+M21_G3B1_CPU_PASS 834 successful operations, 16 logical depth pairs, both layouts, both PFs, overlap, RGB24 and refusals
+M21_G3A2_CPU_PASS 384 roundtrip cases, both AP20 layouts, 16 logical depth pairs, PF1/PF2, local RGB24, masks, exact pixels and refusal/rollback
+M21_G3A1_EXACT_GATE_PASS 248 targets; both runtime/direct, owner present/absent
+M21_G2B_CPU_PASS 261576 35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d 64 PF profiles; 2976 injected refusals; exact AGAPAL, full RGB32 cycles, IFF DOS transactions/canaries and ABI
+HWARF_SCROLL50_CPU_PASS 208 IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, deadline boundary, 400 independent fields with 200 swaps, stop/close, allocation failure, band exclusion
+
+Historical fixtures R37/R38/R54 (not candidate runtime)
+R37 Font Select CPU 68000 Gate A PASS: 20 lifecycle groups
+R37 candidate: {'version': 'R37 0.10.9', 'sha256': 'bc6e7535ef300551298edae1a205ffdffa38db81e4126a5a42b36a0261b5e58a', 'size': 22328, 'named_commands': 43, 'segments': 49, 'new_token': ('aga font select', 48, '02,0'), 'changed_segments': [8, 36, 47, 48], 'target_query': 20994, 'target_close': 21022, 'Gate_A': 'REQUIRES_NATIVE_CPU_CI', 'Gate_B': 'NOT_TESTED'}
+R37 Gate B interpreted/WinUAE, C Compiler, D physical AGA: NOT TESTED
+R38 AMCAF BankFont CPU 68000 Gate A PASS: 60 lifecycle/rejection groups
+R38 built candidate: {'version': 'R38 0.11.0', 'sha256': '09b23a6cd1b8f8eb91b836b43a98ede4da2b16e0b6fb2173ac43ab54d684f366', 'size': 23380, 'named_commands': 44, 'segments': 50, 'new_command': ('aga font bank select', 49, '00,0'), 'changed_segments': [48, 49], 'release_calls': [108, 328, 418], 'Gate_A': 'REQUIRES_NATIVE_CPU_CI', 'Gate_B': 'NOT_TESTED'}
+R38 WinUAE Gate B, Compiler Gate C and physical AGA Gate D: NOT TESTED
+R54 Unicorn native AP20 ABI PASS: 12 cases with source-derived AMOS GetAdr, delegated legacy args, separate Compiler relocation
+R54 Gate A AP20 68000 relocation PASS: 53 commands, two additive wrappers 152 110 bytes
+AMOS WinUAE Gate B/C: NOT TESTED; R53 last tested source remains immutable
+
+Source scope policy PASS 13 paths, sole current ASC preserved
+a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e  dist/AMOSPro_AGA.Lib
+393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9  dist/AMOSPro_AGA_LAST_GOOD.Lib
+88cefce636ba83a3780c1f969e0de3c721fb5490af94c48ba129a63e7797ea25  tests/current/M21_G4A_TEXT.asc

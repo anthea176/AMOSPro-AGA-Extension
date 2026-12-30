@@ -55,7 +55,7 @@ Référence active : alpha.48G4A, 126 commandes / 127 signatures / 283 AP20. [Pr
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
 | M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) ; [G3D clos A/B/C + visuel, D non testé](M21_G3D_BATCH_2026-12-30.md) | Moyenne / moyen |
-| M21-G4 | Texte, polices | [G4A clos B/C + visuel](M21_G4A_TEXT_2026-12-30.md), A locale PASS, CI en attente ; [G4B contrat proposé](M21_G4B_FONT_2026-12-30.md) | Moyenne / moyen |
+| M21-G4 | Texte, polices | [G4A clos B/C + visuel](M21_G4A_TEXT_2026-12-30.md), A locale PASS, CI en attente ; [G4B1 source alpha.49G4B1](M21_G4B1_FONT_2026-12-30.md), A locale PASS, CI à relever ; G4B2 à suivre | Moyenne / moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
 | M21-G7 | PF2 dynamique, double buffering indépendant et synchronisation DMA | Étude structurelle séparée, avant toute implémentation | Très élevée / très élevé |

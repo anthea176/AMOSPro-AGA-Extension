@@ -8,7 +8,11 @@
     ifd HWARF_DPF2E
     ifd HWARF_DPF2F
     ifd HWARF_DPF_SCROLL
+    ifd M21_G4B1
+M21_CTX_SIZE equ 860
+    else
 M21_CTX_SIZE equ 848
+    endc
     else
 M21_CTX_SIZE equ 744
     endc
@@ -392,8 +396,12 @@ m21_public_retire:
     move.l M21_END1(a0),460(a5)
     move.l M21_END2(a0),464(a5)
 m21_public_free:
+    ifd M21_G4B1
+    bsr.l g4b_free_prepare       ; exactly replaces 6 bytes; A2=context,A6=Exec
+    else
     movea.l a0,a2
     movea.l 4.w,a6
+    endc
     movea.l M21_GFX(a2),a1
     cmpa.w #0,a1
     beq.s m21_public_free_intui
