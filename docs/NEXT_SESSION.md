@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**30/12/2026 — G3C2 clos A/B/C + visuel, D non testé.** Runtime/Compiler PASS, aucun problème graphique, delta Chip/Fast nul. [Preuves et limites](M21_G3C2_CACHE_2026-12-30.md). Lib/ASC actifs inchangés, LAST_GOOD intacte. Suite : audit G3D Batch Blit avant contrat et validation.
+
 **30/12/2026 — Bascule TEST G3C2 autorisée.** Alpha.46G3C2 active (259348 o, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`), CI source PASS ; ASC unique M21_G3C2_CACHE.asc, préflight PASS. G3C1 archivé byte-exact. LAST_GOOD et archives existantes intacts. [Protocole B/C](../tests/current/README.md) : Runtime puis vrai Compiler sans Include Error Messages, visuel et logs. CI post-bascule à relever. D non testé.
 
 **30/12/2026 — M21-G3C2 source candidat alpha.46G3C2 (aucune bascule).** Builder source et quatre routes caches 16×16, 259348 octets, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, A locale: double rebuild identique, 3328 succès / 2144 refus, régressions ciblées PASS. [Contrat et preuves](M21_G3C2_CACHE_2026-12-30.md). CI main à vérifier ; attendre validation explicite de la bascule et du banc ASC G3C2. Lib active alpha.45, LAST_GOOD, ASC, archives préservés.

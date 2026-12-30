@@ -19,7 +19,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 
 ## Libraries and tests
 
-**0.15.0-alpha.46G3C2 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 259348 bytes, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, 126 commands / 127 signatures / 283 AP20. Gate A source CI PASS; Runtime/Compiler, visuals and D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [G3C2 campaign](tests/current/README.md).
+**0.15.0-alpha.46G3C2 — [Active Lib](dist/AMOSPro_AGA.Lib)** MC68020+, 259348 bytes, SHA256 `ec4fca29a35a34a6a9b331dca0e9fecbb0e7a52801d0ca8a47d4477fdcfadef9`, 126 commands / 127 signatures / 283 AP20. Gate A CI 14/14 + 7/7, author Runtime/Compiler and visuals PASS; D pending. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [G3C2 campaign](tests/current/README.md).
 **0.15.0-alpha.38SCROLL50R2 — historical** MC68020+, 244920 bytes, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commands / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C and visual PASS: 49.96 FPS scroll / 23.07 FPS cube; R2 Runtime B and physical D not separately tested. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) remains alpha.28. [Evidence](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
