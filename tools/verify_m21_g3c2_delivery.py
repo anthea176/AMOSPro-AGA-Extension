@@ -12,7 +12,7 @@ from verify_m21_g3c1_delivery import verify_pair as verify_g3c1
 ROOT=Path(__file__).resolve().parents[1]
 G3C1_BLOB='889854420a51a8c26ed95d3ad56297479b5c3724'
 ASC_PATH='tests/current/M21_G3C2_CACHE.asc'
-ASC_SHA='8c449969aa3813bd32271c652b2cc891abd0da60e88c6018e7db6cafedd15c3b'
+ASC_SHA='522b9610c9cd6aa752d24c2c877ed406ec8901b50900769b4b6af4221be57ded'
 def verify_campaign(root=ROOT):
     root=Path(root)
     assert sorted(p.name for p in (root/'tests/current').glob('*.asc'))==[Path(ASC_PATH).name]

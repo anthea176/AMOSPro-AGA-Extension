@@ -57,7 +57,7 @@ jobs:
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G3C2_CACHE.asc)" = 0dad1660103aec143d82294fa89ba05bffc70e7a
+          test "$(git hash-object tests/current/M21_G3C2_CACHE.asc)" = e0248e58ee537ddda079f22e2ce711fff5db6ca9
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
