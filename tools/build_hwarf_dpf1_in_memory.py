@@ -14,7 +14,8 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False, g3d=False):
+    assert not g3d or g3c2
     assert not g3c2 or g3c1
     assert not g3c1 or g3b2
     assert not g3b2 or g3b1
@@ -65,6 +66,8 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         names.update({"aga c block capture":"m21_g3c_capture", "aga c block draw":"m21_g3c_draw", "aga c block restore":"m21_g3c_restore"})
     if g3c2:
         names.update({"aga f icon":"m21_g3c2_icon", "aga f blit":"m21_g3c2_blit", "aga f icon capture":"m21_g3c2_capture", "aga cache blit":"m21_g3c2_cache"})
+    if g3d:
+        names["aga bob batch"]="m21_g3d_batch"
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
@@ -126,6 +129,8 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
             from m19_g2_ficon_multiplane_cpu_emit import emit_g2_ficon16_multiplane_cpu
             (tmp/'m21_g3c2_icon.bin').write_bytes(emit_g2_ficon16_multiplane_cpu(opt020=True)[0])
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G3C2_CACHE_MC68020.s"\n')
+        if g3d:
+            with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G3D_BATCH_MC68020.s"\n')
         native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)+int(palette_g2b)+3*int(g3a2)+int(g3c1)

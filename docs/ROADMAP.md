@@ -48,13 +48,13 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Référence active : alpha.46G3C2, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan de travail approuvé, pas une validation des fonctionnalités restantes. La matrice par famille doit être confirmée commande par commande dans les dispatchers avant chaque lot ; les commandes déjà compatibles ne seront pas réimplémentées.
+Référence active : alpha.46G3C2, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan approuvé, non validation des travaux restants. Vérifier les routes exactes avant chaque lot ; ne pas réimplémenter les routes compatibles.
 
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
-| M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) | Moyenne / moyen |
+| M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) ; [G3D source](M21_G3D_BATCH_2026-12-30.md) | Moyenne / moyen |
 | M21-G4 | Texte, Aga Print, polices | Audit puis raccordement au PF sélectionné | Moyenne / faible à moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
