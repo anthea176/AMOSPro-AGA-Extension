@@ -20,6 +20,23 @@ def verify_campaign(root=ROOT):
     assert raw.isascii() and sha256(raw).hexdigest()==ASC_SHA
     assert not list((root/'tests/current').glob('G3B_*.IFF'))
 
+def verify_bc_evidence(root=ROOT):
+    """Authenticate author-submitted Runtime and Compiler logs, not a fresh execution."""
+    evidence=Path(root)/'docs/evidence'
+    for mode,state,size,digest in (
+        ('RUNTIME',1,297,'cba90ad90241a7d4204de0cf148dd37f8497f28437f5b97b45edca615611b10a'),
+        ('COMPILED',-1,298,'9594e7a0b0d6013b11f8bb720f9bb7d7296b0923eba2a36e171fd65a8ce81f1a'),
+    ):
+        raw=(evidence/f'M21_G3D_{mode}_2026-12-30.TXT').read_bytes()
+        assert len(raw)==size and sha256(raw).hexdigest()==digest
+        assert [' '.join(l.split()) for l in raw.decode('ascii').splitlines()]==[
+            'SOURCE_TAG M21_G3D_V1','VERSION 0.15.0-alpha.47G3D',
+            f'RUN_MODE {mode} PRG_STATE {state}','CPU_ATTNFLAGS 32823',
+            'RESULT 1 ERR 0 STAGE 60 PASS 4 PF 0','PIXELS 54 REFUSALS 36 SWAPS 6',
+            'BATCHES 9 CASES 6 CLOSE_RETURNED 3',
+            'LAST PIXEL 4, 200 GOT 2 WANT 2','VERDICT PASS','CHIP_DELTA 0 FAST_DELTA 0',
+        ]
+
 def verify_pair(image, good, root=ROOT, *, archived=False):
     root=Path(root)
     parent=check_output(['git','cat-file','blob',G3C2_BLOB],cwd=root)
@@ -45,6 +62,7 @@ def verify_pair(image, good, root=ROOT, *, archived=False):
         assert sha256((root/"tests/passed/M21_G3D_BATCH.asc").read_bytes()).hexdigest()==ASC_SHA
     else:
         verify_campaign(root)
+    verify_bc_evidence(root)
     return parent
 
 if __name__=='__main__':
