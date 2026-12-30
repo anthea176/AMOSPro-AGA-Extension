@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**30/12/2026 — G4A clos fonctionnellement ; G4B audit/contrat proposé.** alpha.48G4A active inchangée, Runtime/Compiler PASS (Prg State 1/-1 ; TEXTS 22, REFUSALS 49, SWAPS 6, MASKS 21, CLOSE_RETURNED 3, ERR 0, Chip/Fast delta 0), visuel auteur « aucun probleme gfx ». A locale PASS ; CI toujours en attente, D/strict0 non testés. [Preuves G4A](M21_G4A_TEXT_2026-12-30.md) ; [contrat G4B](M21_G4B_FONT_2026-12-30.md) : police commune DPF, B1 diskfont puis B2 BankFont, validation avant code natif. Lib active, LAST_GOOD, ASC G4A et archives inchangés.
+
 **30/12/2026 — alpha.48G4A TEST : bascule autorisée, main uniquement.** [Contrat, routes et preuves](M21_G4A_TEXT_2026-12-30.md) : 260868 o, SHA256 `a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e`, Gate A locale complète PASS, deux builds identiques, CI GitHub bloquée (recours à la Gate A locale autorisé). ASC M21_G4A_TEXT.asc ; G3D archivé bit-identique, LAST_GOOD alpha.28 et autres archives intacts. B/C/visuel/D non testés ; Runtime puis Compiler sans Include Error Messages. G4B sélecteurs de police à étudier après qualification.
 
 **30/12/2026 — alpha.47G3D active, M21-G3 clos A/B/C + visuel.** CI native G3D PASS ; 13/15 post-bascule, deux chaînages historiques corrigés, CI à relever. Runtime et Compiler PASS : 54 pixels, 36 refus, 9 Batch, 6 swaps, ERR 0, Chip/Fast delta 0 ; auteur « pas de corruption ». [Preuves](M21_G3D_BATCH_2026-12-30.md). LAST_GOOD, Lib et ASC intacts ; D non testé. Suite : audit G4 Texte et polices.
