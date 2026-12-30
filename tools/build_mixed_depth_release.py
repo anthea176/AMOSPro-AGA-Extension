@@ -94,9 +94,13 @@ def main():
     from verify_m21_g3c1_delivery import G3C1_SHA, verify_pair as verify_g3c1
     from verify_m21_g3c2_delivery import G3C2_SHA, verify_pair as verify_g3c2
     from verify_m21_g3d_delivery import G3D_SHA, verify_pair as verify_g3d
+    from verify_m21_g4a_delivery import G4A_SHA, verify_pair as verify_g4a
+    is_g4a=sha256(installed).hexdigest()==G4A_SHA
+    if is_g4a:
+        installed=verify_g4a(installed,active())
     is_g3d=sha256(installed).hexdigest()==G3D_SHA
     if is_g3d:
-        installed=verify_g3d(installed,active())
+        installed=verify_g3d(installed,active(),archived=is_g4a)
     is_g3c2=sha256(installed).hexdigest()==G3C2_SHA
     if is_g3c2:
         installed=verify_g3c2(installed,active(),archived=is_g3d)

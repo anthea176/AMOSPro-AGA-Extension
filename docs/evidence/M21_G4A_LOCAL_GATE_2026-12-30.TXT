@@ -1,0 +1,92 @@
+START Wed Dec 30 19:41:44 UTC 2026
+e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f  dist/AMOSPro_AGA.Lib
+393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9  dist/AMOSPro_AGA_LAST_GOOD.Lib
+6706720e9e4c7275040c2d5690bbb98f2983f34fccec587ab12590fa5a0ef9bf  tests/current/M21_G3D_BATCH.asc
+78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a  tests/passed/MIXED_DEPTH_ALPHA34.asc
+test_accept_020_asm (__main__.NativePolicyTests.test_accept_020_asm) ... ok
+test_accept_020_emitter_with_68000_compatible_instructions (__main__.NativePolicyTests.test_accept_020_emitter_with_68000_compatible_instructions) ... ok
+test_allow_explicitly_audit_only_disassembly (__main__.NativePolicyTests.test_allow_explicitly_audit_only_disassembly) ... ok
+test_do_not_retroactively_block_historical_tests (__main__.NativePolicyTests.test_do_not_retroactively_block_historical_tests) ... ok
+test_reject_68000_even_if_marker_is_020 (__main__.NativePolicyTests.test_reject_68000_even_if_marker_is_020) ... ok
+test_reject_double_target_in_header (__main__.NativePolicyTests.test_reject_double_target_in_header) ... ok
+test_reject_unmarked_68000_emitter (__main__.NativePolicyTests.test_reject_unmarked_68000_emitter) ... ok
+test_require_audit_marker_for_decoder (__main__.NativePolicyTests.test_require_audit_marker_for_decoder) ... ok
+test_require_marker_for_new_raw_asm (__main__.NativePolicyTests.test_require_marker_for_new_raw_asm) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.004s
+
+OK
+/workspace/scratch/13bdba2e9dc2/g2work/tools/check_aga_delivery_paths.py:80: SyntaxWarning: invalid escape sequence '\/'
+  release_related = any(x in content for x in ('AMOSPro_AGA', 'dist/', 'dist\/'))
+test_allow_log_artifact (__main__.DeliveryPolicyTests.test_allow_log_artifact) ... ok
+test_allow_only_one_s0b_design_probe (__main__.DeliveryPolicyTests.test_allow_only_one_s0b_design_probe) ... ok
+test_allow_version_free_public_examples_and_old_name_cleanup (__main__.DeliveryPolicyTests.test_allow_version_free_public_examples_and_old_name_cleanup) ... ok
+test_canonical_delivery_paths (__main__.DeliveryPolicyTests.test_canonical_delivery_paths) ... ok
+test_cleanup_of_misplaced_unprotected_asc (__main__.DeliveryPolicyTests.test_cleanup_of_misplaced_unprotected_asc) ... ok
+test_exact_alpha27_promotion_only (__main__.DeliveryPolicyTests.test_exact_alpha27_promotion_only) ... ok
+test_exact_alpha28_promotion_only (__main__.DeliveryPolicyTests.test_exact_alpha28_promotion_only) ... ok
+test_exact_mixed_g2_campaign_move_only (__main__.DeliveryPolicyTests.test_exact_mixed_g2_campaign_move_only) ... ok
+test_only_pinned_promotion_blobs_exist (__main__.DeliveryPolicyTests.test_only_pinned_promotion_blobs_exist) ... ok
+test_protect_histories (__main__.DeliveryPolicyTests.test_protect_histories) ... ok
+test_protect_last_good (__main__.DeliveryPolicyTests.test_protect_last_good) ... ok
+test_prototypes_not_in_shipped_examples (__main__.DeliveryPolicyTests.test_prototypes_not_in_shipped_examples) ... ok
+test_read_only_workflow_accepted (__main__.DeliveryPolicyTests.test_read_only_workflow_accepted) ... ok
+test_reject_experimental_library (__main__.DeliveryPolicyTests.test_reject_experimental_library) ... ok
+test_reject_library_artifact (__main__.DeliveryPolicyTests.test_reject_library_artifact) ... ok
+test_reject_renamed_library (__main__.DeliveryPolicyTests.test_reject_renamed_library) ... ok
+test_reject_test_in_examples (__main__.DeliveryPolicyTests.test_reject_test_in_examples) ... ok
+test_reject_zip_artifact (__main__.DeliveryPolicyTests.test_reject_zip_artifact) ... ok
+test_reject_zip_substitute (__main__.DeliveryPolicyTests.test_reject_zip_substitute) ... ok
+test_self_publishing_workflow_rejected (__main__.DeliveryPolicyTests.test_self_publishing_workflow_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.244s
+
+OK
+SHA256/HUNK PASS: 53 official and frozen binary artifacts
+ACTIVE AP20 PASS: 0.15.0-alpha.47G3D active TEST; 126 names / 127 signatures / 283 AP20; source Gate A CI 11/11; author B/C and visuals PASS; D pending; LAST_GOOD alpha28 ; R46 C1 archive compiler bridge immutable, reversible
+M21_G3D_DELIVERY_PASS e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f 6706720e9e4c7275040c2d5690bbb98f2983f34fccec587ab12590fa5a0ef9bf
+M21_G4A_PINNED_REBUILD_PREVIOUSLY_VERIFIED 260868 a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e
+BEGIN G4A
+M21_G4A_GATE_PASS 4 exact destinations
+M21_G4A_CPU_PASS 290 draws 1248 refusals; 16 depth pairs, two layouts
+END G4A
+BEGIN G3D
+M21_G3D_GATE_PASS 4 exact destinations
+M21_G3D_CPU_PASS 260 successes 1858 refusals
+END G3D
+BEGIN G3C2
+M21_G3C2_CPU_PASS 3328 successes 2144 refusals
+END G3C2
+BEGIN G3C1
+M21_G3C1_CPU_PASS 1588 successes 2842 refusals; both AP20 layouts, 16 pairs, 3 methods, bank/pixel/padding/rollback
+END G3C1
+BEGIN G3B2
+M21_G3B2_CPU_PASS 398 imports, 488 refusals; both AP20 layouts, 16 depth pairs, local RGB24, masks, compression, atomic refusals and cleanup
+END G3B2
+BEGIN G3B1
+M21_G3B1_CPU_PASS 834 successful operations, 16 logical depth pairs, both layouts, both PFs, overlap, RGB24 and refusals
+END G3B1
+BEGIN G3A2
+M21_G3A2_CPU_PASS 384 roundtrip cases, both AP20 layouts, 16 logical depth pairs, PF1/PF2, local RGB24, masks, exact pixels and refusal/rollback
+END G3A2
+BEGIN G3A1
+M21_G3A1_EXACT_GATE_PASS 248 targets; both runtime/direct, owner present/absent
+END G3A1
+BEGIN G2B
+M21_G2B_CPU_PASS 260868 a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e 64 PF profiles; 2976 injected refusals; exact AGAPAL, full RGB32 cycles, IFF DOS transactions/canaries and ABI
+END G2B
+BEGIN legacy IFF
+GENERIC_R2_IFF_COMPARATIVE_PASS 6 imports (historical mono; current mono path byte-exact)
+END legacy IFF
+BEGIN scroll
+HWARF_SCROLL50_CPU_PASS 208 IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, deadline boundary, 400 independent fields with 200 swaps, stop/close, allocation failure, band exclusion
+END scroll
+AMOS PREFLIGHT: PASS (controle statique uniquement; Runtime/Compiler non testes)
+AMOS PREFLIGHT: PASS (controle statique uniquement; Runtime/Compiler non testes)
+e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f  dist/AMOSPro_AGA.Lib
+393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9  dist/AMOSPro_AGA_LAST_GOOD.Lib
+6706720e9e4c7275040c2d5690bbb98f2983f34fccec587ab12590fa5a0ef9bf  tests/current/M21_G3D_BATCH.asc
+78b4250cf1f7e2667d35dbc518905b317c3197bd9b1131270dba69e591945d6a  tests/passed/MIXED_DEPTH_ALPHA34.asc
+FULL_LOCAL_GATE_PASS Wed Dec 30 19:43:46 UTC 2026

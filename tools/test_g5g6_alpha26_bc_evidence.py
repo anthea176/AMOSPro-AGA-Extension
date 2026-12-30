@@ -142,7 +142,8 @@ def verify_archive(evidence: Path, repo_root: Path | None = None) -> list[dict]:
             from verify_m21_g3c2_delivery import G3C2_SHA
 
             from verify_m21_g3d_delivery import G3D_SHA
-            if sha256(active).hexdigest() in (G3D_SHA, G3C2_SHA, G3C1_SHA, G3B2_SHA, G3A2_SHA, G2B_SHA, SCROLL50R2_SHA, ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
+            from verify_m21_g4a_delivery import G4A_SHA
+            if sha256(active).hexdigest() in (G4A_SHA, G3D_SHA, G3C2_SHA, G3C1_SHA, G3B2_SHA, G3A2_SHA, G2B_SHA, SCROLL50R2_SHA, ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
                 from active_library import verify_active
                 assert verify_active(repo_root)[0] == active
             elif sha256(active).hexdigest()==ALPHA28_SHA:
