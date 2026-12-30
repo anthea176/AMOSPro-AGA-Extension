@@ -41,7 +41,7 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ### Après généralisation : M21 puis M20
 
-[M21 R3](M21_ALPHA36_R3_2026-12-27.md) et [HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md) validées selon leurs preuves. AGTM DATA Save/Load, tuiles et scrolling horizontal B/C PASS ; [preuves scrolling](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md), [deux pages/overlays](AGTM_DB_DIRTY_WINUAE_2026-11-26.md), [spécification M20](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Avant M20 : Aga Print, IFF/fermeture, C2P. Puis M22 input/joystick, M23/M24 C2P/Copper, optimisations.
+[M21 R3](M21_ALPHA36_R3_2026-12-27.md) et [HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md) validées selon leurs preuves. AGTM DATA Save/Load, tuiles et scrolling horizontal B/C PASS ; [preuves scrolling](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md), [deux pages/overlays](AGTM_DB_DIRTY_WINUAE_2026-11-26.md), [spécification M20](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Avant M20 : texte/polices, IFF/fermeture, C2P. Puis M22 input/joystick, M23/M24 C2P/Copper, optimisations.
 
 
 **Réserves avant publication 0.15 :** End Runtime ; Fast RAM -17024 octets sur alpha.27 ; AGPC/Playfield V2 B/C fonctionnelles PASS, retour visuel sans mesure indépendante ; strict0 et D non testés. [Inventaire](FUTURE_LIMITS_OS_COMPATIBILITY.md).
@@ -55,7 +55,7 @@ Référence active : alpha.47G3D, 126 commandes / 127 signatures / 283 AP20. [Pr
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
 | M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) ; [G3D clos A/B/C + visuel, D non testé](M21_G3D_BATCH_2026-12-30.md) | Moyenne / moyen |
-| M21-G4 | Texte, Aga Print, polices | Prochain chantier : audit puis contrat avant raccordement au PF sélectionné | Moyenne / faible à moyen |
+| M21-G4 | Texte, polices | [G4A source](M21_G4A_TEXT_2026-12-30.md) ; G4B à étudier | Moyenne / moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
 | M21-G7 | PF2 dynamique, double buffering indépendant et synchronisation DMA | Étude structurelle séparée, avant toute implémentation | Très élevée / très élevé |

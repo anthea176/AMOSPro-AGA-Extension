@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**30/12/2026 — M21-G4A source alpha.48G4A : Gate A locale PASS, CI à relever, aucune bascule.** [Contrat, routes et preuves](M21_G4A_TEXT_2026-12-30.md) : 260868 o, SHA256 `a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e`, 290 dessins/1248 refus, deux builds identiques, G3D/G3C2 régressions PASS. Lib alpha.47G3D, LAST_GOOD, ASC et archives intacts. B/C/D non testées pour G4A ; prochain palier après CI et autorisation expresse. G4B sélecteurs de police à étudier séparément.
+
 **30/12/2026 — alpha.47G3D active, M21-G3 clos A/B/C + visuel.** CI native G3D PASS ; 13/15 post-bascule, deux chaînages historiques corrigés, CI à relever. Runtime et Compiler PASS : 54 pixels, 36 refus, 9 Batch, 6 swaps, ERR 0, Chip/Fast delta 0 ; auteur « pas de corruption ». [Preuves](M21_G3D_BATCH_2026-12-30.md). LAST_GOOD, Lib et ASC intacts ; D non testé. Suite : audit G4 Texte et polices.
 
 **30/12/2026 — G3D source candidat alpha.47G3D, pas de bascule.** 260008 o, SHA256 `e71bd05c87c41de36219a2fa7dcb94cd478c33423d65bd6473cae9a010d5c73f`. A locale PASS : 260 succès/1858 refus, double build et régressions. [Contrat et preuves](M21_G3D_BATCH_2026-12-30.md). CI à relever ; attendre accord explicite de bascule TEST/ASC. Lib alpha.46, LAST_GOOD, ASC et archives intacts. B/C/D non testés.
