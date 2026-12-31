@@ -10,7 +10,11 @@
     ifd HWARF_DPF_SCROLL
     ifd M21_G4B1
     ifd M21_G5B1
+    ifd M21_G5B2
+M21_CTX_SIZE equ 3056
+    else
 M21_CTX_SIZE equ 2908  ; 860-byte owner + 64 x 32 byte CPU-only slots
+    endc
     else
 M21_CTX_SIZE equ 860
     endc
@@ -401,7 +405,11 @@ m21_public_retire:
     move.l M21_END2(a0),464(a5)
 m21_public_free:
     ifd M21_G4B2
+    ifd M21_G5B2
+    bsr.l g5b2_free_prepare
+    else
     bsr.l g4b2_free_prepare      ; exact 6-byte hook
+    endc
     else
     ifd M21_G4B1
     bsr.l g4b_free_prepare       ; exactly replaces 6 bytes; A2=context,A6=Exec

@@ -14,7 +14,8 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False, g3d=False, g4a=False, g4b1=False, g4b2=False, g5a1=False, g5a2=False, g5b1=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False, g3d=False, g4a=False, g4b1=False, g4b2=False, g5a1=False, g5a2=False, g5b1=False, g5b2=False):
+    assert not g5b2 or g5b1
     assert not g5b1 or g5a2
     assert not g5a2 or g5a1
     assert not g5a1 or g4b2
@@ -88,6 +89,9 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         names.update({"aga bob":"m21_g5b1_set", "aga bob off":"m21_g5b1_off",
                       "aga x bob":"m21_g5b1_x", "aga y bob":"m21_g5b1_y",
                       "aga i bob":"m21_g5b1_i", "aga bob bank free":"m21_g5b1_free"})
+    if g5b2:
+        names.update({"aga bob draw":"m21_g5b2_draw", "aga bob clear":"m21_g5b2_clear",
+                      "aga bob update":"m21_g5b2_update", "aga swap":"m21_g5b2_swap"})
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
@@ -106,6 +110,27 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         assert len(selected)==1
         lines.remove(selected[0]); lines.insert(lines.index('m21_routes:')+1,selected[0])
         routes='\n'.join(lines)+'\n'
+    guards=[]
+    if g5b2:
+        writes={"aga blit fill","aga blit clear","aga blit line","aga blit quad",
+                "aga bob blit","aga bob batch","aga bank image draw","aga image region",
+                "aga image draw","aga iff load","aga blit copy","aga back fill",
+                "aga screen pattern","aga c block draw","aga c block restore",
+                "aga f icon","aga f blit","aga cache blit","aga text"}
+        for row in walk_tokens(oldt):
+            if row["name"] not in writes or not row["signature"]: continue
+            sig=row["signature"]
+            stub=oldp[row["instruction"] if sig.startswith("I") else row["function"]]
+            key=int.from_bytes(stub[2:6],"big")
+            dest=names.get(row["name"],mapping[key])
+            guard=f"g5b2_guard_{key:08x}"
+            old=f"dc.l ${key:08x},{dest}-m21_routes"
+            assert routes.count(old)==1, row
+            routes=routes.replace(old,f"dc.l ${key:08x},{guard}-m21_routes")
+            nargs=len(sig[1:].split(",")) if sig[1:] else 0
+            refusal=f"m21_refuse_{'i' if sig[0]=='I' else 'f'}_{4*max(nargs-1,0)}"
+            guards += [guard+":","    bsr.l g5b2_write_allowed",f"    beq.l {refusal}",f"    bra.l {dest}"]
+        assert len(guards)==4*len(writes)
     with TemporaryDirectory() as work:
         tmp=Path(work)
         (tmp/'m21_public_routes.inc').write_text(routes)
@@ -167,7 +192,10 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
             (tmp/'m21_g5b1_stamp.bin').write_bytes(stamp)
             (tmp/'m21_g5b1_stamp.inc').write_text('G5B1_STAMP_CAPTURE equ %d\nG5B1_STAMP_VERIFY equ %d\n'%(sl['stamp_capture_entry'],sl['stamp_verify_entry']))
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G5B1_OBJECTS_MC68020.s"\n')
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()) + (('M21_G4B1=1',) if g4b1 else ()) + (('M21_G4B2=1',) if g4b2 else ()) + (('M21_G5B1=1',) if g5b1 else ()))
+        if g5b2:
+            with (tmp/'hwarf.s').open('a') as f:
+                f.write('\n    include "M21_G5B2_RENDER_MC68020.s"\n'+'\n'.join(guards)+'\n')
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()) + (('M21_G4B1=1',) if g4b1 else ()) + (('M21_G4B2=1',) if g4b2 else ()) + (('M21_G5B1=1',) if g5b1 else ()) + (('M21_G5B2=1',) if g5b2 else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)+int(palette_g2b)+3*int(g3a2)+int(g3c1)+int(g4b2)+int(g5b1)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native

@@ -1,0 +1,76 @@
+name: M21 G5B2 DPF persistent Bob rendering source CPU
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m21_g5b2_in_memory.py'
+      - 'tools/test_m21_g5b2_cpu.py'
+      - 'tools/build_hwarf_dpf1_in_memory.py'
+      - 'tools/test_hwarf_scroll50_cpu.py'
+      - 'src/native/m21/M21_ALPHA36_PUBLIC_MC68020.s'
+      - 'src/native/m21/M21_G5B2_RENDER_MC68020.s'
+      - 'tests/proto/m21_g5b2/M21_G5B2_RENDER.asc'
+      - '.github/workflows/m21-g5b2-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Verify exact candidate and protected inputs
+        run: |
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          git diff --exit-code 02be04a4a2b57a37075ae09e559aeabffc949dbb -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
+          test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 094d27addd6a1bd541ded633e6718328ca5338f8
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/current/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/amos_preflight.py tests/proto/m21_g5b2/M21_G5B2_RENDER.asc --strict-target --fail-on-warnings
+          export VASM
+          PYTHONPATH=tools python3 -B - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          import os
+          from build_m21_g5b2_in_memory import build,G5B2_SHA
+          from test_m21_g5b2_cpu import run
+          from test_m21_g5b1_cpu import run as metadata,run_integration
+          from test_m21_g5a2_cpu import run as bankfree,run_integration as freeintegration
+          from test_m21_g5a1_cpu import run as masks
+          from test_hwarf_scroll50_cpu import main as scroll
+          vasm=Path(os.environ['VASM'])
+          active=Path('dist/AMOSPro_AGA.Lib').read_bytes()
+          image=build(vasm)
+          assert image==build(vasm) and sha256(image).hexdigest()==G5B2_SHA
+          assert image!=active
+          metadata(active); run(image); run_integration(image); bankfree(image); freeintegration(image); masks(image)
+          p=Path(os.environ['RUNNER_TEMP'])/'g5b2-fixture.bin'; p.write_bytes(image)
+          scroll(vasm,p)
+          PYTHON
+          git diff --exit-code -- dist tests/current tests/passed archive
