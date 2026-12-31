@@ -612,3 +612,6 @@ La racine de `tools/` conserve les builders, tests CPU et outils génériques ut
 - `inspect_winuae_dump.py` : diagnostic WinUAE.
 
 `tools/obsolete/` conserve les anciennes générations. Ne pas promouvoir ni écraser la R10 `LAST_GOOD`. Consulter [les détails du R15 Clear](../docs/M6_BLITTER_R15.md), avec R14 Fill et R13 Copy déjà validés sous WinUAE.
+
+**01/01/2027 — alpha.56G5B3B1 TEST active (accord auteur).** Gate A source CI 21/21 PASS, reçu CI 53032045610 exact ; 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, blob `d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22`, 126 noms / 127 signatures / 283 AP20. ASC G5B3a archivé byte-exact ; [banc G5B3b1](../tests/current/README.md) unique. LAST_GOOD alpha.28, Mixed Depth et archives inchangés. B/C/visuel/D à établir, CI post-bascule à relever.
+

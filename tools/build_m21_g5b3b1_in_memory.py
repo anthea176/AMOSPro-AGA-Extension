@@ -13,6 +13,7 @@ from audit_ap20 import inspect,parse,token_role_issues,walk_tokens
 from ap20_v2_island_dispatch import DISPATCH_V2,pc16_displacements,MAX_UNIT_BYTES
 from build_quad_compiler_alpha35 import compiler_source_index
 
+G5B3B1_SHA="ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78"
 KEYS={0xfabc52}
 PREFIX=46386
 
@@ -53,7 +54,7 @@ def build(vasm):
     title=n.replace(b'alpha.55G5B3A',b'alpha.56G5B3B1');assert title!=n
     image=repack_ap20(parent,t,q,title);assert unpack_ap20(image)==(t,q,title)
     a=inspect(parse(image));assert not a['issues'] and not token_role_issues(a['tokens'])
-    assert len(image)>len(parent)
+    assert len(image)==269924 and sha256(image).hexdigest()==G5B3B1_SHA
     print('M21_G5B3B1_BUILD',len(image),sha256(image).hexdigest(),'group',len(native),'delta',len(native)-len(old),'changed',sorted(changed),flush=True)
     return image
 
