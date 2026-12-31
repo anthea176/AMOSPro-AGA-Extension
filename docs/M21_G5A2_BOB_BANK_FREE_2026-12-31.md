@@ -55,3 +55,7 @@ pas de mesure cycle/DMA. Builder `tools/build_m21_g5a2_in_memory.py`.
 - D, strict0 et timing physique non testés.
 
 Pas de changement des fichiers actifs, des archives ou de LAST_GOOD.
+
+## CI source — 31/12/2026
+
+[Workflow G5A2 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52947749796), commit `b2f8136c99a2ac9af95226272e76774c08ed3521` : double reconstruction exacte, 32 cas natifs, 8 couples layout/profondeur intégrés, G5A1 (32 cas), G4/G3/G2 et scrolling (208 frames IRQ, 32 Open/Close, huit cycles AP20, 200 swaps) PASS. CI documentation du premier commit FAIL uniquement par dépassement roadmap de 41 caractères ; correction `f033bef76441b0a399cedb6dfd1a8ce5834288cf`, documentation PASS. Au pointage : 14/15 workflows non documentaires PASS ; DPF2A historique en cours. Gate B/C/visuel/D non testées, pas de bascule.
