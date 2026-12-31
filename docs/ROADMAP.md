@@ -12,9 +12,9 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.48G4A](../dist/AMOSPro_AGA.Lib), 260868 o, SHA256 `a2ae3bcc1cd8954e125c6bf60ae5b03eaba764a752c8268bd4cfb22c74c9ac8e`, 126 noms/127 signatures/283 AP20. A locale PASS ; CI en attente ; B/C + visuel PASS ; D non testée. |
+| Lib active | [alpha.49G4B1](../dist/AMOSPro_AGA.Lib), 261576 o, SHA256 `35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d`, 126 noms/127 signatures/283 AP20. A locale PASS ; CI en attente ; B/C/visuel/D G4B1 à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [M21_G4A_TEXT.asc](../tests/current/M21_G4A_TEXT.asc) · G3D, G2 et Mixed Depth archivés · [protocole](../tests/current/README.md). |
+| ASC unique | [M21_G4B1_FONT.asc](../tests/current/M21_G4B1_FONT.asc) · G4A, G3D, G2 et Mixed Depth archivés · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -48,14 +48,14 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Référence active : alpha.48G4A, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan approuvé, non validation des travaux restants. Vérifier les routes exactes avant chaque lot ; ne pas réimplémenter les routes compatibles.
+Référence active : alpha.49G4B1, 126 commandes / 127 signatures / 283 AP20. [Preuves HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md). Plan approuvé, non validation des travaux restants. Vérifier les routes exactes avant chaque lot ; ne pas réimplémenter les routes compatibles.
 
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
 | M21-G1 | Socle DPF, PF1 double buffer, primitives, scroll autonome HWARF | Développement terminé ; A/C et visuel R2 PASS, B/D R2 à faire | — |
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
 | M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) ; [G3D clos A/B/C + visuel, D non testé](M21_G3D_BATCH_2026-12-30.md) | Moyenne / moyen |
-| M21-G4 | Texte, polices | [G4A clos B/C + visuel](M21_G4A_TEXT_2026-12-30.md), A locale PASS, CI en attente ; [G4B1 source alpha.49G4B1](M21_G4B1_FONT_2026-12-30.md), A locale PASS, CI à relever ; G4B2 à suivre | Moyenne / moyen |
+| M21-G4 | Texte, polices | [G4A clos B/C + visuel](M21_G4A_TEXT_2026-12-30.md), A locale PASS, CI en attente ; [G4B1 TEST alpha.49G4B1](M21_G4B1_FONT_2026-12-30.md), A locale PASS, CI en attente, B/C/visuel à établir ; G4B2 à suivre | Moyenne / moyen |
 | M21-G5 | Bobs persistants, animation, masques, collisions, sprites matériels et priorités | Audit puis raccordement ; préserver les routes AGBO existantes | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
 | M21-G7 | PF2 dynamique, double buffering indépendant et synchronisation DMA | Étude structurelle séparée, avant toute implémentation | Très élevée / très élevé |

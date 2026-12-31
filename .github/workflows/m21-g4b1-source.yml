@@ -48,15 +48,15 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = ff58f1e141f91d3a53600ef0785546372a37c21b
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 5b051c55fa99f1b6d2e8a8b440c6d3dfaef35854
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G4A_TEXT.asc)" = 8e6d3cbfb230dc3abe1f378db6f6c078fe19493f
+          test "$(git hash-object tests/current/M21_G4B1_FONT.asc)" = 0cca671c9bca0c2395b1b82a15990e1acd770a77
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g4a_delivery.py
+          python3 -B tools/verify_m21_g4b1_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -77,8 +77,10 @@ jobs:
           from test_m21_g3a_banks_cpu import run as gate
           from test_hwarf_scroll50_cpu import main as scroll
           vasm=Path(os.environ['VASM'])
-          assert parent(vasm)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          from subprocess import check_output
+          assert parent(vasm)==check_output(["git","cat-file","blob","ff58f1e141f91d3a53600ef0785546372a37c21b"])
           image=build(vasm); assert image==build(vasm) and sha256(image).hexdigest()==G4B1_SHA
+          assert image==Path("dist/AMOSPro_AGA.Lib").read_bytes()
           print('M21_G4B1_BUILD_PASS',len(image),sha256(image).hexdigest())
           fonts(image); text(image); batch(image); caches(image); run(image); iff(image); run_legacy(); rect(image); capture(image); gate(image); palette(image)
           with TemporaryDirectory() as work:
@@ -88,5 +90,5 @@ jobs:
           python3 -B tools/test_m14_font_select_r37.py
           python3 -B tools/test_m14_font_bank_r38.py
           python3 -B tools/test_m16_bank_api_r54.py
-          python3 -B tools/amos_preflight.py tests/current/M21_G4A_TEXT.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G4B1_FONT.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed
