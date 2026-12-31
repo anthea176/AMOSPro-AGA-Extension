@@ -9,7 +9,11 @@
     ifd HWARF_DPF2F
     ifd HWARF_DPF_SCROLL
     ifd M21_G4B1
+    ifd M21_G5B1
+M21_CTX_SIZE equ 2908  ; 860-byte owner + 64 x 32 byte CPU-only slots
+    else
 M21_CTX_SIZE equ 860
+    endc
     else
 M21_CTX_SIZE equ 848
     endc

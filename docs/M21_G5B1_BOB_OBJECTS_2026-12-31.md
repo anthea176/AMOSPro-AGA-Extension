@@ -1,0 +1,65 @@
+# M21 G5B1 — persistent Bob metadata, source candidate only
+
+Author-approved 31/12/2026. Main only; no installation or archive movement.
+Reference HEAD `02be04a4a2b57a37075ae09e559aeabffc949dbb`,
+alpha.52G5A2 (262848 bytes, SHA256
+`e4212bd7b673cbce3e34914c4857275c820eb208f4514cafb6d3a5f7e6610100`).
+MC68020 minimum. Candidate `0.15.0-alpha.53G5B1` 264280 bytes, SHA256
+`00bd6d09820cba97784adb3537dbc696ff02f37b70d0a133486c0d084676d57e`.
+Builder `tools/build_m21_g5b1_in_memory.py`, exact G5A2 source parent.
+126 tokens, 127 signatures, 283 AP20 entries unchanged; public group 280
+44954 -> 46386 bytes; six route target changes and two context-size
+immediates only in the old prefix. All other AP20 groups unchanged.
+
+## Contract
+- Aga Bob N,X,Y,I (instruction): create/replace slot 1..64 only with live
+  DPF double buffer, PF1 selected, valid AGBO selection, image 1..4096
+  present and source depth <= logical PF1. Signed coordinates -32768..32767.
+  Invalid input leaves existing slot unchanged. No draw or Swap.
+- Aga Bob Off N (instruction): deactivate slot, idempotent.
+- Aga X/Y/I Bob(N): active matching owner/stamp/epoch yields x/y/image;
+  invalid returns -32769 (legacy getter sentinel). Off/getters work with
+  either PF selected; SET only PF1. No PF2 mutation.
+- Aga Bob Bank Free: checked G5A2 release, then disable only matching
+  bank's persistent slots, even if no Chip staging occurred. Public AGBO
+  bank remains intact. No implicit draw or Swap.
+- 64 x 32 byte CPU-only slots appended to cleared DPF owner (860 -> 2908
+  bytes). No extra Chip allocation or DMA. Exact signed word layout:
+  bank (0 inactive), image, x, y; 16-byte source stamp; epoch; reserved.
+- Reuse source P0f stamp and relocated group250 P2a notification read/arm.
+  Every getter revalidates the live bank, never dereferences a saved
+  payload pointer. Any Bnk.Change invalidates **all prior registrations**
+  conservatively, including other banks. Prepare all source banks first,
+  then SET; re-register after any bank change. This avoids notified ABA
+  even if address and generation are reused. Unnotified third-party ABA
+  remains outside the guarantee; mapped size/header/stamp checks cover
+  ordinary stale/erased/shrunk banks. No drawing of unvalidated data.
+- Normal DPF Close/End frees the extended owner, releases existing cache,
+  disarms the notification. No new callback slot or mono State edits.
+- Draw/Clear/Update/other persistent controls remain refused as before.
+  G5B2 will own detached-page restoration/dirty tracking; no legacy B7/B8
+  transaction redirect. No change to sprite or scroll architecture.
+
+## Gate A
+Local: two source reconstructions identical; SHA and AP20 shape verified;
+8 exact CPU cases (Runtime/direct layouts x four depth pairs), 64 slots,
+multi-bank identity, limits, refusal, selective release, notified ABA,
+header shrink, no visual write, no legacy route change and canary.
+G5A2 32 native release/ABI cases PASS on G5B1. Policy self-test PASS.
+ASC strict source preflight PASS. Full modeled integration and regression
+CI pending (machine68k unavailable locally). B/C/D not executed.
+
+## Candidate bench (not active)
+[ASC](../tests/design/m21_g5b/M21_G5B1_OBJECTS.asc), SHA256
+`e5e92ad533cffdb3a9ec15d71d53efcf0738f56834972ee1c68db49ad2718d52`.
+Only after explicit test activation: install the candidate, restart AMOS,
+banks 26..29 free, Project -> Merge ASCII. No resource bank required.
+Runtime (Prg State 1), then freshly compiled **without Include Error
+Messages** (-1). Logs RAM:M21_G5B1_RUNTIME.TXT and
+RAM:M21_G5B1_COMPILED.TXT (save each before reset). Expected 4 cases,
+256 slots, 36 refusals, 4 swaps/close returns, ERR 0; no Bob drawn,
+stationary yellow PF1 rectangle and blue PF2 lower half; no corruption.
+Check Chip/Fast deltas; no performance claim.
+
+Active library, LAST_GOOD, current ASC and existing archives unchanged.
+Next: CI and separate authorization before test activation.

@@ -48,7 +48,7 @@ def capture():
     assert max(ns['F'].values())<320
     return ns['emit_g4_p0a_get_bob']()
 
-def symbols(group, *, g5a1=False, g5a2=False):
+def symbols(group, *, g5a1=False, g5a2=False,g5b1=False):
     # Existing group is exactly the R4 parent (checked by its builder).
     native,l,*_=source_native_probe()
     lines=[]
@@ -76,5 +76,12 @@ def symbols(group, *, g5a1=False, g5a2=False):
         for k,expected in (('p2b_bank_free',43480),('p2b_owner',44144)):
             at=P2D_BASE+l[k]
             assert at==expected
+            lines.append(f'DPF_BOB_{k.upper()} equ {at-len(DISPATCH_V2)}')
+    if g5b1:
+        assert g5a2
+        for k,expected in (('read_entry',26458),):
+            at=P2D_BASE+l[k]
+            assert at==expected
+            assert group[at:at+220]==wide[l[k]:l[k]+220]
             lines.append(f'DPF_BOB_{k.upper()} equ {at-len(DISPATCH_V2)}')
     return '\n'.join(lines)+'\n'
