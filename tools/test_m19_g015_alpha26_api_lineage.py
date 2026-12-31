@@ -242,7 +242,8 @@ def check_repo() -> None:
         from verify_m21_g5b1_delivery import G5B1_SHA
         from verify_m21_g5b2_delivery import G5B2_SHA
         from verify_m21_g5b3a_delivery import G5B3A_SHA
-        if sha256(installed).hexdigest() in (G5B3A_SHA, G5B2_SHA, G5B1_SHA, G5A2_SHA, G5A1_SHA, G4B2_SHA, G4B1_SHA, G4A_SHA, G3D_SHA, G3C2_SHA, G3C1_SHA, G3B2_SHA, G3A2_SHA, G2B_SHA, SCROLL50R2_SHA, ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
+        from verify_m21_g5b3b1_delivery import G5B3B1_SHA
+        if sha256(installed).hexdigest() in (G5B3B1_SHA, G5B3A_SHA, G5B2_SHA, G5B1_SHA, G5A2_SHA, G5A1_SHA, G4B2_SHA, G4B1_SHA, G4A_SHA, G3D_SHA, G3C2_SHA, G3C1_SHA, G3B2_SHA, G3A2_SHA, G2B_SHA, SCROLL50R2_SHA, ALPHA29_SHA, ALPHA30_SHA, ALPHA34_SHA, ALPHA35_SHA, ALPHA36_R3_SHA, DPF2G_SHA):
             from active_library import verify_active
             assert verify_active(ROOT)[0] == installed
         elif sha256(installed).hexdigest()==ALPHA28_SHA:
