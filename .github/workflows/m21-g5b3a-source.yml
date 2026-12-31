@@ -82,3 +82,13 @@ jobs:
           print('G5B3A_SOURCE_CPU_GATE_A_PASS',len(image),sha256(image).hexdigest())
           PYTHON
           git diff --exit-code -- dist tests/current tests/passed archive
+      - name: Export exact validated candidate receipt (temporary CI bytes)
+        run: |
+          python3 -B - <<'PYTHON'
+          import base64, hashlib, pathlib, os
+          image=(pathlib.Path(os.environ['RUNNER_TEMP'])/'g5b3a-fixture.bin').read_bytes()
+          assert len(image)==269788 and hashlib.sha256(image).hexdigest()=='dd42281c4325c442d2d16820fbc13ea575d12e194986be79e87a0031c3f1204d'
+          receipt=base64.b64encode(image).decode('ascii')
+          for i in range(0,len(receipt),3000):
+              print('G5B3A_RECEIPT_%04d '%(i//3000)+receipt[i:i+3000])
+          PYTHON
