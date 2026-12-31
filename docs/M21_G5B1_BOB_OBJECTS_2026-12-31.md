@@ -87,4 +87,4 @@ CI post-bascule `157b5cf9b67e07cd5896bc439441f1e758436c0a` : 19/21 PASS, dont G5
 
 ## Correction du contrôle historique
 
-Le commit [`a18c8fda`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/a18c8fda6f3292e1cdbb9deb2654b8d8c9bddc21) ajoute la vérification G5B1 puis G5A2 archivée dans le seul contrôle `build_mixed_depth_release.py`. Reconstruction locale alpha.34 et preuves PASS ; [CI Line/Quad](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52966153624) déclenchée. Aucun changement de Lib, banc ou archives.
+Le commit [`a18c8fda`](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/a18c8fda6f3292e1cdbb9deb2654b8d8c9bddc21) ajoute la vérification G5B1 puis G5A2 archivée dans le seul contrôle `build_mixed_depth_release.py`. Reconstruction locale alpha.34 et preuves PASS ; [CI Line/Quad](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52966153624) PASS ; 5/5 CI du correctif PASS. Les deux échecs historiques post-bascule ont été corrigés et rejoués avec succès. G5B1 clos fonctionnellement, D/strict0 et timing non testés. Aucun changement de Lib, banc ou archives.
