@@ -84,6 +84,10 @@ jobs:
           priority_clip(image); render(image); run_integration(image); freeintegration(image); masks(image)
           p=Path(os.environ['RUNNER_TEMP'])/'g5b3b1-fixture.bin'; p.write_bytes(image)
           scroll(vasm,p)
+          assert len(image)==269924 and sha256(image).hexdigest()=='ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78'
+          import base64
+          encoded=base64.b64encode(image).decode('ascii')
+          for i in range(0,len(encoded),3000): print('G5B3B1_RECEIPT_%04d %s'%(i//3000,encoded[i:i+3000]),flush=True)
           print('G5B3B1_SOURCE_CPU_GATE_A_PASS',len(image),sha256(image).hexdigest())
           PYTHON
           git diff --exit-code -- dist tests/current tests/passed archive
