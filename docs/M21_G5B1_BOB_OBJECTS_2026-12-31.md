@@ -50,7 +50,7 @@ ASC strict source preflight PASS. Full modeled integration and regression
 CI pending (machine68k unavailable locally). B/C/D not executed.
 
 ## Candidate bench (not active)
-[ASC](../tests/design/m21_g5b/M21_G5B1_OBJECTS.asc), SHA256
+[ASC](../tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc), SHA256
 `e5e92ad533cffdb3a9ec15d71d53efcf0738f56834972ee1c68db49ad2718d52`.
 Only after explicit test activation: install the candidate, restart AMOS,
 banks 26..29 free, Project -> Merge ASCII. No resource bank required.
@@ -63,3 +63,5 @@ Check Chip/Fast deltas; no performance claim.
 
 Active library, LAST_GOOD, current ASC and existing archives unchanged.
 Next: CI and separate authorization before test activation.
+
+Correction CI : banc candidat déplacé byte-identique de tests/design vers tests/proto, conformément à la politique de livraison. Aucun fichier actif ou archivé modifié.

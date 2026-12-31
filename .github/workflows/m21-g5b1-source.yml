@@ -10,7 +10,7 @@ on:
       - 'tools/test_hwarf_scroll50_cpu.py'
       - 'src/native/m21/M21_ALPHA36_PUBLIC_MC68020.s'
       - 'src/native/m21/M21_G5B1_OBJECTS_MC68020.s'
-      - 'tests/design/m21_g5b/M21_G5B1_OBJECTS.asc'
+      - 'tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc'
       - '.github/workflows/m21-g5b1-source.yml'
   workflow_dispatch:
 permissions:
@@ -52,7 +52,7 @@ jobs:
           test "$(git hash-object tests/current/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/verify_m21_g5a2_delivery.py
-          python3 -B tools/amos_preflight.py tests/design/m21_g5b/M21_G5B1_OBJECTS.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc --strict-target --fail-on-warnings
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
