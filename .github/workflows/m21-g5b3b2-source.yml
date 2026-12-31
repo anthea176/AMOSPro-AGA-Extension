@@ -91,6 +91,27 @@ jobs:
           priority_clip(image); render(image); run_integration(image); freeintegration(image); masks(image)
           p=Path(os.environ['RUNNER_TEMP'])/'g5b3b2-fixture.bin'; p.write_bytes(image)
           scroll(vasm,p)
+          assert len(image)==271268 and sha256(image).hexdigest()=='355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd'
           print('G5B3B2_SOURCE_CPU_GATE_A_PASS',len(image),sha256(image).hexdigest())
           PYTHON
           git diff --exit-code -- dist tests/current tests/passed archive
+
+      - name: Export verified candidate (temporary CI artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: m21-g5b3b2-verified
+          path: ${{ runner.temp }}/g5b3b2-fixture.bin
+          if-no-files-found: error
+          retention-days: 7
+      - name: Export exact changed AP20 group for independent receipt
+        run: |
+          PYTHONPATH=tools python3 -B - <<'PYTHON'
+          import base64,zlib,os
+          from pathlib import Path
+          from compiler_relocation import unpack_ap20
+          image=(Path(os.environ['RUNNER_TEMP'])/'g5b3b2-fixture.bin').read_bytes()
+          group=unpack_ap20(image)[1][280]
+          data=base64.b64encode(zlib.compress(group,9)).decode()
+          for i in range(0,len(data),480):
+              print('G5B3B2_GROUP_CHUNK',i//480,data[i:i+480])
+          PYTHON
