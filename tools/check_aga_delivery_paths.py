@@ -403,12 +403,32 @@ def exact_g5b1_g5b2_campaign_move(base,head):
             and blob(base,PROTECTED_LIB)==blob(head,PROTECTED_LIB)==PROMOTION_ALPHA28_BLOB)
 
 
+def exact_g5b2_g5b3a_campaign_move(base,head):
+    """Author-approved exact G5B2 archive and G5B3a activation."""
+    def blob(ref,path):
+        r=subprocess.run(['git','rev-parse','--verify',f'{ref}:{path}'],
+                         capture_output=True,text=True,check=False)
+        return r.stdout.strip() if r.returncode==0 else None
+    src='tests/current/M21_G5B2_RENDER.asc'
+    dst='tests/passed/M21_G5B2_RENDER.asc'
+    new='tests/current/M21_G5B3A_ORDER_CLIP.asc'
+    oldsha='b0536c3395cfbed06a33eb4803dead97fadc3e0b'
+    return (blob(base,src)==oldsha and blob(base,dst) is None
+            and blob(head,src) is None and blob(head,dst)==oldsha
+            and blob(base,new) is None and blob(head,new)=='191ab249765fe917dcfa4e64870a4160b2a7dc6f'
+            and blob(base,CANONICAL_LIB)=='7bfe8506be81fcf2fa38cd15247caea3f5008315'
+            and blob(head,CANONICAL_LIB)=='3397ccfb4fecce149325d00b0b59d729726a304e'
+            and blob(base,PROTECTED_LIB)==blob(head,PROTECTED_LIB)==PROMOTION_ALPHA28_BLOB)
+
+
 def run_check(base: str, head: str) -> int:
     issues = []
     paths=changed_files(base, head)
     approved=PROTECTED_LIB in paths and (exact_p0_promotion(base, head) or exact_p1e_promotion(base, head) or exact_p2d_promotion(base, head) or exact_p2dl2b_promotion(base, head) or exact_alpha27_promotion(base, head) or exact_alpha28_promotion(base, head))
     archive_move=exact_mixed_g2_campaign_move(base,head)
     for path in paths:
+        if path=='tests/passed/M21_G5B2_RENDER.asc' and exact_g5b2_g5b3a_campaign_move(base,head):
+            continue
         if path=='tests/passed/M21_G5B1_OBJECTS.asc' and exact_g5b1_g5b2_campaign_move(base,head):
             continue
         if path=='tests/passed/M21_G5A2_BOB_BANK_FREE.asc' and exact_g5a2_g5b1_campaign_move(base,head):

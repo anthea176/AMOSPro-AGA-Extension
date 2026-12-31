@@ -1,5 +1,7 @@
 # Architecture technique — extension AMOS Professional 365 AGA
 
+**31/12/2026 — alpha.55G5B3A TEST active.** MC68020, 269788 o, groupe 280 de 51894 o (+3308), owner 4100 o (+1044), scratch +1024 o, frame +284 o, aucun Chip fixe ajouté. Priorités et clipping PF1 DB. [Contrat](M21_G5B3A_BOB_ORDER_CLIP_2026-12-31.md) ; A 18/18 PASS, B/C/D à établir.
+
 **31/12/2026 — alpha.54G5B2 TEST active sur accord auteur.** MC68020, 266480 o ; groupe DPF 280 de 48586 o, owner 3056 o, snapshots PF1 par page et 19 gardes READY/poison. [Contrat et preuve](M21_G5B2_BOB_RENDER_2026-12-31.md). A 18/18 CI PASS ; B/C/D à établir, LAST_GOOD intacte.
 
 **31/12/2026 — alpha.53G5B1 TEST active sur accord auteur.** MC68020, 264280 o, 283 AP20 ; groupe DPF 280 de 46386 o, 6 routes et deux tailles de contexte modifiées. Owner de 2908 o dont 2048 o de slots CPU-only (64 × 32). Pas de dessin ni DMA ; notification Bnk.Change invalide les anciens slots, Free ciblé. [Contrat et preuve](M21_G5B1_BOB_OBJECTS_2026-12-31.md). LAST_GOOD intacte ; B/C/D non exécutées.

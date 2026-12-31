@@ -16,3 +16,10 @@ Accord auteur : main uniquement, aucun changement de Lib active, LAST_GOOD, banc
 - [ASC prototype séparé](../tests/proto/m21_g5b3a/M21_G5B3A_ORDER_CLIP.asc), SHA256 `be42269fece63aba837426afc77fd6c5a2c7b2806c83641d270cc03086fda6b8`. Banks 26..29 libres, aucun asset externe. Ne pas lancer avant autorisation distincte de bascule. Runtime puis vrai Compiler sans Include Error Messages: 4 couples, 256 slots, 16 modes, 12 refus, 40 swaps, 4 fermetures, ERR0; vérifier visuel chevauchement/priorités et clipping, absence de traînées, deltas mémoire. B/C/D, strict0 et timing non exécutés.
 
 Prochaine étape : CI et reçu exact, puis accord distinct pour bascule TEST. Aucun changement d'API hors deux routes DPF, ni G5B3b/c/d ou sprites.
+
+
+## Gate A et bascule TEST
+
+**31/12/2026 — Bascule TEST alpha.55G5B3A autorisée par l'auteur.** Gate A source [18/18 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53027445986) sur `ef85b28ac3a5bf4d78b640d077e183a44e338e2f`, reconstruction double exacte, 269788 o SHA256 `dd42281c4325c442d2d16820fbc13ea575d12e194986be79e87a0031c3f1204d`, blob `3397ccfb4fecce149325d00b0b59d729726a304e`. Reçu de reconstruction CI [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53028116302). ASC unique M21_G5B3A_ORDER_CLIP.asc SHA256 `be42269fece63aba837426afc77fd6c5a2c7b2806c83641d270cc03086fda6b8`, proto identique ; G5B2 validé archivé byte-identique. LAST_GOOD, Mixed Depth et archives préexistantes inchangés. NEXT : B Runtime, C Compiler sans Include Error Messages et visuel ; D non exécutée. [Protocole](../tests/current/README.md).
+
+Groupe 280 : 51894 o (+3308), marge 13640 o. CPU G5B3A 8 cas PASS (4 modes, clipping, 64 objets, deux pages, nettoyage ABI), G5B2 8, G5B1 8, G5A2 8, G5A1 32 ; scroll 208 IRQ, 32 Open/Close, 8 AP20, 400 fields/200 swaps PASS. Pas de preuve B/C, D, timing ou endurance à ce stade.

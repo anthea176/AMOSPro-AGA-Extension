@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B2_RENDER.asc'
+      - 'tests/current/M21_G5B3A_ORDER_CLIP.asc'
       - 'tests/current/G3B_*.IFF'
       - 'tools/build_m21_g3c1_in_memory.py'
       - 'tools/verify_m21_g3c1_delivery.py'
@@ -59,15 +59,15 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 7bfe8506be81fcf2fa38cd15247caea3f5008315
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 3397ccfb4fecce149325d00b0b59d729726a304e
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
+          test "$(git hash-object tests/current/M21_G5B3A_ORDER_CLIP.asc)" = 191ab249765fe917dcfa4e64870a4160b2a7dc6f
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g5b2_delivery.py
+          python3 -B tools/verify_m21_g5b3a_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -90,5 +90,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B2_RENDER.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B3A_ORDER_CLIP.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed
