@@ -12,7 +12,7 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.56G5B3B1](../dist/AMOSPro_AGA.Lib), 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, 126 noms/127 signatures/283 AP20. A native/B/C PASS ; visuel sans anomalie observée ; D non testée ; CI doc à relever. |
+| Lib active | [alpha.56G5B3B1](../dist/AMOSPro_AGA.Lib), 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, 126 noms/127 signatures/283 AP20. A/B/C PASS ; visuel OK sur vidéo ; D non testée. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
 | ASC unique | [M21_G5B3B1_PLANES.asc](../tests/current/M21_G5B3B1_PLANES.asc) · G5A2/G5A1, G4, G3, G2, Mixed Depth archivés · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
