@@ -13,6 +13,6 @@
 3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G5A2_COMPILED.TXT`.
 4. Vérifier les Bobs masqués sur PF1/PF2, les fonds, le Swap et le scrolling (première passe). Aucune corruption graphique ; la banque non ciblée reste utilisable, la banque libérée doit être resélectionnée.
 
-Attendu : CASES=6, FREES=10, NOOPS=12, PIXELS=15, REFUSALS=6, SWAPS=4, CLOSE_RETURNED=3, SCROLLS=1, ERR=0, VERDICT PASS. Relever Chip/Fast delta (attendu 0). V1 Runtime : ERR29 avant toute libération ; V2 corrigé, B/C/visuel/D à établir.
+Attendu : CASES=6, FREES=10, NOOPS=12, PIXELS=15, REFUSALS=6, SWAPS=4, CLOSE_RETURNED=3, SCROLLS=1, ERR=0, VERDICT PASS. Relever Chip/Fast delta (attendu 0). V1 Runtime : ERR29 avant toute libération ; V2 : B/C et visuel auteur PASS le 31/12/2026, deltas Chip/Fast 0 dans les deux modes. D non testée.
 
 [Rapport G5A2](../../docs/M21_G5A2_BOB_BANK_FREE_2026-12-31.md) ; [G5A1 validé archivé](../passed/M21_G5A1_BOB_MASK.asc).

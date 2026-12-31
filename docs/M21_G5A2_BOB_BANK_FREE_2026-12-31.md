@@ -67,3 +67,21 @@ Pas de changement des fichiers actifs, des archives ou de LAST_GOOD.
 ## Runtime V1 FAIL / correction du banc V2
 
 [Log Runtime V1](evidence/M21_G5A2_RUNTIME_V1_FAIL_2026-12-31.TXT), SHA256 `fe96e9d592b66fd2d8246899c863a1bdc0a51c01e4f13c20ad26d5de60ba2337` : Prg State 1, ERR29 STAGE26 PASS1 PF0, CASES/FREES/PIXELS/SWAPS 0, CLOSE_RETURNED 1, Chip/Fast delta 0. Le refus précède la première commande Free ; aucune conclusion B sur G5A2. Le code de m21_scroll_start impose M21DB_PF2FRONT non nul. V1 tentait Start avant la première publication. Le banc V2 déplace le test scrolling après le premier Swap et les cas PF2 ; met en cache la banque 26, démarre le scroll, libère son cache, effectue un Swap supplémentaire, attend 120 VBL, vérifie position et Stop. SOURCE_TAG M21_G5A2_V2 ; ASC SHA256 `cf964cfa8324ef34b75831827d562b091b081e212a83fb451ab23e1d052c1566` ; préflight strict PASS, vérification livraison et modes logs PASS. Attendu maintenant SWAPS=4, autres compteurs inchangés. Aucun changement de Lib, natives, LAST_GOOD ou archives. Runtime/Compiler V2 à qualifier.
+
+## Clôture B/C et visuelle — 31/12/2026
+
+[CI V2 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52952720647), 13/13 workflows PASS sur `3a4a0a1f4d7ec95161324594165a500b484e0a0d`. Auteur : « ras ». SOURCE_TAG M21_G5A2_V2, alpha.52G5A2, CPU_ATTNFLAGS 32823 dans les deux modes.
+
+| Contrôle | Runtime (1) | Compiler (-1) |
+| --- | ---: | ---: |
+| RESULT / ERR / CHECK | 1 / 0 / 0 | 1 / 0 / 0 |
+| CASES / FREES / NOOPS | 6 / 10 / 12 | 6 / 10 / 12 |
+| PIXELS / REFUSALS | 15 / 6 | 15 / 6 |
+| SWAPS / CLOSE_RETURNED / SCROLLS | 4 / 3 / 1 | 4 / 3 / 1 |
+| CHIP_DELTA / FAST_DELTA | 0 / 0 | 0 / 0 |
+| VERDICT | PASS | PASS |
+
+- [Runtime V2](evidence/M21_G5A2_RUNTIME_V2_2026-12-31.TXT), SHA256 `1fa8364dd11b6f1ea8b320c115c877de4dea282cbf31b678b7e5ca81acf6a16b`.
+- [Compiler V2](evidence/M21_G5A2_COMPILED_V2_2026-12-31.TXT), SHA256 `e12aee19e9877d427158ad2bb286fd4c997261466f553163a35b267e126d56d2`.
+
+G5A2 clos fonctionnellement, visuel auteur PASS. D, strict0 et timing physique non testés. Aucun changement de Lib active, ASC, LAST_GOOD ou archives. Suite : audit et contrat détaillé G5B (Bobs persistants/animation et routes associées) avant toute implémentation.
