@@ -12,7 +12,7 @@ from verify_m21_g5a1_delivery import verify_pair as verify_g5a1
 ROOT=Path(__file__).resolve().parents[1]
 G5A1_BLOB="9b28a3d20298f9794f802c142ab4f9e7253a7406"
 ASC_PATH="tests/current/M21_G5A2_BOB_BANK_FREE.asc"
-ASC_SHA="9fb3eb6f9f856af800f5a189e0676b2246774a067d61f46903aa68c00d3d0969"
+ASC_SHA="cf964cfa8324ef34b75831827d562b091b081e212a83fb451ab23e1d052c1566"
 
 def verify_pair(image, good, root=ROOT, *, archived=False):
     root=Path(root)
