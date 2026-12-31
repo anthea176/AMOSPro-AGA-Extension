@@ -570,5 +570,5 @@ AGA : palette indexée selon profondeur (1–8 plans), modes EHB/HAM avec séman
 
 **Voir aussi :** [Roadmap](ROADMAP.md), [Index des docs](README.md), [Tests archivés](../tests/passed/), [Builders](../tools/README.md).
 
-**01/01/2027 — alpha.56G5B3B1 TEST active (accord auteur).** Gate A source CI 21/21 PASS, reçu CI 53032045610 exact ; 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, blob `d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22`, 126 noms / 127 signatures / 283 AP20. ASC G5B3a archivé byte-exact ; [banc G5B3b1](../tests/current/README.md) unique. LAST_GOOD alpha.28, Mixed Depth et archives inchangés. B/C/visuel/D à établir, CI post-bascule à relever.
+**01/01/2027 — alpha.56G5B3B1 TEST active (accord auteur).** Gate A source CI 21/21 PASS, reçu CI 53032045610 exact ; 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, blob `d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22`, 126 noms / 127 signatures / 283 AP20. ASC G5B3a archivé byte-exact ; [banc G5B3b1](../tests/current/README.md) unique. LAST_GOOD alpha.28, Mixed Depth et archives inchangés. B/C PASS, visuel sans anomalie observée ; D non testée. CI post-bascule 23/24, correctif documentaire à vérifier.
 
