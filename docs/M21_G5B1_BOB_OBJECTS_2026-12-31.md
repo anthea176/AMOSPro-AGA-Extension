@@ -65,3 +65,7 @@ Active library, LAST_GOOD, current ASC and existing archives unchanged.
 Next: CI and separate authorization before test activation.
 
 Correction CI : banc candidat déplacé byte-identique de tests/design vers tests/proto, conformément à la politique de livraison. Aucun fichier actif ou archivé modifié.
+
+## CI ciblée PASS (31/12/2026)
+
+[Native + intégration](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239596) et [politique CPU/livraison](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239561) 2/2 PASS sur `083e7ff15bee42caf1855340a0eb992f071c3993`. Même SHA cible ; 8 intégrations G5B1, 8 G5A2, 32 G5A1, scrolling (208 IRQ frames, 32 Open/Close, 8 cycles AP20, 400 champs/200 Swap) PASS. B/C/D non exécutées ; aucune bascule.
