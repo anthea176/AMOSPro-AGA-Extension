@@ -105,7 +105,11 @@ g4b_commit:
     bne.w g4b_discard
     cmpa.l d5,a6
     bne.w g4b_discard
+    ifd M21_G4B2
+    bra.w g4b2_os_commit        ; same 4 bytes, releases either kind
+    else
     movea.l G4B_FONT(a2),a1
+    endc
     move.l d4,G4B_FONT(a2)
     clr.l G4B_ALLOC(a2)
     clr.l G4B_KIND(a2)

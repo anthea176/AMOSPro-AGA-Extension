@@ -146,9 +146,9 @@ class Open(OpenParent,FontOS):
         if op=='closelib' and a1==db.GFX:assert not self.refs
         return super().os_call(m,addr,*args)
 
-def routes(image):
+def routes(image,bank_targets=(1352,1276)):
     _,p,_=unpack_ap20(image)
-    for layout,live,(off,target) in product(('runtime','direct'),(False,True),((0x512e,42976),(0x52ec,1352),(0x7856,1276),(0x324e,42118))):
+    for layout,live,(off,target) in product(('runtime','direct'),(False,True),((0x512e,42976),(0x52ec,bank_targets[0]),(0x7856,bank_targets[1]),(0x324e,42118))):
         m=Uc(UC_ARCH_M68K,UC_MODE_BIG_ENDIAN);m.ctl_set_cpu_model(UC_CPU_M68K_M68020);m.mem_map(0,0x100000)
         m.mem_write(BASE,p[146]);m.mem_write(PUB,p[280])
         stub=pack('>HhHH',0x6100,BASE-STUB-2,off,0x4e75) if layout=='runtime' else pack('>HIHH',0x4eb9,BASE,off,0x4e75)
@@ -165,8 +165,8 @@ def routes(image):
         assert m.reg_read(db.A[7])==STACK-4
     print('M21_G4B1_ROUTE_PASS 16 exact destinations')
 
-def run(image):
-    routes(image)
+def run(image,bank_targets=(1352,1276)):
+    routes(image,bank_targets)
     good=bad=draw=0
     for layout,d1,d2 in product(('runtime','direct'),range(1,5),range(1,5)):
         q=Machine(image,layout,d1,d2,81,69)

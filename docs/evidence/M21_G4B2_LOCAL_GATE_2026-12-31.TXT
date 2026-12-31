@@ -1,0 +1,49 @@
+M21 G4B2 local CPU gate - 31/12/2026
+Candidate source only; active library unchanged.
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+M21_G4B1_BUILD_PASS 261576 35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+G4B2 prefix delta [950, 951, 1786, 1787, 1788, 1789, 1842, 1843, 1844, 1845, 43258, 43259, 43260, 43261]
+G4B2 length 44782 targets 43684 43696
+M21_G4B2_BUILD 262676 7c2d8931d94b88237d8a87a2fafc3176d2c131f74f5a44b26d397cc950fc04b0
+G4B1 prefix delta [253, 946, 947, 948, 949, 950, 951, 987, 1778, 1779, 1780, 1781, 42390, 42391, 42392, 42393]
+G4B2 prefix delta [950, 951, 1786, 1787, 1788, 1789, 1842, 1843, 1844, 1845, 43258, 43259, 43260, 43261]
+G4B2 length 44782 targets 43684 43696
+M21_G4B2_BUILD 262676 7c2d8931d94b88237d8a87a2fafc3176d2c131f74f5a44b26d397cc950fc04b0
+M21_G4B2_BUILD_PASS 262676 7c2d8931d94b88237d8a87a2fafc3176d2c131f74f5a44b26d397cc950fc04b0
+M21_G4B1_ROUTE_PASS 16 exact destinations
+M21_G4B2_CPU_PASS 576 selections 1216 refusals 96 draws 1000 stress switches; both AP20 layouts; Close retry/End/reopen
+M21_G4B1_ROUTE_PASS 16 exact destinations
+M21_G4B1_CPU_PASS 320 selections 896 refusals 128 draws; both layouts; Open/Close retry/End/reopen
+M21_G4A_GATE_PASS 4 exact destinations
+M21_G4A_CPU_PASS 290 draws 1248 refusals; 16 depth pairs, two layouts
+M21_G3D_GATE_PASS 4 exact destinations
+M21_G3D_CPU_PASS 260 successes 1858 refusals
+M21_G3C2_CPU_PASS 3328 successes 2144 refusals
+M21_G3C1_CPU_PASS 1588 successes 2842 refusals; both AP20 layouts, 16 pairs, 3 methods, bank/pixel/padding/rollback
+M21_G3B2_CPU_PASS 398 imports, 488 refusals; both AP20 layouts, 16 depth pairs, local RGB24, masks, compression, atomic refusals and cleanup
+GENERIC_R2_IFF_COMPARATIVE_PASS 6 imports (historical mono; current mono path byte-exact)
+M21_G3B1_CPU_PASS 834 successful operations, 16 logical depth pairs, both layouts, both PFs, overlap, RGB24 and refusals
+M21_G3A2_CPU_PASS 384 roundtrip cases, both AP20 layouts, 16 logical depth pairs, PF1/PF2, local RGB24, masks, exact pixels and refusal/rollback
+M21_G3A1_EXACT_GATE_PASS 248 targets; both runtime/direct, owner present/absent
+M21_G2B_CPU_PASS 262676 7c2d8931d94b88237d8a87a2fafc3176d2c131f74f5a44b26d397cc950fc04b0 64 PF profiles; 2976 injected refusals; exact AGAPAL, full RGB32 cycles, IFF DOS transactions/canaries and ABI
+HWARF_SCROLL50_CPU_PASS 208 IRQ pixel frames, 32 Open/Close and eight AP20 lifecycles, deadline boundary, 400 independent fields with 200 swaps, stop/close, allocation failure, band exclusion
+R37 Font Select CPU 68000 Gate A PASS: 20 lifecycle groups
+R37 candidate: {'version': 'R37 0.10.9', 'sha256': 'bc6e7535ef300551298edae1a205ffdffa38db81e4126a5a42b36a0261b5e58a', 'size': 22328, 'named_commands': 43, 'segments': 49, 'new_token': ('aga font select', 48, '02,0'), 'changed_segments': [8, 36, 47, 48], 'target_query': 20994, 'target_close': 21022, 'Gate_A': 'REQUIRES_NATIVE_CPU_CI', 'Gate_B': 'NOT_TESTED'}
+R37 Gate B interpreted/WinUAE, C Compiler, D physical AGA: NOT TESTED
+R38 AMCAF BankFont CPU 68000 Gate A PASS: 60 lifecycle/rejection groups
+R38 built candidate: {'version': 'R38 0.11.0', 'sha256': '09b23a6cd1b8f8eb91b836b43a98ede4da2b16e0b6fb2173ac43ab54d684f366', 'size': 23380, 'named_commands': 44, 'segments': 50, 'new_command': ('aga font bank select', 49, '00,0'), 'changed_segments': [48, 49], 'release_calls': [108, 328, 418], 'Gate_A': 'REQUIRES_NATIVE_CPU_CI', 'Gate_B': 'NOT_TESTED'}
+R38 WinUAE Gate B, Compiler Gate C and physical AGA Gate D: NOT TESTED
+R54 Unicorn native AP20 ABI PASS: 12 cases with source-derived AMOS GetAdr, delegated legacy args, separate Compiler relocation
+R54 Gate A AP20 68000 relocation PASS: 53 commands, two additive wrappers 152 110 bytes
+AMOS WinUAE Gate B/C: NOT TESTED; R53 last tested source remains immutable
+----------------------------------------------------------------------
+Ran 20 tests in 0.077s
+
+OK
+M21_G4B1_DELIVERY_PASS 35013fab64ecf37dabbaea549fa673a5fc40e326ecb3725d2ee0393e84d45e3d f2040798f008c4c9324eaceb444b73a22a1c29a11a67bb5f98ff4d1c33cb1fb1
+AMOS PREFLIGHT: PASS (controle statique uniquement; Runtime/Compiler non testes)
+Bilingual README API PASS: 126 named AP20 commands documented in English and French with identical exact syntax; active library 0.15.0-alpha.49G4B1 matched.
+M21_G4B1_ROUTE_PASS 16 exact destinations
+M21_G4B2_CPU_PASS 576 selections 1216 refusals 96 draws 1000 stress switches; both AP20 layouts; Close retry/End/reopen
