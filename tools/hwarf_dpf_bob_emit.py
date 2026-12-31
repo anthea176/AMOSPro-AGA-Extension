@@ -48,7 +48,7 @@ def capture():
     assert max(ns['F'].values())<320
     return ns['emit_g4_p0a_get_bob']()
 
-def symbols(group, *, g5a1=False):
+def symbols(group, *, g5a1=False, g5a2=False):
     # Existing group is exactly the R4 parent (checked by its builder).
     native,l,*_=source_native_probe()
     lines=[]
@@ -67,4 +67,14 @@ def symbols(group, *, g5a1=False):
         at=P2D_BASE+l['mask_no_entry']
         assert at==11602
         lines.append(f'DPF_BOB_MASK_NO_ENTRY equ {at-len(DISPATCH_V2)}')
+    if g5a2:
+        # Exact G5 overlay, including checked release, owner/CPU guards,
+        # bounded registry traversal and same-owner orientation purge.
+        assert g5a1
+        for start,end in ((15774,18132),(43480,44014),(44144,44148)):
+            assert group[start:end]==wide[start-P2D_BASE:end-P2D_BASE]
+        for k,expected in (('p2b_bank_free',43480),('p2b_owner',44144)):
+            at=P2D_BASE+l[k]
+            assert at==expected
+            lines.append(f'DPF_BOB_{k.upper()} equ {at-len(DISPATCH_V2)}')
     return '\n'.join(lines)+'\n'
