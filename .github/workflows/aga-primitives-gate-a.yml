@@ -57,7 +57,7 @@ jobs:
       - name: Verify current test pair and protected alpha28
         run: |
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          if [ -f tests/current/M21_G5A2_BOB_BANK_FREE.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ]; then
+          if [ -f tests/current/M21_G5B1_OBJECTS.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ]; then
             python3 -B tools/verify_fast.py
           elif [ -f tests/current/M21_G2_PALETTE.asc ]; then
             test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 3dc5a4e7da49be94952f774c37f6def732ca2e51
@@ -82,7 +82,7 @@ jobs:
           python3 -B tools/test_primitive_p2_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
           python3 -B tools/build_aga_current.py --verify
           python3 -B tools/test_readme_api_coverage.py
-          if [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/M21_G5A2_BOB_BANK_FREE.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ]; then
+          if [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/M21_G5B1_OBJECTS.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ]; then
             python3 -B tools/build_mixed_depth_release.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
             python3 -B tools/build_quad_compiler_alpha35.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"
             python3 -B tools/test_primitive_compiler_alpha35_cpu.py --vasm "$RUNNER_TEMP/vasm/vasmm68k_mot"

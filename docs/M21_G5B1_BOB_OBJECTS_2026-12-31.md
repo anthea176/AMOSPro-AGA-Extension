@@ -50,7 +50,7 @@ ASC strict source preflight PASS. Full modeled integration and regression
 CI pending (machine68k unavailable locally). B/C/D not executed.
 
 ## Candidate bench (not active)
-[ASC](../tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc), SHA256
+[ASC](../tests/current/M21_G5B1_OBJECTS.asc), SHA256
 `e5e92ad533cffdb3a9ec15d71d53efcf0738f56834972ee1c68db49ad2718d52`.
 Only after explicit test activation: install the candidate, restart AMOS,
 banks 26..29 free, Project -> Merge ASCII. No resource bank required.
@@ -69,3 +69,7 @@ Correction CI : banc candidat déplacé byte-identique de tests/design vers test
 ## CI ciblée PASS (31/12/2026)
 
 [Native + intégration](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239596) et [politique CPU/livraison](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239561) 2/2 PASS sur `083e7ff15bee42caf1855340a0eb992f071c3993`. Même SHA cible ; 8 intégrations G5B1, 8 G5A2, 32 G5A1, scrolling (208 IRQ frames, 32 Open/Close, 8 cycles AP20, 400 champs/200 Swap) PASS. B/C/D non exécutées ; aucune bascule.
+
+## Bascule TEST autorisée 31/12/2026
+
+15/15 workflows techniques de la source PASS ; politique corrigée et CI G5B1 2/2 PASS ; documentation PASS. Lib active `dist/AMOSPro_AGA.Lib` de 264280 octets, blob `094d27addd6a1bd541ded633e6718328ca5338f8`, SHA256 inchangé. Banc déplacé byte-identique dans [tests/current/M21_G5B1_OBJECTS.asc](../tests/current/M21_G5B1_OBJECTS.asc), G5A2 archivé byte-identique dans tests/passed. LAST_GOOD et archives préexistantes protégés. B/C/D non exécutées. Prochaine validation : Runtime et Compiler sans Include Error Messages.

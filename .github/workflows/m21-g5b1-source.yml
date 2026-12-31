@@ -10,7 +10,9 @@ on:
       - 'tools/test_hwarf_scroll50_cpu.py'
       - 'src/native/m21/M21_ALPHA36_PUBLIC_MC68020.s'
       - 'src/native/m21/M21_G5B1_OBJECTS_MC68020.s'
-      - 'tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc'
+      - 'dist/AMOSPro_AGA.Lib'
+      - 'tools/verify_m21_g5b1_delivery.py'
+      - 'tests/current/M21_G5B1_OBJECTS.asc'
       - '.github/workflows/m21-g5b1-source.yml'
   workflow_dispatch:
 permissions:
@@ -46,13 +48,14 @@ jobs:
       - name: Verify exact candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          git diff --exit-code 02be04a4a2b57a37075ae09e559aeabffc949dbb -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 04cf9322fff38fc6826216bebe23eb3e574b7d1d
+          git diff --exit-code 02be04a4a2b57a37075ae09e559aeabffc949dbb -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
+          test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 094d27addd6a1bd541ded633e6718328ca5338f8
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
+          test "$(git hash-object tests/current/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
           python3 -B tools/native_cpu_policy.py --self-test
-          python3 -B tools/verify_m21_g5a2_delivery.py
-          python3 -B tools/amos_preflight.py tests/proto/m21_g5b/M21_G5B1_OBJECTS.asc --strict-target --fail-on-warnings
+          python3 -B tools/verify_m21_g5b1_delivery.py
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B1_OBJECTS.asc --strict-target --fail-on-warnings
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -66,6 +69,7 @@ jobs:
           vasm=Path(os.environ['VASM'])
           image=build(vasm)
           assert image==build(vasm) and sha256(image).hexdigest()==G5B1_SHA
+          assert image==Path("dist/AMOSPro_AGA.Lib").read_bytes()
           run(image); run_integration(image); bankfree(image); freeintegration(image); masks(image)
           p=Path(os.environ['RUNNER_TEMP'])/'g5b1-fixture.bin'; p.write_bytes(image)
           scroll(vasm,p)
