@@ -28,11 +28,13 @@ def pinned(name):
     return variant(name, raw.decode())
 
 
-def emit_cpu_mixed(c, S, G, B, L):
+def emit_cpu_mixed(c, S, G, B, L, *, planes=False):
     # Reuse the already validated 384-byte private frame.
     # All fields are longs, disjoint from the historical frame locals.
     # Call the existing per-Bob plane selection with default RP mask $ff.
     c.move(I(255,'w'), M(4,64+24), 'b')
+    if planes:
+        G('logical_ptr',A(0)); c.move(M(0,27),M(4,64+24),'b')
     L('plane_selection_call')
     c.raw('61ff00000000')  # BSR.L relocated to same-island p2c_apply_planes
     c.move(I(0),D(0)); c.move(M(4,64+24),D(0),'b')

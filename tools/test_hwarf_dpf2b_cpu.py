@@ -123,7 +123,9 @@ class Machine(r4.Machine):
             ds,rows,dd=self.spec[bm];assert depth==dd
             sx,sy,dx,dy,w,h=[self.rg(r) for r in db.D[:6]]
             mask=self.rg(db.A[2]) if op=='bobmask' else 0
+            selection=m.mem_read(a1+24,1)[0]
             for p in range(depth):
+                if not selection&(1<<p):continue
                 src=self.get(a0+8+4*p);dst=self.get(bm+8+4*p)
                 assert any(v<=src<v+n and f&2 for v,(n,f) in self.vec.items())
                 for y in range(h):

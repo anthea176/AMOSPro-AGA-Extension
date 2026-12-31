@@ -27,7 +27,7 @@ class Machine(Parent):
         super().__init__(*args)
         from test_hwarf_scroll50_cpu import context_size
         self.context_size=context_size(args[0])
-        self.scratch_size=3840 if self.context_size==4100 else 2816
+        self.scratch_size=4096 if self.context_size==4164 else 3840 if self.context_size==4100 else 2816
         # The inherited model's row scratch overlaps the extra cache group.
         _,sig=self.entries['aga cache blit']
         group,off=unpack_from('>HH',self.parts[263],2)

@@ -11,7 +11,7 @@ from m19_g5_bob_geometry_source import once
 from m68k_emit import A,D,M,I
 
 
-def emit():
+def emit(*,planes=False):
     name='m19_p0d_private_blit_emit'
     s=pinned(name)
     s=once(s,"c.imm('add', 7, D(0))", "c.imm('add', 23, D(0))")
@@ -21,7 +21,11 @@ def emit():
     s=once(s,"    # Make the exact source BitMap", "    clip(c,S,G,B,L)\n\n    # Make the exact source BitMap")
     s=once(s,"    # InitRastPort initializes", "    G('dstdepth',D(0)); G('depth',D(1)); c.alu('cmp',D(1),0); B(6,'g5b3a_mixed')\n    # InitRastPort initializes")
     s=once(s,"    L('ok')", "    B(0,'ok')\n    L('g5b3a_mixed')\n    emit_cpu_mixed(c,S,G,B,L)\n    L('ok')")
-    ns=load_emitter(name,s,clip=clip,emit_cpu_mixed=emit_cpu_mixed)
+    if planes:
+        needle="G('dst', D(0)); c.move(D(0), M(1, 4))  # rp_BitMap"
+        s=once(s,needle,needle+"\n    G('logical_ptr', A(0)); c.move(M(0,27), M(1,24), 'b')")
+    from functools import partial
+    ns=load_emitter(name,s,clip=clip,emit_cpu_mixed=partial(emit_cpu_mixed,planes=planes))
     ns['F'].update(dstdepth=308,selection=312,plane=316,srcrow=320,
                    dstrow=324,maskrow=328,rows=332,srcbit=336,dstbit=340,remaining=344)
     raw,labels=ns['emit_private_bob_blit']()

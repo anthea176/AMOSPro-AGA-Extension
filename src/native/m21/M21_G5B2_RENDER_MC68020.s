@@ -22,9 +22,15 @@ G5B2_RESULT equ 112
 G5B3A_ORDER equ 116
 G5B3A_POS equ 372
 G5B3A_RECT equ 376
+    ifd M21_G5B3B1
+G5B2_FRAME equ 404
+G5B2_ENTRY equ 64
+G5B2_LISTSIZE equ 4096
+    else
 G5B2_FRAME equ 400
 G5B2_ENTRY equ 60
 G5B2_LISTSIZE equ 3840
+    endc
     else
 G5B2_FRAME equ 116
 G5B2_ENTRY equ 44
@@ -228,6 +234,13 @@ g5b2_resolve_loop:
     jsr DPF_BOB_EXPLICIT_IMAGE_RESOLVE_ENTRY(a0)
     tst.l d3
     beq.w g5b2_exit
+    ifd M21_G5B3B1
+    move.l G5B2_IDX(a3),d0
+    moveq #0,d1
+    move.b G5B3B1_MASKS(a4,d0.l),d1
+    eori.b #255,d1
+    move.l d1,60(a1)
+    endc
     move.l 20(a1),d0
     cmp.l M21_LOG1(a4),d0
     bhi.w g5b2_exit
@@ -393,6 +406,10 @@ g5b2_paint_loop:
     else
     beq.s g5b2_paint_next
     endc
+    ifd M21_G5B3B1
+    tst.l 60(a1)
+    beq.w g5b2_paint_next
+    endc
     move.l a3,-(sp)
     movea.l G5B2_DST(a3),a2
     ifd M21_G5B3A
@@ -402,6 +419,9 @@ g5b2_paint_loop:
     move.l 48(a1),G5B3A_RECT+12(a3)
     move.l 52(a1),G5B3A_RECT+16(a3)
     move.l 56(a1),G5B3A_RECT+20(a3)
+    ifd M21_G5B3B1
+    move.l 60(a1),G5B3A_RECT+24(a3)
+    endc
     lea G5B3A_RECT(a3),a3
     else
     lea 4(a2),a3
