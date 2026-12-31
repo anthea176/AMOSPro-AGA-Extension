@@ -46,7 +46,7 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 5b051c55fa99f1b6d2e8a8b440c6d3dfaef35854
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 0aac376c473920db24ff4eb28eb11998e8f8068e
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
@@ -71,5 +71,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G4B1_FONT.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G4B2_BANKFONT.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

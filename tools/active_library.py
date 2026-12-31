@@ -534,6 +534,10 @@ def verify_active(root: Path):
     from verify_m21_g3d_delivery import G3D_SHA, verify_pair as verify_g3d
     from verify_m21_g4a_delivery import G4A_SHA, verify_pair as verify_g4a
     from verify_m21_g4b1_delivery import G4B1_SHA, verify_pair as verify_g4b1
+    from verify_m21_g4b2_delivery import G4B2_SHA, verify_pair as verify_g4b2
+    if current_sha==G4B2_SHA:
+        verify_g4b2(cur,good,root)
+        return cur,good,"0.15.0-alpha.50G4B2 active TEST; 126 names / 127 signatures / 283 AP20; source Gate A CI PASS; B/C/D pending; LAST_GOOD alpha28"
     if current_sha==G4B1_SHA:
         verify_g4b1(cur,good,root)
         return cur,good,"0.15.0-alpha.49G4B1 active TEST; 126 names / 127 signatures / 283 AP20; local Gate A PASS; GitHub CI pending; B/C/D pending; LAST_GOOD alpha28"
