@@ -23,6 +23,18 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
+    if path.name == "M21_G5B2_RENDER.asc":
+        from verify_m21_g5b2_delivery import ASC_SHA
+        assert sha256(raw).hexdigest()==ASC_SHA
+        assert '_PSTATE=Prg State : _MODE$="UNKNOWN"' in source
+        assert '_LOG$="RAM:M21_G5B2_"+_MODE$+".TXT"' in source
+        assert 'Print #1,"RUN_MODE ";_MODE$;" PRG_STATE ";_PSTATE' in source
+        assert "Trap Open Out 1,_LOG$" in source and "Trap Close 1" in source
+        for state,mode in MODES:
+            assert f'If _PSTATE={state}\n   _MODE$="{mode}"\nEnd If' in source
+        names=[f"M21_G5B2_{mode}.TXT" for mode in ("UNKNOWN",*(m for _,m in MODES))]
+        assert len(set(names))==4 and all(len(n)<=30 for n in names)
+        return names
     if path.name == "M21_G5B1_OBJECTS.asc":
         from verify_m21_g5b1_delivery import ASC_SHA
         assert sha256(raw).hexdigest()==ASC_SHA

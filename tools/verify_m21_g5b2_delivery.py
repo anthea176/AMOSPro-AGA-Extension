@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Verify approved G5B2 TEST pair and exact archived G5B1 ancestry."""
+from hashlib import sha256
+from pathlib import Path
+from struct import unpack_from
+from subprocess import check_output
+from compiler_relocation import unpack_ap20
+from audit_ap20 import inspect,parse,token_role_issues,walk_tokens
+from build_m21_g5b2_in_memory import G5B2_SHA,G5B2_KEYS
+from verify_m21_g5b1_delivery import verify_pair as verify_g5b1
+
+ROOT=Path(__file__).resolve().parents[1]
+G5B1_BLOB="094d27addd6a1bd541ded633e6718328ca5338f8"
+ASC_PATH="tests/current/M21_G5B2_RENDER.asc"
+ASC_SHA="32c3730197dddd246c67805f80c780342f953376733abb980dff74ad36744107"
+
+def verify_pair(image,good,root=ROOT,*,archived=False):
+    root=Path(root)
+    parent=check_output(["git","cat-file","blob",G5B1_BLOB],cwd=root)
+    verify_g5b1(parent,good,root,archived=True)
+    assert len(image)==266480 and sha256(image).hexdigest()==G5B2_SHA
+    t,p,n=unpack_ap20(image); pt,pp,pn=unpack_ap20(parent)
+    assert t==pt and len(p)==len(pp)==283 and p[-2:]==pp[-2:]==[b"",b""]
+    assert p[:280]==pp[:280] and len(p[280])==48586 and len(pp[280])==46386
+    assert n==pn.replace(b"alpha.53G5B1",b"alpha.54G5B2")
+    old,new=pp[280],p[280]
+    patched=bytearray(old);seen=set()
+    for i in range(1398,1398+123*8,8):
+        key=unpack_from(">I",old,i)[0]
+        if key in G5B2_KEYS:
+            seen.add(key)
+            assert len(old)<=1398+unpack_from(">i",new,i+4)[0]<len(new)
+            patched[i+4:i+8]=new[i+4:i+8]
+    assert seen==G5B2_KEYS
+    for i in (248,982):
+        assert old[i:i+6]==bytes.fromhex("203c00000b5c")
+        patched[i:i+6]=bytes.fromhex("203c00000bf0")
+    assert old[946:952]==bytes.fromhex("61ff0000aaee")
+    patched[946:952]=bytes.fromhex("61ff0000b1f8")
+    assert bytes(patched)==new[:len(old)]
+    a=inspect(parse(image));assert not a["issues"] and not token_role_issues(a["tokens"])
+    rows=[r for r in walk_tokens(t) if r["signature"]]
+    assert len(rows)==127 and len({r["name"] for r in rows})==126
+    if archived:
+        path=root/"tests/passed/M21_G5B2_RENDER.asc"
+    else:
+        assert sorted(p.name for p in (root/"tests/current").glob("*.asc"))==[Path(ASC_PATH).name]
+        path=root/ASC_PATH
+    raw=path.read_bytes()
+    assert raw.isascii() and sha256(raw).hexdigest()==ASC_SHA
+    return parent
+
+if __name__=="__main__":
+    verify_pair((ROOT/"dist/AMOSPro_AGA.Lib").read_bytes(),(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes())
+    print("M21_G5B2_DELIVERY_PASS",G5B2_SHA,ASC_SHA)

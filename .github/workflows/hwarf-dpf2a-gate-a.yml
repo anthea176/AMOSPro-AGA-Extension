@@ -55,7 +55,7 @@ jobs:
 
       - name: Confirm exact active alpha46G3C2 and protected alpha28 / ASC unchanged
         run: |
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 094d27addd6a1bd541ded633e6718328ca5338f8
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 7bfe8506be81fcf2fa38cd15247caea3f5008315
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9

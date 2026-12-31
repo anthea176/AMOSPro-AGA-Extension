@@ -4,9 +4,9 @@ on:
     branches: [main]
     paths:
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B1_OBJECTS.asc'
+      - 'tests/current/M21_G5B2_RENDER.asc'
       - 'tools/verify_m21_g5a2_delivery.py'
-      - 'tools/verify_m21_g5b1_delivery.py'
+      - 'tools/verify_m21_g5b2_delivery.py'
       - 'tools/build_m21_g5a2_in_memory.py'
       - 'tools/test_m21_g5a2_cpu.py'
       - 'tools/build_hwarf_dpf1_in_memory.py'
@@ -48,11 +48,11 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 094d27addd6a1bd541ded633e6718328ca5338f8
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 7bfe8506be81fcf2fa38cd15247caea3f5008315
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
+          test "$(git hash-object tests/current/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G4A_TEXT.asc)" = 8e6d3cbfb230dc3abe1f378db6f6c078fe19493f
           test "$(git hash-object examples/AMCAF_FONT9.abk)" = 6b25e51f6d65311637c643d80213625b37752f01
           test "$(git hash-object 'examples/Amcaf Fonts/Pix3M-1250L.abk')" = 21a043462a05b8a73be3b080d71eb4d118d0ff22
@@ -65,7 +65,7 @@ jobs:
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g5b1_delivery.py
+          python3 -B tools/verify_m21_g5b2_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -102,5 +102,5 @@ jobs:
           python3 -B tools/test_m14_font_select_r37.py
           python3 -B tools/test_m14_font_bank_r38.py
           python3 -B tools/test_m16_bank_api_r54.py
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B1_OBJECTS.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B2_RENDER.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

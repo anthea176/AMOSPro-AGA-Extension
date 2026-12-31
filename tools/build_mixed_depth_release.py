@@ -100,9 +100,13 @@ def main():
     from verify_m21_g5a1_delivery import G5A1_SHA, verify_pair as verify_g5a1
     from verify_m21_g5a2_delivery import G5A2_SHA, verify_pair as verify_g5a2
     from verify_m21_g5b1_delivery import G5B1_SHA, verify_pair as verify_g5b1
+    from verify_m21_g5b2_delivery import G5B2_SHA, verify_pair as verify_g5b2
+    is_g5b2=sha256(installed).hexdigest()==G5B2_SHA
+    if is_g5b2:
+        installed=verify_g5b2(installed,active())
     is_g5b1=sha256(installed).hexdigest()==G5B1_SHA
     if is_g5b1:
-        installed=verify_g5b1(installed,active())
+        installed=verify_g5b1(installed,active(),archived=is_g5b2)
     is_g5a2=sha256(installed).hexdigest()==G5A2_SHA
     if is_g5a2:
         installed=verify_g5a2(installed,active(),archived=is_g5b1)

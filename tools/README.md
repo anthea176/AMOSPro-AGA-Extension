@@ -1,5 +1,7 @@
 # Outils Python — builder actif et historique versionne
 
+**31/12/2026 — alpha.54G5B2 TEST active.** [Builder](build_m21_g5b2_in_memory.py), [vérificateur](verify_m21_g5b2_delivery.py), [CI A 18/18 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53014666183), [banc unique](../tests/current/README.md). B/C/D à établir, LAST_GOOD alpha.28 inchangée.
+
 **31/12/2026 — alpha.53G5B1 TEST active.** [Builder](build_m21_g5b1_in_memory.py), [vérificateur](verify_m21_g5b1_delivery.py), [CI A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239596), [banc unique](../tests/current/README.md). B/C/D à établir, LAST_GOOD alpha.28 inchangée.
 
 **31/12/2026 — G5B1 Gate A ciblée PASS.** Candidate alpha.53G5B1 non installée, SHA256 `00bd6d09820cba97784adb3537dbc696ff02f37b70d0a133486c0d084676d57e`. [CI native/intégration PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239596), [politique livraison PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52963239561) sur `083e7ff15bee42caf1855340a0eb992f071c3993`. Banc candidat byte-identique dans tests/proto/m21_g5b ; Lib active alpha.52G5A2, LAST_GOOD, banc actif et archives intacts. NEXT : autorisation distincte pour bascule TEST après revue des autres régressions CI. B/C/D non exécutées.
