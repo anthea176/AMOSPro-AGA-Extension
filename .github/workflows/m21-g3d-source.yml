@@ -43,15 +43,15 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 9b28a3d20298f9794f802c142ab4f9e7253a7406
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 04cf9322fff38fc6826216bebe23eb3e574b7d1d
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5A1_BOB_MASK.asc)" = 3bdd62ddef2ee0a1977fa6ffcdd2d752a19e8fbc
+          test "$(git hash-object tests/current/M21_G5A2_BOB_BANK_FREE.asc)" = 40af027e5d252915260bdcdfb11299974ae15eb9
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g5a1_delivery.py
+          python3 -B tools/verify_m21_g5a2_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -77,5 +77,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G5A1_BOB_MASK.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5A2_BOB_BANK_FREE.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

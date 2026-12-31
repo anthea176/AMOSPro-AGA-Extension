@@ -59,3 +59,7 @@ Pas de changement des fichiers actifs, des archives ou de LAST_GOOD.
 ## CI source — 31/12/2026
 
 [Workflow G5A2 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52947749796), commit `b2f8136c99a2ac9af95226272e76774c08ed3521` : double reconstruction exacte, 32 cas natifs, 8 couples layout/profondeur intégrés, G5A1 (32 cas), G4/G3/G2 et scrolling (208 frames IRQ, 32 Open/Close, huit cycles AP20, 200 swaps) PASS. CI documentation du premier commit FAIL uniquement par dépassement roadmap de 41 caractères ; correction `f033bef76441b0a399cedb6dfd1a8ce5834288cf`, documentation PASS. Au pointage : 14/15 workflows non documentaires PASS ; DPF2A historique en cours. Gate B/C/visuel/D non testées, pas de bascule.
+
+## Bascule TEST autorisée
+
+15/15 workflows techniques de la source PASS ; contrôle documentaire corrigé PASS. Auteur « va y » : installation de la seule Lib canonique alpha.52G5A2 (e4212bd7b673cbce3e34914c4857275c820eb208f4514cafb6d3a5f7e6610100), nouveau banc unique `tests/current/M21_G5A2_BOB_BANK_FREE.asc` SHA256 `9fb3eb6f9f856af800f5a189e0676b2246774a067d61f46903aa68c00d3d0969`, preflight strict PASS. G5A1 conservé byte-identique dans tests/passed, aucune archive préexistante ni LAST_GOOD modifiée. Attendu : 6 cas, 10 frees, 12 no-ops, 15 pixels, 6 refus, 3 swaps/close, 1 scrolling. B Runtime/C Compiler sans Include Error Messages et visuel à qualifier, D et strict0 non testés.

@@ -1,5 +1,7 @@
 # Outils Python — builder actif et historique versionne
 
+**31/12/2026 — alpha.52G5A2 TEST.** [Builder source](build_m21_g5a2_in_memory.py), [vérificateur](verify_m21_g5a2_delivery.py), [CI A PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52947749796), [banc unique](../tests/current/README.md). B/C à établir ; LAST_GOOD alpha.28 intacte.
+
 **31/12/2026 — Active alpha.51G5A1 TEST.** Builder autoritatif [build_m21_g5a1_in_memory.py](build_m21_g5a1_in_memory.py), base reproductible G4B2 ; 262716 o SHA256 `7f26ac53097fa657e1190e6507b4c1c701311a868a34eeeb6c89c101f9393de2`. [Contrat et preuves](../docs/M21_G5A1_BOB_MASK_2026-12-31.md), 15/15 CI source PASS. Vérifier `python -B tools/verify_m21_g5a1_delivery.py`, `python -B tools/build_aga_current.py --verify`. Runtime/Compiler et visuel auteur PASS ; 19/19 CI post-bascule PASS ; D non testée ; LAST_GOOD alpha.28 inchangée.
 
 **31/12/2026 — alpha.50G4B2 historique.** Builder autoritatif [build_m21_g4b2_in_memory.py](build_m21_g4b2_in_memory.py), base reproductible G4B1 ; 262676 o SHA256 `7c2d8931d94b88237d8a87a2fafc3176d2c131f74f5a44b26d397cc950fc04b0`. [Contrat et preuves](../docs/M21_G4B2_BANKFONT_2026-12-31.md), 14/14 CI source PASS. Vérifier `python -B tools/verify_m21_g4b2_delivery.py`, `python -B tools/build_aga_current.py --verify`. B Runtime/C Compiler et visuel auteur PASS ; 18/18 CI bascule PASS ; D non testée ; LAST_GOOD alpha.28 inchangée.
