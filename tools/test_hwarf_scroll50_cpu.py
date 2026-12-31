@@ -16,7 +16,7 @@ db=f.db
 db.V[db.EXEC-168]='addint'
 db.V[db.EXEC-174]='remint'
 def context_size(image):
-    return 860 if any(v in unpack_ap20(image)[2] for v in (b"alpha.49G4B1",b"alpha.50G4B2")) else 848
+    return 860 if any(v in unpack_ap20(image)[2] for v in (b"alpha.49G4B1",b"alpha.50G4B2",b"alpha.51G5A1")) else 848
 
 SC=744
 BUF=0xb20000

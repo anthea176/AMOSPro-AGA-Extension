@@ -48,7 +48,7 @@ def capture():
     assert max(ns['F'].values())<320
     return ns['emit_g4_p0a_get_bob']()
 
-def symbols(group):
+def symbols(group, *, g5a1=False):
     # Existing group is exactly the R4 parent (checked by its builder).
     native,l,*_=source_native_probe()
     lines=[]
@@ -58,4 +58,13 @@ def symbols(group):
         at=P2D_BASE+l[k]
         assert group[at:at+8]==native[l[k]:l[k]+8], k
         lines.append(f'DPF_BOB_{k.upper()} equ {at-len(DISPATCH_V2)}')
+    if g5a1:
+        from m19_g5_aba_p2d_geometry_overlay import overlay_g5_geometry
+        wide,_=overlay_g5_geometry(native,l)
+        start,end=11588,14226
+        assert P2D_BASE+l['mask_make_entry']==start
+        assert group[start:end]==wide[start-P2D_BASE:end-P2D_BASE]
+        at=P2D_BASE+l['mask_no_entry']
+        assert at==11602
+        lines.append(f'DPF_BOB_MASK_NO_ENTRY equ {at-len(DISPATCH_V2)}')
     return '\n'.join(lines)+'\n'
