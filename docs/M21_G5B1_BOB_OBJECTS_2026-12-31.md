@@ -73,3 +73,14 @@ Correction CI : banc candidat déplacé byte-identique de tests/design vers test
 ## Bascule TEST autorisée 31/12/2026
 
 15/15 workflows techniques de la source PASS ; politique corrigée et CI G5B1 2/2 PASS ; documentation PASS. Lib active `dist/AMOSPro_AGA.Lib` de 264280 octets, blob `094d27addd6a1bd541ded633e6718328ca5338f8`, SHA256 inchangé. Banc déplacé byte-identique dans [tests/current/M21_G5B1_OBJECTS.asc](../tests/current/M21_G5B1_OBJECTS.asc), G5A2 archivé byte-identique dans tests/passed. LAST_GOOD et archives préexistantes protégés. B/C/D non exécutées. Prochaine validation : Runtime et Compiler sans Include Error Messages.
+
+## Validation B/C — 31/12/2026
+
+Auteur : « tous est bon ». Les journaux originaux CRLF (sans modification) :
+
+- [RUNTIME](evidence/M21_G5B1_RUNTIME_2026-12-31.TXT) : 246 octets, SHA256 `379ae2f41582c10cb85e462e3045df6747494e32819cda641cc0f375ffbd8c28`, blob `40bcfd2a7a16f36749b3e8ba569c757fd8f8d94d`.
+- [COMPILED](evidence/M21_G5B1_COMPILED_2026-12-31.TXT) : 247 octets, SHA256 `9fb7933299ce3da6aa634de5981e7223ad99a234a7970e6adbf1d892d21778df`, blob `5bd0a84640aa0fc3d5cdc311576dbd5b0f37cdc9`.
+
+Les deux modes : SOURCE_TAG M21_G5B1_V1, VERSION 0.15.0-alpha.53G5B1, CPU_ATTNFLAGS 32823, RESULT 1, ERR 0, STAGE 40, PASS 5 (compteur après boucle), CASES 4, SLOTS 256, REFUSALS 36, SWAPS 4, CLOSE_RETURNED 4, VERDICT PASS, CHIP_DELTA 0, FAST_DELTA 0. Prg State 1 Runtime et -1 Compiler. Aucun problème signalé. Pas de preuve D, strict0 ni chronométrage ; identité binaire attendue, pas mesure SHA en RAM.
+
+CI post-bascule `157b5cf9b67e07cd5896bc439441f1e758436c0a` : 19/21 PASS, dont G5B1 ; échec documentaire corrigé par `1c80e706d6106254ffb2133b7750560ea5c71244` (2/2 PASS). [Line/Quad historique](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/52964676394) reste FAIL : `build_mixed_depth_release.py` ne descend pas de G5B1 à G5A2 avant comparaison alpha.34 (assertion finale). Ce contrôle reste à adapter et rejouer sur accord auteur. A ciblée, B/C et visuel PASS ; CI historique globale pas entièrement verte. Aucun changement de Lib, banc ou archives ; pas de promotion. G5B2 nécessite contrat et accord distincts.

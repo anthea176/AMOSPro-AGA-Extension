@@ -11,6 +11,6 @@
 3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G5B1_COMPILED.TXT`.
 4. Vérifier l'absence de corruption graphique : rectangle jaune PF1 et fond bleu sur moitié basse PF2 ; aucun Bob persistant dessiné à ce stade.
 
-Attendu : CASES=4, SLOTS=256, REFUSALS=36, SWAPS=4, CLOSE_RETURNED=4, ERR=0, VERDICT PASS. Relever Chip/Fast delta (attendu 0). B/C/D non exécutées.
+Attendu : CASES=4, SLOTS=256, REFUSALS=36, SWAPS=4, CLOSE_RETURNED=4, ERR=0, VERDICT PASS. Relever Chip/Fast delta (attendu 0). B/C PASS auteur, D/strict0 non testés. Chip/Fast delta 0 dans les deux modes. CI historique Mixed Depth à adapter ; banc conservé.
 
 [Rapport G5B1](../../docs/M21_G5B1_BOB_OBJECTS_2026-12-31.md) ; [G5A2 validé archivé](../passed/M21_G5A2_BOB_BANK_FREE.asc).
