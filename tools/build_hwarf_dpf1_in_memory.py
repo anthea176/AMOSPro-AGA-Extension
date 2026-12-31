@@ -14,7 +14,8 @@ from ap20_v2_island_dispatch import DISPATCH_V2, MAX_UNIT_BYTES, pc16_displaceme
 from m18_image_region_v2_emit import GETADR_MARKER
 from hwarf_dpf_image_emit import emit
 
-def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False, g3d=False, g4a=False, g4b1=False, g4b2=False, g5a1=False, g5a2=False, g5b1=False, g5b2=False, g5b3a=False, g5b3b1=False):
+def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, dpf2b=False, dpf2d=False, dpf2e=False, dpf2f=False, dpf2g=False, scroll=False, palette_g2=False, palette_g2b=False, g3a2=False, g3b1=False, g3b2=False, g3c1=False, g3c2=False, g3d=False, g4a=False, g4b1=False, g4b2=False, g5a1=False, g5a2=False, g5b1=False, g5b2=False, g5b3a=False, g5b3b1=False, g5b3b2=False):
+    assert not g5b3b2 or g5b3b1
     assert not g5b3b1 or g5b3a
     assert not g5b3a or g5b2
     assert not g5b2 or g5b1
@@ -98,6 +99,8 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
         names.update({"aga bob priority":"m21_g5b3a_priority", "aga limit bob":"m21_g5b3a_limit"})
     if g5b3b1:
         names["aga bob planes"]="m21_g5b3b1_planes"
+    if g5b3b2:
+        names.update({"aga bob flip":"m21_g5b3b2_flip","aga bob bank free":"m21_g5b3b2_bank_free"})
     seen=set()
     for row in walk_tokens(oldt):
         if row['name'] not in names: continue
@@ -207,7 +210,17 @@ def build(vasm, *, dpf2a=False, dpf2a_r2=False, dpf2a_r3=False, dpf2a_r4=False, 
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G5B3A_ORDER_CLIP_MC68020.s"\n')
         if g5b3b1:
             with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G5B3B1_PLANES_MC68020.s"\n')
-        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()) + (('M21_G4B1=1',) if g4b1 else ()) + (('M21_G4B2=1',) if g4b2 else ()) + (('M21_G5B1=1',) if g5b1 else ()) + (('M21_G5B2=1',) if g5b2 else ()) + (('M21_G5B3A=1',) if g5b3a else ()) + (('M21_G5B3B1=1',) if g5b3b1 else ()))
+        if g5b3b2:
+            from m19_g5_bob_geometry_source import PINS, variant
+            from mixed_depth_in_memory import load_emitter
+            name='m19_p2b_planar_orientation020_emit'
+            source=(ROOT/"tools"/(name+".py")).read_text()
+            assert sha256(source.encode()).hexdigest()==PINS[name]
+            orient, labels=load_emitter(name,variant(name,source))['emit_planar_orientation020']()
+            (tmp/'m21_g5b3b2_orientation.bin').write_bytes(orient)
+            (tmp/'m21_g5b3b2_orientation.inc').write_text(f"G5B3B2_CHIP_ENTRY equ {labels['p2b_planar_chip_prepare_entry']}\n")
+            with (tmp/'hwarf.s').open('a') as f: f.write('\n    include "M21_G5B3B2_FLIP_MC68020.s"\n')
+        native=asm(vasm,tmp/'hwarf.s',tmp/'public.bin',(tmp,SRC),('M21_DB_DIAG=1','M21_DPF_PAD=1') + (('HWARF_DPF2A=1',) if dpf2a else ()) + (('HWARF_DPF2A_R2=1',) if dpf2a_r2 else ()) + (('HWARF_DPF2A_R3=1',) if dpf2a_r3 else ()) + (('HWARF_DPF2A_R4=1',) if dpf2a_r4 else ()) + (('HWARF_DPF2B=1',) if dpf2b else ()) + (('HWARF_DPF2D=1',) if dpf2d else ()) + (('HWARF_DPF2E=1',) if dpf2e else ()) + (('HWARF_DPF2F=1',) if dpf2f else ()) + (('HWARF_DPF2G=1',) if dpf2g else ()) + (('HWARF_DPF_SCROLL=1',) if scroll else ()) + (('M21_G4B1=1',) if g4b1 else ()) + (('M21_G4B2=1',) if g4b2 else ()) + (('M21_G5B1=1',) if g5b1 else ()) + (('M21_G5B2=1',) if g5b2 else ()) + (('M21_G5B3A=1',) if g5b3a else ()) + (('M21_G5B3B1=1',) if g5b3b1 else ()) + (('M21_G5B3B2=1',) if g5b3b2 else ()))
     assert len(native)+len(DISPATCH_V2)<=MAX_UNIT_BYTES
     assert native.count(GETADR_MARKER)==2+(raw.count(GETADR_MARKER) if dpf2b else 0)+int(scroll)+int(palette_g2)+int(palette_g2b)+3*int(g3a2)+int(g3c1)+int(g4b2)+int(g5b1)
     parts=p.copy(); parts[-3]=DISPATCH_V2+native

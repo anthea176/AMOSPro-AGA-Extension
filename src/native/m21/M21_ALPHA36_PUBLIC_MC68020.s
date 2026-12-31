@@ -13,7 +13,11 @@
     ifd M21_G5B2
     ifd M21_G5B3A
     ifd M21_G5B3B1
+    ifd M21_G5B3B2
+M21_CTX_SIZE equ 8324
+    else
 M21_CTX_SIZE equ 4164
+    endc
     else
 M21_CTX_SIZE equ 4100
     endc
@@ -414,7 +418,11 @@ m21_public_retire:
 m21_public_free:
     ifd M21_G4B2
     ifd M21_G5B2
+    ifd M21_G5B3B2
+    bsr.l g5b3b2_free_prepare
+    else
     bsr.l g5b2_free_prepare
+    endc
     else
     bsr.l g4b2_free_prepare      ; exact 6-byte hook
     endc

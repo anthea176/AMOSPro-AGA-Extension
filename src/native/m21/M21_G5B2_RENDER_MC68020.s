@@ -23,7 +23,12 @@ G5B3A_ORDER equ 116
 G5B3A_POS equ 372
 G5B3A_RECT equ 376
     ifd M21_G5B3B1
+    ifd M21_G5B3B2
+G5B3B2_NEW equ 404
+G5B2_FRAME equ 412
+    else
 G5B2_FRAME equ 404
+    endc
 G5B2_ENTRY equ 64
 G5B2_LISTSIZE equ 4096
     else
@@ -163,6 +168,9 @@ g5b2_no_old:
     beq.w g5b2_exit
 
 g5b2_preflight:
+    ifd M21_G5B3B2
+    bsr.l g5b3b2_sweep
+    endc
     ; Skip allocation if there were no registrations or all are Off.
     lea G5B1_SLOTS(a4),a2
     moveq #63,d7
@@ -302,6 +310,12 @@ g5b2_resolve_next:
     move.l 12(a3),d0
     cmp.l 4(a3),d0
     ble.w g5b2_empty
+    ifd M21_G5B3B2
+    bsr.l g5b3b2_prepare_all
+    tst.l d0
+    beq.w g5b2_exit
+    move.l 12(a3),d0
+    endc
     ; word-aligned rectangle, exact logical right edge.
     andi.l #$fffffff0,4(a3)
     addi.l #15,d0
@@ -479,6 +493,13 @@ g5b2_alias_alloc:
 g5b2_poison:
     move.l #1,G5B2_POISON(a4)
 g5b2_exit:
+    ifd M21_G5B3B2
+    move.l G5B3B2_NEW(a3),d0
+    or.l G5B3B2_NEW+4(a3),d0
+    beq.s g5b2_no_variant_rollback
+    bsr.l g5b3b2_rollback
+g5b2_no_variant_rollback:
+    endc
     ; Free only uncommitted local snapshot, after all copies waited.
     tst.l (a3)
     beq.s g5b2_exit_list
