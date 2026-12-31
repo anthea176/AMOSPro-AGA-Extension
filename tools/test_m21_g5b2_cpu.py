@@ -25,7 +25,9 @@ class Machine(Parent):
         self.fail_snap=False
         self.fail_copy=False
         super().__init__(*args)
-        self.context_size=3056
+        from test_hwarf_scroll50_cpu import context_size
+        self.context_size=context_size(args[0])
+        self.scratch_size=3840 if self.context_size==4100 else 2816
         # The inherited model's row scratch overlaps the extra cache group.
         _,sig=self.entries['aga cache blit']
         group,off=unpack_from('>HH',self.parts[263],2)
@@ -38,13 +40,13 @@ class Machine(Parent):
         op=db.V[addr]
         a0,a1,a2,a6=[self.rg(db.A[i]) for i in (0,1,2,6)]
         out=0
-        if op=='rowalloc' and self.rg(db.D[0])==2816:
+        if op=='rowalloc' and self.rg(db.D[0])==self.scratch_size:
             assert not self.scratch and self.rg(db.D[1])==0x10001
             self.scratch=True;out=SCRATCH
-            m.mem_write(out,bytes(2816)+b'GUARD')
+            m.mem_write(out,bytes(self.scratch_size)+b'GUARD')
         elif op=='freemem' and a1==SCRATCH:
-            assert self.scratch and self.rg(db.D[0])==2816
-            assert bytes(m.mem_read(SCRATCH+2816,5))==b'GUARD'
+            assert self.scratch and self.rg(db.D[0])==self.scratch_size
+            assert bytes(m.mem_read(SCRATCH+self.scratch_size,5))==b'GUARD'
             self.scratch=False
         elif op=='alloc' and self.alloc_attempts==3:
             assert a6==db.GFX and a0==0

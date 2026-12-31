@@ -18,9 +18,18 @@ G5B2_EPOCH equ 96
 G5B2_SLOT equ 104
 G5B2_IDX equ 108
 G5B2_RESULT equ 112
+    ifd M21_G5B3A
+G5B3A_ORDER equ 116
+G5B3A_POS equ 372
+G5B3A_RECT equ 376
+G5B2_FRAME equ 400
+G5B2_ENTRY equ 60
+G5B2_LISTSIZE equ 3840
+    else
 G5B2_FRAME equ 116
 G5B2_ENTRY equ 44
 G5B2_LISTSIZE equ 2816
+    endc
 
 ; A4 owner -> A0 page snapshot. Requires index 0/1.
 g5b2_page:
@@ -248,6 +257,9 @@ g5b2_clip_r:
     ble.s g5b2_clip_b
     move.l 40(a4),d5
 g5b2_clip_b:
+    ifd M21_G5B3A
+    bsr.l g5b3a_clip
+    endc
     cmp.l d0,d4
     ble.s g5b2_invisible
     cmp.l d1,d5
@@ -365,14 +377,35 @@ g5b2_commit_snap:
     clr.l (a3)
     movea.l G5B2_OLD(a3),a2
     bsr.w g5b2_mark
+    ifd M21_G5B3A
+    bsr.l g5b3a_order
+    else
     clr.l G5B2_IDX(a3)
+    endc
 g5b2_paint_loop:
+    ifd M21_G5B3A
+    bsr.l g5b3a_next
+    endc
     bsr.w g5b2_entry
     tst.l (a1)
+    ifd M21_G5B3A
+    beq.w g5b2_paint_next
+    else
     beq.s g5b2_paint_next
+    endc
     move.l a3,-(sp)
     movea.l G5B2_DST(a3),a2
+    ifd M21_G5B3A
+    move.l 4(a2),G5B3A_RECT(a3)
+    move.l 8(a2),G5B3A_RECT+4(a3)
+    move.l 44(a1),G5B3A_RECT+8(a3)
+    move.l 48(a1),G5B3A_RECT+12(a3)
+    move.l 52(a1),G5B3A_RECT+16(a3)
+    move.l 56(a1),G5B3A_RECT+20(a3)
+    lea G5B3A_RECT(a3),a3
+    else
     lea 4(a2),a3
+    endc
     movea.l (a2),a2
     movea.l M21_GFX(a4),a6
     movea.l M21_BOB_BASE(a4),a4
@@ -385,7 +418,11 @@ g5b2_paint_loop:
     move.l 20(a1),d6
     move.l 24(a1),d7
     movea.l 4(a1),a1
+    ifd M21_G5B3A
+    bsr.l g5b3a_clipped_painter
+    else
     jsr DPF_BOB_PRIVATE_BOB_BLIT_ENTRY(a4)
+    endc
     movea.l (sp)+,a3
     ; recover DPF owner from live AMOS (private painter preserves A5)
     bsr.l m21_public_ctx
@@ -393,9 +430,18 @@ g5b2_paint_loop:
     tst.l d3
     beq.w g5b2_poison
 g5b2_paint_next:
+    ifd M21_G5B3A
+    addq.l #1,G5B3A_POS(a3)
+    cmpi.l #64,G5B3A_POS(a3)
+    else
     addq.l #1,G5B2_IDX(a3)
     cmpi.l #64,G5B2_IDX(a3)
+    endc
+    ifd M21_G5B3A
+    blo.w g5b2_paint_loop
+    else
     blo.s g5b2_paint_loop
+    endc
     bra.s g5b2_success
 
 g5b2_empty:

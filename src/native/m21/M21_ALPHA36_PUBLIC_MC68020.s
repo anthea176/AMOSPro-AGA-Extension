@@ -11,7 +11,11 @@
     ifd M21_G4B1
     ifd M21_G5B1
     ifd M21_G5B2
+    ifd M21_G5B3A
+M21_CTX_SIZE equ 4100
+    else
 M21_CTX_SIZE equ 3056
+    endc
     else
 M21_CTX_SIZE equ 2908  ; 860-byte owner + 64 x 32 byte CPU-only slots
     endc
