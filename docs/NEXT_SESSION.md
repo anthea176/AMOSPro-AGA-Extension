@@ -1,5 +1,15 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**01/01/2027 — G5B3c2 A/B/C PASS, visuel RAS auteur.** CI post-bascule 27/27 PASS ;
+Runtime 1 et Compiler -1 : RESULT 1, ERR 0, STAGE 50, PASS 5, CASES 4,
+SLOTS 4, REFUSALS 24, AUTO 32, PIXELS 8, SWAPS 64, CLOSE_RETURNED 4,
+CHIP/FAST delta 0. [Preuves brutes et limites](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md).
+D non testée. [Audit résiduel G5](M21_G5_REMAINING_ROUTES_AUDIT_2027-01-01.md) :
+20/22 Bob raccordées, Del/Ins Bob et les 18 noms Sprite (19 signatures)
+restent refusés en DPF. NEXT : contrat G5B4 édition AGBO à approuver,
+puis G5C par étapes ; aucun code ni bascule autorisés. Alpha.59,
+LAST_GOOD, ASC actif, Mixed Depth et archives inchangés.
+
 **01/01/2027 — alpha.59G5B3C2 TEST active (accord auteur).** Gate A source [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126596808), reçu exact [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53127460998) ; 272340 o, SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, blob `c802c470c79d9ee226c0545357d4e8d641953388`, 126 noms / 127 signatures / 283 AP20. G5B3c1 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C2_AUTO_UPDATE.asc` ; Runtime et Compiler sans Include Error Messages, B/C/visuel/D à établir. CI post-bascule 27/27 PASS ([commit 68a0dfe8fb5826ba2fe463bcb4f4faa3959372ce](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/68a0dfe8fb5826ba2fe463bcb4f4faa3959372ce), [G5B3c2 CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53127846219)). [Preuves](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md).
 
 **01/01/2027 — G5B3c2 Gate A ciblée PASS.** [CI 53126596808](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126596808) sur source 8ddb8083d211f5e8bf44881389b73369ac9cccff ; double build exact alpha.59G5B3C2 272340 o (+392), SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, groupe 280 de 54442 o (+390), 126 noms / 127 signatures / 283 AP20. CPU 12 cas Auto Update et régressions collision, Flip, Planes, ordre/clip, rendu, objets, Bank Free, Mask, Scroll PASS. [Preuves](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md). CI globale 22/23 PASS, seul échec documentaire corrigé par 53126838341 PASS. B/C/D non exécutées. Alpha.58 active, LAST_GOOD, ASC actif, Mixed Depth et archives protégés. NEXT : accord distinct pour bascule TEST et reçu exact.

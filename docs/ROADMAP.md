@@ -12,9 +12,9 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.59G5B3C2](../dist/AMOSPro_AGA.Lib), 272340 o, SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, 126 noms/127 signatures/283 AP20. G5B3c2 A PASS ; B/C/D à établir. |
+| Lib active | [alpha.59G5B3C2](../dist/AMOSPro_AGA.Lib), 272340 o, SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, 126 noms/127 signatures/283 AP20. G5B3c2 A/B/C PASS, visuel RAS ; D à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [M21_G5B3C2_AUTO_UPDATE.asc](../tests/current/M21_G5B3C2_AUTO_UPDATE.asc) · G5B3c1 et précédents, G4, G3, G2, Mixed Depth archivés · [protocole](../tests/current/README.md). |
+| ASC unique | [M21_G5B3C2_AUTO_UPDATE.asc](../tests/current/M21_G5B3C2_AUTO_UPDATE.asc) · G5B3c1 et précédents archivés (Mixed Depth inclus) · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -41,14 +41,14 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ### Après généralisation : M21 puis M20
 
-[M21 R3](M21_ALPHA36_R3_2026-12-27.md) et [HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md) validées selon leurs preuves. AGTM DATA Save/Load, tuiles et scrolling horizontal B/C PASS ; [preuves scrolling](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md), [deux pages/overlays](AGTM_DB_DIRTY_WINUAE_2026-11-26.md), [spécification M20](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Avant M20 : texte/polices, IFF/fermeture, C2P. Puis M22 input/joystick, M23/M24 C2P/Copper, optimisations.
+[M21 R3](M21_ALPHA36_R3_2026-12-27.md) et [HWARF R2](HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md) validées selon leurs preuves. AGTM DATA Save/Load, tuiles et scrolling horizontal B/C PASS ; [preuves scrolling](AGTM_FINE_SCROLL_WINUAE_2026-11-26.md), [deux pages/overlays](AGTM_DB_DIRTY_WINUAE_2026-11-26.md), [spécification M20](RPG_ENGINE_AGTM_V1_SPEC_DRAFT.md). Avant M20 : M21 ; puis M22 input, M23/M24 C2P/Copper, optimisations.
 
 
 **Réserves avant publication 0.15 :** End Runtime ; Fast RAM -17024 octets sur alpha.27 ; AGPC/Playfield V2 B/C fonctionnelles PASS, retour visuel sans mesure indépendante ; strict0 et D non testés. [Inventaire](FUTURE_LIMITS_OS_COMPATIBILITY.md).
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Active alpha.59G5B3C2 ; A PASS, B/C/visuel/D à établir.
+Active alpha.59G5B3C2 ; A/B/C PASS, visuel RAS ; D à établir.
 
 | Lot | Périmètre | Statut | Difficulté / risque estimés |
 | --- | --- | --- | --- |
@@ -56,7 +56,7 @@ Active alpha.59G5B3C2 ; A PASS, B/C/visuel/D à établir.
 | M21-G2 | Palette Apply, Fade, Black/White, capture, init, IFF et cycle | [G2a+b alpha.40G2B](M21_G2_PALETTE_2026-12-28.md) : A/B/C et visuel PASS, clôturé ; D non documentée | Faible / faible |
 | M21-G3 | AGAPIC, IFF, Copy, Fill, Pattern, CBlock, caches, Batch Blit | [G3A](M21_G3A2_AGAPIC_2026-12-28.md), [G3B](M21_G3B2_IFF_2026-12-29.md), [G3C1](M21_G3C1_CBLOCK_2026-12-29.md) clos A/B/C + visuel ; [G3C2 clos](M21_G3C2_CACHE_2026-12-30.md) ; [G3D clos A/B/C + visuel, D non testé](M21_G3D_BATCH_2026-12-30.md) | Moyenne / moyen |
 | M21-G4 | Texte, polices | [G4A clos](M21_G4A_TEXT_2026-12-30.md) ; [G4B1 clos A/B/C + visuel](M21_G4B1_FONT_2026-12-30.md) ; [G4B2 clos A/B/C + visuel](M21_G4B2_BANKFONT_2026-12-31.md) | Moyenne / moyen |
-| M21-G5 | Bobs, animation, masques, collisions, sprites et priorités | [G5A1 clos](M21_G5A1_BOB_MASK_2026-12-31.md) ; [G5A2 clos](M21_G5A2_BOB_BANK_FREE_2026-12-31.md) ; [G5B1 clos](M21_G5B1_BOB_OBJECTS_2026-12-31.md) ; [G5B2 clos](M21_G5B2_BOB_RENDER_2026-12-31.md) ; [G5B3a clos](M21_G5B3A_BOB_ORDER_CLIP_2026-12-31.md) ; [G5B3b1 clos](M21_G5B3B1_BOB_PLANES_2026-12-31.md) ; [G5B3b2 clos](M21_G5B3B2_BOB_FLIP_2027-01-01.md) ; [G5B3c1 clos](M21_G5B3C1_BOB_COL_2027-01-01.md) ; [G5B3c2 TEST A PASS](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md) | Élevée / élevé |
+| M21-G5 | Bobs, animation, masques, collisions, sprites et priorités | [G5A1 clos](M21_G5A1_BOB_MASK_2026-12-31.md) ; [G5A2 clos](M21_G5A2_BOB_BANK_FREE_2026-12-31.md) ; [G5B1 clos](M21_G5B1_BOB_OBJECTS_2026-12-31.md) ; [G5B2 clos](M21_G5B2_BOB_RENDER_2026-12-31.md) ; [G5B3a clos](M21_G5B3A_BOB_ORDER_CLIP_2026-12-31.md) ; [G5B3b1 clos](M21_G5B3B1_BOB_PLANES_2026-12-31.md) ; [G5B3b2 clos](M21_G5B3B2_BOB_FLIP_2027-01-01.md) ; [G5B3c1 clos](M21_G5B3C1_BOB_COL_2027-01-01.md) ; [G5B3c2 clos](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md) ; [reste G5B4/G5C](M21_G5_REMAINING_ROUTES_AUDIT_2027-01-01.md) | Élevée / élevé |
 | M21-G6 | Copper RGB24, C2P, scrolling général X/Y et priorité PF1/PF2 | Étude puis raccordement | Élevée / élevé |
 | M21-G7 | PF2 dynamique, double buffering indépendant et synchronisation DMA | Étude structurelle séparée, avant toute implémentation | Très élevée / très élevé |
 

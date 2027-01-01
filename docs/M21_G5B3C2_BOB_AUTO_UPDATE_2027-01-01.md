@@ -24,3 +24,36 @@ ASC prototype SHA256 `15a9d3c4faf30bb58bd52d05f82bb55cdebce4739479c31e083b197716
 ## Activation TEST — accord auteur 01/01/2027
 
 **01/01/2027 — alpha.59G5B3C2 TEST active (accord auteur).** Gate A source [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126596808), reçu exact [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53127460998) ; 272340 o, SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, blob `c802c470c79d9ee226c0545357d4e8d641953388`, 126 noms / 127 signatures / 283 AP20. G5B3c1 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C2_AUTO_UPDATE.asc` ; Runtime et Compiler sans Include Error Messages, B/C/visuel/D à établir. CI post-bascule 27/27 PASS ([commit 68a0dfe8fb5826ba2fe463bcb4f4faa3959372ce](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/68a0dfe8fb5826ba2fe463bcb4f4faa3959372ce), [G5B3c2 CPU](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53127846219)). [Preuves](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md).
+
+
+## Clôture B/C fonctionnelle — 01/01/2027
+
+Auteur : « ras », accord d'enregistrer les résultats et auditer le reste G5.
+Deux journaux bruts CRLF, même SOURCE_TAG M21_G5B3C2_V1 et VERSION
+0.15.0-alpha.59G5B3C2 ; CPU_ATTNFLAGS 32823 ; Runtime Prg State 1 et
+Compiler Prg State -1 (protocole sans Include Error Messages, option
+effective non lisible dans le journal).
+
+- [Runtime](evidence/M21_G5B3C2_RUNTIME_2027-01-01.TXT), 268 octets SHA256
+  `f53b67ce5a804ab2a7594d121fa278b05a83d2eb04c991b0c68807625e51e673`.
+- [Compiler](evidence/M21_G5B3C2_COMPILED_2027-01-01.TXT), 269 octets SHA256
+  `843afca482bd267e7d1f0c23b9f07af49f26a62f468e0570ecf4a2aed9af6f26`.
+
+| Critère | Runtime | Compiler |
+|---|---:|---:|
+| RESULT / ERR / STAGE / PASS | 1 / 0 / 50 / 5 | 1 / 0 / 50 / 5 |
+| CASES / SLOTS / REFUSALS | 4 / 4 / 24 | 4 / 4 / 24 |
+| AUTO / PIXELS / SWAPS | 32 / 8 / 64 | 32 / 8 / 64 |
+| CLOSE_RETURNED | 4 | 4 |
+| CHIP_DELTA / FAST_DELTA | 0 / 0 | 0 / 0 |
+| VERDICT | PASS | PASS |
+
+Vidéo auteur 15,4 s, inspection d'images échantillonnées ~1 s :
+Bob jaune, fonds alternés, PF2 bleu pendant les phases de rendu et
+retour Workbench. Aucune corruption observée sur ces images ; RAS
+auteur. Ce n'est pas une analyse image par image. Vidéo non versionnée.
+D physique, strict0, configuration exacte CPU/fréquence/JIT, SHA en
+RAM, endurance, timing et qualification de tous les modes hors banc
+non établis. Gate A post-bascule 27/27 PASS ; B/C et visuel PASS.
+G5B3c2 clos fonctionnellement, Lib active reste TEST. LAST_GOOD,
+banc courant et archives intacts. [Audit G5 restant](M21_G5_REMAINING_ROUTES_AUDIT_2027-01-01.md).
