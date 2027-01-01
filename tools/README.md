@@ -627,3 +627,5 @@ La racine de `tools/` conserve les builders, tests CPU et outils génériques ut
 **01/01/2027 — alpha.60G5B4 TEST :** édition AGBO PF1 DB Safe, deux snapshots CLEAN et zéro slot enregistré ; 2 routes, groupe 280 55490 o, 273384 o SHA256 `01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef`. Gate A PASS, B/C/D à établir. LAST_GOOD alpha.28 inchangée ; ASC unique `M21_G5B4_BANK_EDIT.asc`.
 
 **01/01/2027 — alpha.61G5C1A TEST :** six routes AGSP sans DMA, sur PF1/PF2 ; groupe 203 +3658 o, owner et groupe 280 inchangés. 277044 o SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da`. A/B/C PASS, visuel RAS ; D à établir. ASC unique `M21_G5C1A_AGSP_BANK.asc` ; LAST_GOOD alpha.28 inchangée.
+
+**02/01/2027 — alpha.62G5C1B TEST :** capture AGSP depuis PF1/PF2 sélectionné, deux pages PF1 ; append groupes 203 (+3760 o) et 280 (+432 o), aucun delta owner. 281236 o SHA256 `a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c`. Gate A PASS ; B/C/D à établir. [Contrat et limites](../docs/M21_G5C1B_AGSP_CAPTURE_2027-01-01.md).

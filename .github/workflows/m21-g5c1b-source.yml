@@ -45,15 +45,15 @@ jobs:
       - name: Check exact delivery and protected inputs
         run: |
           git diff --exit-code 8965aabc85cd6ee9d51d3f2552dd1787d5c591b7 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
-          git diff --exit-code 8965aabc85cd6ee9d51d3f2552dd1787d5c591b7 -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
+          git diff --exit-code 8965aabc85cd6ee9d51d3f2552dd1787d5c591b7 -- dist/AMOSPro_AGA_LAST_GOOD.Lib tests/passed archive ":(exclude)tests/passed/M21_G5C1A_AGSP_BANK.asc"
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = cb63c3281e3fb0e5b6004040f48a93a172c6209d
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
+          test "$(git hash-object tests/current/M21_G5C1B_CAPTURE.asc)" = 0da42a601fa283caf9d5c6bb6bf9ccd5b63b0625
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           test "$(git hash-object tests/passed/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
-          python3 -B tools/verify_m21_g5c1a_delivery.py
+          python3 -B tools/verify_m21_g5c1b_delivery.py
           python3 -B tools/native_cpu_policy.py --self-test
-          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1B_CAPTURE.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5c1b/M21_G5C1B_CAPTURE.asc --strict-target --fail-on-warnings
       - name: Reproduce alpha61 and candidate twice, exercise actual two-group CPU routes
         run: |
@@ -71,9 +71,10 @@ jobs:
           from test_hwarf_scroll50_cpu import context_size
           vasm=Path(os.environ['VASM'])
           parent=parent_build(vasm)
-          assert parent==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          from subprocess import check_output
+          assert parent==check_output(["git","cat-file","blob","67f70eaeb10a5ea41eb4861108d62774d03d4be9"])
           candidate=build(vasm,parent)
-          assert candidate==build(vasm,parent)
+          assert candidate==build(vasm,parent)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
           assert context_size(candidate)==8332
           run(candidate)
           print("G5C1B_CPU_REGRESSION_METADATA",flush=True)
@@ -84,4 +85,4 @@ jobs:
           auto(candidate)
           print("G5C1B_SOURCE_CPU_GATE_A_PASS",len(candidate),sha256(candidate).hexdigest())
           PYTEST
-          git diff --exit-code 8965aabc85cd6ee9d51d3f2552dd1787d5c591b7 -- dist tests/current tests/passed archive
+          git diff --exit-code 8965aabc85cd6ee9d51d3f2552dd1787d5c591b7 -- dist/AMOSPro_AGA_LAST_GOOD.Lib tests/passed archive ":(exclude)tests/passed/M21_G5C1A_AGSP_BANK.asc"

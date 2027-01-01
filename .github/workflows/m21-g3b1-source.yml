@@ -34,11 +34,11 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = cb63c3281e3fb0e5b6004040f48a93a172c6209d
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
+          test "$(git hash-object tests/current/M21_G5C1B_CAPTURE.asc)" = 0da42a601fa283caf9d5c6bb6bf9ccd5b63b0625
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/verify_fast.py
           export VASM
@@ -61,5 +61,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1B_CAPTURE.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

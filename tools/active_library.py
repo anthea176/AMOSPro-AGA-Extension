@@ -540,6 +540,10 @@ def verify_active(root: Path):
     from verify_m21_g5b3a_delivery import G5B3A_SHA, verify_pair as verify_g5b3a
     from verify_m21_g5b3b1_delivery import G5B3B1_SHA, verify_pair as verify_g5b3b1
     from verify_m21_g5b3b2_delivery import G5B3B2_SHA, verify_pair as verify_g5b3b2
+    from verify_m21_g5c1b_delivery import G5C1B_SHA, verify_pair as verify_g5c1b
+    if current_sha==G5C1B_SHA:
+        verify_g5c1b(cur,good,root)
+        return cur,good,"0.15.0-alpha.62G5C1B active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS; B/C/D pending; LAST_GOOD alpha28"
     from verify_m21_g5c1a_delivery import G5C1A_SHA, verify_pair as verify_g5c1a
     if current_sha==G5C1A_SHA:
         verify_g5c1a(cur,good,root)

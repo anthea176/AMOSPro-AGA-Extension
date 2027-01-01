@@ -12,9 +12,9 @@ Le socle interne reste alpha.28. **Mixed Depth alpha.34 clos fonctionnellement :
 
 | Domaine | Statut |
 | --- | --- |
-| Lib active | [alpha.61G5C1A](../dist/AMOSPro_AGA.Lib), 277044 o, SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da`, 126 noms/127 signatures/283 AP20. G5C1a A/B/C PASS ; D à établir. |
+| Lib active | [alpha.62G5C1B](../dist/AMOSPro_AGA.Lib), 281236 o, SHA256 `a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c`, 126 noms/127 signatures/283 AP20. G5C1b A PASS ; B/C/D à établir. |
 | LAST_GOOD | [alpha.28](../dist/AMOSPro_AGA_LAST_GOOD.Lib), blob `99d6dd029f828e66bc14088e746a89d5f2405015`, 203680 o, SHA256 `393aed699fdb802e1994b68b6e2b929a9b50619cc3f4d4965393813c75cd3fb9`. |
-| ASC unique | [M21_G5C1A_AGSP_BANK.asc](../tests/current/M21_G5C1A_AGSP_BANK.asc) · G5B4 et précédents archivés (Mixed Depth inclus) · [protocole](../tests/current/README.md). |
+| ASC unique | [M21_G5C1B_CAPTURE.asc](../tests/current/M21_G5C1B_CAPTURE.asc) · G5C1a et précédents archivés · [protocole](../tests/current/README.md). |
 | Reprise / preuves | [NEXT_SESSION.md](NEXT_SESSION.md) · [Promotion alpha.28](G015_ALPHA28_LAST_GOOD_PROMOTION_2026-12-15.md) · [Roadmap historique](https://github.com/anthea176/AMOSPro-AGA-Extension/blob/d364b5347074601fc27ddaa016fbaad2f6c65826/docs/ROADMAP.md). |
 
 **[G5-P4a](G5_BATCH_CAPACITY_2026-12-08.md)** : palier 512 PASS ; [G5-P3](G5_CBLOCK_GEOMETRY_2026-12-07.md) : CBlock PASS ; [G5-P2](G5_AGAPIC_GEOMETRY_2026-12-07.md) : AGAPIC PASS. B/C transversales PASS sur alpha.20.
@@ -48,7 +48,7 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-Alpha.61G5C1A A/B/C PASS ; D ouverte. [G5C1b source](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md).
+Alpha.62G5C1B A PASS ; B/C/D à établir. [G5C1b](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md).
 
 | Lot | Périmètre | Statut | Risque / difficulté |
 | --- | --- | --- | --- |

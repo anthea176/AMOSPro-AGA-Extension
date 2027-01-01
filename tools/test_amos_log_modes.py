@@ -23,16 +23,21 @@ def verify(path: Path) -> list[str]:
     raw = path.read_bytes()
     assert raw.isascii(), f"{path}: ASCII source expected"
     source = raw.decode("ascii")
-    if path.name == "M21_G5C1A_AGSP_BANK.asc":
-        from verify_m21_g5c1a_delivery import ASC_SHA
+    if path.name in ("M21_G5C1A_AGSP_BANK.asc","M21_G5C1B_CAPTURE.asc"):
+        if path.name == "M21_G5C1B_CAPTURE.asc":
+            from verify_m21_g5c1b_delivery import ASC_SHA
+            prefix="M21_G5C1B"
+        else:
+            from verify_m21_g5c1a_delivery import ASC_SHA
+            prefix="M21_G5C1A"
         assert sha256(raw).hexdigest()==ASC_SHA
         assert '_PSTATE=Prg State : _MODE$="UNKNOWN"' in source
-        assert '_LOG$="RAM:M21_G5C1A_"+_MODE$+".TXT"' in source
+        assert f'_LOG$="RAM:{prefix}_"+_MODE$+".TXT"' in source
         assert 'Print #1,"RUN_MODE ";_MODE$;" PRG_STATE ";_PSTATE' in source
         assert "Trap Open Out 1,_LOG$" in source and "Trap Close 1" in source
         for state,mode in MODES:
             assert f'If _PSTATE={state}\n   _MODE$="{mode}"\nEnd If' in source
-        names=[f"M21_G5C1A_{mode}.TXT" for mode in ("UNKNOWN",*(m for _,m in MODES))]
+        names=[f"{prefix}_{mode}.TXT" for mode in ("UNKNOWN",*(m for _,m in MODES))]
         assert len(set(names))==4 and all(len(n)<=30 for n in names)
         return names
     if path.name == "M21_G5B4_BANK_EDIT.asc":
