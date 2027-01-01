@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**01/01/2027 — G5B3c1 A/B/C PASS, visuel RAS auteur.** CI post-bascule 26/26 PASS. Runtime et Compiler : RESULT 1, ERR 0, STAGE 40, 4 cas, 8 slots, 24 refus, 64 modes, 400 requêtes, 16 swaps, 4 Close, CHIP/FAST delta 0. [Preuves et journaux bruts](M21_G5B3C1_BOB_COL_2027-01-01.md). D non testée. NEXT : [audit G5B3c2 Auto Update](M21_G5B3C2_BOB_AUTO_UPDATE_AUDIT_2027-01-01.md) ; distinguer snapshots READY anciens/frais et contrat à valider avant implémentation. Lib alpha.58, LAST_GOOD, ASC actif, Mixed Depth et archives inchangés.
+
 **01/01/2027 — alpha.58G5B3C1 TEST active (accord auteur).** Gate A source PASS, 271948 o, SHA256 `ba19b344ad0b7af4e2207c14d8380c6cb735cd13e978c2674d461f7f2495c319`, 126 noms / 127 signatures / 283 AP20 ; B/C/D à établir. G5B3b2 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C1_COLLISION.asc` ; Runtime et Compiler sans Include Error Messages. [Preuves G5B3c1](M21_G5B3C1_BOB_COL_2027-01-01.md).
 
 **01/01/2027 — G5B3b2 A/B/C PASS, visuel RAS auteur.** CI post-bascule 25/25 PASS. Runtime et Compiler : RESULT 1, ERR 0, 4 cas, 256 slots, 24 refus, 16 modes, 40 swaps, 4 closes, CHIP/FAST delta 0. [Preuves](M21_G5B3B2_BOB_FLIP_2027-01-01.md). D non testée. NEXT : [audit G5B3c1](M21_G5B3C1_BOB_COL_AUDIT_2027-01-01.md) ; contrat à valider, aucun code. Alpha.57 active/LAST_GOOD/ASC/Mixed Depth/archives inchangés.
