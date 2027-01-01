@@ -98,7 +98,7 @@ def commit_source():
     text=text.replace('S2I_C_','G5C_C_')
     return external_long(text)
 
-def build(vasm):
+def build(vasm, *, capture_delta=None):
     parent=parent_build(vasm)
     assert sha256(parent).hexdigest()==PARENT_SHA
     t,p,n=unpack_ap20(parent)
@@ -136,11 +136,23 @@ def build(vasm):
         path=tmp/'g5c.s'
         path.write_text(source+'    include "M21_G5C1A_AGSP_MC68020.s"\n'
             '    include "g5c_edit.inc"\n    include "g5c_commit.inc"\n')
+        if capture_delta is not None:
+            extra=guarded_commit((ROOT/'src/native/m19_s1/M19_S1P1I_AGSP_BANK_COMMIT_MC68020.s').read_text())
+            extra=once(extra,'bsr.w s2i_guard','bsr.w c1b_guard').replace('S2I_C_','C1B_C_')
+            # Native kernels assembled from the authoritative unchanged source.
+            extra=external_long(extra)
+            (tmp/'c1b_commit.inc').write_text(extra)
+            with path.open('a') as f:
+                f.write(f'\nC1B_FACADE_DELTA equ {capture_delta}\n'
+                    '    include "M21_G5C1B_AGSP_CAPTURE_MC68020.s"\n'
+                    '    include "c1b_commit.inc"\n'
+                    f'    include "{ROOT}/src/native/m19_s2/M19_S2D_AGSP_CAPTURE_MC68020.s"\n'
+                    f'    include "{ROOT}/src/native/m19_s2/M19_S2D_AGSP_REPACK_MC68020.s"\n')
         native=asm(vasm,path,tmp/'g5c.bin',(tmp,SRC),())
     assert native[:len(old)]==old and len(old)<len(native)<=MAX_UNIT_BYTES
     # Dispatcher BRA.L displacement only. Every old body byte identical.
     q=bytearray(native)
-    q[20:24]=pack('>i',len(old)-20)
+    q[20:24]=pack('>i',(38326 if capture_delta is not None else len(old))-20)
     assert q[:20]==old[:20] and q[24:len(old)]==old[24:]
     parts=p.copy();parts[GROUP]=bytes(q)
     assert len(parts)==283 and parts[-2:]==[b'',b'']
