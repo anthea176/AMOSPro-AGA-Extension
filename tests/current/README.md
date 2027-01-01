@@ -12,3 +12,5 @@
 3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G5B4_COMPILED.TXT`.
 4. Attendus : RESULT 1, ERR 0, VERDICT PASS, 4 cas, 12 éditions, 36 refus, 12 pixels vérifiés, 4 swaps, 4 closes.
 5. Contrôler PF2 bleu fixe, Bobs vert/jaune et absence de corruption, rapporter les deux journaux, deltas Chip/Fast et anomalies éventuelles. D et mesures de performance séparées.
+
+**B/C auteur PASS, visuel RAS (01/01/2027)** : 4 cas, 12 éditions, 36 refus, 12 pixels, 4 swaps, 4 closes, deltas Chip/Fast 0 dans chaque mode. [Journaux et limites](../../docs/M21_G5B4_BANK_EDIT_2027-01-01.md#validation-gate-bc-auteur--01012027). D non testée.
