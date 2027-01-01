@@ -574,4 +574,4 @@ AGA : palette indexée selon profondeur (1–8 plans), modes EHB/HAM avec séman
 
 
 
-**01/01/2027 — alpha.57G5B3B2 TEST (accord auteur).** Gate A 20/20 PASS, 271268 o, SHA256 `355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd`, 126 noms / 127 signatures / 283 AP20 ; B/C/D à établir. G5B3b1 archivé byte-exact. LAST_GOOD alpha.28 et archives existantes intacts. [Contrat et preuve](../docs/M21_G5B3B2_BOB_FLIP_2027-01-01.md).
+**01/01/2027 — alpha.57G5B3B2 TEST (accord auteur).** Gate A 20/20 PASS, 271268 o, SHA256 `355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd`, 126 noms / 127 signatures / 283 AP20 ; B/C PASS, visuel RAS auteur, CI post-bascule 25/25 PASS ; D non testée. G5B3b1 archivé byte-exact. LAST_GOOD alpha.28 et archives existantes intacts. [Contrat et preuve](../docs/M21_G5B3B2_BOB_FLIP_2027-01-01.md).
