@@ -16,6 +16,7 @@ from build_quad_compiler_alpha35 import compiler_source_index
 
 KEYS={0xfaa624,0xfaefe2}  # Flip, targeted Bank Free lifecycle wrapper
 PREFIX=46386
+G5B3B2_SHA="355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd"
 
 
 def build(vasm):
@@ -58,7 +59,7 @@ def build(vasm):
     title=n.replace(b'alpha.56G5B3B1',b'alpha.57G5B3B2');assert title!=n
     image=repack_ap20(parent,t,q,title);assert unpack_ap20(image)==(t,q,title)
     a=inspect(parse(image));assert not a['issues'] and not token_role_issues(a['tokens'])
-    assert len(image)>len(parent)
+    assert len(image)==271268 and sha256(image).hexdigest()==G5B3B2_SHA
     print('M21_G5B3B2_BUILD',len(image),sha256(image).hexdigest(),'group',len(native),'delta',len(native)-len(old),'changed',sorted(changed),flush=True)
     return image
 

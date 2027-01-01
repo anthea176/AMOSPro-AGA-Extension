@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B3B1_PLANES.asc'
+      - 'tests/current/M21_G5B3B2_FLIP.asc'
       - 'tests/current/G3B_*.IFF'
       - 'tools/build_m21_g3c1_in_memory.py'
       - 'tools/verify_m21_g3c1_delivery.py'
@@ -64,15 +64,15 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = ecdee9f8d3ed1116e9ef949cd1d0484c4a6bbd7f
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5B3B1_PLANES.asc)" = 3e9d85dc032cc67970583953aa3b1b957b946334
+          test "$(git hash-object tests/current/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g5b3b1_delivery.py
+          python3 -B tools/verify_m21_g5b3b2_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
@@ -96,5 +96,5 @@ jobs:
               p=Path(work)/'cpu-fixture.bin'; p.write_bytes(image)
               scroll(vasm,p)
           PYTHON
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B3B1_PLANES.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

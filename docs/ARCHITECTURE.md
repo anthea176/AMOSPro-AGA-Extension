@@ -572,3 +572,6 @@ AGA : palette indexée selon profondeur (1–8 plans), modes EHB/HAM avec séman
 
 **01/01/2027 — alpha.56G5B3B1 TEST active (accord auteur).** Gate A source CI 21/21 PASS, reçu CI 53032045610 exact ; 269924 o, SHA256 `ea63b6698a48799a608ce3f082a8e28f65379cc9b6b7a59bc45a21522195eb78`, blob `d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22`, 126 noms / 127 signatures / 283 AP20. ASC G5B3a archivé byte-exact ; [banc G5B3b1](../tests/current/README.md) unique. LAST_GOOD alpha.28, Mixed Depth et archives inchangés. B/C PASS, visuel sans anomalie observée ; D non testée. CI post-bascule 23/24, correctif documentaire à vérifier.
 
+
+
+**01/01/2027 — alpha.57G5B3B2 TEST (accord auteur).** Gate A 20/20 PASS, 271268 o, SHA256 `355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd`, 126 noms / 127 signatures / 283 AP20 ; B/C/D à établir. G5B3b1 archivé byte-exact. LAST_GOOD alpha.28 et archives existantes intacts. [Contrat et preuve](../docs/M21_G5B3B2_BOB_FLIP_2027-01-01.md).
