@@ -4,8 +4,8 @@ on:
     branches: [main]
     paths:
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B3B2_FLIP.asc'
-      - 'tools/verify_m21_g5b3b2_delivery.py'
+      - 'tests/current/M21_G5B3C1_COLLISION.asc'
+      - 'tools/verify_m21_g5b3c1_delivery.py'
       - 'tools/build_m21_g5b3b2_in_memory.py'
       - 'src/native/m21/M21_G5B3B2_FLIP_MC68020.s'
       - 'tools/m19_p2b_planar_orientation020_emit.py'
@@ -56,17 +56,18 @@ jobs:
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           git diff --exit-code ad68a233d28f4995f4add177752c41410b6220fe -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
           test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = ecdee9f8d3ed1116e9ef949cd1d0484c4a6bbd7f
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 40951ec0c718401734cfd3ff47c7635dc49a0033
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
+          test "$(git hash-object tests/current/M21_G5B3C1_COLLISION.asc)" = fc879637a76eca9f664653f8ce86603833d78d6b
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           test "$(git hash-object tests/passed/M21_G5B3A_ORDER_CLIP.asc)" = 191ab249765fe917dcfa4e64870a4160b2a7dc6f
           python3 -B tools/native_cpu_policy.py --self-test
           test "$(git hash-object tests/passed/M21_G5B3B1_PLANES.asc)" = 3e9d85dc032cc67970583953aa3b1b957b946334
-          python3 -B tools/verify_m21_g5b3b2_delivery.py
+          test "$(git hash-object tests/passed/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
+          python3 -B tools/verify_m21_g5b3c1_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B3C1_COLLISION.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3b2/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
@@ -89,7 +90,7 @@ jobs:
           from subprocess import check_output
           assert parent==check_output(['git','cat-file','blob','d1de3fb8f7fdbb7eb8d0729e6ce3a36a08a72f22']) and sha256(parent).hexdigest()==G5B3B1_SHA
           image=build_candidate(vasm)
-          assert image==build_candidate(vasm)==active
+          assert image==build_candidate(vasm)==check_output(["git","cat-file","blob","ecdee9f8d3ed1116e9ef949cd1d0484c4a6bbd7f"])
           flip(image)
           planes(image)
           priority_clip(image); render(image); run_integration(image); freeintegration(image); masks(image)

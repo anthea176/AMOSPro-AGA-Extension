@@ -618,3 +618,6 @@ La racine de `tools/` conserve les builders, tests CPU et outils génériques ut
 
 
 **01/01/2027 — alpha.57G5B3B2 TEST (accord auteur).** Gate A 20/20 PASS, 271268 o, SHA256 `355fac7362e4f639ff9435fdd3bbf5d155746631c4cc2dfaa5348e04f1dbd6bd`, 126 noms / 127 signatures / 283 AP20 ; B/C PASS, visuel RAS auteur, CI post-bascule 25/25 PASS ; D non testée. G5B3b1 archivé byte-exact. LAST_GOOD alpha.28 et archives existantes intacts. [Contrat et preuve](../docs/M21_G5B3B2_BOB_FLIP_2027-01-01.md).
+
+
+**01/01/2027 — alpha.58G5B3C1 TEST active (accord auteur).** Gate A source PASS, 271948 o, SHA256 `ba19b344ad0b7af4e2207c14d8380c6cb735cd13e978c2674d461f7f2495c319`, 126 noms / 127 signatures / 283 AP20 ; B/C/D à établir. G5B3b2 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C1_COLLISION.asc` ; Runtime et Compiler sans Include Error Messages. [Preuves G5B3c1](../docs/M21_G5B3C1_BOB_COL_2027-01-01.md).

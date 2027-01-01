@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'dist/AMOSPro_AGA.Lib'
+      - 'tests/current/M21_G5B3C1_COLLISION.asc'
+      - 'tools/verify_m21_g5b3c1_delivery.py'
       - 'tools/build_m21_g5b3c1_in_memory.py'
       - 'src/native/m21/M21_G5B3C1_COLLISION_MC68020.s'
       - 'tools/test_m21_g5b3c1_cpu.py'
@@ -44,19 +47,20 @@ jobs:
       - name: Verify exact candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          git diff --exit-code 5c0dd33a771ebb34fe14be57587a6f0e6c011bb5 -- dist tests/current tests/passed archive
+          git diff --exit-code 5c0dd33a771ebb34fe14be57587a6f0e6c011bb5 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
           test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = ecdee9f8d3ed1116e9ef949cd1d0484c4a6bbd7f
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 40951ec0c718401734cfd3ff47c7635dc49a0033
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
+          test "$(git hash-object tests/current/M21_G5B3C1_COLLISION.asc)" = fc879637a76eca9f664653f8ce86603833d78d6b
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           test "$(git hash-object tests/passed/M21_G5B3A_ORDER_CLIP.asc)" = 191ab249765fe917dcfa4e64870a4160b2a7dc6f
           python3 -B tools/native_cpu_policy.py --self-test
           test "$(git hash-object tests/passed/M21_G5B3B1_PLANES.asc)" = 3e9d85dc032cc67970583953aa3b1b957b946334
-          python3 -B tools/verify_m21_g5b3b2_delivery.py
+          test "$(git hash-object tests/passed/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
+          python3 -B tools/verify_m21_g5b3c1_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5B3C1_COLLISION.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3b2/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3c1/M21_G5B3C1_COLLISION.asc --strict-target --fail-on-warnings
           export VASM
@@ -78,9 +82,10 @@ jobs:
           vasm=Path(os.environ['VASM'])
           active=Path('dist/AMOSPro_AGA.Lib').read_bytes()
           parent=build(vasm)
-          assert parent==active and sha256(parent).hexdigest()==G5B3B2_SHA
+          from subprocess import check_output
+          assert parent==check_output(["git","cat-file","blob","ecdee9f8d3ed1116e9ef949cd1d0484c4a6bbd7f"]) and sha256(parent).hexdigest()==G5B3B2_SHA
           image=build_candidate(vasm)
-          assert image==build_candidate(vasm) and image!=active
+          assert image==build_candidate(vasm)==active
           collision(image)
           flip(image)
           planes(image)
@@ -93,22 +98,3 @@ jobs:
           git diff --exit-code -- dist tests/current tests/passed archive
 
 
-      - name: Export verified candidate (temporary CI artifact)
-        uses: actions/upload-artifact@v4
-        with:
-          name: m21-g5b3c1-verified
-          path: ${{ runner.temp }}/g5b3c1-fixture.bin
-          if-no-files-found: error
-          retention-days: 7
-      - name: Export exact changed AP20 group for independent receipt
-        run: |
-          PYTHONPATH=tools python3 -B - <<'PYTHON'
-          import base64,zlib,os
-          from pathlib import Path
-          from compiler_relocation import unpack_ap20
-          image=(Path(os.environ['RUNNER_TEMP'])/'g5b3c1-fixture.bin').read_bytes()
-          group=unpack_ap20(image)[1][280]
-          data=base64.b64encode(zlib.compress(group,9)).decode()
-          for i in range(0,len(data),480):
-              print('G5B3C1_GROUP_CHUNK',i//480,data[i:i+480])
-          PYTHON

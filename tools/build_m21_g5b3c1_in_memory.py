@@ -41,6 +41,7 @@ def build(vasm):
     title=n.replace(b'alpha.57G5B3B2',b'alpha.58G5B3C1');assert title!=n
     image=repack_ap20(parent,t,q,title);assert unpack_ap20(image)==(t,q,title)
     a=inspect(parse(image));assert not a['issues'] and not token_role_issues(a['tokens'])
+    assert len(image)==271948 and sha256(image).hexdigest()=="ba19b344ad0b7af4e2207c14d8380c6cb735cd13e978c2674d461f7f2495c319"
     print('M21_G5B3C1_BUILD',len(image),sha256(image).hexdigest(),'group',len(native),'delta',len(native)-len(old),'route',hex(0xfaa4c6), 'target',target,flush=True)
     return image
 
