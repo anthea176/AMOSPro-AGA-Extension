@@ -5,6 +5,9 @@ on:
     paths:
       - 'tools/build_m21_g5c1a_in_memory.py'
       - 'tools/test_m21_g5c1a_cpu.py'
+      - 'dist/AMOSPro_AGA.Lib'
+      - 'tests/current/M21_G5C1A_AGSP_BANK.asc'
+      - 'tools/verify_m21_g5c1a_delivery.py'
       - 'tools/test_hwarf_scroll50_cpu.py'
       - 'src/native/m21/M21_G5C1A_AGSP_MC68020.s'
       - 'tests/proto/m21_g5c1a/**'
@@ -40,14 +43,18 @@ jobs:
           make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
       - name: Install pinned CPU models
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
-      - name: Check protected inputs and source-only delivery
+      - name: Check exact delivery and protected inputs
         run: |
-          git diff --exit-code 5fd77c005450af09c47f8a7aed16346eae994420 -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 59cf17b4d85850df9ad40aee58565c9b4183d250
+          git diff --exit-code 5fd77c005450af09c47f8a7aed16346eae994420 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
+          git diff --exit-code 5fd77c005450af09c47f8a7aed16346eae994420 -- tests/passed ":(exclude)tests/passed/M21_G5B4_BANK_EDIT.asc"
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          test "$(git hash-object tests/passed/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          python3 -B tools/verify_m21_g5c1a_delivery.py
           python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5c1a/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
       - name: Reproduce alpha60, assemble candidate twice, execute exact AP20 CPU
         run: |
@@ -63,7 +70,7 @@ jobs:
           from test_m21_g5b3c2_cpu import run as auto
           vasm=Path(os.environ['VASM'])
           candidate=build(vasm)
-          assert candidate==build(vasm)
+          assert candidate==build(vasm)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
           assert context_size(candidate)==8332
           print('G5C1A_OWNER_SIZE_EXPECTED',context_size(candidate),flush=True)
           run(candidate)

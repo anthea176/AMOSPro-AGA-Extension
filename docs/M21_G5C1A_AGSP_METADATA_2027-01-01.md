@@ -1,5 +1,5 @@
 # M21 G5C1a — AGSP metadata, alpha.61G5C1A source candidate
-**01/01/2027 — Gate A source/CPU PASS ; PAS de bascule.**
+**01/01/2027 — Gate A source/CPU PASS ; TEST active après accord auteur.**
 Contrat [G5C1 audit](M21_G5C1_AGSP_BANK_AUDIT_2027-01-01.md), approuvé par auteur.
 Parent alpha.60G5B4 SHA256 01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef.
 Aucune modification de dist, LAST_GOOD, tests/current, tests/passed ou archive.
@@ -47,3 +47,6 @@ et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
 - `G5C1A_OWNER_SIZE_EXPECTED 8332`, `M21_G5C1A_CPU_PASS 4`, `M21_G5B4_CPU_PASS 12`, `M21_G5B3C2_CPU_PASS 12`, `G5C1A_SOURCE_CPU_GATE_A_PASS`.
 - Les 13 workflows déclenchés par ce commit sont verts. Préflight et intégrité des chemins protégés PASS.
 - Aucun test Amiga Runtime/Compiler ni validation graphique matérielle à ce stade. Lib active alpha.60G5B4, LAST_GOOD, banc actif, Mixed Depth et archives inchangés. Bascule alpha.61G5C1A soumise à accord explicite de l'auteur.
+
+## Activation autorisée
+[Reconstruction exacte](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53191716483), SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da`, blob `67f70eaeb10a5ea41eb4861108d62774d03d4be9`. Lib TEST et banc unique activés ; G5B4 archivé byte-exact, LAST_GOOD, Mixed Depth et archives existantes inchangés. B/C/visuel/D non testés.

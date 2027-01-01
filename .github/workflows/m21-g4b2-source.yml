@@ -7,7 +7,7 @@ on:
       - 'tools/build_m21_g4b2_in_memory.py'
       - 'tools/test_m21_g4b2_cpu.py'
       - 'tools/verify_m21_g4b2_delivery.py'
-      - 'tests/current/M21_G5B4_BANK_EDIT.asc'
+      - 'tests/current/M21_G5C1A_AGSP_BANK.asc'
       - 'tools/build_m21_g4b1_in_memory.py'
       - 'tools/build_m21_g4a_in_memory.py'
       - 'tools/test_m21_g4b1_cpu.py'
@@ -56,11 +56,11 @@ jobs:
       - name: Verify source candidate and protected inputs
         run: |
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 59cf17b4d85850df9ad40aee58565c9b4183d250
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/M21_G2_PALETTE.asc)" = b11eb580eeb988deb94fff120f701d4c5cecde40
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
-          test "$(git hash-object tests/current/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           test "$(git hash-object tests/passed/M21_G4A_TEXT.asc)" = 8e6d3cbfb230dc3abe1f378db6f6c078fe19493f
           test "$(git hash-object examples/AMCAF_FONT9.abk)" = 6b25e51f6d65311637c643d80213625b37752f01
           test "$(git hash-object 'examples/Amcaf Fonts/Pix3M-1250L.abk')" = 21a043462a05b8a73be3b080d71eb4d118d0ff22
@@ -106,5 +106,5 @@ jobs:
           python3 -B tools/test_m14_font_select_r37.py
           python3 -B tools/test_m14_font_bank_r38.py
           python3 -B tools/test_m16_bank_api_r54.py
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B4_BANK_EDIT.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
           git diff --exit-code -- dist tests/current tests/passed

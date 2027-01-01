@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B4_BANK_EDIT.asc'
+      - 'tests/current/M21_G5C1A_AGSP_BANK.asc'
       - 'tools/verify_m21_g5b4_delivery.py'
       - 'tests/proto/m21_g5b4/**'
       - 'tools/build_m21_g5b4_in_memory.py'
@@ -49,19 +49,19 @@ jobs:
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           git diff --exit-code 0c559892335dee8dc6ca79e3bfd1db8777881bd5 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
           test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 59cf17b4d85850df9ad40aee58565c9b4183d250
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           test "$(git hash-object tests/passed/M21_G5B3A_ORDER_CLIP.asc)" = 191ab249765fe917dcfa4e64870a4160b2a7dc6f
           python3 -B tools/native_cpu_policy.py --self-test
           test "$(git hash-object tests/passed/M21_G5B3B1_PLANES.asc)" = 3e9d85dc032cc67970583953aa3b1b957b946334
           test "$(git hash-object tests/passed/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
           test "$(git hash-object tests/passed/M21_G5B3C1_COLLISION.asc)" = fc879637a76eca9f664653f8ce86603833d78d6b
-          python3 -B tools/verify_m21_g5b4_delivery.py
+          python3 -B tools/verify_m21_g5c1a_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B4_BANK_EDIT.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3b2/M21_G5B3B2_FLIP.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3c1/M21_G5B3C1_COLLISION.asc --strict-target --fail-on-warnings
           python3 -B tools/amos_preflight.py tests/proto/m21_g5b3c2/M21_G5B3C2_AUTO_UPDATE.asc --strict-target --fail-on-warnings
@@ -95,7 +95,7 @@ jobs:
           assert build_parent(vasm)==check_output(["git","cat-file","blob","40951ec0c718401734cfd3ff47c7635dc49a0033"])
           assert build_candidate(vasm)==check_output(["git","cat-file","blob","c802c470c79d9ee226c0545357d4e8d641953388"])
           image=build_edit(vasm)
-          assert image==build_edit(vasm)==active
+          assert image==build_edit(vasm)==check_output(["git","cat-file","blob","59cf17b4d85850df9ad40aee58565c9b4183d250"])
           edit(image)
           auto_update(image)
           collision(image)
@@ -104,7 +104,7 @@ jobs:
           priority_clip(image); render(image); run_integration(image); freeintegration(image); masks(image)
           p=Path(os.environ['RUNNER_TEMP'])/'g5b4-fixture.bin'; p.write_bytes(image)
           scroll(vasm,p)
-          assert len(active)==273384 and sha256(active).hexdigest()=='01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef'
+          assert len(image)==273384 and sha256(image).hexdigest()=='01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef'
           print('G5B4_SOURCE_CPU_GATE_A_PASS',len(image),sha256(image).hexdigest())
           PYTHON
           git diff --exit-code -- dist tests/current tests/passed archive

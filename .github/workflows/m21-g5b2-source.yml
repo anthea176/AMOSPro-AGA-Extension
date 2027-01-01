@@ -11,7 +11,7 @@ on:
       - 'src/native/m21/M21_G5B2_RENDER_MC68020.s'
       - 'tests/proto/m21_g5b2/M21_G5B2_RENDER.asc'
       - 'dist/AMOSPro_AGA.Lib'
-      - 'tests/current/M21_G5B4_BANK_EDIT.asc'
+      - 'tests/current/M21_G5C1A_AGSP_BANK.asc'
       - 'tools/verify_m21_g5b4_delivery.py'
       - '.github/workflows/m21-g5b2-source.yml'
   workflow_dispatch:
@@ -50,15 +50,15 @@ jobs:
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           git diff --exit-code 02be04a4a2b57a37075ae09e559aeabffc949dbb -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
           test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 59cf17b4d85850df9ad40aee58565c9b4183d250
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 67f70eaeb10a5ea41eb4861108d62774d03d4be9
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
-          test "$(git hash-object tests/current/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/verify_m21_g5b4_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
-          python3 -B tools/amos_preflight.py tests/current/M21_G5B4_BANK_EDIT.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path
