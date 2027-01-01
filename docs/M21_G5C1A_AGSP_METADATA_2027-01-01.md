@@ -63,5 +63,5 @@ Lib active alpha.61G5C1A : les deux journaux reçus, même tag M21_G5C1A_V1, CPU
 - [Runtime brut](evidence/M21_G5C1A_RUNTIME_2027-01-01.TXT), SHA256 `84453457c392638230532860858249f51a03752578ca8d3262e87ef6b26886fc`.
 - [Compiler brut](evidence/M21_G5C1A_COMPILED_2027-01-01.TXT), SHA256 `16f7618b456a0636e5f21b2c5f4535f4ffffb9d227fd0f7175f5ab0dc273cbbd`.
 - A/B/C PASS, visuel RAS ; D et mesure de performance non établies. Périmètre métadonnées uniquement, pas de capture ni affichage matériel.
-- CI post-bascule c45ecf9 : 14/29 PASS, 15 anciens workflows appelaient le vérificateur de livraison G5B4 sur alpha.61. Correction des appels vers vérificateur G5C1a ; aucun changement de code natif, binaire ni ASC. Nouvelle CI à relever.
-- Suite : audit et contrat G5C1b (capture AGSP depuis PF1/PF2), avant toute implémentation.
+- CI post-bascule c45ecf9 : 14/29 PASS, 15 anciens workflows appelaient le vérificateur de livraison G5B4 sur alpha.61. Correction des appels vers vérificateur G5C1a ; aucun changement de code natif, binaire ni ASC. CI corrigée : 17/17 PASS sur [4fc8612](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/4fc86124fe8cff97572e8fff286a95368432fb4e/checks).
+- Suite : [audit et contrat G5C1b](M21_G5C1B_AGSP_CAPTURE_AUDIT_2027-01-01.md), accord préalable avant implémentation.
