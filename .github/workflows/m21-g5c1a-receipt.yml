@@ -1,0 +1,54 @@
+name: M21 G5C1A exact activation receipt
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/m21-g5c1a-receipt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Rebuild exact qualified candidate and export native group
+        run: |
+          git diff --exit-code 077665ec5f036b908b7df3c7c26275017e688e1c -- src tools dist tests/current tests/passed archive
+          VASM="$RUNNER_TEMP/vasm/vasmm68k_mot" PYTHONPATH=tools python3 -B - <<'PYTHON'
+          from pathlib import Path
+          from hashlib import sha256
+          import os,base64
+          from build_m21_g5c1a_in_memory import build
+          from compiler_relocation import unpack_ap20
+          raw=build(Path(os.environ['VASM']))
+          assert len(raw)==277044 and sha256(raw).hexdigest()=='1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da'
+          group=unpack_ap20(raw)[1][203]
+          assert len(group)==38326
+          print('G5C1A_RECEIPT',len(raw),sha256(raw).hexdigest(),len(group),sha256(group).hexdigest())
+          for i in range(0,len(group),660):
+              print('G5C1A_GROUP_CHUNK',i//660,base64.b64encode(group[i:i+660]).decode())
+          PYTHON
+          git diff --exit-code -- dist tests/current tests/passed archive
