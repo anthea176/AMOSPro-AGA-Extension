@@ -30,19 +30,19 @@ g5c_old:
     bra.l G5C_OLD_GATE
 g5c_route_bank:
     lea g5c_bank(pc),a0
-    bra.s g5c_route
+    bra.w g5c_route
 g5c_route_free:
     lea g5c_free(pc),a0
-    bra.s g5c_route
+    bra.w g5c_route
 g5c_route_hotspot:
     lea g5c_hotspot(pc),a0
-    bra.s g5c_route
+    bra.w g5c_route
 g5c_route_delete:
     lea c1_s2i_delete(pc),a0
-    bra.s g5c_route
+    bra.w g5c_route
 g5c_route_insert:
     lea c1_s2i_insert(pc),a0
-    bra.s g5c_route
+    bra.w g5c_route
 g5c_route_palette:
     lea c1_s2i_palette(pc),a0
 g5c_route:
@@ -95,11 +95,11 @@ g5c_resolve_context:
     bsr.l AGSP_I_SPAN
     movea.l (sp)+,a0
     tst.l d0
-    beq.s g5c_no
+    beq.w g5c_no
     cmpi.l #$41475349,4(a4)
-    bne.s g5c_no
+    bne.w g5c_no
     cmpi.l #$00010010,8(a4)
-    bne.s g5c_no
+    bne.w g5c_no
     moveq #1,d0
     rts
 g5c_no:
@@ -108,7 +108,7 @@ g5c_no:
 g5c_context:
     bsr.w g5c_resolve_context
     tst.l d0
-    beq.s g5c_no
+    beq.w g5c_no
     move.l a0,I_STATE(a2)
     move.l a1,I_SCREEN(a2)          ; DPF owner, not old Screen
     move.l a4,I_CELL(a2)
@@ -118,15 +118,15 @@ g5c_context:
 g5c_stable:
     bsr.w g5c_resolve_context
     tst.l d0
-    beq.s g5c_no
+    beq.w g5c_no
     cmpa.l I_STATE(a2),a0
-    bne.s g5c_no
+    bne.w g5c_no
     cmpa.l I_SCREEN(a2),a1
-    bne.s g5c_no
+    bne.w g5c_no
     cmpa.l I_CELL(a2),a4
-    bne.s g5c_no
+    bne.w g5c_no
     cmp.l I_GFX(a2),d1
-    bne.s g5c_no
+    bne.w g5c_no
     moveq #1,d0
     rts
 
@@ -141,7 +141,7 @@ g5c_registry:
     moveq #0,d0
     bsr.l s2b_p2h_enter
     tst.l d0
-    bne.s g5c_registry_root
+    bne.w g5c_registry_root
     cmpi.l #1,d1
     bne.w g5c_registry_no
     tst.l d5
@@ -170,38 +170,85 @@ g5c_registry_root:
     movea.l a3,a0
     bsr.l AGSP_S2B_SCAN
     cmpi.l #127,d1
-    bne.s g5c_registry_leave
-    ; Globals only: same signed packed rectangle as S2j.
+    bne.w g5c_registry_leave
+    ; Same normalized packed limits as G4: inclusive validation of
+    ; exclusive endpoints (empty rectangles valid), inside owner W/H.
+    movea.l I_SCREEN(a2),a0
     move.l 1648(a3),d0
-    bpl.s g5c_registry_leave
+    bpl.w g5c_registry_leave
     move.l d0,d1
     andi.l #$7fff0000,d0
     swap d0
     andi.l #$0000ffff,d1
     cmp.l d0,d1
-    bls.s g5c_registry_leave
+    blo.w g5c_registry_leave
+    cmp.l 36(a0),d1
+    bhi.w g5c_registry_leave
     move.l 1652(a3),d0
     moveq #0,d1
     move.w d0,d1
     swap d0
     andi.l #$ffff,d0
     cmp.l d0,d1
-    bls.s g5c_registry_leave
+    blo.w g5c_registry_leave
+    cmp.l 40(a0),d1
+    bhi.w g5c_registry_leave
     moveq #1,d6
 g5c_registry_leave:
     movea.l a3,a0
-    bsr.l s2b_p2h_leave
+    bsr.w g5c_release_only
     tst.l d0
-    beq.s g5c_registry_no
+    beq.w g5c_registry_no
     tst.l d6
-    beq.s g5c_registry_no
+    beq.w g5c_registry_no
 g5c_registry_yes:
     moveq #1,d0
-    bra.s g5c_registry_return
+    bra.w g5c_registry_return
 g5c_registry_no:
     moveq #0,d0
 g5c_registry_return:
     movem.l (sp)+,d1-d7/a0-a1/a3-a6
+    rts
+
+; Release only the named semaphore borrowed by enter. Preserve even
+; an unrelated empty registered root: historical leave may reclaim it.
+; Same validation and nesting checks as S2d/S3a.2 leave, without removal.
+g5c_release_only:
+    movem.l d2-d7/a0-a6,-(sp)
+    movea.l a0,a3
+    moveq #0,d5
+    bsr.l s2b_p2h_exec_task
+    tst.l d0
+    beq.w g5c_release_return
+    move.l d0,d3
+    jsr -132(a6)
+    bsr.l s2b_p2h_find
+    tst.l d0
+    beq.w g5c_release_permit
+    movea.l d0,a4
+    bsr.l s2b_p2h_validate
+    tst.l d0
+    beq.w g5c_release_permit
+    lea 56(a4),a0
+    cmpa.l a0,a3
+    bne.w g5c_release_permit
+    cmp.l 72(a4),d3
+    bne.w g5c_release_permit
+    cmp.l 40(a4),d3
+    bne.w g5c_release_permit
+    cmpi.w #1,14(a4)
+    bne.w g5c_release_permit
+    tst.w 44(a4)
+    bne.w g5c_release_permit
+    clr.l 72(a4)
+    movea.l a4,a0
+    jsr -570(a6)
+    moveq #1,d5
+g5c_release_permit:
+    jsr -138(a6)
+g5c_release_return:
+    move.l d5,d0
+    movem.l (sp)+,d2-d7/a0-a6
     rts
 
 ; Guard used by cloned publisher after Lst.Cree. The original owner
@@ -214,6 +261,9 @@ g5c_commit_guard:
     tst.l d0
     beq.w g5c_no
     bsr.w g5c_registry
+    tst.l d0
+    beq.w g5c_no
+    bsr.w g5c_stable
     tst.l d0
     beq.w g5c_no
     bsr.w g5c_selection_a4
@@ -251,7 +301,7 @@ g5c_bank:
     move.l d0,I_SNAPSHOT+4(a2)
     dc.w $fe11,$f700,797
     move.l a0,d0
-    bne.s g5c_bank_have
+    bne.w g5c_bank_have
     bsr.w g5c_registry
     tst.l d0
     beq.w g5c_bank_out
@@ -277,19 +327,19 @@ g5c_bank_have:
     move.l I_BANK(a2),d0
     bsr.l AGSP_I_LIVE
     tst.l d0
-    beq.s g5c_bank_out
+    beq.w g5c_bank_out
     bsr.w g5c_stable
     tst.l d0
-    beq.s g5c_bank_out
+    beq.w g5c_bank_out
     movea.l I_SNAPSHOT(a2),a0
     bsr.l AGSP_I_OWNER
     tst.l d0
-    beq.s g5c_bank_out
+    beq.w g5c_bank_out
     bsr.w g5c_selection_a4
     move.l (a4),d0
     or.l 4(a4),d0
     or.l 8(a4),d0
-    bne.s g5c_bank_out
+    bne.w g5c_bank_out
     move.l a5,(a4)
     move.l I_BANK(a2),4(a4)
     move.l I_SNAPSHOT(a2),8(a4)
@@ -311,28 +361,28 @@ g5c_free:
     move.l d3,I_BANK(a2)
     clr.l I_RESULT(a2)
     cmpi.l #5,d3
-    blo.s g5c_free_out
+    blo.w g5c_free_out
     cmpi.l #65535,d3
-    bhi.s g5c_free_out
+    bhi.w g5c_free_out
     bsr.w g5c_context
     tst.l d0
-    beq.s g5c_free_out
+    beq.w g5c_free_out
     bsr.w g5c_registry
     tst.l d0
-    beq.s g5c_free_out
+    beq.w g5c_free_out
     bsr.w g5c_stable
     tst.l d0
-    beq.s g5c_free_out
+    beq.w g5c_free_out
     bsr.w g5c_selection_a4
     cmpa.l (a4),a5
-    bne.s g5c_free_ok
+    bne.w g5c_free_ok
     move.l I_BANK(a2),d0
     cmp.l 4(a4),d0
-    bne.s g5c_free_ok
+    bne.w g5c_free_ok
     movea.l 8(a4),a0
     bsr.l AGSP_I_OWNER
     tst.l d0
-    beq.s g5c_free_out
+    beq.w g5c_free_out
     clr.l (a4)
     clr.l 4(a4)
     clr.l 8(a4)
@@ -372,31 +422,34 @@ g5c_hotspot:
     bhi.w g5c_hot_out
     bsr.w g5c_context
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     bsr.w g5c_registry
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     bsr.l s2d_pub_bank
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     bsr.w g5c_stable
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     bsr.w g5c_registry
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
+    bsr.w g5c_stable
+    tst.l d0
+    beq.w g5c_hot_out
     bsr.l s2d_pub_expect
     tst.l d0
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     movea.l H_ENTRY(a2),a4
     movea.l I_SNAPSHOT+8(a2),a0
     move.l H_X(a2),d0
     swap d0
     move.w H_Y+2(a2),d0
     cmp.l 28(a4),d0
-    beq.s g5c_hot_ok
+    beq.w g5c_hot_ok
     cmpi.l #-1,24(a0)
-    beq.s g5c_hot_out
+    beq.w g5c_hot_out
     move.l d0,28(a4)
     addq.l #1,24(a0)
 g5c_hot_ok:

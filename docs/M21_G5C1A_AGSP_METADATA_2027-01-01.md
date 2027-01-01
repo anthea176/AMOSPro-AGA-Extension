@@ -15,6 +15,7 @@ Aucune modification de dist, LAST_GOOD, tests/current, tests/passed ou archive.
   du parent reproduit exact (SHA groupe 203 et cibles contrôlés), pas un nouveau
   binaire historique injecté. Registre AGSP v12 validé par les helpers
   privés historiques, root global-only vérifié, aucun canal pris.
+  Libération du borrow sans RemSemaphore ni reclaim, même pour un root vide étranger.
 - Bank Free limité à la sélection avec preuve de registre sans objets ;
   Get, Show, Off, priorité, flip, collisions ne changent pas.
 ## Gate A
@@ -33,3 +34,6 @@ Après Gate A et accord de bascule : Runtime Prg State=1, puis Compiler
 Prg State=-1 **sans Include Error Messages**, logs RAM M21_G5C1A_RUNTIME.TXT
 et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
 20 edits, 20 refus, 4 closes ; relever Chip/Fast et visuel, D séparée.
+
+## CI initiale
+[53187468655](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53187468655) : parent exact et protections PASS ; VASM erreur 2027, label requis pour branche locale longue. Correction : labels réels sur segments contigus du groupe parent et contrôle de préfixe byte-exact. Nouvelle CI requise.

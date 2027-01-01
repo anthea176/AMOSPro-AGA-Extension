@@ -36,6 +36,9 @@ RECEIPTS={
     's2d_pub_bank':(0x37da,0x1f90),
     's2b_p2h_enter':(0x30ba,0x513c),
     's2b_p2h_leave':(0x760e,0x5226),
+    's2b_p2h_exec_task':(0x5152,0x52f6),
+    's2b_p2h_find':(0x5162,0x5320),
+    's2b_p2h_validate':(0x51ca,0x532a),
     'AGSP_S2B_SCAN':(0x310a,0x49ee),
 }
 
@@ -84,6 +87,8 @@ def edit_source():
     text=text.replace('lea agsp_s1_selection_state(pc),a4','bsr.w g5c_selection_a4')
     text=text.replace('S2I_C_AGSP_P1C_BANK_COMMIT','G5C_C_AGSP_P1C_BANK_COMMIT')
     assert 's2h_no_registry' not in text and 'p2i_context' not in text
+    text=once(text,'    bra.w s2d_pub_expect\n\nc1_s2i_read_palette:',
+              '    bsr.w g5c_stable\n    tst.l d0\n    beq.w c1_s2i_no\n    bra.w s2d_pub_expect\n\nc1_s2i_read_palette:')
     return external_long(text)
 
 def commit_source():
@@ -103,12 +108,33 @@ def build(vasm):
     assert 63334-(len(DISPATCH_V2)+0x1a0)==62884
     with TemporaryDirectory() as work:
         tmp=Path(work)
-        (tmp/'parent.bin').write_bytes(old)
+        # VASM needs real section labels for PC-relative BSR.L/BRA.L.
+        # Partition the exact reproduced parent at authenticated symbols;
+        # concatenate the same bytes and name only the original positions.
+        generated=equates(old).splitlines()
+        labels={}
+        constants=[]
+        for line in generated:
+            name,_,value=line.split()
+            if name in RECEIPTS or name=='G5C_OLD_GATE':
+                labels.setdefault(int(value),[]).append(name)
+            else:
+                constants.append(line)
+        source='\n'.join(constants)+'\n'
+        pos=0
+        for i,at in enumerate(sorted(labels)+[len(old)]):
+            assert pos<at
+            name=f'parent_{i}.bin'
+            (tmp/name).write_bytes(old[pos:at])
+            source+=f'    incbin "{name}"\n'
+            for label in labels.get(at,()):
+                source+=label+':\n'
+            pos=at
+        assert pos==len(old)
         (tmp/'g5c_edit.inc').write_text(edit_source())
         (tmp/'g5c_commit.inc').write_text(commit_source())
         path=tmp/'g5c.s'
-        path.write_text(equates(old)+'    incbin "parent.bin"\n'
-            '    include "M21_G5C1A_AGSP_MC68020.s"\n'
+        path.write_text(source+'    include "M21_G5C1A_AGSP_MC68020.s"\n'
             '    include "g5c_edit.inc"\n    include "g5c_commit.inc"\n')
         native=asm(vasm,path,tmp/'g5c.bin',(tmp,SRC),())
     assert native[:len(old)]==old and len(old)<len(native)<=MAX_UNIT_BYTES

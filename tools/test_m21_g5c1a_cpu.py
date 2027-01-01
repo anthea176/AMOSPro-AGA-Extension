@@ -165,6 +165,13 @@ def run(image):
         m.global_root();want=insert_blank(m.bank(29),8,16,1,2,registry_present=False)
         m.insert(8,16,1,2);assert m.bank(29)==want
         m.clear_root()
+        m.global_root()
+        for off in (4,8,12,48,1648,1652):m.put32(ROOT+off,0)
+        m.put32(CELL,0)
+        foreign=m.read(ROOT-56,1712)
+        m.reject(m.insert,9,16,1,2)
+        assert m.named==ROOT-56 and m.read(ROOT-56,1712)==foreign
+        m.clear_root()
         m.put32(OWNER+552,0);m.palette(8,0,-1);m.free(29,0);m.put32(OWNER+552,AMOS)
         m.select(4);m.palette(8,0,-1)
         m.select(29);node=m.bynum(29);m.put32(node+48,0xffffffff)
