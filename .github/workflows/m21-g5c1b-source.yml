@@ -7,6 +7,7 @@ on:
       - 'tools/build_m21_g5c1a_in_memory.py'
       - 'tools/build_hwarf_dpf1_in_memory.py'
       - 'tools/test_m21_g5c1b_cpu.py'
+      - 'tools/test_m21_g5c1a_cpu.py'
       - 'src/native/m21/M21_G5C1B*'
       - 'tests/proto/m21_g5c1b/**'
       - '.github/workflows/m21-g5c1b-source.yml'
@@ -75,8 +76,11 @@ jobs:
           assert candidate==build(vasm,parent)
           assert context_size(candidate)==8332
           run(candidate)
+          print("G5C1B_CPU_REGRESSION_METADATA",flush=True)
           metadata(candidate)
+          print("G5C1B_CPU_REGRESSION_EDITS",flush=True)
           edits(candidate)
+          print("G5C1B_CPU_REGRESSION_AUTO",flush=True)
           auto(candidate)
           print("G5C1B_SOURCE_CPU_GATE_A_PASS",len(candidate),sha256(candidate).hexdigest())
           PYTEST

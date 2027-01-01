@@ -56,7 +56,7 @@ class Machine(BankModel):
         self.named=0;self.forbidden=0;self.sem_owner=False
         for off in (534,294,132,138,594,576,570,684,690):
             self.uc.mem_write(EXEC-off,b'\x4e\x75')
-        self.uc.hook_add(UC_HOOK_CODE,self.on_code)
+        self.code_hook=self.uc.hook_add(UC_HOOK_CODE,self.on_code)
     def on_code(self,uc,address,size,user):
         op=EXEC-address
         if op==294:uc.reg_write(D[0],TASK);return

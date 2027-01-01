@@ -3,6 +3,7 @@
 """Exact two-group AP20 capture; independent pixel/payload oracle and mocks."""
 from itertools import product
 from struct import pack,unpack_from
+from unicorn import UC_HOOK_CODE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from test_m21_g5c1a_cpu import Machine as Parent,D,A,STATE,OWNER,SCREEN,CELL,ARGS,CODE,EXEC,AMOS,STACK
 from compiler_relocation import unpack_ap20
@@ -46,6 +47,15 @@ class Machine(Parent):
                 self.uc.mem_write(ptr,bytes(plane))
         self.desc(108,0);self.desc(144,1)
         for off in (960,792,708,900,228):self.uc.mem_write(GFX-off,b'\x4e\x75')
+        # Only service traps need Python callbacks. Native instructions still execute
+        # in Unicorn; unknown F-line instructions fail rather than being mocked.
+        self.uc.hook_del(self.code_hook)
+        sites={CODE+i for i in range(0,len(self.code)-1,2)
+               if self.code[i:i+2]==b'\xfe\x11'}
+        sites.update(EXEC-off for off in (534,294,132,138,594,576,570,684,690))
+        sites.update(GFX-off for off in (960,792,708,900,228))
+        for site in sorted(sites):
+            self.uc.hook_add(UC_HOOK_CODE,self.on_code,begin=site,end=site)
     def desc(self,off,page):
         self.uc.mem_write(OWNER+off,pack('>9I',BMS[page],W,H,self.depth,PITCH,H,PITCH*H,7,1))
     def on_code(self,uc,addr,size,user):
@@ -86,7 +96,7 @@ class Machine(Parent):
         for i,v in enumerate(reversed(args[:-1])):self.put32(ARGS+4*i,v&0xffffffff)
         saved={r:self.uc.reg_read(r) for r in D+A[:7]}
         self.uc.emu_start(stub,end,count=12000000)
-        assert self.uc.reg_read(UC_M68K_REG_PC)==end
+        assert self.uc.reg_read(UC_M68K_REG_PC)==end,(self.layout,self.logical,args,hex(self.uc.reg_read(UC_M68K_REG_PC)),hex(end))
         assert self.uc.reg_read(A[7])==STACK-(4 if mono else 0)
         for r,v in saved.items():
             if not mono and r==A[3]:v+=20
@@ -113,6 +123,7 @@ class Machine(Parent):
 def run(image):
     cases=0
     for layout,l1,l2 in product(('runtime','direct'),(2,4),(2,4)):
+        print("G5C1B_CPU_CASE",layout,l1,l2,flush=True)
         m=Machine(image,layout,l1,l2)
         m.select(29);assert m.bank(29)==empty_bank()
         for pf,page in ((2,1),(1,0),(1,2)):
