@@ -1,0 +1,35 @@
+# M21 G5C1a — AGSP metadata, alpha.61G5C1A source candidate
+**01/01/2027 — source soumise à Gate A ; PAS de bascule.**
+Contrat [G5C1 audit](M21_G5C1_AGSP_BANK_AUDIT_2027-01-01.md), approuvé par auteur.
+Parent alpha.60G5B4 SHA256 01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef.
+Aucune modification de dist, LAST_GOOD, tests/current, tests/passed ou archive.
+## Delta
+- [Native](../src/native/m21/M21_G5C1A_AGSP_MC68020.s), [builder](../tools/build_m21_g5c1a_in_memory.py).
+- Alternative sans champ d'owner : interception des 6 offsets dans le gate local du groupe 203,
+  seule modification du préfixe ancien +20..23 puis append. Toutes autres routes passent
+  par le gate antérieur ; groupe 280 et owner 8332 octets intacts.
+  Aucun token/ABI AP20 supplémentaire ; les fonctions conservent 1/0 et RGB24/-1.
+- Sélection canonique unique, mêmes helpers AGSP validés et code S2i
+  plan/emit repris par génération source ; commit P1i cloné avec guard
+  DPF après Lst.Cree. Les symboles sont recoupés par sites d'appel
+  du parent reproduit exact (SHA groupe 203 et cibles contrôlés), pas un nouveau
+  binaire historique injecté. Registre AGSP v12 validé par les helpers
+  privés historiques, root global-only vérifié, aucun canal pris.
+- Bank Free limité à la sélection avec preuve de registre sans objets ;
+  Get, Show, Off, priorité, flip, collisions ne changent pas.
+## Gate A
+[CPU](../tools/test_m21_g5c1a_cpu.py) : dispositions AP20 runtime/direct
+modélisées, deux PF, payload AGSP indépendant, rollback, sélection,
+palette, hotspot, refus, registry et fallback ancien. CI ajoute G5B4
+et G5B3c2, rebuild exact deux fois et SHA du candidat.
+VASM Linux et Unicorn non disponibles dans la session locale ;
+syntaxe Python et génération/receipts source vérifiés, assemblage
+et exécution CPU délégués à la CI. Aucun PASS natif revendiqué avant CI.
+## Futur test
+[Prototype ASC](../tests/proto/m21_g5c1a/M21_G5C1A_AGSP_BANK.asc)
+non actif ; quatre couples de profondeurs, metadata avant DB et sur PF2,
+Free non destructif, refus, visuel PF1/PF2. Sans Get/Show.
+Après Gate A et accord de bascule : Runtime Prg State=1, puis Compiler
+Prg State=-1 **sans Include Error Messages**, logs RAM M21_G5C1A_RUNTIME.TXT
+et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
+20 edits, 20 refus, 4 closes ; relever Chip/Fast et visuel, D séparée.

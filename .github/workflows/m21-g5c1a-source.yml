@@ -1,0 +1,70 @@
+name: M21 G5C1A DPF AGSP metadata source CPU
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/build_m21_g5c1a_in_memory.py'
+      - 'tools/test_m21_g5c1a_cpu.py'
+      - 'src/native/m21/M21_G5C1A_AGSP_MC68020.s'
+      - 'tests/proto/m21_g5c1a/**'
+      - '.github/workflows/m21-g5c1a-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Restore project-pinned VASM
+        id: vasm-cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/vasm/vasmm68k_mot
+          key: vasm-m68k-mot-${{ runner.os }}-${{ runner.arch }}-ubuntu2404-8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+      - name: Build exact project-pinned VASM
+        if: steps.vasm-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/vasm"
+          git -C "$RUNNER_TEMP/vasm" init
+          git -C "$RUNNER_TEMP/vasm" remote add origin https://github.com/rhargreaves/vasm.git
+          git -C "$RUNNER_TEMP/vasm" fetch --depth 1 origin 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          git -C "$RUNNER_TEMP/vasm" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/vasm" rev-parse HEAD)" = 8b85ef6eb7d257bf29a56ddc63cf2be20a317256
+          make -C "$RUNNER_TEMP/vasm" CPU=m68k SYNTAX=mot -j2
+      - name: Install pinned CPU models
+        run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
+      - name: Check protected inputs and source-only delivery
+        run: |
+          git diff --exit-code 5fd77c005450af09c47f8a7aed16346eae994420 -- dist tests/current tests/passed archive
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 59cf17b4d85850df9ad40aee58565c9b4183d250
+          test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
+          test "$(git hash-object tests/current/M21_G5B4_BANK_EDIT.asc)" = ba516e05d176cfe46de1466c8bbd55a41bcd4135
+          test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
+          python3 -B tools/native_cpu_policy.py --self-test
+          python3 -B tools/amos_preflight.py tests/proto/m21_g5c1a/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
+      - name: Reproduce alpha60, assemble candidate twice, execute exact AP20 CPU
+        run: |
+          export VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
+          PYTHONPATH=tools python3 -B - <<'PYTEST'
+          from pathlib import Path
+          import os
+          from hashlib import sha256
+          from build_m21_g5c1a_in_memory import build
+          from test_m21_g5c1a_cpu import run
+          from test_m21_g5b4_cpu import run as edit
+          from test_m21_g5b3c2_cpu import run as auto
+          vasm=Path(os.environ['VASM'])
+          candidate=build(vasm)
+          assert candidate==build(vasm)
+          run(candidate)
+          edit(candidate)
+          auto(candidate)
+          print("G5C1A_SOURCE_CPU_GATE_A_PASS",len(candidate),sha256(candidate).hexdigest())
+          PYTEST
+          git diff --exit-code -- dist tests/current tests/passed archive
