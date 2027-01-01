@@ -10,3 +10,13 @@ Contrat [audit](M21_G5B3C2_BOB_AUTO_UPDATE_AUDIT_2027-01-01.md) approuvé explic
 ## Statut initial
 
 Préflight ASC strict PASS, syntaxe Python et 9 self-tests CPU-policy PASS localement. [Workflow Gate A](../.github/workflows/m21-g5b3c2-source.yml) à exécuter sur main, aucun SHA candidat ni PASS native avant preuve. B/C/D non exécutées. LAST_GOOD, Lib active, banc actuel, Mixed Depth et archives protégés ; activation distincte seulement après CI et nouvel accord auteur.
+
+## Gate A ciblée — PASS
+
+[CI native source 53126596808](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126596808), commit source `8ddb8083d211f5e8bf44881389b73369ac9cccff`. Deux constructions MC68020 bit-identiques, parent alpha.58 reconstruite byte-exact. Candidate **0.15.0-alpha.59G5B3C2**, **272340 octets** (+392), SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`. Groupe 280 : 54442 octets (+390), réserve brute 11092. 126 noms / 127 signatures / 283 AP20 ; cinq destinations nouvelles (offsets décimaux) : Swap 54270, Draw 54106, Clear 54116, Update 54126, Auto Update 54052. Préfixe et deux immédiats owner validés, PC16/mapping Compiler/politique CPU PASS.
+
+G5B3c2 : 12 paires layout/depth PASS ; collision 12, Flip 12, Planes 32, ordre/clip 8, rendu 8, objets 8, Bank Free 8, masques 32. Scroll 208 trames IRQ, 32 Open/Close, 8 cycles AP20 et 400 fields/200 swaps PASS. Refus Safe et retour tardif testés par injection synthétique ; pas de preuve native réelle de ces deux scénarios ni timing cycle-exact. CI source globale 22/23 PASS, seul workflow documentaire en échec (taille roadmap), puis correction documentaire indépendante : [CI 53126838341](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126838341) PASS après condensation roadmap (limite 9000 caractères).
+
+B/C/D NON TESTÉES. La candidate n'est pas activée et aucun second binaire n'est versionné. Lib active alpha.58, LAST_GOOD, banc courant et archives intacts. NEXT : accord auteur distinct avant bascule TEST et reconstruction/reçu exact ; aucune promotion.
+
+ASC prototype SHA256 `15a9d3c4faf30bb58bd52d05f82bb55cdebce4739479c31e083b19771641c7d9`.
