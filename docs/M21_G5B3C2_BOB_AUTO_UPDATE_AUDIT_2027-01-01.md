@@ -1,6 +1,6 @@
 # M21 G5B3c2 — Aga Bob Auto Update en Dual Playfield
 
-**Audit et contrat proposé, 01/01/2027. Aucune implémentation autorisée.**
+**Audit du 01/01/2027, contrat approuvé ensuite par l’auteur.** Voir [candidate source](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md) ; aucune activation autorisée.
 
 ## Base et périmètre
 

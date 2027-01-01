@@ -14,7 +14,11 @@
     ifd M21_G5B3A
     ifd M21_G5B3B1
     ifd M21_G5B3B2
+    ifd M21_G5B3C2
+M21_CTX_SIZE equ 8332
+    else
 M21_CTX_SIZE equ 8324
+    endc
     else
 M21_CTX_SIZE equ 4164
     endc
