@@ -54,7 +54,7 @@ jobs:
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           python3 -B tools/native_cpu_policy.py --self-test
-          python3 -B tools/verify_m21_g5b4_delivery.py
+          python3 -B tools/verify_m21_g5c1a_delivery.py
           python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'

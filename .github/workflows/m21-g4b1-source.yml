@@ -56,7 +56,7 @@ jobs:
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
           python3 -B tools/verify_fast.py
-          python3 -B tools/verify_m21_g5b4_delivery.py
+          python3 -B tools/verify_m21_g5c1a_delivery.py
           export VASM
           PYTHONPATH=tools python3 -B - <<'PYTHON'
           from pathlib import Path

@@ -1,5 +1,5 @@
 # M21 G5C1a — AGSP metadata, alpha.61G5C1A source candidate
-**01/01/2027 — Gate A source/CPU PASS ; TEST active après accord auteur.**
+**01/01/2027 — TEST active ; Gates A/B/C PASS, visuel RAS auteur.**
 Contrat [G5C1 audit](M21_G5C1_AGSP_BANK_AUDIT_2027-01-01.md), approuvé par auteur.
 Parent alpha.60G5B4 SHA256 01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef.
 Aucune modification de dist, LAST_GOOD, tests/current, tests/passed ou archive.
@@ -50,3 +50,18 @@ et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
 
 ## Activation autorisée
 [Reconstruction exacte](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53191716483), SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da`, blob `67f70eaeb10a5ea41eb4861108d62774d03d4be9`. Lib TEST et banc unique activés ; G5B4 archivé byte-exact, LAST_GOOD, Mixed Depth et archives existantes inchangés. B/C/visuel/D non testés.
+
+
+## Validation Gate B/C auteur — 01/01/2027
+Lib active alpha.61G5C1A : les deux journaux reçus, même tag M21_G5C1A_V1, CPU_ATTNFLAGS 32823. Verdict graphique auteur RAS.
+| Mesure | Runtime (Prg State 1) | Compiler (Prg State -1) |
+| --- | ---: | ---: |
+| RESULT / ERR / STAGE | 1 / 0 / 50 | 1 / 0 / 50 |
+| CASES / EDITS / REFUSALS | 4 / 20 / 20 | 4 / 20 / 20 |
+| CLOSE_RETURNED / VERDICT | 4 / PASS | 4 / PASS |
+| CHIP_DELTA / FAST_DELTA | 0 / 0 | 0 / 0 |
+- [Runtime brut](evidence/M21_G5C1A_RUNTIME_2027-01-01.TXT), SHA256 `84453457c392638230532860858249f51a03752578ca8d3262e87ef6b26886fc`.
+- [Compiler brut](evidence/M21_G5C1A_COMPILED_2027-01-01.TXT), SHA256 `16f7618b456a0636e5f21b2c5f4535f4ffffb9d227fd0f7175f5ab0dc273cbbd`.
+- A/B/C PASS, visuel RAS ; D et mesure de performance non établies. Périmètre métadonnées uniquement, pas de capture ni affichage matériel.
+- CI post-bascule c45ecf9 : 14/29 PASS, 15 anciens workflows appelaient le vérificateur de livraison G5B4 sur alpha.61. Correction des appels vers vérificateur G5C1a ; aucun changement de code natif, binaire ni ASC. Nouvelle CI à relever.
+- Suite : audit et contrat G5C1b (capture AGSP depuis PF1/PF2), avant toute implémentation.

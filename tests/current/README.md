@@ -12,3 +12,5 @@
 3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), récupérer `RAM:M21_G5C1A_COMPILED.TXT`.
 4. Attendus : RESULT 1, ERR 0, VERDICT PASS, 4 cas, 20 éditions, 20 refus, 4 closes.
 5. Contrôler PF1 jaune et PF2 bleu sans corruption, relever Chip/Fast et anomalies éventuelles. Pas de Get/Show matériel ; Gate D séparée.
+
+**B/C auteur PASS, visuel RAS (01/01/2027)** : 4 cas, 20 éditions, 20 refus, 4 closes, deltas Chip/Fast 0 dans les deux modes. [Journaux et limites](../../docs/M21_G5C1A_AGSP_METADATA_2027-01-01.md#validation-gate-bc-auteur--01012027). Gate D non testée.

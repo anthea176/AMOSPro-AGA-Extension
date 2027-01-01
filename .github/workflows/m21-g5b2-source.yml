@@ -55,7 +55,7 @@ jobs:
           test "$(git hash-object tests/current/M21_G5C1A_AGSP_BANK.asc)" = e0efe21db6dfb8cddbe2b7d00a8f1cf03b728fd4
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           python3 -B tools/native_cpu_policy.py --self-test
-          python3 -B tools/verify_m21_g5b4_delivery.py
+          python3 -B tools/verify_m21_g5c1a_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
           python3 -B tools/amos_preflight.py tests/current/M21_G5C1A_AGSP_BANK.asc --strict-target --fail-on-warnings
