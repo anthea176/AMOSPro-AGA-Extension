@@ -36,7 +36,7 @@ jobs:
         run: |
           python3 -B tools/native_cpu_policy.py --self-test
           python3 -B tools/check_aga_delivery_paths.py --self-test
-          if [ -f tests/current/M21_G5B3C1_COLLISION.asc ] || [ -f tests/current/M21_G5B3B2_FLIP.asc ] || [ -f tests/current/M21_G5B3B1_PLANES.asc ] || [ -f tests/current/M21_G5B3A_ORDER_CLIP.asc ] || [ -f tests/current/M21_G5B2_RENDER.asc ] || [ -f tests/current/M21_G5B1_OBJECTS.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ] || [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
+          if [ -f tests/current/M21_G5B3C2_AUTO_UPDATE.asc ] || [ -f tests/current/M21_G5B3C1_COLLISION.asc ] || [ -f tests/current/M21_G5B3B2_FLIP.asc ] || [ -f tests/current/M21_G5B3B1_PLANES.asc ] || [ -f tests/current/M21_G5B3A_ORDER_CLIP.asc ] || [ -f tests/current/M21_G5B2_RENDER.asc ] || [ -f tests/current/M21_G5B1_OBJECTS.asc ] || [ -f tests/current/M21_G4B2_BANKFONT.asc ] || [ -f tests/current/M21_G3C2_CACHE.asc ] || [ -f tests/current/M21_G3C1_CBLOCK.asc ] || [ -f tests/current/M21_G3B_RECT_IFF.asc ] || [ -f tests/current/M21_G3A_AGAPIC.asc ] || [ -f tests/current/M21_G2_PALETTE.asc ] || [ -f tests/current/MIXED_DEPTH_ALPHA34.asc ]; then
             python3 -B tools/verify_fast.py
             python3 -B tools/test_current_ram_log.py
           elif [ -f tests/current/LQ_ALPHA30.asc ]; then
@@ -86,7 +86,9 @@ jobs:
           if [ -f tests/current/M21_G5B1_OBJECTS.asc ]; then
             ASC=tests/current/M21_G5B1_OBJECTS.asc
           fi
-          if [ -f tests/current/M21_G5B3C1_COLLISION.asc ]; then
+          if [ -f tests/current/M21_G5B3C2_AUTO_UPDATE.asc ]; then
+            ASC=tests/current/M21_G5B3C2_AUTO_UPDATE.asc
+          elif [ -f tests/current/M21_G5B3C1_COLLISION.asc ]; then
             ASC=tests/current/M21_G5B3C1_COLLISION.asc
           elif [ -f tests/current/M21_G5B3B2_FLIP.asc ]; then
             ASC=tests/current/M21_G5B3B2_FLIP.asc

@@ -20,3 +20,7 @@ G5B3c2 : 12 paires layout/depth PASS ; collision 12, Flip 12, Planes 32, ordre/c
 B/C/D NON TESTÉES. La candidate n'est pas activée et aucun second binaire n'est versionné. Lib active alpha.58, LAST_GOOD, banc courant et archives intacts. NEXT : accord auteur distinct avant bascule TEST et reconstruction/reçu exact ; aucune promotion.
 
 ASC prototype SHA256 `15a9d3c4faf30bb58bd52d05f82bb55cdebce4739479c31e083b19771641c7d9`.
+
+## Activation TEST — accord auteur 01/01/2027
+
+**01/01/2027 — alpha.59G5B3C2 TEST active (accord auteur).** Gate A source [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53126596808), reçu exact [PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53127460998) ; 272340 o, SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`, blob `c802c470c79d9ee226c0545357d4e8d641953388`, 126 noms / 127 signatures / 283 AP20. G5B3c1 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C2_AUTO_UPDATE.asc` ; Runtime et Compiler sans Include Error Messages, B/C/visuel/D à établir. CI post-bascule à relever. [Preuves](M21_G5B3C2_BOB_AUTO_UPDATE_2027-01-01.md).

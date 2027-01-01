@@ -578,3 +578,5 @@ AGA : palette indexée selon profondeur (1–8 plans), modes EHB/HAM avec séman
 
 
 **01/01/2027 — alpha.58G5B3C1 TEST active (accord auteur).** Gate A source PASS, 271948 o, SHA256 `ba19b344ad0b7af4e2207c14d8380c6cb735cd13e978c2674d461f7f2495c319`, 126 noms / 127 signatures / 283 AP20 ; B/C/D à établir. G5B3b2 validé archivé byte-exact. LAST_GOOD alpha.28, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B3C1_COLLISION.asc` ; Runtime et Compiler sans Include Error Messages. [Preuves G5B3c1](M21_G5B3C1_BOB_COL_2027-01-01.md).
+
+**01/01/2027 — alpha.59G5B3C2 TEST :** Auto Update PF1 DB Safe, cinq routes et deux immédiats owner, +8 o owner, groupe 280 54442 o, 272340 o SHA256 `fd0775cf134623001756c5fbd77d53d940d3c3e7d7b71323a6fb109b4f935481`. Gate A PASS, B/C/D à établir. LAST_GOOD alpha.28 inchangée ; ASC unique `M21_G5B3C2_AUTO_UPDATE.asc`.
