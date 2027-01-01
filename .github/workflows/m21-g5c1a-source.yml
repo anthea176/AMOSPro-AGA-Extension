@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/build_m21_g5c1a_in_memory.py'
       - 'tools/test_m21_g5c1a_cpu.py'
+      - 'tools/test_hwarf_scroll50_cpu.py'
       - 'src/native/m21/M21_G5C1A_AGSP_MC68020.s'
       - 'tests/proto/m21_g5c1a/**'
       - '.github/workflows/m21-g5c1a-source.yml'
@@ -57,11 +58,14 @@ jobs:
           from hashlib import sha256
           from build_m21_g5c1a_in_memory import build
           from test_m21_g5c1a_cpu import run
+          from test_hwarf_scroll50_cpu import context_size
           from test_m21_g5b4_cpu import run as edit
           from test_m21_g5b3c2_cpu import run as auto
           vasm=Path(os.environ['VASM'])
           candidate=build(vasm)
           assert candidate==build(vasm)
+          assert context_size(candidate)==8332
+          print('G5C1A_OWNER_SIZE_EXPECTED',context_size(candidate),flush=True)
           run(candidate)
           edit(candidate)
           auto(candidate)

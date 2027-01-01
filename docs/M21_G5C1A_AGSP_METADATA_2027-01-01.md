@@ -37,3 +37,6 @@ et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
 
 ## CI initiale
 [53187468655](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53187468655) : parent exact et protections PASS ; VASM erreur 2027, label requis pour branche locale longue. Correction : labels réels sur segments contigus du groupe parent et contrôle de préfixe byte-exact. Nouvelle CI requise.
+
+## CI 2 — assemblage et test spécifique PASS, régression à corriger
+[53187844291](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53187844291) : deux reconstructions identiques, 277044 octets ; SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da` ; groupe 203 38326 octets (+3658), groupe 280 intact. `M21_G5C1A_CPU_PASS 4 layout/PF pairs`. Le modèle historique `context_size` ne reconnaissait pas alpha.61 et attendait 848 au lieu de 8332 octets au FreeMem de l'owner ; l'oracle garde les contrôles d'intégralité et de libération, avec valeur de taille exacte alpha.61. Aucune modification du binaire candidat. Nouvelle CI intégrale requise (G5B4 et G5B3C2).
