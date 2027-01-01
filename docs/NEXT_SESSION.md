@@ -1,5 +1,7 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
+**01/01/2027 — alpha.60G5B4 TEST active (accord auteur).** Gate A [23/23 PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53156442568), [reçu exact PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53158954174), 273384 o SHA256 `01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef`, blob `59cf17b4d85850df9ad40aee58565c9b4183d250`, 126 noms / 127 signatures / 283 AP20. G5B3c2 validé archivé byte-exact. LAST_GOOD, Mixed Depth et archives existantes intacts. ASC unique `M21_G5B4_BANK_EDIT.asc`, Runtime et Compiler sans Include Error Messages ; B/C/visuel/D à établir. [Preuves G5B4](M21_G5B4_BANK_EDIT_2027-01-01.md).
+
 **01/01/2027 — G5B3c2 A/B/C PASS, visuel RAS auteur.** CI post-bascule 27/27 PASS ;
 Runtime 1 et Compiler -1 : RESULT 1, ERR 0, STAGE 50, PASS 5, CASES 4,
 SLOTS 4, REFUSALS 24, AUTO 32, PIXELS 8, SWAPS 64, CLOSE_RETURNED 4,
