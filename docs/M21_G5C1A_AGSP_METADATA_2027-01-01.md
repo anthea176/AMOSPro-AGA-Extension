@@ -1,5 +1,5 @@
 # M21 G5C1a — AGSP metadata, alpha.61G5C1A source candidate
-**01/01/2027 — source soumise à Gate A ; PAS de bascule.**
+**01/01/2027 — Gate A source/CPU PASS ; PAS de bascule.**
 Contrat [G5C1 audit](M21_G5C1_AGSP_BANK_AUDIT_2027-01-01.md), approuvé par auteur.
 Parent alpha.60G5B4 SHA256 01e59d6344dbdf820ec3297feda0ef1664d0d65b66110b93e034f724b157eaef.
 Aucune modification de dist, LAST_GOOD, tests/current, tests/passed ou archive.
@@ -40,3 +40,10 @@ et M21_G5C1A_COMPILED.TXT. Attendus RESULT 1, ERR 0, 4 cas,
 
 ## CI 2 — assemblage et test spécifique PASS, régression à corriger
 [53187844291](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53187844291) : deux reconstructions identiques, 277044 octets ; SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da` ; groupe 203 38326 octets (+3658), groupe 280 intact. `M21_G5C1A_CPU_PASS 4 layout/PF pairs`. Le modèle historique `context_size` ne reconnaissait pas alpha.61 et attendait 848 au lieu de 8332 octets au FreeMem de l'owner ; l'oracle garde les contrôles d'intégralité et de libération, avec valeur de taille exacte alpha.61. Aucune modification du binaire candidat. Nouvelle CI intégrale requise (G5B4 et G5B3C2).
+
+## CI 3 — Gate A PASS
+[53188442756](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53188442756), commit `077665ec5f036b908b7df3c7c26275017e688e1c` :
+- Deux builds byte-exact, 277044 octets, SHA256 `1dd83f629b5ff580071df691f68d60fe3edcbb22c8a6e08041bcf25c192b94da`.
+- `G5C1A_OWNER_SIZE_EXPECTED 8332`, `M21_G5C1A_CPU_PASS 4`, `M21_G5B4_CPU_PASS 12`, `M21_G5B3C2_CPU_PASS 12`, `G5C1A_SOURCE_CPU_GATE_A_PASS`.
+- Les 13 workflows déclenchés par ce commit sont verts. Préflight et intégrité des chemins protégés PASS.
+- Aucun test Amiga Runtime/Compiler ni validation graphique matérielle à ce stade. Lib active alpha.60G5B4, LAST_GOOD, banc actif, Mixed Depth et archives inchangés. Bascule alpha.61G5C1A soumise à accord explicite de l'auteur.
