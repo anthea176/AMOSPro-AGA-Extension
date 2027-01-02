@@ -1,0 +1,35 @@
+# M21 G5C2p — intégration owner de la banque sprite impaire
+02/01/2027. Autorisation auteur : continuer et livrer sur main,
+sans toucher LAST_GOOD. Cible MC68020+ AGA, alpha.62G5C1B
+SHA256 a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c.
+Source autoritative builder G5C1b f4a655d38d84bb65ac8fbde30b2330ae33977d68,
+règles f0f1d8c4f3244d8a0245c8e506cf865d0e17d1b7, les deux skills.
+
+## Gate B/C sonde isolée (alpha62)
+Auteur : RAS Runtime et Compiler, aucun problème de pointeur.
+[Runtime](evidence/M21_G5C2P_OS_RUNTIME_2027-01-02.TXT) 37699 o SHA256
+4bdd46288938592d16fbcfd5fc88005fae61783397c3d97df6fac54244ef2b90.
+[Compiler](evidence/M21_G5C2P_OS_COMPILED_2027-01-02.TXT) 37699 o SHA256
+27f0bbbe0a3ce25e5385e9e701d08d992420d060699262de93d04222d3475f38.
+Prg State 1/-1 ; RESULT 1 ERR 0 STAGE 40 ; CASES/CLOSED/RESTORED 4,
+SAMPLES 24 ; CHANGED/LISTBAD/UNSTABLE 0 ; CANDIDATE 18 ($12).
+16 observations 16/16, 8 observations 16/32 par mode ; low BPLCON4
+$11/$12/$11, RAW_RGB48 inchangé, pas de DB ni DMA Sprite.
+Chip delta 0, Fast -37440 avant fermeture du log ; pas une preuve de fuite.
+D non testée ; SHA de la lib effectivement installée non relevé.
+
+## Delta alpha.63G5C2P proposé
+G5C2p est la seule étape de ce binaire. Les routes DMA G5C2b restent
+refusées, aucun nouveau token. Sur DPF 320x256/$440, quatre couples
+logiques 2/4, owner demande 16/32 seulement si GET confirme 16/16.
+Avant ATTACH, obligation de restauration mémorisée (8 o owner ajoutés).
+GET post-ATTACH ; rollback si divergence. Si SET ignoré/échoue,
+restauration prouvée avant repli sur comportement historique.
+Close/End : DB d'abord, puis restauration odd avant restauration PF
+et DETACH. Si restauration non prouvée, garder owner et libs, retry.
+Pas de modification de la banque paire ni RGB. Aucun appel supplémentaire
+sur Swap, G2, palette ou scroll (vérification odd future au Show).
+Aucun changement des commandes de sprites mono-PF.
+Les logs isolés ne qualifient pas l'intégration avant ATTACH ou DB/Swap ;
+un nouveau test B/C sera nécessaire pour cette candidate.
+Gate A source, reproductions et tests CPU à établir avant bascule.

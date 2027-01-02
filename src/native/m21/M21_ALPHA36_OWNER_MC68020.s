@@ -59,6 +59,11 @@ M21A36_OWNER_OPEN:
     bsr.w m21o_palette_setup
     tst.l d0
     beq.s m21o_open_rollback
+    ifd M21_G5C2P
+    bsr.l g5p_setup
+    tst.l d0
+    beq.w m21o_open_rollback
+    endc
     bsr.w m21o_bind
     tst.l d0
     beq.s m21o_open_rollback
@@ -86,6 +91,11 @@ M21A36_OWNER_OPEN:
     bsr.w M21A36_PALETTE_VERIFY
     tst.l d0
     beq.s m21o_open_rollback
+    ifd M21_G5C2P
+    bsr.l g5p_verify
+    tst.l d0
+    beq.w m21o_open_rollback
+    endc
     moveq #1,d0
     move.l #3,M21O_CHANGED(a4)  ; bit 1 palette API authorized
     move.l d0,M21O_TSTATE(a4)    ; publish draw context only now
@@ -118,6 +128,11 @@ M21A36_OWNER_CLOSE:
     clr.l M21O_SAFE1(a4)
     clr.l M21O_SAFE2(a4)
     move.l #2,M21O_TSTATE(a4)
+    ifd M21_G5C2P
+    bsr.l g5p_restore
+    tst.l d0
+    beq.w m21o_uncertain
+    endc
     bsr.w m21o_palette_restore
     tst.l d0
     beq.w m21o_uncertain
@@ -643,3 +658,7 @@ m21o_get_no:
 m21o_get_out:
     movem.l (sp)+,d2-d7/a0-a6
     rts
+
+    ifd M21_G5C2P
+    include "M21_G5C2P_SPRITE_BASE_MC68020.s"
+    endc

@@ -16,6 +16,7 @@ db=f.db
 db.V[db.EXEC-168]='addint'
 db.V[db.EXEC-174]='remint'
 def context_size(image):
+    if b"alpha.63G5C2P" in unpack_ap20(image)[2]: return 8340
     if any(t in unpack_ap20(image)[2] for t in (b"alpha.59G5B3C2",b"alpha.60G5B4",b"alpha.61G5C1A",b"alpha.62G5C1B")): return 8332
     if any(x in unpack_ap20(image)[2] for x in (b"alpha.57G5B3B2", b"alpha.58G5B3C1")): return 8324
     if b"alpha.56G5B3B1" in unpack_ap20(image)[2]: return 4164
