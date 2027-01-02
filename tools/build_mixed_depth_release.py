@@ -106,6 +106,13 @@ def main():
     from verify_m21_g5b3b2_delivery import G5B3B2_SHA, verify_pair as verify_g5b3b2
     from verify_m21_g5c1a_delivery import G5C1A_SHA, verify_pair as verify_g5c1a
     from verify_m21_g5c1b_delivery import G5C1B_SHA, verify_pair as verify_g5c1b
+    from verify_m21_g5c2p_delivery import IMAGE_SHA as G5C2PR2_SHA, PARENT_BLOB, verify as verify_g5c2p
+    if sha256(installed).hexdigest()==G5C2PR2_SHA:
+        from subprocess import check_output
+        predecessor=check_output(["git","cat-file","blob",PARENT_BLOB],cwd=ROOT)
+        bench=(ROOT/"tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc").read_bytes()
+        verify_g5c2p(installed,predecessor,active(),bench)
+        installed=predecessor
     is_g5c1b=sha256(installed).hexdigest()==G5C1B_SHA
     if is_g5c1b:
         installed=verify_g5c1b(installed,active())

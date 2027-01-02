@@ -48,7 +48,7 @@ Canal 1 AUTO conditionnel, pointeur OS protégé. S3a.3 clos : pas de reprise Co
 
 ## 4c. M21 — Généralisation Dual Playfield (plan approuvé le 28/12/2026)
 
-G5C1b A/B/C PASS ; [G5C2p](M21_G5C2P_OWNER_PALETTE_2027-01-02.md) A/B/C PASS, D ouverte.
+G5C1b A/B/C PASS ; [G5C2p](M21_G5C2P_OWNER_PALETTE_2027-01-02.md) A/B/C PASS, D ouverte. [G5C2b contrat DMA](M21_G5C2B_DMA_CONTRACT_2027-01-02.md) à valider. Prochaines versions : 0.15.0, 0.15.1, etc., statut TEST séparé.
 
 | Lot | Périmètre | Statut | Risque / difficulté |
 | --- | --- | --- | --- |
