@@ -51,3 +51,6 @@ G5C2a3 privé : autoriser la seule paire inégale authentifiée
 simple du helper prévoit recouvrement 0x54 pour PF2 4 plans, 0
 pour PF2 2 plans ; odd 3/5/7 disjoints dans les 4 cas. Attachés
 restent non qualifiés. Source/CPU à confirmer ; aucun appel public.
+
+## Livraison TEST — Gate A PASS
+Source corrigée : `03092947da849b2f07b42e1e43722a2c1ee75062`. [CI source](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53232216217) : deux builds identiques, 281776 octets, SHA256 `77a36d35e95db18b2248aa8d1c0f638a28d4e370181734dcbb7974c50192ce28`, blob Git `d51b098f66d3446776498d16b18b0d0ac7064b22`. 54 cas CPU owner, 8 G5C1b, 4 G5C1a PASS ; [helper privé](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53232153191) 264 PASS, [préflight](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53232153190) PASS. Correction du déplacement de branche après premier échec assembleur. 126 noms/127 signatures/283 entrées AP20, groupes 203/280 seuls modifiés. Bascule autorisée **alpha.63G5C2P TEST**, `dist/AMOSPro_AGA.Lib`, sans toucher LAST_GOOD (blob `99d6dd029f828e66bc14088e746a89d5f2405015`), archives ni banc actif. B/C/D de cette lib restent ouverts ; aucun DMA G5C2b livré. Les B/C isolées alpha62 ne sont pas une validation intégrée alpha63.
