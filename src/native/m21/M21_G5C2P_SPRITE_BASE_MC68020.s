@@ -48,7 +48,7 @@ g5p_read_old:
     cmpi.l #32,d2
     bne.s g5p_setup_undo
     move.l #2,G5P_STATE(a4)
-    bra.s g5p_yes
+    bra.w g5p_yes
 g5p_setup_undo:
     ; Fail-closed if exact restoration could not be proved; caller rollback.
     ; Otherwise preserve pre-G5C2p screen behaviour.
