@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**02/01/2027 — alpha.62G5C1B A/B/C PASS, RAS auteur.** 4 cas, 12 captures, 20 refus, 4 closes, Chip/Fast 0 ; CI post-bascule 30/30. [Preuves et SHA](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md). D non testée. Lib, ASC, LAST_GOOD et archives conservés. NEXT : [G5C2a source/CPU PASS 168](M21_G5C2A_QUALIFICATION_2027-01-02.md), observation OS à autoriser.
+**02/01/2027 — alpha.62G5C1B A/B/C PASS, RAS auteur.** 4 cas, 12 captures, 20 refus, 4 closes, Chip/Fast 0 ; CI post-bascule 30/30. [Preuves et SHA](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md). D non testée. Lib, ASC, LAST_GOOD et archives conservés. NEXT : [G5C2a source/CPU PASS 168](M21_G5C2A_QUALIFICATION_2027-01-02.md), ASC OS prêt ; B/C à faire.
 
 **01/01/2027 — G5C1a A/B/C PASS, visuel RAS auteur.** Runtime 1 et Compiler -1 : RESULT 1 ERR 0 STAGE 50, CASES 4, EDITS 20, REFUSALS 20, CLOSE_RETURNED 4, CHIP/FAST delta 0. [Preuves brutes et limites](M21_G5C1A_AGSP_METADATA_2027-01-01.md). CI post-bascule 14/29 PASS, 15 appels au vérificateur historique G5B4 corrigés ; CI corrigée 17/17 PASS. D non testée. NEXT : [G5C1b source autorisée alpha.62](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md), Gate A à établir ; aucun binaire candidat installé. Lib active alpha.61G5C1A, LAST_GOOD, ASC, Mixed Depth et archives intacts.
 
