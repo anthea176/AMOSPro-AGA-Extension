@@ -24,6 +24,7 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [M21_G5C2P_OWNER.asc](tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc) · [WinUAE](docs/M21_G5C2P_OWNER_PALETTE_2027-01-02.md) · RAM:M21_G5C2P_OWNER_RUNTIME.TXT · RAM:M21_G5C2P_OWNER_COMPILED.TXT
+Banc courant conservé : [M21_G5C1B_CAPTURE.asc](tests/current/M21_G5C1B_CAPTURE.asc).
 
 **Historique :** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.fr.md) · [Installation](INSTALL.fr.md) · [Suivi](docs/NEXT_SESSION.md). Dernière release publique GitHub : 0.14.0 ; la 0.14.1 reste un brouillon distinct.
 

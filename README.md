@@ -24,6 +24,7 @@ Designed and developed by **HWARF**, with assistance from **ChatGPT (OpenAI)** f
 DPF2G: HWARF partial benchmark A/B/C validated; partial PF1 publication, PF2 fixed after first swap. Full intro validation pending. [DPF2G evidence](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [M21_G5C2P_OWNER.asc](tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc) · [WinUAE](docs/M21_G5C2P_OWNER_PALETTE_2027-01-02.md) · RAM:M21_G5C2P_OWNER_RUNTIME.TXT · RAM:M21_G5C2P_OWNER_COMPILED.TXT
+Protected current campaign: [M21_G5C1B_CAPTURE.asc](tests/current/M21_G5C1B_CAPTURE.asc).
 
 **History:** [LIBRARY_TEST_HISTORY](docs/LIBRARY_TEST_HISTORY.md) · [Installation](INSTALL.md) · [Progress](docs/NEXT_SESSION.md). Latest public GitHub release: 0.14.0; 0.14.1 remains a separate draft.
 Mixed-depth drawing: source planes must not exceed destination planes. For opaque drawing all additional destination planes are cleared inside the clipped rectangle; for masked drawing they are cleared only at covered pixels. Equal-depth fast paths are retained. The source bank and palette are not changed. See [alpha.34 B/C evidence](docs/MIXED_DEPTH_ALPHA34_BC_2026-12-22.md).
