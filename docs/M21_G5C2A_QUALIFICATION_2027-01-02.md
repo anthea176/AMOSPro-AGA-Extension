@@ -82,3 +82,74 @@ doit être enregistré sans filtre ; le guard CPU le refusait et le
 scroll public exige qu'il soit non nul. Il faudra résoudre ce delta de
 contrat après réception des journaux, sans modifier la Lib ni conclure
 à une autorisation de publication. Préflight strict local PASS.
+
+## 02/01/2027 — observation OS B/C COMPLETE, RAS auteur
+Source ASC [a25af585](https://github.com/anthea176/AMOSPro-AGA-Extension/commit/a25af5852ea9ebc3cf13900bcfeef53999e2b2c5),
+blob 8af52f1d29922409ef54919160828962304963d9,
+SHA256 2d09b594c6ee23cf8dc6ad3f8678c4a3dc4b4cb4cfa2dc49ad899eb8bd920280.
+[CI ASC PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53225525144),
+[policy PASS](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53225525169).
+Gate A source corrigée 5/5 PASS, observation native indépendante du helper.
+Lib testée attribuée par contexte et titre du banc ; SHA réellement
+installé et configuration WinUAE complète non relevés. Gfx V40 observée.
+D/strict0 et DMA réel de sprites NON TESTÉS.
+
+| Preuve brute CRLF | Octets | SHA256 |
+| --- | ---: | --- |
+| [Runtime 1](evidence/M21_G5C2A_OS_RUNTIME_2027-01-02.TXT) | 37482 | 5387c454d87e34dee26aad97c6d37ccae052a05703c05242f03afef516b7bc72 |
+| [Compiler -1](evidence/M21_G5C2A_OS_COMPILED_2027-01-02.TXT) | 37482 | 231606e9d9026390ccf6090ef09629d622207fde21dd7dede82c27d97b831c88 |
+
+Les deux journaux donnent RESULT 1, ERR 0, STAGE 60, CASES 4, CLOSED 4,
+SAMPLES 24, SCROLLS 4, REFUSED/LISTBAD/UNSTABLE 0,
+VERDICT OBSERVATION_COMPLETE. Auteur : « ras ». Chip delta 0,
+Fast delta -37440 dans les deux modes : mesure avant fermeture du log
+RAM de 37482 octets, allocation du journal plausible mais non prouvée.
+Aucune conclusion de fuite ou d'absence de fuite sans mesure isolée
+après fermeture/suppression du log et répétition.
+
+### Concordances 48/48
+- ModeID $440, VP.Modes $4440, View/Gfx.Modes $5000, CM 256,
+  CM default 1, SPRINS/UCOPINS nuls, cellule registre 0, poison 0.
+- VideoControl RC 0 : tags retournés $8000002A=16, $8000002B=0,
+  $8000002C=16, $8000002D=16, $80000031=255, $80000033=4,
+  $80000038=-1 (FullPalette). PF raw attendu 16/0.
+- Largeur sprite 1 mot (16px), FMODE sprite 0, soft 1, MemType 3,
+  reserved 1 (canal 0), disabled 0 ; slot0 non nul, slots1..7 nuls.
+  Ce n'est pas une acquisition, ni une preuve de droit sur canal 1.
+- Chaîne de 3 VP, tête propriétaire, LOF actif en Chip, count 563
+  pour 2/2 et 571 pour les autres couples. BPLCON4 $0011 ; BPLCON2
+  $0264 ; FMODE $0003 (bits sprites $000C = 0), une occurrence
+  chacun, terminateur 1, jump/skip 0. SHFCprList nul progressif ;
+  résidu SHF non lu. Pas une trace raster physique du Copper.
+- Pour chaque couple, avant Swap : FRONT/PF2FRONT/STAGEIDX=0/0/0,
+  dirty 1. Après Swap : 0/1/1, dirty 0. Après arrêt scroll : 0/1/1,
+  offset 40, source/enabled 0, dirty 0. 4 scrolls par mode : position
+  39 avant Stop, retour Stop=1, Position=-1 après Stop.
+  Aucun prélèvement pendant IRQ scroll actif.
+
+### Delta nécessaire avant G5C2b (proposition G5C2a2, à valider)
+Le helper privé qualifié CPU (non installé) ne correspond pas encore
+aux observations : cmpi.l #1,52(a1) refuse le FullPalette=-1 observé
+dans les 48 prélèvements ; tst.l 192(a4) refuse PF2FRONT=1 dans les
+32 prélèvements post-Swap/scroll. Le modèle précédent ne reproduisait
+ni ces deux valeurs réelles ni la chaîne VP réelle.
+Proposer source-only : accepter explicitement FullPalette vrai 1/-1
+avec tag retourné $80000038 validé, conserver 0 et incohérents en
+refus ; enregistrer PF2FRONT 0/1, vérifier état, identité et stabilité
+du contexte publié avant/après GET, conserver refus scroll actif et
+états invalides. Ajouter fixtures OS V40 des 4 couples × 2 layouts ×
+3 phases, tests de changement de PF2FRONT pendant GET, absence de
+mutation/SET/DMA, mêmes preuves build/ABI/AP20. Aucun assouplissement
+du contrat de publication, aucune modification de Lib active.
+
+Conflit de palette confirmé avec les bases réellement observées 16/16 :
+PF2 2 plans (2/2,4/2) : les simples canaux 2..7 ne chevauchent pas
+les pens PF2 16..19 ; PF2 4 plans (2/4,4/4) : ils chevauchent 16..31.
+Attachés : conflit dans les quatre cas. Le canal 0 reste au pointeur ;
+canal 1 hors premier incrément. Aucun test de base 32/32 réelle,
+aucune écriture de palette effectuée.
+G5C2b toutes profondeurs ne peut pas être autorisé tel quel.
+Deux options à décider après correction : limiter premier cycle simple
+aux PF2 2 plans, ou étude séparée d'une base disjointe via API OS
+avec restauration, vérification Copper et politique de coexistence
+G2. Ne pas modifier les bases sans accord spécifique. G5C2b reste bloqué.
