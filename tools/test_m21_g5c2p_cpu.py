@@ -115,3 +115,25 @@ def run(image):
         assert q.context_freed and q.odd==16 and q.odd_sets==[16]
         cases+=1
     print('G5C2P_CPU_PASS',cases,flush=True)
+
+
+def run_scroll_r2(image):
+    """Execute the actual three AP20 scroll routes with active odd-bank owner."""
+    cases=0
+    for layout,l1,l2 in product(('runtime','direct'),(2,4),(2,4)):
+        q=DB(image,layout,l1,l2,320,256)
+        q.invoke('aga scroll position',expected=-1)
+        q.invoke('aga double buffer')
+        q.invoke('aga playfield select',(2,));q.invoke('aga blit fill',(0,0,32,8,1))
+        q.invoke('aga swap');q.invoke('aga playfield select',(1,))
+        raw,_=scroll.fixture(320,8,l1,320);q.install(raw)
+        q.invoke('aga scroll start',(28,220,320))
+        assert q.server and q.snapshot
+        for i in range(8):
+            q.tick(line=0);q.invoke('aga scroll position',expected=i)
+        q.invoke('aga scroll stop');q.invoke('aga scroll position',expected=-1)
+        assert not q.server and not q.snapshot and q.odd==32
+        q.invoke('aga screen close')
+        assert q.context_freed and q.odd==16 and q.odd_sets==[16]
+        cases+=1
+    print('G5C2PR2_SCROLL_CPU_PASS',cases,flush=True)

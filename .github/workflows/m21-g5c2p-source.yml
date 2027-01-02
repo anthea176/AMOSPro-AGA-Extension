@@ -5,6 +5,7 @@ on:
     paths:
       - 'tools/build_m21_g5c2p_in_memory.py'
       - 'tools/test_m21_g5c2p_cpu.py'
+      - 'tools/test_hwarf_scroll50_cpu.py'
       - 'src/native/m21/M21_G5C2P*'
       - '.github/workflows/m21-g5c2p-source.yml'
   workflow_dispatch:
@@ -40,12 +41,12 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
       - name: Protected files and native policy
         run: |
-          git diff --exit-code b01dd269c3943e24f5d7736c911259e8d49f03a1 -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = cb63c3281e3fb0e5b6004040f48a93a172c6209d
+          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist tests/current tests/passed archive
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = d51b098f66d3446776498d16b18b0d0ac7064b22
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           python3 -B tools/native_cpu_policy.py --self-test
-      - name: Exact alpha62 reproduction, alpha63 source CPU and receipt
+      - name: Reproduce rejected alpha63; verify relocated alpha64 CPU and receipt
         run: |
           export VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           PYTHONPATH=tools python3 -B - <<'PYTEST'
@@ -54,23 +55,29 @@ jobs:
           from hashlib import sha256
           from build_m21_g5c1b_in_memory import build as parent_build
           from build_m21_g5c2p_in_memory import build
-          from test_m21_g5c2p_cpu import run
+          from test_m21_g5c2p_cpu import run,run_scroll_r2
           from test_m21_g5c1b_cpu import run as capture
           from test_m21_g5c1a_cpu import run as metadata
           from compiler_relocation import unpack_ap20
           vasm=Path(os.environ['VASM'])
           parent=parent_build(vasm)
-          assert parent==Path("dist/AMOSPro_AGA.Lib").read_bytes()
-          candidate=build(vasm,parent)
-          assert candidate==build(vasm,parent)
+          assert sha256(parent).hexdigest()=="a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c"
+          rejected=build(vasm,parent)
+          assert rejected==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          candidate=build(vasm,parent,r2=True)
+          assert candidate==build(vasm,parent,r2=True)
+          t,p,n=unpack_ap20(candidate);rt,rp,rn=unpack_ap20(rejected)
+          assert t==rt and [i for i in range(len(p)) if p[i]!=rp[i]]==[275,277,279]
+          assert n==rn.replace(b'alpha.63G5C2P',b'alpha.64G5C2PR2')
           run(candidate)
+          run_scroll_r2(candidate)
           capture(candidate)
           metadata(candidate)
           print("G5C2P_SOURCE_CPU_GATE_A_PASS",len(candidate),sha256(candidate).hexdigest())
-          for i in (203,280):
+          for i in (275,277,279):
               group=unpack_ap20(candidate)[1][i]
               print("G5C2P_GROUP",i,len(group),sha256(group).hexdigest())
               for j in range(0,len(group),660):
                   print("G5C2P_GROUP_CHUNK",i,j//660,base64.b64encode(group[j:j+660]).decode())
           PYTEST
-          git diff --exit-code b01dd269c3943e24f5d7736c911259e8d49f03a1 -- dist tests/current tests/passed archive
+          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist tests/current tests/passed archive
