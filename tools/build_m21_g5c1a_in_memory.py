@@ -98,7 +98,7 @@ def commit_source():
     text=text.replace('S2I_C_','G5C_C_')
     return external_long(text)
 
-def build(vasm, *, capture_delta=None):
+def build(vasm, *, capture_delta=None, qualification=False):
     parent=parent_build(vasm)
     assert sha256(parent).hexdigest()==PARENT_SHA
     t,p,n=unpack_ap20(parent)
@@ -148,6 +148,10 @@ def build(vasm, *, capture_delta=None):
                     '    include "c1b_commit.inc"\n'
                     f'    include "{ROOT}/src/native/m19_s2/M19_S2D_AGSP_CAPTURE_MC68020.s"\n'
                     f'    include "{ROOT}/src/native/m19_s2/M19_S2D_AGSP_REPACK_MC68020.s"\n')
+        if qualification:
+            assert capture_delta is not None
+            with path.open('a') as f:
+                f.write('    include "M21_G5C2A_SPRITE_CONTEXT_MC68020.s"\n')
         native=asm(vasm,path,tmp/'g5c.bin',(tmp,SRC),())
     assert native[:len(old)]==old and len(old)<len(native)<=MAX_UNIT_BYTES
     # Dispatcher BRA.L displacement only. Every old body byte identical.
