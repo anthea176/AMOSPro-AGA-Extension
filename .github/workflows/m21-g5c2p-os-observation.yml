@@ -18,8 +18,11 @@ jobs:
           fetch-depth: 0
       - name: Protected files and exact diagnostic
         run: |
-          git diff --exit-code f0582702137d38a6cd858673837c18a72f56bdcb -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = cb63c3281e3fb0e5b6004040f48a93a172c6209d
+          git diff --exit-code f0582702137d38a6cd858673837c18a72f56bdcb -- dist/AMOSPro_AGA_LAST_GOOD.Lib tests/current tests/passed archive tests/proto/m21_g5c2p/M21_G5C2P_OS.asc
+          git cat-file -e cb63c3281e3fb0e5b6004040f48a93a172c6209d
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 223fea3c72954b868b59ff43a42b08d0f4217230
+          python3 -B tools/verify_m21_g5c2p_delivery.py
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           python3 -B tools/amos_preflight.py tests/proto/m21_g5c2p/M21_G5C2P_OS.asc --strict-target --fail-on-warnings
+          python3 -B tools/amos_preflight.py tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc --strict-target --fail-on-warnings
           python3 -B tools/native_cpu_policy.py --self-test
