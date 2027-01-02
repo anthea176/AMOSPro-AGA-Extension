@@ -9,7 +9,7 @@ Gate A à exécuter ; B/C/D et preuve OS réelle non effectuées.
 ## Source et ABI
 M21_G5C2A_SPRITE_CONTEXT_MC68020.s : entrée privée à 203+42086,
 uniquement assemblée dans un probe en mémoire, non distribuable. A5 AMOS,
-A0 tampon privé disjoint de 160 octets, propriétaire et objets OS épinglés
+A0 tampon privé disjoint de 168 octets, propriétaire et objets OS épinglés
 par l'appelant, contexte tâche non interruptible par un autre utilisateur
 de ces objets. D0=1 observation structurelle stable, **pas** une permission
 de publication ; D0=0 tampon intact. D1-D7/A0-A6 et pile préservés.
@@ -29,7 +29,7 @@ sprite even/odd, 76 résolution GET brute, 80 priorité PF1 GET brute,
 116 View, 120/124 CprList LOF/SHF, 128/132 listes actives,
 136 masque conflit simple, 140 masque vacant observé, 144 conflit
 attaché (ou inconnu), 148 fold chaîne VP (non cryptographique),
-152/156 IDs de tags renvoyés even/odd.
+152/156 IDs de tags renvoyés even/odd ; 160 scroll offset, 164 DB dirty.
 Les deux lectures de listes bornées exigent BPLCON4 et FMODE cohérents,
 fin FFFFFFFE, pas de SKIP ni saute Copper, Chip aux extrémités.
 Bases asymétriques refusées plutôt que deviner l'ordre des nibbles.
@@ -39,13 +39,13 @@ poison Bob, VP additionnelle non bornée, ou liste non prouvée : refus.
 Aucune preuve de droit sur un canal via masque vacant.
 
 ## Coûts et validation
-452 octets frame privée + 56 registres + pile des appels de garde et OS.
+468 octets frame privée + 56 registres + pile des appels de garde et OS.
 0 allocation Chip/Fast retenue. Taille assemblée et temps CPU à mesurer.
 CI assemble alpha62 exacte puis probe 2 fois, conserve tous les groupes
 sauf append 203, tokens et dispatcher intacts, contrôle PC16/Lib_Empty.
 Banc CPU : quatre couples de profondeur × relatif/absolu, états init,
 swap et scroll arrêté **modélisés**, bases 16/16 et 32/32 hypothétiques,
-refus DB/scroll/registry/View/Copper, SHF, mutation entre snapshots,
+refus DB/scroll/registry/View/Copper, SHF, mutation entre snapshots et pendant le second GET, contrôle de sortie owner/DB/View, registre global-only et Chip négatif,
 préservation registre/pile et écritures limitées à pile/tampon.
 Résultats affichés G5C2A_MOCK_RECEIPT : aucune donnée OS physique.
 
@@ -55,3 +55,5 @@ en conflit. Cette prévision ne présume pas que l'OS fournit ces bases.
 Observation WinUAE/Amiga distincte à autoriser : protocole temporaire
 non actif, relever valeurs réelles avant/après Swap et scroll arrêté,
 aucune publication Sprite, aucun SET. G5C2b reste bloqué jusque-là.
+
+Premier Gate A : reconstruction exacte alpha62 et probe 1726 o reproductible, test de mutation pendant deuxième GET FAIL (job 164822144666). Correction : relecture finale des témoins owner, DB, scroll et View ; nouveau gate requis.

@@ -1,15 +1,15 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; Private probe only. No dispatcher route, no publication authority.
-; A5 AMOS, A0 trusted private disjoint 160-byte receipt. Caller pins
+; A5 AMOS, A0 trusted private disjoint 168-byte receipt. Caller pins
 ; owner, OS objects and execution context; not callable from interrupts.
 ; D0=1 stable observation (even when overlap); D0=0 receipt unchanged.
 ; Preserve D1-D7/A0-A6. Two full observations around registry checks.
-C2_LEN equ 160
+C2_LEN equ 168
 C2_FIRST equ 64
-C2_SECOND equ 224
-C2_TAGS equ 384
-C2_OUT equ 448
-C2_FRAME equ 452
+C2_SECOND equ 232
+C2_TAGS equ 400
+C2_OUT equ 464
+C2_FRAME equ 468
 
 G5C2A_OBSERVE:
     movem.l d1-d7/a0-a6,-(sp)
@@ -90,6 +90,8 @@ c2_zero:
     move.l 620(a4),48(a3)
     move.l 744(a4),52(a3)
     move.l 760(a4),56(a3)
+    move.l 748(a4),160(a3)
+    move.l 188(a4),164(a3)
     tst.l 52(a3)             ; asynchronous scroll not qualified
     bne.w c2_no
     tst.l 56(a3)
@@ -367,6 +369,74 @@ c2_overlap_next:
     bsr.w c2_intersects
 c2_attached:
     move.l d0,144(a3)      ; attached conflict or unknown
+    ; OS GET can yield. Catch changes AFTER the second snapshot's
+    ; initial owner read too, not only between snapshots.
+    movea.l I_SCREEN(a2),a4
+    move.l 100(a4),d0
+    cmp.l 8(a3),d0
+    bne.w c2_no
+    move.l 4(a4),d0
+    cmp.l 12(a3),d0
+    bne.w c2_no
+    move.l 12(a4),d0
+    cmp.l 16(a3),d0
+    bne.w c2_no
+    move.l 512(a4),d0
+    cmp.l 20(a3),d0
+    bne.w c2_no
+    move.l 548(a4),d0
+    cmp.l 24(a3),d0
+    bne.w c2_no
+    move.l 180(a4),d0
+    cmp.l 40(a3),d0
+    bne.w c2_no
+    move.l 184(a4),d0
+    cmp.l 44(a3),d0
+    bne.w c2_no
+    move.l 620(a4),d0
+    cmp.l 48(a3),d0
+    bne.w c2_no
+    move.l 744(a4),d0
+    cmp.l 52(a3),d0
+    bne.w c2_no
+    move.l 760(a4),d0
+    cmp.l 56(a3),d0
+    bne.w c2_no
+    move.l 748(a4),d0
+    cmp.l 160(a3),d0
+    bne.w c2_no
+    move.l 188(a4),d0
+    cmp.l 164(a3),d0
+    bne.w c2_no
+    tst.l 192(a4)
+    bne.w c2_no
+    tst.l 3052(a4)
+    bne.w c2_no
+    move.l 34(a6),d0
+    cmp.l 116(a3),d0
+    bne.w c2_no
+    move.l 50(a6),d0
+    cmp.l 128(a3),d0
+    bne.w c2_no
+    move.l 208(a6),d0
+    cmp.l 108(a3),d0
+    bne.w c2_no
+    movea.l 116(a3),a0
+    move.l (a0),d0
+    cmp.l 16(a3),d0
+    bne.w c2_no
+    move.l 4(a0),d0
+    cmp.l 120(a3),d0
+    bne.w c2_no
+    move.l 8(a0),d0
+    cmp.l 124(a3),d0
+    bne.w c2_no
+    tst.l 124(a3)
+    beq.w c2_final_ok
+    move.l 54(a6),d0
+    cmp.l 132(a3),d0
+    bne.w c2_no
+c2_final_ok:
     moveq #1,d0
     rts
 c2_depth:

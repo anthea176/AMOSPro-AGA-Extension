@@ -7,6 +7,7 @@ from unicorn import UC_HOOK_MEM_WRITE
 from unicorn.m68k_const import UC_M68K_REG_PC,UC_M68K_REG_SR
 from test_m21_g5c1b_cpu import Machine as Parent,D,A,STATE,OWNER,SCREEN,CELL,CODE,EXEC,AMOS,STACK,GFX,CM
 from build_m21_g5c2a_in_memory import ENTRY
+from test_m21_g5c1a_cpu import ROOT
 
 VIEW=0x291000
 TABLE=VIEW+0x100
@@ -20,7 +21,7 @@ TAGS=(0x80000026,0x80000027,0x80000028,0x80000029,0x80000032,0x80000034,0x800000
 class Machine(Parent):
     def __init__(self,image,layout,l1,l2):
         super().__init__(image,layout,l1,l2)
-        self.base=16;self.gets=0;self.second=None
+        self.base=16;self.gets=0;self.second=None;self.no_chip=False;self.odd=None
         self.put16(GFX+18,512)
         self.put16(VP+24,80);self.put16(VP+26,256);self.put16(VP+32,0x440)
         self.uc.mem_write(CM+18,b'\x01')
@@ -40,6 +41,8 @@ class Machine(Parent):
     def on_write(self,uc,access,addr,size,value,user):
         self.writes.append((addr,size))
     def on_code(self,uc,addr,size,user):
+        if addr==EXEC-534 and self.no_chip and LIST<=uc.reg_read(A[1])<LIST+12:
+            uc.reg_write(D[0],1);return
         if addr==GFX-708:
             a0=uc.reg_read(A[0]);a1=uc.reg_read(A[1])
             assert a0==CM
@@ -49,7 +52,7 @@ class Machine(Parent):
             self.gets+=1
             if self.second and self.gets%2==0:self.second(self)
             self.uc.mem_write(a1,pack('>16I',0x8000002a,16,0x8000002b,0,
-                0x8000002c,self.base,0x8000002d,self.base,0x80000031,255,
+                0x8000002c,self.base,0x8000002d,self.base if self.odd is None else self.odd,0x80000031,255,
                 0x80000033,4,0x80000038,1,0,0))
             uc.reg_write(D[0],0);return
         if addr in (GFX-900,GFX-228,GFX-960,EXEC-684,EXEC-690):
@@ -60,12 +63,12 @@ class Machine(Parent):
         entry=CODE+ENTRY
         blob=pack('>HiH',0x61ff,entry-stub-2,0x4e75) if self.layout=='runtime' else pack('>HIH',0x4eb9,entry,0x4e75)
         self.uc.mem_write(stub,blob)
-        self.uc.mem_write(OUT,b'\xa5'*160)
+        self.uc.mem_write(OUT,b'\xa5'*168)
         for i,r in enumerate(D+A):self.uc.reg_write(r,0x12340000+i)
         self.uc.reg_write(UC_M68K_REG_SR,0)
         for r,v in ((A[0],OUT),(A[5],AMOS),(A[7],STACK)):self.uc.reg_write(r,v)
         saved={r:self.uc.reg_read(r) for r in D[1:]+A}
-        spans=((OWNER,8332),(STATE,64930),(SCREEN,0x900),(GFX,512),(VIEW,0x600))
+        spans=((OWNER,8332),(STATE,64930),(SCREEN,0x900),(GFX,512),(VIEW,0x600),(ROOT-56,1712))
         before=[self.read(a,n) for a,n in spans]
         self.writes.clear()
         self.uc.emu_start(stub,stub+6,count=4000000)
@@ -74,10 +77,10 @@ class Machine(Parent):
         assert all(self.uc.reg_read(r)==v for r,v in saved.items())
         assert not self.forbidden and not self.sem_owner and not self.allocations
         if self.second is None:assert before==[self.read(a,n) for a,n in spans]
-        assert all(STACK-8192<=a and a+n<=STACK or OUT<=a and a+n<=OUT+160 for a,n in self.writes),self.writes
-        raw=self.read(OUT,160)
-        if not want:assert raw==b'\xa5'*160;return
-        return unpack('>40I',raw)
+        assert all(STACK-8192<=a and a+n<=STACK or OUT<=a and a+n<=OUT+168 or (self.named and a==ROOT+16 and n==4) for a,n in self.writes),self.writes
+        raw=self.read(OUT,168)
+        if not want:assert raw==b'\xa5'*168;return
+        return unpack('>42I',raw)
 
 def run(image):
     cases=0
@@ -89,6 +92,7 @@ def run(image):
             r=m.observe(1)
             assert r[8:10]==(l1,l2) and r[17:21]==(16,16,255,4)
             assert r[34:37]==(0xfc if l2==4 else 0,0xfc,1),r
+            assert r[40]==(3 if phase=='scroll-stopped' else 0)
             print('G5C2A_MOCK_RECEIPT',layout,l1,l2,phase,r,flush=True)
             cases+=1
         m.base=32;m.mapping();r=m.observe(1)
@@ -103,7 +107,13 @@ def run(image):
         m.put32(GFX+54,LIST2);m.uc.mem_write(LIST2,m.read(LIST,12))
         m.observe(1);m.put32(LIST2+4,0x01fc0004);m.observe(0)
         m.put32(VIEW+8,0)
+        m.global_root()
+        m.observe(1)
+        m.clear_root()
+        m.no_chip=True;m.observe(0);m.no_chip=False
+        m.odd=16;m.observe(0);m.odd=None
+        m.gets=0
         m.second=lambda q:q.put32(OWNER+620,0)
         m.observe(0)
-        cases+=4
+        cases+=7
     print("G5C2A_CPU_PASS",cases,flush=True)
