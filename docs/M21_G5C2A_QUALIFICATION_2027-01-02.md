@@ -153,3 +153,17 @@ Deux options à décider après correction : limiter premier cycle simple
 aux PF2 2 plans, ou étude séparée d'une base disjointe via API OS
 avec restauration, vérification Copper et politique de coexistence
 G2. Ne pas modifier les bases sans accord spécifique. G5C2b reste bloqué.
+
+### G5C2a2 — adaptation des preuves natives (autorisation de poursuivre)
+Le helper privé passe à un reçu de 184 octets et une frame de 500 octets.
+Les quatre longs supplémentaires sont PF2FRONT, FullPalette raw,
+bitmap PF2 sélectionné et identité RasInfo PF1. La chaîne réelle
+VP.RasInfo -> PF2 RasInfo inline est vérifiée ; le bitmap sélectionné
+doit correspondre à la phase physique. Comparaison exacte sur deux
+observations, et nouvelle vérification après le GET susceptible de céder
+la main. FullPalette 1/-1 accepté, autre valeur ou autre tag refusés.
+Les fixtures reproduisent les quatre couples, les trois phases et les deux
+layouts avec Copper synthétique de taille observée (pas une copie
+de la liste OS). Refus de changements de phase, de bitmap et de chaîne.
+Gate CPU à confirmer par CI sur ce delta. Aucun appel de publication
+ni token AP20 ajouté ; cette image privée n'est pas installable.

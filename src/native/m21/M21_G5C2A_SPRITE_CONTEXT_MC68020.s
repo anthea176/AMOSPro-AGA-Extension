@@ -1,15 +1,15 @@
 ; AGA_NATIVE_MIN_CPU: MC68020
 ; Private probe only. No dispatcher route, no publication authority.
-; A5 AMOS, A0 trusted private disjoint 168-byte receipt. Caller pins
+; A5 AMOS, A0 trusted private disjoint 184-byte receipt. Caller pins
 ; owner, OS objects and execution context; not callable from interrupts.
 ; D0=1 stable observation (even when overlap); D0=0 receipt unchanged.
 ; Preserve D1-D7/A0-A6. Two full observations around registry checks.
-C2_LEN equ 168
+C2_LEN equ 184
 C2_FIRST equ 64
-C2_SECOND equ 232
-C2_TAGS equ 400
-C2_OUT equ 464
-C2_FRAME equ 468
+C2_SECOND equ 248
+C2_TAGS equ 432
+C2_OUT equ 496
+C2_FRAME equ 500
 
 G5C2A_OBSERVE:
     movem.l d1-d7/a0-a6,-(sp)
@@ -98,8 +98,9 @@ c2_zero:
     bne.w c2_no
     tst.l 3052(a4)
     bne.w c2_no
-    tst.l 192(a4)
-    bne.w c2_no
+    move.l 192(a4),168(a3)
+    cmpi.l #1,168(a3)
+    bhi.w c2_no
     move.l 528(a4),60(a3)
     move.l 532(a4),64(a3)
     move.l 32(a3),d0
@@ -135,6 +136,13 @@ c2_zero:
     move.w 26(a0),d0
     cmp.l 40(a4),d0
     bne.w c2_no
+    ; Match the observed PF2 physical publication witness, not a
+    ; fabricated mono-PF context. Source: m21db_chain (owner+16/+64).
+    bsr.w c2_pf2_witness
+    tst.l d0
+    beq.w c2_no
+    move.l d1,176(a3)
+    move.l d2,180(a3)
     movea.l 20(a3),a0
     moveq #19,d0
     bsr.l AGSP_I_SPAN
@@ -193,8 +201,12 @@ c2_tags_init:
     move.l 12(a1),d1
     cmp.l 64(a3),d1
     bne.w c2_no
-    cmpi.l #1,52(a1)
+    move.l 52(a1),172(a3)
+    cmpi.l #1,172(a3)
+    beq.w c2_full_true
+    cmpi.l #-1,172(a3)     ; actual V40 observation (48/48)
     bne.w c2_no
+c2_full_true:
     ; Only the existing owner pair 0/16 or 16/0 is qualified.
     move.l d0,d2
     or.l d1,d2
@@ -408,7 +420,15 @@ c2_attached:
     move.l 188(a4),d0
     cmp.l 164(a3),d0
     bne.w c2_no
-    tst.l 192(a4)
+    move.l 192(a4),d0
+    cmp.l 168(a3),d0
+    bne.w c2_no
+    bsr.w c2_pf2_witness
+    tst.l d0
+    beq.w c2_no
+    cmp.l 176(a3),d1
+    bne.w c2_no
+    cmp.l 180(a3),d2
     bne.w c2_no
     tst.l 3052(a4)
     bne.w c2_no
@@ -437,6 +457,44 @@ c2_attached:
     cmp.l 132(a3),d0
     bne.w c2_no
 c2_final_ok:
+    moveq #1,d0
+    rts
+; A4 pinned owner, A3 receipt; return D1 selected PF2 bitmap,
+; D2 PF1 RasInfo identity. Never follow unqualified bitmap memory.
+; Verify VP.RasInfo, linked PF2 RasInfo and selected bitmap identity.
+; D0=1 observation only, no DMA/publication authority.
+c2_pf2_witness:
+    movea.l 16(a3),a0
+    moveq #42,d0
+    bsr.l AGSP_I_SPAN
+    tst.l d0
+    beq.w c2_no
+    move.l 36(a0),d2
+    cmp.l 16(a4),d2
+    bne.w c2_no
+    movea.l d2,a0
+    moveq #12,d0
+    bsr.l AGSP_I_SPAN
+    tst.l d0
+    beq.w c2_no
+    lea 64(a4),a1
+    cmpa.l (a0),a1
+    bne.w c2_no
+    tst.l (a1)
+    bne.w c2_no
+    tst.l 8(a1)
+    bne.w c2_no
+    move.l 8(a4),d1
+    tst.l 168(a3)
+    beq.w c2_pf2_bitmap
+    move.l 200(a4),d1
+c2_pf2_bitmap:
+    tst.l d1
+    beq.w c2_no
+    btst #0,d1
+    bne.w c2_no
+    cmp.l 4(a1),d1
+    bne.w c2_no
     moveq #1,d0
     rts
 c2_depth:
