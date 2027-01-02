@@ -167,3 +167,38 @@ layouts avec Copper synthétique de taille observée (pas une copie
 de la liste OS). Refus de changements de phase, de bitmap et de chaîne.
 Gate CPU à confirmer par CI sur ce delta. Aucun appel de publication
 ni token AP20 ajouté ; cette image privée n'est pas installable.
+
+Gate A G5C2a2 **PASS 248 cas** (4 couples x 2 layouts x 31),
+[CI ciblée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53226302742),
+commit ba2c9b20b8436d2094cb91bca6c0c524a911d826. Deux builds
+identiques, image privée 283420 o, delta groupe 203 +2184 o,
+SHA256 0ef551501f2715bd8dd8af0ed2b0e065f2722d0bb0b23b0932e73c9430170c45.
+La correction est source/CPU seulement. Le helper n'est pas appelé par
+la Lib active et ne constitue pas un test DMA. La lib active est alpha62.
+
+### G5C2p — proposition de séparation sans déplacement du pointeur pair
+Le premier cycle simple toutes profondeurs ne peut pas employer les six
+canaux 2..7 sur la base historique 16. Hypothèse plus ciblée qu'une
+relocation des deux bases : conserver even=16 (pointeur canal 0) et
+tester odd=32 uniquement (3/5/7, pens 37..39, 41..43, 45..47).
+Ne pas déduire le mapping de l'octet BPLCON4 quand les bases diffèrent.
+La paire 16/32 permettrait en théorie de couvrir les quatre couples sans
+collision avec les PF (0..15,16..31) ; reste à prouver sur V40.
+Le banc proto [G5C2p](../tests/proto/m21_g5c2p/M21_G5C2P_OS.asc)
+ne met en jeu qu'un Screen DPF de test nouvellement ouvert, avant DB,
+sans allocation/claim/Move/FreeSprite, sans écrit RGB et sans accès
+direct aux registres custom. SET odd via tag $8000002D identifié
+par le GET V40, MakeScreen/RethinkDisplay + 2 VBL, deux observations
+avant/après/restauration dans les 4 couples. Comparaison exacte des
+48 entrées RGB brutes, LOF et SHF si actif, statut de réservation,
+code BPLCON4 bas 0x11 puis 0x12 ou 0x21 puis 0x11, cohérence des
+quatre couples. Toute incertitude sur restauration est un échec.
+Ce banc ne doit pas être exécuté sur une session avec des sprites
+actifs. Pas de changement de base dans la lib active. Exécution OS
+et autorisation spécifique de cette politique restent requises.
+Ce n'est pas une preuve de timing DMA ni de maintien après DB/Swap.
+Si la piste est confirmée, intégrer seulement au setup owner avant
+ATTACH, stocker/restaurer la base exacte via protocole Close et
+rollback, qualifier la compatibilité G2/Swap/scroll, puis adapter
+le cycle S2d complet. Aucune écriture de palette par Show, ni
+promesse de couleur AGSP arbitraire avant politique explicite.
