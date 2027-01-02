@@ -119,7 +119,7 @@ b1_layer_ok:
     tst.l d0
     beq.w b1_bad
     tst.l d7
-    bne.s b1_display
+    bne.w b1_display
     tst.l 24(a3)
     bne.w b1_bad
     btst d4,166(a6)
