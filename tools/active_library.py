@@ -547,7 +547,7 @@ def verify_active(root: Path):
         parent=check_output(["git","cat-file","blob",G5C1B_BLOB],cwd=root)
         verify_g5c1b(parent,good,root)
         verify_g5c2p(cur,parent,good,(root/"tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc").read_bytes())
-        return cur,good,"0.15.0-alpha.64G5C2PR2 active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS; B/C/D pending; LAST_GOOD alpha28"
+        return cur,good,"0.15.0-alpha.64G5C2PR2 active TEST; 126 names / 127 signatures / 283 AP20; Gates A/B/C PASS; D pending; LAST_GOOD alpha28"
     if current_sha==G5C1B_SHA:
         verify_g5c1b(cur,good,root)
         return cur,good,"0.15.0-alpha.62G5C1B active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS; B/C/D pending; LAST_GOOD alpha28"

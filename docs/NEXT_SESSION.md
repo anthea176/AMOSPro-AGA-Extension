@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**02/01/2027 - alpha.64G5C2PR2 TEST (Gate A PASS).** [Correctif Guru alpha63, preuves et banc](M21_G5C2P_OWNER_PALETTE_2027-01-02.md). B/C/D a etablir ; LAST_GOOD intact.
+**02/01/2027 - alpha.64G5C2PR2 A/B/C PASS, RAS.** [Preuves G5C2p](M21_G5C2P_OWNER_PALETTE_2027-01-02.md). D ouverte ; LAST_GOOD intact. NEXT G5C2b audit.
 
 **02/01/2027 — alpha.62G5C1B A/B/C PASS, RAS auteur.** 4 cas, 12 captures, 20 refus, 4 closes, Chip/Fast 0 ; CI post-bascule 30/30. [Preuves et SHA](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md). D non testée. Lib, ASC, LAST_GOOD et archives conservés. NEXT : [G5C2a source/CPU PASS 168](M21_G5C2A_QUALIFICATION_2027-01-02.md), OS B/C 48/48 RAS ; G5C2a2 à valider.
 

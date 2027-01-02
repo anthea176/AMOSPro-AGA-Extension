@@ -19,8 +19,8 @@ Projet conçu et développé par **HWARF**, avec l'assistance de **ChatGPT (Open
 
 ## Bibliothèques et tests
 
-**0.15.0-alpha.64G5C2PR2 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 281780 octets, SHA256 `26d13e7acb567bb6dbb4319f47d569df08aaa190ec2c9e05beeb8f3857b292fb`, 126 commandes / 127 signatures / 283 AP20. Gate A PASS ; B/C/D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) alpha.28 inchangée. [G5C2p](docs/M21_G5C2P_OWNER_PALETTE_2027-01-02.md).
-**0.15.0-alpha.38SCROLL50R2 — historique** MC68020+, 244920 octets, SHA256 `7997d863911f71294eed797669f59d94b9bf54008233539ed0147bf286d3b49e`, 126 commandes / 127 signatures / 283 AP20. HWARF V9 R2 Compiler C et visuel PASS : scroll 49,96 FPS / cube 23,07 FPS ; Runtime B spécifique R2 et D physique non testés. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) reste alpha.28. [Preuves](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
+**0.15.0-alpha.64G5C2PR2 — [Lib active](dist/AMOSPro_AGA.Lib)** MC68020+, 281780 octets, SHA256 `26d13e7acb567bb6dbb4319f47d569df08aaa190ec2c9e05beeb8f3857b292fb`, 126 commandes / 127 signatures / 283 AP20. Gates A/B/C PASS ; D à établir. [LAST_GOOD](dist/AMOSPro_AGA_LAST_GOOD.Lib) alpha.28 inchangée. [G5C2p](docs/M21_G5C2P_OWNER_PALETTE_2027-01-02.md).
+Banc historique HWARF V9 R2 : scroll 49,96 FPS / cube 23,07 FPS, Compiler C et visuel PASS. [Preuves et limites](docs/HWARF_DPF_V9_SCROLL50_R2_2026-12-28.md).
 DPF2G : validation HWARF A/B/C sur banc partiel, PF1 publication partielle, PF2 fixe après premier swap. Les tests complets de la démo restent à faire. [Preuves DPF2G](docs/HWARF_DUAL_PLAYFIELD_REPRISE_2026-12-27.md).
 
 [M21_G5C2P_OWNER.asc](tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc) · [WinUAE](docs/M21_G5C2P_OWNER_PALETTE_2027-01-02.md) · RAM:M21_G5C2P_OWNER_RUNTIME.TXT · RAM:M21_G5C2P_OWNER_COMPILED.TXT

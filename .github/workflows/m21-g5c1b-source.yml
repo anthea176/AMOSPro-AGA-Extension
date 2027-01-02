@@ -74,7 +74,7 @@ jobs:
           from subprocess import check_output
           assert parent==check_output(["git","cat-file","blob","67f70eaeb10a5ea41eb4861108d62774d03d4be9"])
           candidate=build(vasm,parent)
-          assert candidate==build(vasm,parent)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          assert candidate==build(vasm,parent)==check_output(["git","cat-file","blob","cb63c3281e3fb0e5b6004040f48a93a172c6209d"])
           assert context_size(candidate)==8332
           run(candidate)
           print("G5C1B_CPU_REGRESSION_METADATA",flush=True)
