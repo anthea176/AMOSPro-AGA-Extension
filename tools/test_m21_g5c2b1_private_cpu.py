@@ -20,7 +20,7 @@ class Machine:
         self.u.mem_write(GFX+444,pack('>HH',1,0));self.u.mem_write(GFX+448,b'\x01');self.u.mem_write(GFX+237,b'\x03');self.sync()
         self.put(VIEW,VP);self.put(VIEW+4,0x108000);self.put(VIEW+8,0x109000)
         self.put(VP+4,CM);self.u.mem_write(VP+24,pack('>HH',320,256));self.u.mem_write(VP+32,pack('>H',0x4440))
-        for off,val in ((552,AMOS),(96,1),(100,12),(180,1),(8332,2),(8336,16)):self.put(OWNER+off,val)
+        for off,val in ((552,AMOS),(96,1),(100,12),(180,1),(8332,2),(8336,16),(60,0x440),(36,320),(40,256),(12,VP),(512,CM),(572,pf1),(576,pf2)):self.put(OWNER+off,val)
         self.put(AMOS+456,STATE);self.put(STATE+64926,OWNER)
         for off,val in ((0,OWNER),(4,STATE),(8,12),(16,VP),(20,CM),(24,GFX),(28,0x440),(32,pf1),(36,pf2),(40,1),(68,16),(72,32),(84,1),(108,TAB),(116,VIEW),(120,0x108000),(124,0x109000),(128,LOF),(132,SHF),(140,0xa8)):self.put(SNAP+off,val)
         self.u.mem_write(REC,pack('>24I',GFX,B0,0,16,2,ch,0,16,0,VP,VIEW,CI,TAB,F0,0,height,CM,0,0,0,0,0,LOF,SHF)+pack('>2I',17,ch//2)+RGB+b'\0'*3)
@@ -83,6 +83,13 @@ class Machine:
             p=r(UC_M68K_REG_A2);assert p in self.live and not self.held and self.state()==32
             if 'Get' in self.events:assert self.waits>=2
             self.live.remove(p);self.events.append('FreeData');self.volatile();return
+    def plan(self,layer,ident=17):
+        u=self.u;u.reg_write(UC_M68K_REG_SR,0x2000)
+        u.reg_write(UC_M68K_REG_A0,SNAP);u.reg_write(UC_M68K_REG_D0,layer);u.reg_write(UC_M68K_REG_D1,ident)
+        u.reg_write(UC_M68K_REG_A7,STACK);self.put(STACK,STOP)
+        u.emu_start(CODE+4,STOP,count=10000)
+        assert u.reg_read(UC_M68K_REG_A7)==STACK+4
+        return u.reg_read(UC_M68K_REG_D0)
     def call(self,op,x=0,y=0):
         u=self.u;u.reg_write(UC_M68K_REG_SR,0x2000)
         for i,r in enumerate(REGS):u.reg_write(r,0x55000000+i)
@@ -102,6 +109,9 @@ def run(code):
     cases=0
     for p1,p2,layout,ch in product((2,4),(2,4),('runtime','direct'),(3,5,7)):
         m=Machine(code,ch,p1,p2,layout)
+        assert m.plan(ch//2)==ch and m.plan(0)==3 and m.plan(4)==0 and m.plan(1,0)==0
+        m.put(SNAP+140,1<<ch);assert m.plan(0)==ch
+        m.put(SNAP+140,0xa8)
         assert m.call(0)==(1,0) and m.state()==5,(ch,m.state(),m.events)
         assert m.call(1,5,6)==(1,0) and m.state()==31,(ch,m.state(),m.events)
         assert m.call(2,304,239)==(1,0) and m.word(F0+6)==304 and m.word(F0+8)==239
@@ -116,6 +126,7 @@ def run(code):
                 assert m.call(0)==(0,1) and not m.events and m.state()==0
             elif fault=='get':
                 assert m.call(0)==(0,2) and m.state()==4 and not m.held
+                assert m.call(3)==(1,0) and not m.live and 'FreeSprite' not in m.events
             else:
                 assert m.call(0)==(1,0)
                 if fault=='change':assert m.call(1,0,0)==(0,2) and m.state()==15

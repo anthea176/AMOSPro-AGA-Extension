@@ -11,6 +11,55 @@
 ; D0/D1 result: 1/0 success, 0/1 refusal, 0/2 retain journal/pending.
 ; No writes except existing lifecycle receipt and stack. No RGB writes.
     bra.w b1_private
+    bra.w b1_plan
+
+; +4 read-only planner: A0 fresh receipt, D0 layer 0..3, D1 ID 1..64.
+; Return physical channel 3/5/7 or 0; vacancy is NOT a grant.
+b1_plan:
+    movem.l d1-d4,-(sp)
+    cmpi.l #3,d0
+    bhi.w b1_plan_no
+    cmpi.l #1,d1
+    blo.w b1_plan_no
+    cmpi.l #64,d1
+    bhi.w b1_plan_no
+    cmpi.l #$440,28(a0)
+    bne.w b1_plan_no
+    cmpi.l #16,68(a0)
+    bne.w b1_plan_no
+    cmpi.l #32,72(a0)
+    bne.w b1_plan_no
+    cmpi.l #1,84(a0)
+    bne.w b1_plan_no
+    tst.l 88(a0)
+    bne.w b1_plan_no
+    move.l 140(a0),d2
+    move.l 136(a0),d3
+    not.l d3
+    and.l d3,d2
+    andi.l #$a8,d2
+    beq.s b1_plan_no
+    tst.l d0
+    beq.s b1_plan_auto
+    add.l d0,d0
+    addq.l #1,d0
+    btst d0,d2
+    beq.s b1_plan_no
+    bra.s b1_plan_done
+b1_plan_auto:
+    moveq #3,d0
+b1_plan_next:
+    btst d0,d2
+    bne.s b1_plan_done
+    addq.l #2,d0
+    cmpi.l #7,d0
+    bls.s b1_plan_next
+b1_plan_no:
+    moveq #0,d0
+b1_plan_done:
+    movem.l (sp)+,d1-d4
+    rts
+
 b1_private:
     movem.l d2-d7/a0-a6,-(sp)
     movea.l a0,a3
@@ -84,6 +133,22 @@ b1_layer_ok:
     movea.l a3,a0
     bsr.w AGSP_S2D_EXT_RETIRE
     cmpi.l #2,d0
+    bne.w b1_bad
+    bsr.w b1_context
+    tst.l d0
+    beq.w b1_bad
+    bsr.w b1_rgb
+    tst.l d0
+    beq.w b1_bad
+    bsr.w b1_context
+    tst.l d0
+    beq.w b1_bad
+    btst d4,166(a6)
+    bne.w b1_bad
+    btst d4,452(a6)
+    bne.w b1_bad
+    movea.l 48(a3),a0
+    tst.l (a0,d4.l*4)
     bne.w b1_bad
     movea.l a3,a0
     bsr.w AGSP_S2D_ACQUIRE_BLANK_PAIR
@@ -237,6 +302,34 @@ b1_progressive:
     bne.w b1_ctx_no
     cmpi.l #1,96(a0)
     bne.w b1_ctx_no
+    cmpi.l #$440,60(a0)
+    bne.w b1_ctx_no
+    cmpi.l #320,36(a0)
+    bne.w b1_ctx_no
+    cmpi.l #256,40(a0)
+    bne.w b1_ctx_no
+    move.l 12(a0),d0
+    cmp.l 36(a3),d0
+    bne.w b1_ctx_no
+    move.l 512(a0),d0
+    cmp.l 64(a3),d0
+    bne.w b1_ctx_no
+    move.l 572(a0),d0
+    cmp.l 32(a4),d0
+    bne.w b1_ctx_no
+    cmpi.l #2,d0
+    beq.s b1_pf1_ok
+    cmpi.l #4,d0
+    bne.w b1_ctx_no
+b1_pf1_ok:
+    move.l 576(a0),d0
+    cmp.l 36(a4),d0
+    bne.w b1_ctx_no
+    cmpi.l #2,d0
+    beq.s b1_pf2_ok
+    cmpi.l #4,d0
+    bne.w b1_ctx_no
+b1_pf2_ok:
     move.l 100(a0),d0
     cmp.l 8(a4),d0
     bne.w b1_ctx_no
