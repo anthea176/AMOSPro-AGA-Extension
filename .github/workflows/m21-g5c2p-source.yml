@@ -41,8 +41,8 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check unicorn==2.1.4 capstone==5.0.9 machine68k==0.4.0
       - name: Protected files and native policy
         run: |
-          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist tests/current tests/passed archive
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = d51b098f66d3446776498d16b18b0d0ac7064b22
+          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist/AMOSPro_AGA_LAST_GOOD.Lib tests/current tests/passed archive
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 223fea3c72954b868b59ff43a42b08d0f4217230
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
           python3 -B tools/native_cpu_policy.py --self-test
@@ -63,9 +63,10 @@ jobs:
           parent=parent_build(vasm)
           assert sha256(parent).hexdigest()=="a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c"
           rejected=build(vasm,parent)
-          assert rejected==Path("dist/AMOSPro_AGA.Lib").read_bytes()
+          from subprocess import check_output
+          assert rejected==check_output(["git","cat-file","blob","d51b098f66d3446776498d16b18b0d0ac7064b22"])
           candidate=build(vasm,parent,r2=True)
-          assert candidate==build(vasm,parent,r2=True)
+          assert candidate==build(vasm,parent,r2=True)==Path("dist/AMOSPro_AGA.Lib").read_bytes()
           t,p,n=unpack_ap20(candidate);rt,rp,rn=unpack_ap20(rejected)
           assert t==rt and [i for i in range(len(p)) if p[i]!=rp[i]]==[275,277,279]
           assert n==rn.replace(b'alpha.63G5C2P',b'alpha.64G5C2PR2')
@@ -80,4 +81,4 @@ jobs:
               for j in range(0,len(group),660):
                   print("G5C2P_GROUP_CHUNK",i,j//660,base64.b64encode(group[j:j+660]).decode())
           PYTEST
-          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist tests/current tests/passed archive
+          git diff --exit-code 1faf6f6545c8c1c5aa938b1690e23c83817e32cb -- dist/AMOSPro_AGA_LAST_GOOD.Lib tests/current tests/passed archive

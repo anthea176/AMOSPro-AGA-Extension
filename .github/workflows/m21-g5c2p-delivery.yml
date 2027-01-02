@@ -20,7 +20,7 @@ jobs:
       - name: Check protected files and exact candidate
         run: |
           git diff --exit-code 03092947da849b2f07b42e1e43722a2c1ee75062 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive tests/current tests/passed
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = d51b098f66d3446776498d16b18b0d0ac7064b22
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = 223fea3c72954b868b59ff43a42b08d0f4217230
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           python3 -B tools/verify_m21_g5c2p_delivery.py
           python3 -B tools/amos_preflight.py tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc --strict-target --fail-on-warnings
