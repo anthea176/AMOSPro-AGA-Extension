@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/verify_m21_g5c2p_delivery.py'
       - 'dist/AMOSPro_AGA.Lib'
       - '.github/workflows/m21-g5c2p-delivery.yml'
   workflow_dispatch:

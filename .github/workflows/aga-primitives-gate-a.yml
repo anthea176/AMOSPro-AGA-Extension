@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'tools/verify_m21_g5c2p_delivery.py'
       - 'dist/AMOSPro_AGA.Lib'
       - 'tests/current/*.asc'
       - 'tests/proto/hwarf_cracktro/HWARF_LQ29.asc'

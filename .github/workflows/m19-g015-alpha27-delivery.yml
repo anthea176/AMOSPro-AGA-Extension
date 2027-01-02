@@ -17,6 +17,7 @@ on:
       - 'tests/current/G015_A28_AGPC_LOW_BANK10.ABK'
       - 'tests/proto/g015_alpha27/**'
       - 'tests/current/G015_ALPHA27_TRANSVERSAL.asc'
+      - 'tools/verify_m21_g5c2p_delivery.py'
       - 'dist/AMOSPro_AGA.Lib'
       - 'dist/AMOSPro_AGA_LAST_GOOD.Lib'
       - '.github/workflows/m19-g015-alpha27-delivery.yml'
