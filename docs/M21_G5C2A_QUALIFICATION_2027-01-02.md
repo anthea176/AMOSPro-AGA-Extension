@@ -73,3 +73,12 @@ Aucun binaire créé dans dist, aucune modification du banc actif, de
 LAST_GOOD ni des archives. Ce reçu de CI et les bases 16/16 ou 32/32
 sont des modèles, pas des mesures WinUAE. Pas de publication autorisée.
 NEXT : protocole d'observation OS temporaire séparé, accord auteur.
+
+## Observation OS autorisée — ASC temporaire
+[Protocole et ASC](../tests/proto/m21_g5c2a/README.md), indépendant du
+helper privé : aucun binaire remplacé. Relevés réels à obtenir en Runtime
+et Compiler sans Include Error Messages. Le champ owner+192 (PF2FRONT)
+doit être enregistré sans filtre ; le guard CPU le refusait et le
+scroll public exige qu'il soit non nul. Il faudra résoudre ce delta de
+contrat après réception des journaux, sans modifier la Lib ni conclure
+à une autorisation de publication. Préflight strict local PASS.
