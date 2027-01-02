@@ -12,6 +12,7 @@
 ; No writes except existing lifecycle receipt and stack. No RGB writes.
     bra.w b1_private
     bra.w b1_plan
+    bra.w b1_prepare
 
 ; +4 read-only planner: A0 fresh receipt, D0 layer 0..3, D1 ID 1..64.
 ; Return physical channel 3/5/7 or 0; vacancy is NOT a grant.
@@ -399,4 +400,109 @@ b1_rgb_no:
     moveq #0,d0
 b1_rgb_return:
     lea 48(sp),sp
+    rts
+
+; +8 detached preparation. A0 record, A1 pinned AGSP payload, D0 exact
+; extent, D1 image ID (distinct from logical sprite ID). Caller owns source.
+; Only allocate after validator, shape and RGB witness. No Get here.
+b1_prepare:
+    movem.l d2-d7/a0-a6,-(sp)
+    movea.l a0,a3
+    movea.l a1,a4
+    move.l d0,d4
+    move.l d1,d5
+    cmpa.l (a3),a6
+    bne.w b1_p_bad
+    cmpi.w #39,20(a6)
+    blo.w b1_p_bad
+    cmpi.w #40,20(a6)
+    bhi.w b1_p_bad
+    cmpi.w #453,18(a6)
+    blo.w b1_p_bad
+    cmpi.w #1032,16(a6)
+    blo.w b1_p_bad
+    cmpi.l #16,12(a3)
+    bne.w b1_p_bad
+    cmpi.l #2,16(a3)
+    bne.w b1_p_bad
+    move.l 4(a3),d0
+    or.l 8(a3),d0
+    or.l 24(a3),d0
+    or.l 52(a3),d0
+    or.l 56(a3),d0
+    or.l 72(a3),d0
+    or.l 76(a3),d0
+    or.l 80(a3),d0
+    or.l 84(a3),d0
+    bne.w b1_p_bad
+    cmpi.l #1,d5
+    blo.w b1_p_bad
+    cmpi.l #4096,d5
+    bhi.w b1_p_bad
+    movea.l a4,a0
+    move.l d4,d0
+    bsr.w AGSP_P1C_VALIDATE
+    tst.l d0
+    beq.w b1_p_bad
+    tst.l d1
+    beq.w b1_p_bad
+    lea 32(a4),a2
+    subq.l #1,d1
+b1_p_find:
+    cmp.w (a2),d5
+    beq.s b1_p_found
+    adda.w #48,a2
+    dbra d1,b1_p_find
+    bra.w b1_p_bad
+b1_p_found:
+    cmpi.w #16,2(a2)
+    bne.w b1_p_bad
+    cmpi.w #2,6(a2)
+    bne.w b1_p_bad
+    moveq #0,d0
+    move.w 4(a2),d0
+    cmp.l 60(a3),d0
+    bne.w b1_p_bad
+    movea.l a4,a0
+    adda.l 20(a2),a0
+    addq.l #3,a0
+    lea 104(a3),a1
+    moveq #8,d0
+b1_p_rgb:
+    cmpm.b (a0)+,(a1)+
+    dbne d0,b1_p_rgb
+    bne.w b1_p_bad
+    movea.l a4,a0
+    move.l d4,d0
+    move.l d5,d1
+    bsr.w AGSP_S2D_PREPARE_EXT
+    tst.l d0
+    beq.w b1_p_bad
+    move.l d0,52(a3)
+    move.l d0,d6
+    moveq #16,d0
+    moveq #2,d1
+    bsr.w AGSP_S2D_ALLOC_BLANK_PAIR
+    tst.l d0
+    beq.s b1_p_rollback
+    move.l d0,4(a3)
+    cmp.l d6,d0
+    bne.s b1_p_yes
+    ; Incoherent allocator, retain both pointer witnesses, never free twice.
+    moveq #0,d0
+    moveq #2,d1
+    bra.s b1_p_done
+b1_p_rollback:
+    clr.l 52(a3)
+    movea.l d6,a2
+    jsr -1032(a6)
+b1_p_bad:
+    moveq #0,d0
+    moveq #1,d1
+    bra.s b1_p_done
+b1_p_yes:
+    moveq #1,d0
+    moveq #0,d1
+b1_p_done:
+    movem.l (sp)+,d2-d7/a0-a6
     rts

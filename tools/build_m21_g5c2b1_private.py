@@ -25,7 +25,8 @@ def sources():
     r='M19_S2D_EXT_RETIRE_MC68020.s'
     # S3a1 blank is the exact independent-channel overlay; V39/V40 only,
     # no channel 1, no width negotiation in the wrapper.
-    return {b:blank_source(read(b)),
+    prep='M19_S2D_EXT_PREPARE_MC68020.s'
+    return {prep:once(read(prep),'    include "M19_S2D_EXT_ATTACH_V39_MC68020.s"\n',''),b:blank_source(read(b)),
         s:once(show(read(s)), 'cmpi.w #$5000,32(a0)', 'cmpi.w #$4440,32(a0)'),
         f:frame(read(f)),r:sprite_retire(read(r))}
 
@@ -33,11 +34,12 @@ def capsule(vasm):
     with TemporaryDirectory() as work:
         d=Path(work)
         for name,src in sources().items():(d/name).write_text(src)
-        for name in ('M19_S2D_EXT_ATTACH_V39_MC68020.s',):copyfile(S2/name,d/name)
+        copyfile(S2/'M19_S2D_EXT_ATTACH_V39_MC68020.s',d/'M19_S2D_EXT_ATTACH_V39_MC68020.s')
+        copyfile(ROOT/'src/native/m19_s1/M19_S1P1C_AGSP_VALIDATE_MC68020.s',d/'M19_S1P1C_AGSP_VALIDATE_MC68020.s')
         name='M21_G5C2B1_PRIVATE_MC68020.s'
         copyfile(ROOT/'src/native/m21'/name,d/name)
         master=d/'master.s'
-        master.write_text('    include "'+name+'"\n    include "M19_S2D_EXT_BLANK_CHANNELS_MC68020.s"\n    include "M19_S2D_EXT_RETIRE_MC68020.s"\n')
+        master.write_text('    include "'+name+'"\n    include "M19_S2D_EXT_BLANK_CHANNELS_MC68020.s"\n    include "M19_S2D_EXT_RETIRE_MC68020.s"\n    include "M19_S2D_EXT_PREPARE_MC68020.s"\n')
         return assemble_bin(vasm,d,master,'private.bin')
 
 def build(vasm,parent=None):
