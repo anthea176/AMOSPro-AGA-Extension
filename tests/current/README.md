@@ -11,4 +11,6 @@
 2. Project -> Merge ASCII, exécuter en Runtime (Prg State 1), relever `RAM:M21_G5C1B_RUNTIME.TXT`.
 3. Compiler le même ASC **sans Include Error Messages**, lancer l'exécutable neuf (Prg State -1), relever `RAM:M21_G5C1B_COMPILED.TXT`.
 4. Attendus : RESULT 1, ERR 0, VERDICT PASS, 4 cas, 12 captures (EDITS), 20 refus, 4 closes.
-5. Vérifier rendu PF1/PF2 et swaps sans corruption, et deltas Chip/Fast. Pas d'affichage sprite matériel. B/C/D à établir.
+5. Vérifier rendu PF1/PF2 et swaps sans corruption, et deltas Chip/Fast. Pas d'affichage sprite matériel. D à établir.
+
+**02/01/2027 : B Runtime et C Compiler PASS, visuel RAS auteur.** 4 cas, 12 captures, 20 refus, 4 closes, deltas Chip/Fast 0 dans les deux modes. CI post-bascule 30/30 PASS. [Preuves brutes](../../docs/M21_G5C1B_AGSP_CAPTURE_2027-01-01.md#validation-gates-bc--02012027). D non testée. Banc conservé.

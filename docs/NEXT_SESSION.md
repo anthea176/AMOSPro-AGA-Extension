@@ -1,6 +1,6 @@
 # Reprise actuelle — AMOSPro AGA Extension
 
-**02/01/2027 — alpha.62G5C1B TEST active (accord auteur).** [Gate A](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53217817789), 281236 o SHA256 `a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c` ; 126 noms / 127 signatures / 283 AP20. [Banc](../tests/current/M21_G5C1B_CAPTURE.asc) ; B/C/D à établir. LAST_GOOD et archives préexistantes inchangées.
+**02/01/2027 — alpha.62G5C1B A/B/C PASS, RAS auteur.** 4 cas, 12 captures, 20 refus, 4 closes, Chip/Fast 0 ; CI post-bascule 30/30. [Preuves et SHA](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md). D non testée. Lib, ASC, LAST_GOOD et archives conservés. NEXT : [G5C2 audit](M21_G5C2_SPRITE_DMA_AUDIT_2027-01-02.md), G5C2a qualification sans DMA à valider.
 
 **01/01/2027 — G5C1a A/B/C PASS, visuel RAS auteur.** Runtime 1 et Compiler -1 : RESULT 1 ERR 0 STAGE 50, CASES 4, EDITS 20, REFUSALS 20, CLOSE_RETURNED 4, CHIP/FAST delta 0. [Preuves brutes et limites](M21_G5C1A_AGSP_METADATA_2027-01-01.md). CI post-bascule 14/29 PASS, 15 appels au vérificateur historique G5B4 corrigés ; CI corrigée 17/17 PASS. D non testée. NEXT : [G5C1b source autorisée alpha.62](M21_G5C1B_AGSP_CAPTURE_2027-01-01.md), Gate A à établir ; aucun binaire candidat installé. Lib active alpha.61G5C1A, LAST_GOOD, ASC, Mixed Depth et archives intacts.
 

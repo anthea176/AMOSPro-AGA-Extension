@@ -14,3 +14,17 @@
 - [Reçu](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53196893473) : reconstruction exacte des groupes.
 - [CI corrigée](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53217817789) : deux builds identiques, 281236 o SHA256 `a4b4595653733379c96df222d1d4d170488f75031e7cbedfb6d7b0c8cd54c39c`. G5C1b 8, G5C1a 4, G5B4 12, G5B3c2 12 combinaisons CPU PASS, owner 8332. Hooks limités aux services AMOS/Exec/Gfx, aucune assertion supprimée, aucun changement de code natif.
 - Bascule TEST autorisée sur main : Lib exacte, ASC G5C1b ; G5C1a déplacé à l'identique vers tests/passed. LAST_GOOD, Mixed Depth et autres archives inchangés. B/C/D à établir.
+
+## Validation Gates B/C — 02/01/2027
+
+Auteur « ras » (aucun problème graphique). Logs exacts reçus : tag M21_G5C1B_V1, version 0.15.0-alpha.62G5C1B, CPU_ATTNFLAGS 32823. SHA de Lib attribué par contexte de campagne, non imprimé par ASC.
+
+| Mode | Prg State | RESULT / ERR / STAGE / PASS | CASES / EDITS / REFUSALS / CLOSE_RETURNED | Chip / Fast delta | Verdict |
+|---|---:|---|---|---|---|
+| Runtime | 1 | 1 / 0 / 50 / 5 | 4 / 12 / 20 / 4 | 0 / 0 | PASS |
+| Compiler (sans Include Error Messages, protocole auteur) | -1 | 1 / 0 / 50 / 5 | 4 / 12 / 20 / 4 | 0 / 0 | PASS |
+
+- [Runtime brut](evidence/M21_G5C1B_RUNTIME_2027-01-02.TXT), SHA256 `85cfebaf818bd1986d83572d72a53935ae393df1ba83e17c2687d3781d152d13`.
+- [Compiler brut](evidence/M21_G5C1B_COMPILED_2027-01-02.TXT), SHA256 `6eafd128c8fcfe9eaf9598ae81bac0ce292d1fb493d420bc033bfb653cd137bb`.
+- CI post-bascule commit `a735fbfb24a0940cc56f36bfc03b0f44a7bdddb7` : 30/30 PASS, dont [G5C1b](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53218485587), [politiques](https://github.com/anthea176/AMOSPro-AGA-Extension/actions/runs/53218485774). D physique, strict0, mesures endurance/non-JIT non établies. Aucun affichage DMA Sprite testé dans G5C1b.
+- G5C1b clos fonctionnellement, aucune promotion. [Audit G5C2](M21_G5C2_SPRITE_DMA_AUDIT_2027-01-02.md) à valider.
