@@ -534,7 +534,8 @@ c2_intersects:
 
 ; A0 CprList, D6 actual active base. Bounded and Chip endpoint checked.
 ; Require uniform BPLCON4 low byte and FMODE sprite bits before end.
-; Nibble order is intentionally not inferred: unequal bases refuse.
+; G5C2p OS B/C: even=16 odd=32 -> low byte $12, restored $11.
+; Other unequal pairs remain unqualified.
 c2_list:
     movem.l d1-d7/a0-a1/a6,-(sp)
     moveq #10,d0
@@ -569,9 +570,14 @@ c2_list:
     beq.w c2_list_no
     movea.l d6,a0
     move.l 68(a3),d5
-    cmp.l 72(a3),d5
+    move.l 72(a3),d4
+    cmp.l d4,d5
+    beq.s c2_list_base_ok
+    cmpi.l #16,d5
     bne.w c2_list_no
-    move.l d5,d4
+    cmpi.l #32,d4
+    bne.w c2_list_no
+c2_list_base_ok:
     lsr.l #4,d4
     or.l d4,d5
     moveq #0,d4

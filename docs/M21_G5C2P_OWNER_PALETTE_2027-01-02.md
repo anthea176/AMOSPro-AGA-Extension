@@ -33,3 +33,21 @@ Aucun changement des commandes de sprites mono-PF.
 Les logs isolés ne qualifient pas l'intégration avant ATTACH ou DB/Swap ;
 un nouveau test B/C sera nécessaire pour cette candidate.
 Gate A source, reproductions et tests CPU à établir avant bascule.
+
+## Banc de validation de la candidate
+[M21_G5C2P_OWNER.asc](../tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc)
+est une dérivation du banc G5C2a déjà exécuté, préflight strict PASS.
+Il n'effectue aucun SET de base : observation du propriétaire natif
+avant DB, DB initial, après Swap et après scroll arrêté, huit
+observations par couple. Requiert owner flag 2 / old odd 16,
+GET 16/32, BPLCON4 low $12 partout, quatre closes avec anchor nul ;
+RESULT 1 ERR 0 STAGE 60 CASES/CLOSED/SCROLLS 4 SAMPLES 32,
+LISTBAD/UNSTABLE 0, VERDICT OWNER_ODD_BASE_STABLE.
+Runtime 1, Compiler -1 sans Include Error Messages, pointeur/RAS.
+B/C/D de la candidate non testés.
+
+G5C2a3 privé : autoriser la seule paire inégale authentifiée
+16/32 et témoin Copper $12, rejeter l'inversion $21. La matrice
+simple du helper prévoit recouvrement 0x54 pour PF2 4 plans, 0
+pour PF2 2 plans ; odd 3/5/7 disjoints dans les 4 cas. Attachés
+restent non qualifiés. Source/CPU à confirmer ; aucun appel public.

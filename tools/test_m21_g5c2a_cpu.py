@@ -50,7 +50,7 @@ class Machine(Parent):
         self.writes=[]
         self.uc.hook_add(UC_HOOK_MEM_WRITE,self.on_write)
     def mapping(self):
-        val=self.base | (self.base>>4)
+        val=self.base | ((self.base if self.odd is None else self.odd)>>4)
         words=[0x01800000]*self.count
         words[529]=0x010c0000|val
         words[532]=0x01040264
@@ -145,4 +145,11 @@ def run(image):
             m.second=lambda q,off=off,val=val:q.put32(OWNER+off,val)
             m.observe(0);m.second=None;m.put32(OWNER+off,old)
         cases+=15
+        # Observed V40 asymmetric mapping, even high nibble/odd low.
+        m.base=16;m.odd=32;m.mapping()
+        r=m.observe(1)
+        assert r[17:19]==(16,32)
+        assert r[34:37]==(0x54 if l2==4 else 0,0xfc,1)
+        m.put32(LIST+4*529,0x010c0021);m.observe(0)
+        cases+=2
     print("G5C2A_CPU_PASS",cases,flush=True)
