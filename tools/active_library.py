@@ -541,6 +541,13 @@ def verify_active(root: Path):
     from verify_m21_g5b3b1_delivery import G5B3B1_SHA, verify_pair as verify_g5b3b1
     from verify_m21_g5b3b2_delivery import G5B3B2_SHA, verify_pair as verify_g5b3b2
     from verify_m21_g5c1b_delivery import G5C1B_SHA, verify_pair as verify_g5c1b
+    from verify_m21_g5c2p_delivery import IMAGE_SHA as G5C2P_SHA, PARENT_BLOB as G5C1B_BLOB, verify as verify_g5c2p
+    if current_sha==G5C2P_SHA:
+        from subprocess import check_output
+        parent=check_output(["git","cat-file","blob",G5C1B_BLOB],cwd=root)
+        verify_g5c1b(parent,good,root)
+        verify_g5c2p(cur,parent,good,(root/"tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc").read_bytes())
+        return cur,good,"0.15.0-alpha.63G5C2P active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS; B/C/D pending; LAST_GOOD alpha28"
     if current_sha==G5C1B_SHA:
         verify_g5c1b(cur,good,root)
         return cur,good,"0.15.0-alpha.62G5C1B active TEST; 126 names / 127 signatures / 283 AP20; Gate A PASS; B/C/D pending; LAST_GOOD alpha28"

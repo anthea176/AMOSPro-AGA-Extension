@@ -35,8 +35,10 @@ def verify(image,parent,good,bench):
             for errors in (True,False):assert compiler_source_index(r[field],len(p),errors)==r[field]
     a=inspect(parse(image));assert not a["issues"] and not token_role_issues(a["tokens"])
 if __name__=="__main__":
-    verify((ROOT/"dist/AMOSPro_AGA.Lib").read_bytes(),
-           check_output(["git","cat-file","blob",PARENT_BLOB],cwd=ROOT),
-           (ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes(),
+    from verify_m21_g5c1b_delivery import verify_pair as verify_g5c1b
+    parent=check_output(["git","cat-file","blob",PARENT_BLOB],cwd=ROOT)
+    good=(ROOT/"dist/AMOSPro_AGA_LAST_GOOD.Lib").read_bytes()
+    verify_g5c1b(parent,good,ROOT)
+    verify((ROOT/"dist/AMOSPro_AGA.Lib").read_bytes(),parent,good,
            (ROOT/"tests/proto/m21_g5c2p/M21_G5C2P_OWNER.asc").read_bytes())
     print("M21_G5C2P_DELIVERY_PASS",IMAGE_SHA,BENCH_SHA)

@@ -49,7 +49,7 @@ jobs:
           VASM="$RUNNER_TEMP/vasm/vasmm68k_mot"
           git diff --exit-code 5c0dd33a771ebb34fe14be57587a6f0e6c011bb5 -- dist/AMOSPro_AGA_LAST_GOOD.Lib archive
           test "$(git hash-object tests/passed/M21_G5A2_BOB_BANK_FREE.asc)" = f4f0150b1ad538f57f3d9d2917f74d1c00928abf
-          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = cb63c3281e3fb0e5b6004040f48a93a172c6209d
+          test "$(git hash-object dist/AMOSPro_AGA.Lib)" = d51b098f66d3446776498d16b18b0d0ac7064b22
           test "$(git hash-object dist/AMOSPro_AGA_LAST_GOOD.Lib)" = 99d6dd029f828e66bc14088e746a89d5f2405015
           test "$(git hash-object tests/current/M21_G5C1B_CAPTURE.asc)" = 0da42a601fa283caf9d5c6bb6bf9ccd5b63b0625
           test "$(git hash-object tests/passed/MIXED_DEPTH_ALPHA34.asc)" = 889d895df8ae4c1da392f6e9d3ec702e123cc1d9
@@ -58,7 +58,7 @@ jobs:
           test "$(git hash-object tests/passed/M21_G5B3B1_PLANES.asc)" = 3e9d85dc032cc67970583953aa3b1b957b946334
           test "$(git hash-object tests/passed/M21_G5B3B2_FLIP.asc)" = ab9327a583233cfaf65134f90895b060ffa861e9
           test "$(git hash-object tests/passed/M21_G5B3C1_COLLISION.asc)" = fc879637a76eca9f664653f8ce86603833d78d6b
-          python3 -B tools/verify_m21_g5c1b_delivery.py
+          python3 -B tools/verify_m21_g5c2p_delivery.py
           test "$(git hash-object tests/passed/M21_G5B2_RENDER.asc)" = b0536c3395cfbed06a33eb4803dead97fadc3e0b
           test "$(git hash-object tests/passed/M21_G5B1_OBJECTS.asc)" = b070e28df69cf98677291590a018b2deb44428e6
           python3 -B tools/amos_preflight.py tests/current/M21_G5C1B_CAPTURE.asc --strict-target --fail-on-warnings

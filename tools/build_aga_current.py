@@ -50,7 +50,10 @@ def main() -> None:
     args = ap.parse_args()
     data, details = build()
     current,_,active=verify_active(ROOT)
-    if active.startswith("0.15.0-alpha.62G5C1B"):
+    if active.startswith("0.15.0-alpha.63G5C2P"):
+        # verify_active already checks the exact parent and candidate receipts.
+        print("CURRENT:",active)
+    elif active.startswith("0.15.0-alpha.62G5C1B"):
         from verify_m21_g5c1b_delivery import verify_pair
         verify_pair(current,LAST_GOOD.read_bytes(),ROOT)
         print("CURRENT:",active)
